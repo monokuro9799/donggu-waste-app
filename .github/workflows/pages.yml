@@ -9,6 +9,7 @@ on:
       - 'manifest.json'
       - 'sw.js'
       - 'icons/**'
+      - 'version.json'
       - '.github/workflows/pages.yml'
 
 permissions:
@@ -34,7 +35,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site/icons
-          cp index.html manifest.json sw.js _site/
+          cp index.html manifest.json sw.js version.json _site/
           cp -r icons/. _site/icons/
           ls -la _site _site/icons
 
