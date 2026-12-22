@@ -3383,8 +3383,10 @@ function renderPinMap(ordered, sel) {
 /* ============================================================
    카카오맵 JavaScript SDK 실시간 지도 (기본 내장 키 · w.cfg.kakaoJsKey 로 덮어쓰기)
    - 기본 내장 도메인 잠금 키(DEFAULT_KAKAO_JS_KEY)가 있어 새 기기에서도 링크만 열면 바로 실시간 지도를 시도한다.
-     https://dapi.kakao.com/v2/maps/sdk.js?appkey=<키>&autoload=false 를
-     동적으로 불러 kakao.maps.load(...) 로 초기화해 #pinKakao · #fsKakao 에 실시간 지도를 그린다.
+     https://dapi.kakao.com/v2/maps/sdk.js?appkey=<키>&autoload=false&libraries=services 를
+     동적으로 불러 kakao.maps.load(...) 로 초기화해 #pinKakao · #fsKakao 에 실시간 지도를 그리고,
+     같은 JavaScript 키의 services 라이브러리(Places.keywordSearch · Geocoder.addressSearch)로
+     REST API 키 없이도 주소·장소 검색·자동완성·핀 좌표 변환을 수행한다.
    - 도메인 미등록 · 로드 실패 · 오프라인이면 조용히 기존 오프라인 BASEMAP(SVG)으로 폴백한다.
    - 상단 [실시간 | 오프라인] 칩으로 현장에서 언제든 오프라인 지도로 바꿀 수 있다.
    ============================================================ */
@@ -3430,7 +3432,7 @@ function kakaoSdkLoad(cb) {
   try {
     var sc = document.createElement('script');
     sc.async = true;
-    sc.src = KAKAO_JS_SDK_SRC + '?appkey=' + encodeURIComponent(key) + '&autoload=false';
+    sc.src = KAKAO_JS_SDK_SRC + '?appkey=' + encodeURIComponent(key) + '&autoload=false&libraries=services';
     sc.onload = function () {
       if (KAKAO_LIVE.sdkKey !== key || !KAKAO_LIVE.loading) return;
       var K = kakaoApi();
@@ -7181,7 +7183,7 @@ function closeGoodsView() {
 
 /* ============================================================
    단독 PWA 기능
-     - 주소 자동완성: 내장 동구 사전(ADDR_DICT) + 선택형 카카오 로컬 API(w.cfg.kakaoRestKey)
+     - 주소 자동완성: 내장 동구 사전(ADDR_DICT) + 기본 내장 JavaScript 키의 services(Places·Geocoder) + 선택형 카카오 로컬 REST API(w.cfg.kakaoRestKey)
      - 설정 시트: 카카오 키 · JSON 내보내기/가져오기(병합/덮어쓰기)
      - 서비스 워커 등록
    ============================================================ */
@@ -7341,10 +7343,120 @@ function acOnInput(el) {
   if (el.__acPick && String(el.__acPick.value || '').trim() !== q) el.__acPick = null;
   acShow(el, q);
   acClearTimer();
-  if (kakaoRestKey() && q.length >= 2 && typeof fetch === 'function') {
-    var qq = q;
-    acTimer = setTimeout(function () { acFetchKakao(el.id, qq); }, 250);
+  if (q.length < 2 || typeof setTimeout !== 'function') return;
+  var qq = q;
+  if (kakaoRestKey()) {
+    /* 사용자가 직접 저장한 REST API 키가 있으면 기존 카카오 로컬 REST 검색을 우선 사용 */
+    if (typeof fetch === 'function') acTimer = setTimeout(function () { acFetchKakao(el.id, qq); }, 250);
+    return;
   }
+  /* REST API 키 없음(새 폰 포함): 도메인 잠금 JavaScript 키의 services 라이브러리로 실시간 검색 */
+  if (kakaoJsKey()) acTimer = setTimeout(function () { acFetchKakaoLive(el.id, qq); }, 250);
+}
+function kakaoServices() {
+  try {
+    var K = kakaoApi();
+    if (K && K.maps && K.maps.services && typeof K.maps.services.Places === 'function' && typeof K.maps.services.Geocoder === 'function') return K.maps.services;
+  } catch (e) {}
+  return null;
+}
+function acFetchKakaoLive(inputId, q) {
+  if (kakaoRestKey()) { acFetchKakao(inputId, q); return; }
+  if (kakaoServices()) { acFetchKakaoServices(inputId, q); return; }
+  /* SDK 가 아직 준비되지 않았으면 load 콜백 뒤에 재시도. 실패·오프라인이면 내장 사전 유지 */
+  if (!kakaoJsKey() || KAKAO_LIVE.failed) return;
+  kakaoSdkLoad(function (ok) {
+    if (!ok) return;
+    var el = $(inputId); if (!el) return;
+    if (String(el.value || '').trim() !== q) return;
+    if (kakaoRestKey()) acFetchKakao(inputId, q);
+    else if (kakaoServices()) acFetchKakaoServices(inputId, q);
+  });
+}
+function acMergeKakaoResults(q, addrDocs, kwDocs) {
+  var merged = acOfflineSearch(q).slice();
+  var seen = {};
+  merged.forEach(function (it) { seen[normAcText(it.value)] = 1; });
+  function pushItem(it) {
+    var k = normAcText(it.value);
+    if (!k || seen[k] || merged.length >= 12) return;
+    seen[k] = 1; merged.push(it);
+  }
+  addrDocs = addrDocs || [];
+  for (var i = 0; i < addrDocs.length; i++) {
+    var d = addrDocs[i];
+    var road = (d.road_address && d.road_address.address_name) || '';
+    var jib = d.address_name || '';
+    var a = road || jib;
+    var lat1 = parseFloat(d.y), lng1 = parseFloat(d.x);
+    if (!a || !isFinite(lat1) || !isFinite(lng1)) continue;
+    pushItem({ name: a, address: a, lat: lat1, lng: lng1, value: a, sub: jib && jib !== a ? ('지번 ' + jib) : '도로명주소', src: 'kakao' });
+  }
+  kwDocs = kwDocs || [];
+  for (var j = 0; j < kwDocs.length; j++) {
+    var d2 = kwDocs[j];
+    var pname = d2.place_name || '';
+    var road2 = d2.road_address_name || '';
+    var jib2 = d2.address_name || '';
+    var addr2 = road2 || jib2 || pname;
+    var lat2 = parseFloat(d2.y), lng2 = parseFloat(d2.x);
+    if (!addr2 || !isFinite(lat2) || !isFinite(lng2)) continue;
+    var val = acValueOf(pname, addr2);
+    pushItem({ name: pname || addr2, address: addr2, lat: lat2, lng: lng2, value: val,
+      sub: (road2 && jib2 && road2 !== jib2) ? (road2 + ' · ' + jib2) : (jib2 && jib2 !== addr2 ? ('지번 ' + jib2) : '카카오 장소'), src: 'kakao' });
+  }
+  return merged;
+}
+function acApplyKakaoResults(inputId, q, addrDocs, kwDocs) {
+  var el = $(inputId); if (!el) return;
+  if (String(el.value || '').trim() !== q) return;
+  var merged = acMergeKakaoResults(q, addrDocs, kwDocs);
+  if (String(ui.acInputId) !== inputId) return;
+  ui.acItems = merged;
+  acRenderList(inputId, merged, q);
+}
+/* 도메인 잠금 JavaScript 키의 services 라이브러리 (REST API 키 없이 실시간 주소·장소 검색 + 핀 좌표)
+   - Geocoder.addressSearch : 주소 지오코딩 → 도로명/지번 주소 + 좌표(x,y)
+   - Places.keywordSearch   : 장소·상호·건물 키워드 검색(부산 동구 중심 반경 20km) → 좌표(x,y)
+   - 둘 다 실패/결과 없음이면 내장 동구 사전(오프라인) 결과만 유지 */
+function acFetchKakaoServices(inputId, q) {
+  var K = kakaoApi();
+  if (!K || !K.maps || !K.maps.services) return false;
+  var S = K.maps.services;
+  var addrDocs = [], kwDocs = [], addrDone = false, kwDone = false, finished = false;
+  function finish() {
+    if (finished) return;
+    finished = true;
+    acApplyKakaoResults(inputId, q, addrDocs, kwDocs);
+  }
+  function check() { if (addrDone && kwDone) finish(); }
+  function okStatus(status) { return status === undefined || !S.Status || status === S.Status.OK; }
+  try {
+    var geo = new S.Geocoder();
+    geo.addressSearch(q, function (res, status) {
+      if (addrDone) return; addrDone = true;
+      if (res && res.length && okStatus(status)) addrDocs = res;
+      check();
+    });
+  } catch (e) { addrDone = true; }
+  try {
+    var places = new S.Places();
+    var opts = { size: 8 };
+    try {
+      if (typeof K.maps.LatLng === 'function') {
+        opts.location = new K.maps.LatLng(35.135, 129.0506);
+        opts.radius = 20000;
+        if (S.SortBy && S.SortBy.DISTANCE !== undefined) opts.sort = S.SortBy.DISTANCE;
+      }
+    } catch (e2) {}
+    places.keywordSearch(q, function (data, status) {
+      if (kwDone) return; kwDone = true;
+      if (data && data.length && okStatus(status)) kwDocs = data;
+      check();
+    }, opts);
+  } catch (e) { kwDone = true; }
+  check();
+  return true;
 }
 function acFetchKakao(inputId, q) {
   var key = kakaoRestKey();
@@ -7361,42 +7473,7 @@ function acFetchKakao(inputId, q) {
   var p1 = getJson(addrUrl).then(function (d) { return d; }, function () { return null; });
   var p2 = getJson(kwUrl).then(function (d) { return d; }, function () { return null; });
   Promise.all([p1, p2]).then(function (res) {
-    var el = $(inputId); if (!el) return;
-    if (String(el.value || '').trim() !== q) return;
-    var merged = acOfflineSearch(q).slice();
-    var seen = {};
-    merged.forEach(function (it) { seen[normAcText(it.value)] = 1; });
-    function pushItem(it) {
-      var k = normAcText(it.value);
-      if (!k || seen[k] || merged.length >= 12) return;
-      seen[k] = 1; merged.push(it);
-    }
-    var addrDocs = (res[0] && res[0].documents) || [];
-    for (var i = 0; i < addrDocs.length; i++) {
-      var d = addrDocs[i];
-      var road = (d.road_address && d.road_address.address_name) || '';
-      var jib = d.address_name || '';
-      var a = road || jib;
-      var lat1 = parseFloat(d.y), lng1 = parseFloat(d.x);
-      if (!a || !isFinite(lat1) || !isFinite(lng1)) continue;
-      pushItem({ name: a, address: a, lat: lat1, lng: lng1, value: a, sub: jib && jib !== a ? ('지번 ' + jib) : '도로명주소', src: 'kakao' });
-    }
-    var kwDocs = (res[1] && res[1].documents) || [];
-    for (var j = 0; j < kwDocs.length; j++) {
-      var d2 = kwDocs[j];
-      var pname = d2.place_name || '';
-      var road2 = d2.road_address_name || '';
-      var jib2 = d2.address_name || '';
-      var addr2 = road2 || jib2 || pname;
-      var lat2 = parseFloat(d2.y), lng2 = parseFloat(d2.x);
-      if (!addr2 || !isFinite(lat2) || !isFinite(lng2)) continue;
-      var val = acValueOf(pname, addr2);
-      pushItem({ name: pname || addr2, address: addr2, lat: lat2, lng: lng2, value: val,
-        sub: (road2 && jib2 && road2 !== jib2) ? (road2 + ' · ' + jib2) : (jib2 && jib2 !== addr2 ? ('지번 ' + jib2) : '카카오 장소'), src: 'kakao' });
-    }
-    if (String(ui.acInputId) !== inputId) return;
-    ui.acItems = merged;
-    acRenderList(inputId, merged, q);
+    acApplyKakaoResults(inputId, q, (res[0] && res[0].documents) || [], (res[1] && res[1].documents) || []);
   }).catch(function () { /* 오프라인·키 오류 등은 조용히 무시 — 내장 사전만 유지 */ });
 }
 
@@ -8251,17 +8328,18 @@ function renderSettingsSheet() {
   var s = summarizeValues(obj.values);
   var html = syncSectionHtml()
     + '<section class="setsec" id="setKakao">'
-    + '<h3 class="sethead">주소 자동완성 · 카카오 로컬 API (선택)</h3>'
-    + '<p class="footnote">비워 두면 앱에 내장된 동구 주소 사전(도로명·아파트·건물·시설)만으로 자동완성이 작동해요. 본인 카카오 REST API 키를 넣으면 내장 사전에 더해 카카오 지도 검색 결과도 함께 뜨고, 고른 곳의 정확한 좌표가 핀으로 들어가요.</p>'
-    + '<div class="field"><label for="setKakaoKey">카카오 REST API 키</label><input id="setKakaoKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="카카오 REST API 키 (무료)" value="' + esc(key) + '"></div>'
-    + '<p class="footnote">발급: developers.kakao.com → 내 애플리케이션 → 앱 키 → REST API 키. 이 기기의 브라우저에만 저장돼요.</p>'
-    + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="savekakao">키 저장</button><button type="button" class="sbtn" data-sheet="clearkakao">키 지우기</button></div>'
-    + '<div class="setsep" aria-hidden="true"></div>'
-    + '<h3 class="sethead">카카오맵 실시간 지도</h3>'
-    + '<p class="footnote"><b>기본 내장 키</b>가 앱에 들어 있어 새 기기에서도 링크만 열면 바로 실시간 카카오맵이 켜져요. 이 키는 <b>https://monokuro9799.github.io</b> · <b>https://localhost</b> 도메인에만 작동하도록 잠겨 있어요. 아래에 직접 저장한 값이 있으면 그 값을 우선 사용하고, <b>JavaScript 키 삭제</b>를 누르면 기본 내장 키로 돌아가요. 불러오지 못하거나 오프라인이면 내장 오프라인 지도로 자동 전환돼요.</p>'
-    + '<div class="field"><label for="setKakaoJsKey">카카오맵 JavaScript 키 (실시간 지도)</label><input id="setKakaoJsKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="카카오맵 JavaScript 키" value="' + esc(jsKey) + '"></div>'
+    + '<h3 class="sethead">주소·장소 검색 · 카카오맵 실시간 지도</h3>'
+    + '<p class="footnote"><b>JavaScript 키 하나로 실시간 지도 + 주소·장소 검색이 기본 작동해요 (REST API 키는 선택 사항)</b> — 기본 내장된 도메인 잠금 JavaScript 키의 카카오 검색 서비스(Places·Geocoder)로 실시간 주소·장소 검색과 자동완성, 핀 좌표 변환이 바로 작동해요. 오프라인이거나 실패하면 내장 동구 주소 사전(도로명·아파트·건물·시설 449곳)만으로 자동완성이 이어져요.</p>'
+    + '<p class="footnote"><b>기본 내장 키</b>는 <b>https://monokuro9799.github.io</b> · <b>https://localhost</b> 도메인에만 작동하도록 잠겨 있어요. 아래에 직접 저장한 값이 있으면 그 값을 우선 사용하고, <b>JavaScript 키 삭제</b>를 누르면 기본 내장 키로 돌아가요. 불러오지 못하거나 오프라인이면 내장 오프라인 지도로 자동 전환돼요.</p>'
+    + '<div class="field"><label for="setKakaoJsKey">카카오맵 JavaScript 키 (실시간 지도 + 주소·장소 검색)</label><input id="setKakaoJsKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="카카오맵 JavaScript 키" value="' + esc(jsKey) + '"></div>'
     + '<p class="footnote">지금 사용 중: ' + (jsKeyCustom ? '이 기기에 직접 저장한 JavaScript 키' : '<b>기본 내장 JavaScript 키</b>') + '. 발급: developers.kakao.com → 내 애플리케이션 → 앱 키 → JavaScript 키. JavaScript SDK 도메인에는 <b>https://monokuro9799.github.io</b> 등록이 필요해요.</p>'
     + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="savekakaojs">JavaScript 키 저장</button><button type="button" class="sbtn" data-sheet="clearkakaojs">JavaScript 키 삭제</button></div>'
+    + '<div class="setsep" aria-hidden="true"></div>'
+    + '<h3 class="sethead">카카오 REST API 키 (선택)</h3>'
+    + '<p class="footnote">REST API 키는 선택 사항이에요. 비워 두어도 위의 기본 내장 JavaScript 키 검색 서비스로 실시간 주소·장소 검색이 자동 작동해요. 본인 카카오 REST API 키를 넣으면 그 키의 REST 검색을 우선 사용하고, 실패하거나 오프라인이면 내장 사전으로 자동 폴백해요.</p>'
+    + '<div class="field"><label for="setKakaoKey">카카오 REST API 키</label><input id="setKakaoKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="카카오 REST API 키 (선택 · 무료)" value="' + esc(key) + '"></div>'
+    + '<p class="footnote">발급: developers.kakao.com → 내 애플리케이션 → 앱 키 → REST API 키. 이 기기의 브라우저에만 저장돼요.</p>'
+    + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="savekakao">REST 키 저장</button><button type="button" class="sbtn" data-sheet="clearkakao">REST 키 지우기</button></div>'
     + '</section>'
     + '<section class="setsec" id="setBackup">'
     + '<h3 class="sethead">데이터 백업 · 복원</h3>'
@@ -8294,7 +8372,7 @@ function saveKakaoKeyFromSheet(clear) {
   var v = clear ? '' : String(el ? el.value : '').trim();
   if (v) sSet(CFG_KAKAO_KEY, v); else sDel(CFG_KAKAO_KEY);
   if (el) el.value = v;
-  toast(v ? '카카오 REST API 키를 저장했어요' : '카카오 키를 비웠어요 · 내장 사전만 사용해요');
+  toast(v ? '카카오 REST API 키를 저장했어요 · 이 키의 REST 검색을 우선 사용해요' : '카카오 REST API 키를 비웠어요 · 기본 내장 JavaScript 키 검색을 사용해요');
 }
 function saveKakaoJsKeyFromSheet(clear) {
   var el = $('setKakaoJsKey');

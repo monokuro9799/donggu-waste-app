@@ -16,7 +16,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v10) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
+| `sw.js` | 서비스 워커(v11) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
@@ -72,18 +72,20 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 ---
 
-## 5. 카카오 REST API 키 (선택)
+## 5. 주소·장소 검색 (기본 내장 JavaScript 키) · 카카오 REST API 키 (선택)
 
-자동완성은 **키 없이도** 앱에 내장된 동구 사전(도로명 300여 개 · 아파트 · 건물 · 공공시설)으로 작동합니다.
-`중앙` → 중앙대로, `서린` → 좌천서린엘마르더뷰아파트, `신화` → 신화하니엘 팔라시오, `그라` → 그라시아, `안창` → 안창로 처럼 앞글자만 쳐도 목록이 뜹니다.
+**JavaScript 키 하나로 실시간 지도 + 주소·장소 검색이 기본 작동해요 (REST API 키는 선택 사항)** — 앱에 내장된 도메인 잠금 JavaScript 키(`DEFAULT_KAKAO_JS_KEY`)의 Kakao Maps JS SDK `libraries=services` 로
+`kakao.maps.services.Geocoder.addressSearch`(주소 지오코딩) + `kakao.maps.services.Places.keywordSearch`(장소 검색)를 호출해,
+**REST API 키를 넣지 않은 새 기기에서도** 주소·장소 자동완성과 정확한 핀 좌표가 바로 작동합니다.
+(`중앙` → 중앙대로, `서린` → 좌천서린엘마르더뷰아파트, `신화` → 신화하니엘 팔라시오, `그라` → 그라시아, `안창` → 안창로` + 카카오 검색 결과)
 
-카카오 키를 넣으면 같은 목록에 **카카오 지도 검색 결과(정확한 좌표 포함)** 가 함께 추가됩니다.
-
-1. <https://developers.kakao.com> 접속 → 로그인 → **내 애플리케이션** → **애플리케이션 추가하기** (앱 이름 아무거나).
-2. 만든 앱 → **앱 키** → **REST API 키** 복사.
-3. 앱에서 상단 **설정** → **카카오 REST API 키** 칸에 붙여넣고 **키 저장**.
-   (이 기기의 브라우저 `localStorage` 의 `w.cfg.kakaoRestKey` 에만 저장됩니다. 키를 비우면 내장 사전만 사용합니다.)
-4. 카카오 로컬 API 는 무료 쿼터가 있으며, 실패하거나 오프라인이면 조용히 내장 사전만 표시됩니다.
+- 검색 결과가 없거나 SDK 로드 실패·오프라인이면 앱에 내장된 동구 사전(도로명·아파트·건물·공공시설 449곳)으로 조용히 폴백합니다.
+- **카카오 REST API 키 (선택)**: 본인 REST API 키를 넣으면 내장 사전·services 검색에 더해 REST 검색을 우선 사용합니다.
+  1. <https://developers.kakao.com> 접속 → 로그인 → **내 애플리케이션** → **애플리케이션 추가하기** (앱 이름 아무거나).
+  2. 만든 앱 → **앱 키** → **REST API 키** 복사.
+  3. 앱에서 상단 **설정** → **카카오 REST API 키** 칸에 붙여넣고 **REST 키 저장**.
+     (이 기기의 브라우저 `localStorage` 의 `w.cfg.kakaoRestKey` 에만 저장됩니다. 키를 비우면 기본 내장 JavaScript 키 검색으로 돌아갑니다.)
+  4. 카카오 로컬 API 는 무료 쿼터가 있으며, 실패하거나 오프라인이면 조용히 내장 사전만 표시됩니다.
 
 > Kakao Developers → 내 애플리케이션 → **플랫폼** 에서 Web 사이트 도메인에 사용하는 주소
 > (`https://<계정>.github.io`)를 등록하면 카카오 쪽 제한을 피할 수 있습니다.
@@ -94,6 +96,7 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 앱에는 **도메인 잠금이 완료된 카카오 JavaScript 키**(`DEFAULT_KAKAO_JS_KEY` — `https://monokuro9799.github.io` · `https://localhost` 전용)가 기본 내장되어 있어, **새 기기에서도 링크만 열면 바로 카카오맵 실시간 지도**(실제 도로·건물·타일)가 뜨고
 핀·번호·완료/물건없음/`pp` 색·아파트 다이아몬드·`내 위치` 버튼이 그대로 연동됩니다.
+같은 JavaScript 키에 `&libraries=services` 로 불러오는 검색 서비스(Places·Geocoder)로 주소·장소 자동완성과 핀 좌표 변환도 기본 작동합니다(5번).
 JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠가 주므로 코드에 내장해도 안전합니다.
 반면 **REST API 키는 도메인 잠금이 없어 절대 내장하지 않습니다**(아래 5번의 `w.cfg.kakaoRestKey` — 사용자가 설정 시트에서만 직접 입력).
 
@@ -200,7 +203,9 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 1. **한글 이름 로그인 + 선택형 클라우드 동기화 (Supabase)** — 5-2번. 이메일 없이 `이름 + 비밀번호` 로 로그인/회원가입, 로그인 시 양방향 병합, 변경 시 800ms 디바운스 자동 저장, 상단 `동기화` 버튼·상태 배지(`오프라인`/`로그인 필요`/`동기화 중`/`동기화됨`). 로그인하지 않아도 로컬 전용으로 100% 동작합니다.
 2. **헤더 왼쪽 상단 팀 버튼 `범일팀 ▾` → 드롭다운으로 `범일팀` / `초량팀` 전환** — 5-3번. 가로 팀 세그먼트 바를 없애고 현재 팀 버튼 + 드롭다운으로 바꿨습니다. 범일팀은 기존 `w.*`, 초량팀은 `t2.*` 로 데이터를 완전 분리(공통 설정 `w.cfg.*` 는 공유).
-3. **서비스 워커 v10** — `CACHE_NAME` `donggu-waste-pickup-v9` → `v10`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+3. **서비스 워커 v11** — `CACHE_NAME` `donggu-waste-pickup-v10` → `v11`.
+   - **도메인 잠금 Kakao JavaScript 키 + services 검색 전환** — SDK URL 에 `&libraries=services` 를 붙이고, `w.cfg.kakaoRestKey` 가 비어 있으면(새 폰 포함) `kakao.maps.services.Geocoder.addressSearch` + `kakao.maps.services.Places.keywordSearch` 로 실시간 주소·장소 검색·자동완성·핀 좌표 변환을 자동 수행합니다. `kakaoRestKey` 를 직접 넣어 둔 경우엔 기존 REST 호출을 우선 사용하고, 실패·오프라인이면 내장 동구 사전 449곳으로 폴백합니다. 설정 시트 문구도 "JavaScript 키 하나로 실시간 지도 + 주소·장소 검색이 기본 작동해요 (REST API 키는 선택 사항)" 로 정리했습니다.
+   - (v10) `*.supabase.co` 요청은 캐시하지 않고 통과.
    - **카카오맵 JavaScript 키 기본 내장** — 도메인 잠금(`https://monokuro9799.github.io` · `https://localhost`)이 완료된 `DEFAULT_KAKAO_JS_KEY` 를 내장해 새 기기·빈 `localStorage` 에서도 링크만 열면 바로 실시간 카카오맵을 시도합니다. `w.cfg.kakaoJsKey` 에 직접 저장한 값이 있으면 그 값을 우선 사용하고, **JavaScript 키 삭제**는 기본 내장 키로 되돌립니다. REST API 키는 도메인 잠금이 없어 내장하지 않습니다.
    - **Supabase 공개 설정 기본 내장** — `DEFAULT_SUPABASE_URL` · `DEFAULT_SUPABASE_KEY`(Project URL + Publishable key, RLS 보호)를 내장해 새 기기·빈 `localStorage` 에서도 링크만 열면 바로 `#authGate` 로그인 화면이 뜹니다. `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 가 있으면 그 값을 우선 사용하고, 설정 시트의 **삭제**는 기본 내장 설정으로 안전하게 되돌립니다.
    - **지도 기본은 핀만 · 경로선 토글(기본 OFF)** — 기본 정렬을 `동선순`에서 `노트순`(입력순)으로 바꾸고, 오프라인 지도 SVG(`.ovroute`)와 카카오맵 `Polyline` 모두 기본 상태에서는 그리지 않습니다. 지도 상단(전체화면 포함)의 작은 **`경로선`** 버튼을 켰을 때만 현재 순서대로 연결선을 표시합니다. 핀 클릭 상세 카드 · `내 위치` 파란 점 · 완료/`pp`/아파트 스타일은 그대로입니다.
