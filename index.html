@@ -7059,9 +7059,12 @@ function renderDay(opts) {
     if (v.isAptStop) return v.status !== 'done' && hasCoords(v);
     return v.status !== 'done' && v.status !== 'missing';
   });
+  var cardWasHidden = !!($('mapCard') && $('mapCard').hidden);
   renderPinMap(ordered, sel);
   renderMapDir(todoOrdered);
   renderMapMeta(sel, hasAptPin);
+  /* v14: 빈 날/빈 팀에서 돌아와 지도 카드가 다시 보이게 될 때 — 숨겨진 카드 안에서 그려진 핀(특히 카카오맵)을 다시 그린다 */
+  if (cardWasHidden && $('mapCard') && !$('mapCard').hidden) renderPinMap(ordered, sel);
   if (!opts.skipMap) syncFrame(sel);
   if (ui.jumpId && typeof setTimeout === 'function') {
     var _jid = ui.jumpId;
