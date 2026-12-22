@@ -14,7 +14,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 
 | 파일 | 설명 |
 |---|---|
-| `index.html` | 앱 전체 (UI · 수거 · 접수 · 아파트 · 제니스 · 내장 오프라인 지도 · 주소 자동완성 · 백업/복원) |
+| `index.html` | 앱 전체 (UI · 수거 · 접수 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
 | `sw.js` | 서비스 워커 — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
@@ -86,6 +86,22 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 > Kakao Developers → 내 애플리케이션 → **플랫폼** 에서 Web 사이트 도메인에 사용하는 주소
 > (`https://<계정>.github.io`)를 등록하면 카카오 쪽 제한을 피할 수 있습니다.
+
+---
+
+## 5-1. 카카오맵 실시간 지도 (선택)
+
+기본은 앱에 내장된 **오프라인 지도(BASEMAP)** 로 그려서 신호가 없어도 수거지 핀·동선이 보입니다.
+여기에 **카카오 JavaScript 키**를 넣으면 같은 지도 자리에 **카카오맵 실시간 지도**(실제 도로·건물·타일)가 뜨고,
+핀·번호·완료/물건없음/`pp` 색·아파트 다이아몬드·동선 선·`내 위치` 버튼이 그대로 연동됩니다.
+
+1. <https://developers.kakao.com> → 내 애플리케이션 → **앱 키** → **JavaScript 키** 복사.
+2. 같은 앱 → **플랫폼** → **Web** → 사이트 도메인에 `https://monokuro9799.github.io` 등록.
+3. 앱 상단 **설정** → **카카오맵 JavaScript 키 (실시간 지도)** 칸에 붙여넣고 **JavaScript 키 저장**.
+   (`localStorage` 의 `w.cfg.kakaoJsKey` 에만 저장되며, 코드·저장소에는 키가 들어가지 않습니다. `w.cfg.*` 라서 덮어쓰기 가져오기에서도 보존됩니다.)
+4. 지도 위 **[실시간 | 오프라인]** 칩으로 현장에서 언제든 오프라인 지도로 바꿀 수 있고, 다시 **실시간** 을 누르면 바로 돌아옵니다.
+5. 키가 없거나 · 도메인 미등록 · SDK 로드 실패 · 오프라인이면 **조용히 내장 오프라인 지도로 자동 폴백**합니다.
+   카카오 SDK·타일(`dapi.kakao.com` 등 외부 요청)은 서비스 워커가 캐시하지 않습니다.
 
 ---
 
