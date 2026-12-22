@@ -16,7 +16,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v15) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
+| `sw.js` | 서비스 워커(v16) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -228,6 +228,18 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-8. 초량팀 약어(약칭) 제외 (v16)
+
+팀 구역이 달라 **초량팀에서는 범일팀 약어(약칭) 기능을 끄고**, 범일팀은 v15 와 100% 동일하게 유지합니다.
+
+- **완전히 끄는 것 (초량팀 전용)** — `ADDR_DICT` 5번째 칸 별칭(약어) 매칭, 약어 추천·약칭 자동완성·약칭 자동 치환(약어를 고르면 주소가 바뀌는 동작), 빈 입력 시 뜨는 아파트 추천 목록, 아파트 추가 시트의 `자주 쓰는 아파트` 칩(`APT_SUGGEST`), 주소 입력란의 약어 예시 안내(예: `중앙, 서린, 신화, 안창` · `예: 삼정그린코아` · `예: 범일로 123 / 관리실`).
+- **그대로 유지 (초량팀)** — 카카오 실시간 주소·장소 검색(`Geocoder.addressSearch` · `Places.keywordSearch`), 자유입력(가게명 그대로 저장), 내장 동구 사전의 순수 도로명·건물명·시설명 검색(예: `안창` → `안창로`, `중앙` → `중앙대로`), 좌표·핀 반영.
+- **범일팀(`beomil`)** — v15 와 100% 동일: `ADDR_DICT` 별칭 검색(`동원A` → `좌천동원드림타운아파트`, `썬op` · `문화A` 등), 빈 입력 아파트 목록, `자주 쓰는 아파트` 칩, 예시 안내 그대로.
+- **팀별 분기 구조** — `TEAM_ABBR = { beomil: {...}, choryang: {...} }` 와 `teamAbbrCfg()` · `teamAbbrAliasesOf(entry)` · `addrAcHint(kind)`, 팀별 `AC_INDEX[team]` 캐시. 나중에 초량팀 전용 약어를 받으면 `TEAM_ABBR.choryang.aliases` 에 `{ '사전 이름 또는 주소': ['약어', ...] }` 로 넣으면 자동완성·치환이 켜집니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v16` 으로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v15 부터는 🔒 관리자 2차 비밀번호 → **설정 · 백업** 탭) → **데이터 백업 · 복원**:
@@ -274,6 +286,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 4. **v14 PC·폴드 펼침 2단 레이아웃** — 5-6번. `@media (min-width: 720px)` 에서 왼쪽 고정 큰 지도 + 오른쪽 탭/목록/정산 2단(1200px 이상 지도 58.5% / 패널 41.5%). 720px 미만은 v13 1단 그대로. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v13` → `v14`.
    - **접수 탭 결제·미수거 필터** — `전체 | 현금 | 카드 | 송금 | 미수거` 칩 바(개수 표시)로 일반 접수·제니스·아파트 세대 목록을 필터링. `미수거`는 `!done`만, 결제 수단 필터는 가격의 결제 방법(없으면 접수 방식 `송금`/`현금·카드`) 기준이며 검색어와 AND로 적용.
 5. **v15 설정 단순화 · 🔒 관리자 `설정 · 백업` 탭** — 5-7번. 일반 `설정` 모달은 내 계정 카드(`이름·팀` · 마지막 동기화 · `지금 동기화` · `로그아웃`)와 `🔒 관리자` 버튼만 남기고, Supabase · 카카오 키 · 데이터 백업 · 복원 UI 는 `🔒 관리자` 모달의 `설정 · 백업` 탭(`가입자 | 접속 기기 | 설정 · 백업`)으로 이동했습니다. 저장 키(`w.cfg.*`)와 동작은 그대로이며 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v14` → `v15`.
+6. **v16 초량팀 약어(약칭) 제외** — 5-8번. 팀 구역이 달라 초량팀에서는 범일팀 약어(약칭) 기반 기능(`ADDR_DICT` 별칭 매칭 · 약어 추천 · 약칭 자동완성 · 약칭 자동 치환 · 빈 입력 아파트 추천 목록 · `자주 쓰는 아파트` 칩 · 약어 예시 안내 문구)을 비활성/숨김 처리했습니다. 초량팀에서도 카카오 실시간 주소·장소 검색, 자유입력, 순수 도로명·건물명 검색은 그대로 동작합니다. 범일팀은 v15 와 100% 동일하며, 팀별 분기는 `TEAM_ABBR` 설정으로 분리해 초량팀 전용 약어를 나중에 쉽게 붙일 수 있습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v15` → `v16`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,
