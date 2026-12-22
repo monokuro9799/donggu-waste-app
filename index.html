@@ -447,7 +447,50 @@
   .modebtn{flex:1;min-width:0;min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--quiet);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
   .modebtn[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
   .modebtn:active{transform:scale(.97);}
+  .modebtn.settlemode{flex:0 0 74px;font-size:13px;}
   .intakeview{min-width:0;}
+  /* 금~목 주간 정산 탭 */
+  .settleview{min-width:0;}
+  .settlenav .iweeklab{font-size:11.5px;}
+  .settlenav .iweeknav{padding:0 8px;font-size:12px;}
+  .settleweekrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 4px 8px;}
+  .settleweekhint{font-size:11.5px;line-height:1.4;color:var(--quiet);}
+  .settleweekbtn{flex:none;min-height:36px;padding:0 12px;font-size:12px;}
+  .settleweekbtn[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .settlecard{margin-top:10px;padding:16px;}
+  .settlelab{margin:0 0 4px;font-size:12.5px;font-weight:700;line-height:1.4;color:var(--quiet);}
+  .settletotalline{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  .settletotal{margin:0;font-size:34px;font-weight:800;line-height:1.15;letter-spacing:-0.02em;color:var(--text);}
+  .settletotal .u{font-size:52%;font-weight:700;margin-left:2px;color:var(--quiet);letter-spacing:0;}
+  .settlecnt{margin:0;font-size:13px;font-weight:700;color:var(--quiet);white-space:nowrap;}
+  .settlecnt b{color:var(--text);font-weight:800;}
+  .settlechips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;}
+  .settlechip{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;}
+  .settlechip b{font-weight:800;}
+  .settlechip.paycash,.settlechip.paycard{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .settlechip.paytransfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
+  .settlechip.pother{background:var(--fill);color:var(--quiet);}
+  .settlenote{margin:10px 0 0;font-size:12px;line-height:1.45;color:var(--quiet);}
+  .settledays{margin-top:10px;padding:8px 10px;}
+  .settledays .settlelab{padding:6px 8px 4px;}
+  .settledaylist{display:flex;flex-direction:column;}
+  .settlerow{display:flex;flex-direction:column;gap:6px;width:100%;min-height:44px;padding:11px 8px;border:0;border-top:1px solid var(--fill);border-radius:0;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background .15s ease-out;}
+  .settlerow:first-child{border-top:0;}
+  .settlerow:active{background:var(--fill);border-radius:12px;}
+  .settlerow .srowtop{display:flex;align-items:baseline;gap:8px;min-width:0;}
+  .settlerow .sdate{font-size:14px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;}
+  .settlerow .sdate .swd{font-weight:700;color:var(--quiet);}
+  .settlerow .stoday{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;background:var(--key);color:var(--on-key);font-size:10.5px;font-weight:800;white-space:nowrap;}
+  .settlerow .scnt{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--quiet);white-space:nowrap;}
+  .settlerow .stot{min-width:74px;text-align:right;font-size:14px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;}
+  .settlerow .spays{display:flex;flex-wrap:wrap;gap:5px;}
+  .settlerow .spay{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;line-height:1.3;white-space:nowrap;}
+  .settlerow .spay.paycash,.settlerow .spay.paycard{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .settlerow .spay.paytransfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
+  .settlerow .spay.pother{background:var(--fill);color:var(--quiet);}
+  .settlerow.zero{opacity:.45;}
+  .settlerow.zero .stot{font-weight:700;color:var(--quiet);}
+  .settleempty{margin:10px 4px 2px;font-size:12px;line-height:1.5;color:var(--quiet);}
   .iweekbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 10px;min-width:0;}
   .iweeklab{flex:1 1 auto;min-width:0;text-align:center;font-size:12.5px;font-weight:700;color:var(--text);line-height:1.35;}
   .iweeknav{flex:none;font-size:12.5px;padding:0 10px;}
@@ -811,6 +854,7 @@
   <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
     <button type="button" class="modebtn" data-mode="pickup" role="tab" aria-pressed="true">수거</button>
     <button type="button" class="modebtn" data-mode="intake" role="tab" aria-pressed="false">접수</button>
+    <button type="button" class="modebtn settlemode" data-mode="settle" role="tab" aria-pressed="false">정산</button>
   </div>
   <div id="pickupView">
 
@@ -964,6 +1008,13 @@
       <section class="card aaptheadcard" id="aptHeadCard" aria-label="아파트 접수 현황"></section>
       <div class="ilist alist" id="aptList" aria-live="polite"></div>
     </div>
+  </div>
+
+  <div id="settleView" class="settleview" hidden>
+    <div id="settleWeekBar"></div>
+    <section class="card settlecard" id="settleSummary" aria-label="금~목 주간 정산 합계"></section>
+    <section class="card settledays" id="settleDays" aria-label="금~목 일별 정산"></section>
+    <p class="settleempty">날짜 줄을 누르면 그 날짜의 접수 탭으로 바로 이동해요. 빠진 가격을 입력하거나 수정할 수 있어요.</p>
   </div>
 </div>
 
@@ -1127,7 +1178,7 @@ var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 �
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'route', selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', syncName: '', syncTeam: '', gateTeam: 'beomil' };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'route', selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', syncName: '', syncTeam: '', gateTeam: 'beomil' };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -4179,15 +4230,17 @@ function setActiveTeam(team, quiet) {
   var si = $('searchInput'); if (si) si.value = '';
   var si2 = $('intakeSearchInput'); if (si2) si2.value = '';
   closeSearchResults();
-  initDay(); initIntake(); applyModeUI(); renderDay(); renderIntake();
+  initDay(); initIntake(); applyModeUI(); renderDay(); renderIntake(); renderSettle();
   if (prev !== t && !quiet) toast(teamLabel(t) + '으로 전환했어요');
 }
 function initIntake() {
-  ui.mode = (ssGet('w.mode') === 'intake') ? 'intake' : 'pickup';
+  var sm = ssGet('w.mode');
+  ui.mode = (sm === 'intake') ? 'intake' : (sm === 'settle' ? 'settle' : 'pickup');
   var tk = todayKey();
   if (!isWeekdayKey(tk)) tk = nextMondayOf(tk);
   ui.intakeDay = tk;
   ui.weekStart = mondayOf(tk);
+  ui.settleStart = settleWeekStartOf(todayKey());
   ui.iaDay = tk;
   ui.iaPay = 'cash_card';
   ui.intakeEditId = null;
@@ -4221,26 +4274,29 @@ function initIntake() {
 function renderModeBar() {
   var bar = $('modeBar'); if (!bar) return;
   bar.innerHTML = '<button type="button" class="modebtn" data-mode="pickup" role="tab" aria-pressed="' + (ui.mode === 'pickup') + '">수거</button>'
-    + '<button type="button" class="modebtn" data-mode="intake" role="tab" aria-pressed="' + (ui.mode === 'intake') + '">접수</button>';
+    + '<button type="button" class="modebtn" data-mode="intake" role="tab" aria-pressed="' + (ui.mode === 'intake') + '">접수</button>'
+    + '<button type="button" class="modebtn settlemode" data-mode="settle" role="tab" aria-pressed="' + (ui.mode === 'settle') + '">정산</button>';
 }
 function applyModeUI() {
-  var mode = ui.mode === 'intake' ? 'intake' : 'pickup';
-  var pv = $('pickupView'), iv = $('intakeView');
+  var mode = ui.mode === 'intake' ? 'intake' : (ui.mode === 'settle' ? 'settle' : 'pickup');
+  var pv = $('pickupView'), iv = $('intakeView'), sv = $('settleView');
   if (pv) pv.hidden = (mode !== 'pickup');
   if (iv) iv.hidden = (mode !== 'intake');
+  if (sv) sv.hidden = (mode !== 'settle');
   if (document.body && document.body.classList) {
     if (mode === 'intake') document.body.classList.add('intake-mode');
     else document.body.classList.remove('intake-mode');
   }
   renderModeBar();
-  var hs = $('headSub'); if (hs) hs.textContent = ((mode === 'intake') ? '월~금 접수 공책' : '수거 노트') + ' · ' + teamLabel(activeTeam());
+  var hs = $('headSub'); if (hs) hs.textContent = ((mode === 'intake') ? '월~금 접수 공책' : (mode === 'settle' ? '금~목 주간 정산' : '수거 노트')) + ' · ' + teamLabel(activeTeam());
 }
 function setMode(mode) {
-  ui.mode = (mode === 'intake') ? 'intake' : 'pickup';
+  ui.mode = (mode === 'intake') ? 'intake' : (mode === 'settle' ? 'settle' : 'pickup');
   ssSet('w.mode', ui.mode);
   applyModeUI();
   searchTargets().forEach(function (t) { var e = $(t.input); if (e) e.value = ui.searchQuery || ''; });
   if (ui.mode === 'intake') renderIntake();
+  else if (ui.mode === 'settle') renderSettle();
   else renderDay({ skipMap: true });
 }
 function renderIntakeChips() {
@@ -5334,6 +5390,133 @@ function renderPriceSummaries() {
     if (ti.count > 0) { ib.hidden = false; ib.innerHTML = '<p class="psumline" id="intakePriceSummaryText">' + priceSummaryHtml(ti) + '</p>'; }
     else { ib.hidden = true; ib.innerHTML = ''; }
   }
+}
+/* ---------------- 주간 정산 (금요일 ~ 목요일 · KST 날짜 키 기준) ----------------
+   정산 주간: 기준 날짜가 속한 금요일 00:00 ~ 다음 목요일 23:59 (금요일이면 그날~+6일)
+   집계 대상: 일반 항목(base + addedItem, !hide) + 제니스 + 추가 아파트 세대 전부
+   결제 분류: payMethod(현금/카드/송금 확정) → 없으면 payType 'transfer' = 송금 → 그 밖의 가격 있는 건 = 미분류
+   → 현금 + 카드 + 송금 + 미분류 === 총 합계 (항상 일치) */
+function settleWeekStartOf(dayKey) {
+  var k = parseDayKey(dayKey) ? dayKey : todayKey();
+  var back = (dayOfWeek(k) + 2) % 7; /* 금요일부터 지난 일수: 금 0 · 토 1 · 일 2 · 월 3 · 화 4 · 수 5 · 목 6 */
+  return addDays(k, -back);
+}
+function settleWeekEndOf(startKey) { return addDays(startKey, 6); }
+function settleWeekRangeText(startKey) {
+  var s = String(startKey).split('-'), e = String(settleWeekEndOf(startKey)).split('-');
+  return s[0] + '-' + s[1] + '-' + s[2] + ' (금) ~ ' + e[0] + '-' + e[1] + '-' + e[2] + ' (목)';
+}
+function settlePayKind(v) {
+  var m = unitPayMethod(v && v.payMethod);
+  if (m) return m;
+  if (v && v.payType === 'transfer') return 'transfer';
+  return 'other';
+}
+function settleDayTotals(dayKey) {
+  var t = { day: dayKey, count: 0, cash: 0, card: 0, transfer: 0, other: 0, total: 0, noPrice: 0, undone: 0 };
+  function add(v) {
+    t.count++;
+    if (!v.done) t.undone++;
+    var n = parseInt(normPrice(v.price), 10) || 0;
+    if (!(n > 0)) { t.noPrice++; return; }
+    t.total += n;
+    var k = settlePayKind(v);
+    if (k === 'cash') t.cash += n;
+    else if (k === 'card') t.card += n;
+    else if (k === 'transfer') t.transfer += n;
+    else t.other += n;
+  }
+  intakeEntries(dayKey).forEach(add);
+  zenithEntries(dayKey).forEach(add);
+  aptMetasForDay(dayKey).forEach(function (a) { aptUnits(a.id).forEach(add); });
+  return t;
+}
+function settleWeekTotals(startKey) {
+  var start = settleWeekStartOf(startKey || todayKey());
+  var t = { start: start, end: settleWeekEndOf(start), count: 0, cash: 0, card: 0, transfer: 0, other: 0, total: 0, noPrice: 0, undone: 0, days: [] };
+  for (var i = 0; i < 7; i++) {
+    var d = settleDayTotals(addDays(start, i));
+    t.days.push(d);
+    t.count += d.count; t.cash += d.cash; t.card += d.card; t.transfer += d.transfer;
+    t.other += d.other; t.total += d.total; t.noPrice += d.noPrice; t.undone += d.undone;
+  }
+  return t;
+}
+function settleDaysHtml(t) {
+  var tk = todayKey();
+  var html = '<div class="settledaylist">';
+  t.days.forEach(function (d) {
+    var p = String(d.day).split('-');
+    var wd = WD_LABEL[dayOfWeek(d.day)];
+    var isToday = d.day === tk;
+    var dateHtml = '<span class="sdate">' + esc(p[1] + '/' + p[2]) + ' <span class="swd">(' + wd + ')</span></span>' + (isToday ? '<span class="stoday">오늘</span>' : '');
+    var alabel = p[0] + '.' + p[1] + '.' + p[2] + ' (' + wd + ') ' + d.count + '건 · 합계 ' + won(d.total) + ' · 접수 탭으로 이동';
+    if (d.count === 0) {
+      html += '<button type="button" class="settlerow zero" data-settle-day="' + esc(d.day) + '" aria-label="' + esc(alabel) + '">'
+        + '<span class="srowtop">' + dateHtml + '<span class="scnt">0건</span><span class="stot">—</span></span></button>';
+      return;
+    }
+    html += '<button type="button" class="settlerow" data-settle-day="' + esc(d.day) + '" aria-label="' + esc(alabel) + '">'
+      + '<span class="srowtop">' + dateHtml + '<span class="scnt">' + d.count + '건</span><span class="stot">' + won(d.total) + '</span></span>'
+      + '<span class="spays">'
+      + '<span class="spay paycash">현금 ' + won(d.cash) + '</span>'
+      + '<span class="spay paycard">카드 ' + won(d.card) + '</span>'
+      + '<span class="spay paytransfer">송금 ' + won(d.transfer) + '</span>'
+      + (d.other > 0 ? '<span class="spay pother">미분류 ' + won(d.other) + '</span>' : '')
+      + '</span></button>';
+  });
+  html += '</div>';
+  return html;
+}
+function renderSettle() {
+  if (!ui.settleStart) ui.settleStart = settleWeekStartOf(todayKey());
+  var start = ui.settleStart;
+  var thisStart = settleWeekStartOf(todayKey());
+  var cur = (start === thisStart);
+  var wb = $('settleWeekBar');
+  if (wb) {
+    wb.innerHTML = '<div class="iweekbar settlenav">'
+      + '<button type="button" class="pill iweeknav" id="settlePrev" data-settle-week="-1" aria-label="이전 주">‹ 이전 주</button>'
+      + '<span class="iweeklab" id="settleWeekLabel">' + esc(settleWeekRangeText(start)) + '</span>'
+      + '<button type="button" class="pill iweeknav" id="settleNext" data-settle-week="1" aria-label="다음 주">다음 주 ›</button>'
+      + '</div><div class="settleweekrow"><span class="settleweekhint">금요일 ~ 목요일 · ' + esc(teamLabel(activeTeam())) + ' 정산</span>'
+      + '<button type="button" class="pill settleweekbtn" id="settleThisWeek" data-settle-week="0" aria-pressed="' + cur + '">이번 주</button></div>';
+  }
+  var t = settleWeekTotals(start);
+  var sum = $('settleSummary');
+  if (sum) {
+    var chips = '<span class="settlechip paycash">현금 <b>' + won(t.cash) + '</b></span>'
+      + '<span class="settlechip paycard">카드 <b>' + won(t.card) + '</b></span>'
+      + '<span class="settlechip paytransfer">송금 <b>' + won(t.transfer) + '</b></span>';
+    if (t.other > 0) chips += '<span class="settlechip pother">미분류 <b>' + won(t.other) + '</b></span>';
+    sum.innerHTML = '<p class="settlelab" id="settleRangeLab">주간 정산 합계 · ' + esc(settleWeekRangeText(start)) + (cur ? ' · 이번 주' : '') + '</p>'
+      + '<div class="settletotalline"><p class="settletotal" id="settleTotalNum">' + commaNum(String(t.total)) + '<span class="u">원</span></p>'
+      + '<p class="settlecnt" id="settleCount">총 <b>' + t.count + '건</b></p></div>'
+      + '<div class="settlechips" id="settleChips">' + chips + '</div>'
+      + '<p class="settlenote" id="settleNote">가격 미입력 ' + t.noPrice + '건 · 미수거 ' + t.undone + '건</p>';
+  }
+  var days = $('settleDays');
+  if (days) {
+    days.innerHTML = '<h2 class="settlelab" id="settleDaysTitle">금 ~ 목 일별 합계 · ' + esc(teamLabel(activeTeam())) + '</h2>' + settleDaysHtml(t);
+  }
+}
+function settleShiftWeek(dir) {
+  if (!dir) ui.settleStart = settleWeekStartOf(todayKey());
+  else ui.settleStart = addDays(ui.settleStart || settleWeekStartOf(todayKey()), dir * 7);
+  renderSettle();
+}
+function settleGotoIntake(dayKey) {
+  if (!parseDayKey(dayKey)) return;
+  clearSearchInput();
+  ui.mode = 'intake'; ssSet('w.mode', 'intake');
+  ui.intakeDay = dayKey; ui.weekStart = mondayOf(dayKey);
+  ui.intakePayFilter = 'all';
+  ui.zenithDelId = null; ui.zenithDup = null;
+  if (!isZenithDay(dayKey)) ui.zenithTab = 'general';
+  ui.aptTab = null; ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
+  applyModeUI();
+  renderIntake();
+  toast(fullDayLabel(dayKey) + ' 접수로 이동했어요');
 }
 function openPriceSheet(kind, id) {
   kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : 'item');
@@ -7351,6 +7534,7 @@ function refreshAfterImport() {
   applyModeUI();
   renderDay();
   renderIntake();
+  renderSettle();
 }
 function applyImportFromSheet() {
   var ta = $('importText');
@@ -8215,6 +8399,12 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  el = t.closest('[data-settle-week]');
+  if (el) { settleShiftWeek(parseInt(el.getAttribute('data-settle-week'), 10) || 0); return; }
+
+  el = t.closest('[data-settle-day]');
+  if (el) { settleGotoIntake(el.getAttribute('data-settle-day')); return; }
+
   el = t.closest('[data-mode]');
   if (el) { setMode(el.getAttribute('data-mode')); return; }
 
@@ -8715,6 +8905,7 @@ function boot() {
   applyModeUI();
   renderDay();
   if (ui.mode === 'intake') renderIntake();
+  if (ui.mode === 'settle') renderSettle();
   var gateEl = $('authGate');
   if (gateEl && gateEl.addEventListener) gateEl.addEventListener('click', onAuthGateClick);
   var gateAl = $('gateAutoLogin');
