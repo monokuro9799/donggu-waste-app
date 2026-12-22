@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v23) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v23", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v24) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v24", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -27,7 +27,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android`) |
 | `.github/workflows/pages.yml` | `main` push 시 GitHub Pages 자동 배포 |
 | `.github/workflows/build-apk.yml` | `main` push / 수동 실행 시 debug APK 빌드 → 아티팩트 `donggu-waste-pickup.apk` (90일 보관) |
-| `.github/scripts/patch_android_manifest.py` | 빌드 중 `AndroidManifest.xml` 에 `INTERNET` 권한 + `tel:`/`https:` queries 추가 |
+| `.github/scripts/patch_android_manifest.py` | 빌드 중 `AndroidManifest.xml` 에 `INTERNET` · `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한 + `tel:`/`https:`/`nmap:` queries 추가, `MainActivity.java` 에 첫 실행 위치 권한 요청 추가 |
 
 ---
 
@@ -72,7 +72,8 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
    - **출처를 알 수 없는 앱 설치 허용**을 한 번 켜야 할 수 있습니다.
    - 빌드할 때마다 debug 서명 키가 새로 만들어질 수 있어, 기존 설치 위에 덮어쓰기 설치가 거부되면
      먼저 기존 앱을 지우고 다시 설치하면 됩니다. (데이터는 미리 **내보내기** 해 두고, 새로 설치한 뒤 **가져오기** 로 복원)
-   - 앱 안에서 전화(`tel:`)·네이버지도·구글지도(`https:`) 링크가 열리도록 `AndroidManifest.xml` 에 권한과 queries 가 추가돼 있습니다.
+   - 앱 안에서 전화(`tel:`)·네이버지도·구글지도(`https:` · `nmap:`) 링크가 열리도록 `AndroidManifest.xml` 에 권한과 queries 가 추가돼 있습니다.
+   - **v24 위치 권한** — 첫 실행 때 안드로이드 위치 권한(정확한 위치 · 대략적인 위치) 허용 창이 한 번 뜹니다(이미 허용돼 있거나 이미 한 번 물었으면 다시 묻지 않고, 거부해도 앱은 그대로 사용). 앱 안 `내 위치` 버튼을 누를 때도 필요하면 다시 요청합니다.
 
 ---
 
@@ -327,6 +328,18 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-15. 지도 초기 위치·좌표 검증 수정 · APK 위치 권한 · 오프라인 지도 동구 전체 확장 (v24)
+
+- **지도가 일본 해상으로 축소되던 버그 수정** — 첫 로그인 직후나 빈 날에서 데이터가 들어올 때 `#mapCard` 가 아직 숨겨진 상태에서 카카오 지도 생성·`setBounds` 가 실행돼 크기 0인 컨테이너 기준으로 배율·중심이 계산되고, 그 뒤 카드가 보여도 `fitSig` 가 같아 재맞춤이 건너뛰어지던 문제였습니다. 숨김 컨테이너(`#mapCard.hidden` · `#mapOverview.hidden` · 상세 지도 · 전체화면 닫힘 · `offsetWidth/Height` 0)에서는 지도를 만들지도 범위를 맞추지도 않도록 가드를 넣고, 카드가 보이게 된 뒤에만 생성·`setBounds` 하도록 고쳤습니다.
+- **기본 중심 · 좌표 검증** — 핀이 0건이거나 데이터 도착 전에는 부산 동구 전체가 보이는 기본 중심(`35.133, 129.055`) · 배율 `6` 으로 고정합니다. 한국 범위(위도 `33~39` · 경도 `124~132`) 밖의 이상치 좌표(`0,0` · 외국 좌표)는 `hasCoords()` · 카카오맵 `bounds` · 오프라인 `pinLayout()` 에서 모두 제외합니다. 유효 핀이 1곳(또는 모두 같은 자리)이면 `setCenter` + 배율 `4` 로 과한 확대를 막습니다.
+- **로그인 · 동기화 직후 재맞춤** — 로그인 게이트가 닫힐 때(`hideAuthGate`)와 첫 동기화 반영(`refreshAfterImport`) 직후 `requestAnimationFrame` + 짧은 `setTimeout`(또는 80ms)으로 `relayout()` + `setBounds()` 를 한 번 더 호출합니다.
+- **APK 위치 권한** — `AndroidManifest.xml` 에 `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한을 추가하고, 빌드 중 `MainActivity.java` 를 패치해 **앱 첫 실행 때** 위치 권한 허용 창이 한 번 뜨게 했습니다(이미 허용돼 있으면 재요청 안 함 · 한 번 물은 뒤 자동 재요청 안 함 · 거부해도 앱은 그대로). `tel:` · `https:` · `nmap:` queries 와 Capacitor 기본 `BridgeWebChromeClient`(파일 선택 `onShowFileChooser` · 지오로케이션 프롬프트)는 그대로 유지합니다.
+- **오프라인 지도 동구 전체 확장** — 내장 `BASEMAP` 의 범위를 기존 범일·좌천·수정5·안창(`35.127~35.1505`, `129.0365~129.0685`)에서 부산 동구 전체(`bbox [35.110, 129.026, 35.156, 129.074]` — 초량1·2·3·6동 · 수정1·2·4·5동 · 좌천동 · 범일1·2·5동 · 안창마을 · 부산역 일대)로 넓혔습니다. 역은 부산역 · 부산 · 초량 · 부산진 · 좌천 · 범일 6개로 늘렸습니다.
+- **용량 밸런스** — 넓어진 면적(약 2.9배)에 맞춰 도로 단순화(RDP) 허용 오차를 완화하고, 건물 윤곽은 최소 면적 40m² · 상위 1,600동(면적순) · 5m 단순화로 제한했으며, 도로명 라벨은 2차 320m · 3차 150m 이상만 남겼습니다. `BASEMAP` 데이터는 236KB → 353KB, `index.html` 전체는 942,232 → 1,058,997바이트(v24 코드 수정분 포함, v23 배포본 936,752바이트 대비 +122,245바이트 약 +13%)입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v24` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -382,6 +395,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 11. **v21 내 계정 비밀번호 변경 · 관리자 가입자 비번 초기화/삭제** — 5-12번. 일반 `설정` 모달의 내 계정 카드에 로그인 상태에서만 보이는 `내 계정 비밀번호 변경` 접이식 입력칸(새 비밀번호 · 확인 · 6자 이상 · 일치 확인 · 보기/숨기기)을 추가하고 `PUT /auth/v1/user` 로 본인 비밀번호를 바꿉니다(성공 시 입력 비움·접기·안내 메시지, 세션·자동 로그인·다른 데이터 키는 그대로). `🔒 관리자` → 가입자 카드에 `비번 초기화` · `삭제`(본인 계정 차단)를 추가하고 `supabase/admin_user_mgmt_setup.sql`(`--` 주석 0개 · `admin_reset_user_password` · `admin_delete_user`, `team_state` 미변경)을 새로 마련했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v20` → `v21`.
 12. **v22 공식 수수료표 119품목 · 요금표 검색** — 5-13번. 부산 동구청 공식 별표 3 수수료표 119품목(가전제품 19 · 가구류 29 · 사무용품 10 · 주방용품 11 · 기타 50)을 `FEE_TABLE` 상수로 `index.html` 에 내장하고, 헤더 `요금표` · `설정` 최상단 · 로그인 게이트 `수수료표 보기` 로 여는 검색 모달을 추가했습니다. 공백·기호 무시 검색과 `소파`↔`쇼파` · `티비`→`TV` 별칭, 분류 칩, 총액 크게 표시, 빈 결과 안내를 지원하며 읽기 전용이라 `localStorage` 쓰기 0건입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v21` → `v22`.
 13. **v23 전화번호 7자리→051 자동 부착 · version.json 배포 포함** — 5-14번. `fmtPhone()` 에서 7자리 번호는 `051` 을 붙여 `051-XXX-XXXX` 로, 8자리는 기존대로 `010-XXXX-XXXX` 로 저장합니다(별도 칩 없음). 안내 문구를 `8자리→010 · 7자리→051 자동` 으로 맞췄고, GitHub Pages 워크플로 복사 목록·트리거 경로에 `version.json` 을 추가해 라이브 `version.json` 404 를 고쳤습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v22` → `v23`.
+14. **v24 지도 초기 위치·좌표 검증 수정 · APK 위치 권한 · 오프라인 지도 동구 전체 확장** — 5-15번. 숨김 컨테이너에서 카카오 지도를 만들지 않도록 가드하고, 카드가 보인 뒤 · 로그인 게이트가 닫힌 뒤 · 첫 동기화 직후에 지도 크기 재계산과 `setBounds` 를 다시 호출합니다. 핀 0건은 부산 동구 기본 중심(`35.133, 129.055`, 배율 `6`)으로 고정하고, 한국 범위 밖 이상치 좌표는 지도·핀에서 제외하며, 핀 1곳은 `setCenter` + 배율 `4` 로 처리합니다. APK 는 `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한과 첫 실행 권한 요청을 추가했고, 내장 오프라인 지도를 동구 전체(`35.110~35.156`, `129.026~129.074`)로 확장했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v23` → `v24`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,

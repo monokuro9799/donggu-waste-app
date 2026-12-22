@@ -1,13 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Capacitor 가 만든 android/app/src/main/AndroidManifest.xml 에
-   INTERNET 권한 + tel:/https: 인텐트 queries 를 추가한다 (이미 있으면 그대로 둠)."""
+"""Capacitor 가 만든 android/app/src/main/AndroidManifest.xml 과 MainActivity.java 를 패치한다.
+ - AndroidManifest: INTERNET · ACCESS_FINE_LOCATION · ACCESS_COARSE_LOCATION 권한 + tel:/https:/nmap: 인텐트 queries 추가 (이미 있으면 그대로 둠)
+ - MainActivity: 앱 첫 실행 시 위치 권한(ACCESS_FINE_LOCATION · ACCESS_COARSE_LOCATION) 런타임 요청 추가
+   (이미 허용돼 있으면 다시 묻지 않고, 한 번 물은 뒤에는 자동으로 다시 묻지 않으며, 거부해도 앱이 그대로 동작한다)
+"""
+import glob
 import pathlib
+import re
 import sys
 
 MANIFEST = pathlib.Path('android/app/src/main/AndroidManifest.xml')
 
 USES_INTERNET = '    <uses-permission android:name="android.permission.INTERNET" />\n'
+USES_LOCATION = (
+    '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n'
+    '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
+)
 
 QUERIES = '''    <queries>
         <!-- 전화 버튼(tel:) -->
@@ -24,37 +33,118 @@ QUERIES = '''    <queries>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <!-- 네이버지도 앱 바로가기(nmap:) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="nmap" />
+        </intent>
     </queries>
 '''
 
+MAIN_ACTIVITY_TEMPLATE = '''package {package};
 
-def main():
+import android.Manifest;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {{
+
+    private static final int REQ_FIRST_LOCATION = 24001;
+    private static final String PREFS_NAME = "donggu_waste_prefs";
+    private static final String KEY_ASKED_LOCATION = "asked_location_once";
+
+    private boolean hasLocationPermission() {{
+        boolean fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        return fine || coarse;
+    }}
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {{
+        super.onCreate(savedInstanceState);
+        /* v24: 첫 실행 시 위치 권한 허용 창 — 이미 허용돼 있으면 다시 묻지 않는다 */
+        try {{
+            SharedPreferences sp = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            if (!hasLocationPermission() && !sp.getBoolean(KEY_ASKED_LOCATION, false)) {{
+                sp.edit().putBoolean(KEY_ASKED_LOCATION, true).apply();
+                ActivityCompat.requestPermissions(this, new String[] {{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                }}, REQ_FIRST_LOCATION);
+            }}
+        }} catch (Exception e) {{
+            /* 권한 요청 실패가 앱 실행을 막지 않게 한다 */
+        }}
+    }}
+}}
+'''
+
+
+def patch_manifest():
     if not MANIFEST.exists():
         print('AndroidManifest.xml not found: %s' % MANIFEST)
-        return 1
+        return False
     s = MANIFEST.read_text(encoding='utf-8')
     changed = False
+    idx = s.find('<application')
+    if idx < 0:
+        print('no <application> tag in manifest')
+        return False
+    idx = s.rfind('\n', 0, idx) + 1  # <application 줄의 시작 위치 (들여쓰기 앞)에 삽입
 
     if 'android.permission.INTERNET' not in s:
-        idx = s.find('<application')
-        if idx < 0:
-            print('no <application> tag in manifest')
-            return 1
         s = s[:idx] + USES_INTERNET + s[idx:]
         changed = True
+        idx = s.rfind('\n', 0, s.find('<application')) + 1
+
+    if 'android.permission.ACCESS_FINE_LOCATION' not in s or 'android.permission.ACCESS_COARSE_LOCATION' not in s:
+        add = ''
+        if 'android.permission.ACCESS_FINE_LOCATION' not in s:
+            add += '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n'
+        if 'android.permission.ACCESS_COARSE_LOCATION' not in s:
+            add += '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
+        s = s[:idx] + add + s[idx:]
+        changed = True
+        idx = s.rfind('\n', 0, s.find('<application')) + 1
 
     if '<queries>' not in s:
-        idx = s.find('<application')
         s = s[:idx] + QUERIES + s[idx:]
         changed = True
 
-    if changed:
-        MANIFEST.write_text(s, encoding='utf-8')
-        print('patched', MANIFEST)
-    else:
-        print('already patched', MANIFEST)
+    MANIFEST.write_text(s, encoding='utf-8')
+    print(('patched ' if changed else 'already patched ') + str(MANIFEST))
     print(s)
-    return 0
+    return True
+
+
+def patch_main_activity():
+    files = sorted(glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True))
+    if not files:
+        print('MainActivity.java not found under android/app/src/main/java')
+        return False
+    path = pathlib.Path(files[0])
+    old = path.read_text(encoding='utf-8')
+    if 'REQ_FIRST_LOCATION' in old and 'donggu_waste_prefs' in old:
+        print('already patched ' + str(path))
+        return True
+    m = re.search(r'^\s*package\s+([A-Za-z0-9_.]+)\s*;', old, re.M)
+    pkg = m.group(1) if m else 'com.donggu.wastepickup'
+    path.write_text(MAIN_ACTIVITY_TEMPLATE.format(package=pkg), encoding='utf-8')
+    print('patched ' + str(path) + ' (package ' + pkg + ')')
+    print(path.read_text(encoding='utf-8'))
+    return True
+
+
+def main():
+    ok = patch_manifest()
+    if not ok:
+        return 1
+    ok2 = patch_main_activity()
+    return 0 if ok2 else 1
 
 
 if __name__ == '__main__':
