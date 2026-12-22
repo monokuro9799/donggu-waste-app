@@ -698,6 +698,30 @@
   .impin.bad{color:var(--red);font-weight:600;}
   .field input[type="file"]{padding:8px 10px;font-size:13px;}
   .field textarea#importText{min-height:92px;font-size:12.5px;}
+
+  /* 팀 전환 탭 (범일팀 | 초량팀) · 클라우드 동기화 상태 배지 · 로그인 박스 */
+  .teambar{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;margin:0 0 8px;}
+  .teambtn{flex:1;min-height:42px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--quiet);font:inherit;font-size:13.5px;font-weight:700;letter-spacing:-0.01em;cursor:pointer;transition:transform .12s ease-out,background .15s ease-out;}
+  .teambtn[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .teambtn:active{transform:scale(.97);}
+  .teambtn .teamsub{font-size:11px;font-weight:600;opacity:.65;margin-left:4px;}
+  .syncbadge{display:inline-flex;align-items:center;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--fill);color:var(--quiet);font-size:11px;font-weight:700;line-height:1.55;vertical-align:middle;cursor:pointer;white-space:nowrap;}
+  .syncbadge[data-state="synced"]{background:rgb(31 122 77 / .14);color:var(--green);}
+  .syncbadge[data-state="syncing"]{background:rgb(37 99 235 / .14);color:var(--blue);}
+  .syncbadge[data-state="login"]{background:rgb(180 83 9 / .15);color:var(--amber);}
+  .syncacct{background:var(--fill);border-radius:14px;padding:12px;margin:8px 0 10px;}
+  .syncacct p{margin:0 0 6px;}
+  .syncacct .syncwho{font-size:14.5px;font-weight:700;color:var(--text);}
+  .syncacct .syncwhen{font-size:12px;color:var(--quiet);}
+  .syncacct .field input{background:var(--card);}
+  .teamchips{display:flex;gap:6px;margin:0 0 10px;}
+  .teamchip{flex:1;min-height:42px;padding:0 10px;border:0;border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s ease-out;}
+  .teamchip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .teamchip:active{transform:scale(.97);}
+  @media (max-width:430px){
+    .head{flex-wrap:wrap;}
+    .headacts{flex:1 1 100%;justify-content:flex-end;}
+  }
 </style>
 </head>
 <body>
@@ -705,13 +729,16 @@
   <header class="head">
     <div>
       <h1>대형폐기물 수거</h1>
-      <p class="sub">부산 동구 · <span id="headSub">수거 노트</span></p>
+      <p class="sub">부산 동구 · <span id="headSub">수거 노트</span><span class="syncbadge" id="syncBadge" data-open-settings="sync" role="status" hidden>오프라인</span></p>
     </div>
     <div class="headacts">
+      <button type="button" class="headbtn" id="btnSync" data-open-settings="sync" aria-label="클라우드 동기화">동기화</button>
       <button type="button" class="headbtn" id="btnBackupTop" data-open-settings="backup" aria-label="데이터 가져오기·백업">백업</button>
       <button type="button" class="headbtn" id="btnSettings" data-open-settings="kakao" aria-label="설정">설정</button>
     </div>
   </header>
+
+  <nav class="teambar" id="teamBar" role="tablist" aria-label="팀 전환"></nav>
 
   <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
     <button type="button" class="modebtn" data-mode="pickup" role="tab" aria-pressed="true">수거</button>
@@ -1009,16 +1036,39 @@ var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 �
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'route', selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge' };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'route', selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', syncName: '', syncTeam: '' };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-function sGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
-function sSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
-function sDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+/* ---------------- 팀별 저장 라우팅 (범일팀 = w.* / 초량팀 = t2.*) ----------------
+   - 코드는 항상 논리 키 w.* 만 쓴다. 초량팀이면 저장할 때만 실제 키를 t2.* 로 바꿔 써서 두 팀 데이터가 완전히 분리됨
+   - 공통 설정 w.cfg.* (카카오·Supabase·현재 팀) 와 w.sync.* (세션·동기화 메타) 는 팀과 무관하게 항상 w. 고정 */
+var CFG_ACTIVE_TEAM = 'w.cfg.activeTeam';
+var SYNC_SESSION_KEY = 'w.sync.session'; /* 공통 고정 키 — 팀 라우팅·클라우드 업로드·백업 제외 */
+var SYNC_META_KEY = 'w.sync.meta';
+function teamLabel(t) { return t === 'choryang' ? '초량팀' : '범일팀'; }
+function activeTeam() {
+  var t = null;
+  try { t = window.localStorage.getItem(CFG_ACTIVE_TEAM); } catch (e) { t = null; }
+  return t === 'choryang' ? 'choryang' : 'beomil';
+}
+function activeTeamPrefix() { return activeTeam() === 'choryang' ? 't2.' : 'w.'; }
+function isTeamScopedKey(k) {
+  return typeof k === 'string' && k.indexOf('w.') === 0 && k.indexOf('w.cfg.') !== 0 && k.indexOf('w.sync.') !== 0;
+}
+function physKey(k) {
+  if (!isTeamScopedKey(k)) return k;
+  return activeTeam() === 'choryang' ? ('t2.' + k.slice(2)) : k;
+}
+function rawGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+function rawSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+function rawDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+function sGet(k) { try { return window.localStorage.getItem(physKey(k)); } catch (e) { return null; } }
+function sSet(k, v) { var pk = physKey(k); try { window.localStorage.setItem(pk, String(v)); } catch (e) {} noteLocalWrite(pk); }
+function sDel(k) { var pk = physKey(k); try { window.localStorage.removeItem(pk); } catch (e) {} noteLocalWrite(pk); }
 function ssGet(k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } }
 function ssSet(k, v) { try { window.sessionStorage.setItem(k, String(v)); } catch (e) {} }
 function parseJSON(t) { if (!t) return null; try { var o = JSON.parse(t); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; } }
@@ -1104,7 +1154,7 @@ function weekRangeLabel(weekStart) {
   var wk = Math.floor((dt.getDate() - 1 + offset) / 7) + 1;
   return y + '년 ' + m + '월 ' + wk + '주차 · ' + pad2(m) + '/' + pad2(dt.getDate()) + ' ~ ' + pad2(e.getMonth() + 1) + '/' + pad2(e.getDate());
 }
-function lsKeys() {
+function lsPhysicalKeys() {
   var out = [];
   try {
     var ls = window.localStorage;
@@ -1114,6 +1164,25 @@ function lsKeys() {
     }
   } catch (e) {}
   return out;
+}
+/* 현재 팀의 데이터 키를 논리 이름(w.*)으로 돌려준다.
+   초량팀이면 실제 t2.* 키를 w.* 로 바꿔서. 공통 설정 w.cfg.* · w.sync.* 는 두 팀 모두 그대로 포함 */
+function lsKeys() {
+  var out = [];
+  var pref = activeTeamPrefix();
+  lsPhysicalKeys().forEach(function (k) {
+    if (k.indexOf('w.cfg.') === 0 || k.indexOf('w.sync.') === 0) { out.push(k); return; }
+    if (pref === 't2.') {
+      if (k.indexOf('t2.') === 0) out.push('w.' + k.slice(3));
+    } else if (k.indexOf('w.') === 0) out.push(k);
+  });
+  return out;
+}
+/* 두 팀(범일 w.* · 초량 t2.*)의 모든 데이터 키 — 물리 키 이름 그대로. 설정(w.cfg.*)·동기화(w.sync.*) 제외 */
+function allTeamDataKeys() {
+  return lsPhysicalKeys().filter(function (k) {
+    return (k.indexOf('w.') === 0 || k.indexOf('t2.') === 0) && k.indexOf('w.cfg.') !== 0 && k.indexOf('w.sync.') !== 0;
+  }).sort();
 }
 function addedDayKeys() {
   var out = [];
@@ -3893,6 +3962,27 @@ function nextOpenWeekday(fromKey) {
   }
   return addDays(fromKey, 1);
 }
+/* ---------------- 최상위 팀 전환 탭 (범일팀 | 초량팀) ---------------- */
+function renderTeamBar() {
+  var bar = $('teamBar'); if (!bar) return;
+  var cur = activeTeam();
+  bar.innerHTML = '<button type="button" class="teambtn" data-team="beomil" role="tab" aria-pressed="' + (cur === 'beomil') + '">범일팀<span class="teamsub">내 팀</span></button>'
+    + '<button type="button" class="teambtn" data-team="choryang" role="tab" aria-pressed="' + (cur === 'choryang') + '">초량팀</button>';
+}
+function setActiveTeam(team, quiet) {
+  var t = (team === 'choryang') ? 'choryang' : 'beomil';
+  var prev = activeTeam();
+  if (prev !== t) { try { window.localStorage.setItem(CFG_ACTIVE_TEAM, t); } catch (e) {} }
+  renderTeamBar();
+  ui.selectedId = null; ui.aptPinSel = null; ui.searchQuery = '';
+  ui.intakeEditId = null; ui.zenithTab = 'general'; ui.zenithDelId = null; ui.zenithDup = null;
+  ui.ieDay = null; ui.zeDay = null;
+  var si = $('searchInput'); if (si) si.value = '';
+  var si2 = $('intakeSearchInput'); if (si2) si2.value = '';
+  closeSearchResults();
+  initDay(); initIntake(); applyModeUI(); renderDay(); renderIntake();
+  if (prev !== t && !quiet) toast(teamLabel(t) + '으로 전환했어요');
+}
 function initIntake() {
   ui.mode = (ssGet('w.mode') === 'intake') ? 'intake' : 'pickup';
   var tk = todayKey();
@@ -3943,7 +4033,7 @@ function applyModeUI() {
     else document.body.classList.remove('intake-mode');
   }
   renderModeBar();
-  var hs = $('headSub'); if (hs) hs.textContent = (mode === 'intake') ? '월~금 접수 공책' : '수거 노트';
+  var hs = $('headSub'); if (hs) hs.textContent = ((mode === 'intake') ? '월~금 접수 공책' : '수거 노트') + ' · ' + teamLabel(activeTeam());
 }
 function setMode(mode) {
   ui.mode = (mode === 'intake') ? 'intake' : 'pickup';
@@ -6862,11 +6952,12 @@ function acFetchKakao(inputId, q) {
 
 /* ---------------- 데이터 백업 · 복원 (JSON 내보내기/가져오기) ---------------- */
 function wDataKeys() {
-  return lsKeys().filter(function (k) { return k.indexOf('w.') === 0; }).sort();
+  /* 범일팀(w.*) · 초량팀(t2.*) 데이터 키 모두 — 공통 설정(w.cfg.*) · 세션/메타(w.sync.*)는 제외 */
+  return allTeamDataKeys();
 }
 function backupObject() {
   var out = {}; var ks = wDataKeys();
-  for (var i = 0; i < ks.length; i++) { var v = sGet(ks[i]); if (v !== null) out[ks[i]] = v; }
+  for (var i = 0; i < ks.length; i++) { var v = rawGet(ks[i]); if (v !== null) out[ks[i]] = v; }
   return { app: 'donggu-waste-pickup', version: 1, exportedAt: kstIsoNow(), keyCount: ks.length, values: out };
 }
 function backupJsonText() { return JSON.stringify(backupObject(), null, 2); }
@@ -6947,29 +7038,35 @@ function parseBackupText(txt) {
   else {
     var flat = {}, any = false;
     Object.keys(o).forEach(function (k) {
-      if (k.indexOf('w.') === 0 && (typeof o[k] === 'string' || typeof o[k] === 'number')) { flat[k] = String(o[k]); any = true; }
+      if (isBackupDataKey(k) && (typeof o[k] === 'string' || typeof o[k] === 'number')) { flat[k] = String(o[k]); any = true; }
     });
     if (any) vals = flat;
   }
   if (!vals) return null;
   var out = {};
   Object.keys(vals).forEach(function (k) {
-    if (k.indexOf('w.') === 0 && vals[k] != null) out[k] = String(vals[k]);
+    if (isBackupDataKey(k) && vals[k] != null) out[k] = String(vals[k]);
   });
   if (!Object.keys(out).length) return null;
   return { values: out, exportedAt: typeof o.exportedAt === 'string' ? o.exportedAt : '' };
 }
+/* 백업·가져오기용 데이터 키: 범일팀 w.* + 초량팀 t2.* (공통 설정 w.cfg.* · w.sync.* 제외) */
+function isBackupDataKey(k) {
+  return typeof k === 'string' && (k.indexOf('w.') === 0 || k.indexOf('t2.') === 0) && k.indexOf('w.cfg.') !== 0 && k.indexOf('w.sync.') !== 0;
+}
 function summarizeValues(vals) {
-  var s = { keys: 0, items: 0, units: 0, apts: 0, dayN: 0, days: [], done: 0, price: 0 };
+  var s = { keys: 0, items: 0, units: 0, apts: 0, dayN: 0, days: [], done: 0, price: 0, teamW: 0, teamT: 0 };
   var keys = Object.keys(vals || {});
   s.keys = keys.length;
   keys.forEach(function (k) {
-    if (k.indexOf('w.addedItem.') === 0) s.items++;
-    else if (k.indexOf('w.aptUnit.') === 0) s.units++;
-    else if (k.indexOf('w.aptMeta.') === 0) s.apts++;
-    else if (k.indexOf('w.done.') === 0 && vals[k] === '1') s.done++;
-    else if (k.indexOf('w.price.') === 0 && vals[k]) s.price++;
-    var m = /^w\.(?:addedIds|aptList|zenithIds)\.(\d{4}-\d{2}-\d{2})$/.exec(k);
+    if (k.indexOf('t2.') === 0) s.teamT++; else if (k.indexOf('w.') === 0) s.teamW++;
+    var b = (k.indexOf('t2.') === 0) ? k.slice(3) : (k.indexOf('w.') === 0 ? k.slice(2) : k);
+    if (b.indexOf('addedItem.') === 0) s.items++;
+    else if (b.indexOf('aptUnit.') === 0) s.units++;
+    else if (b.indexOf('aptMeta.') === 0) s.apts++;
+    else if (b.indexOf('done.') === 0 && vals[k] === '1') s.done++;
+    else if (b.indexOf('price.') === 0 && vals[k]) s.price++;
+    var m = /^(?:addedIds|aptList|zenithIds)\.(\d{4}-\d{2}-\d{2})$/.exec(b);
     if (m && s.days.indexOf(m[1]) < 0) s.days.push(m[1]);
   });
   s.days.sort(); s.dayN = s.days.length;
@@ -6978,14 +7075,15 @@ function summarizeValues(vals) {
 }
 function applyImport(vals, mode) {
   if (!vals) return 0;
-  var keys = Object.keys(vals);
+  var keys = Object.keys(vals).filter(isBackupDataKey);
   if (!keys.length) return 0;
   if (mode === 'overwrite') {
-    lsKeys().forEach(function (k) {
-      if (k.indexOf('w.') === 0 && k.indexOf('w.cfg.') !== 0) sDel(k);
-    });
+    /* 두 팀 데이터 키(w.* · t2.*)를 지우고 백업으로 교체. 공통 설정 w.cfg.* · w.sync.* 는 보존 */
+    lsPhysicalKeys().forEach(function (k) { if (isBackupDataKey(k)) rawDel(k); });
   }
-  keys.forEach(function (k) { sSet(k, vals[k]); });
+  /* 가져온 키는 팀 라우팅 없이 실제 키 이름 그대로 저장 — my-current-data.json(w.*)은 항상 범일팀으로 복원 */
+  keys.forEach(function (k) { rawSet(k, vals[k]); });
+  noteSyncBulkChange();
   return keys.length;
 }
 function refreshAfterImport() {
@@ -7042,18 +7140,511 @@ function updateImportPreview() {
   var mode = ui.importMode === 'overwrite' ? 'overwrite' : 'merge';
   box.hidden = false;
   box.innerHTML = '<p class="impin ok"><b>가져올 내용</b> · 키 ' + s.keys + '개 · 수거지 ' + s.items + '곳 · 아파트 ' + s.apts + '단지/' + s.units + '세대 · 날짜 ' + s.dayN + '일' + (s.days.length ? ' (' + esc(s.days.join(', ')) + ')' : '') + '</p>'
-    + '<p class="impin">완료 ' + s.done + '건 · 가격 입력 ' + s.price + '건' + (parsed.exportedAt ? ' · 백업 시각 ' + esc(parsed.exportedAt) : '') + '</p>'
+    + '<p class="impin">완료 ' + s.done + '건 · 가격 입력 ' + s.price + '건 · 범일팀 ' + s.teamW + '키 / 초량팀 ' + s.teamT + '키' + (parsed.exportedAt ? ' · 백업 시각 ' + esc(parsed.exportedAt) : '') + '</p>'
     + '<div class="setbtns importmode">'
     + '<button type="button" class="pill' + (mode === 'merge' ? ' primary' : '') + '" data-sheet="importmode" data-mode="merge" aria-pressed="' + (mode === 'merge') + '">병합 · 기존 데이터 유지 + 백업 값 덮어쓰기</button>'
     + '<button type="button" class="pill' + (mode === 'overwrite' ? ' primary' : '') + '" data-sheet="importmode" data-mode="overwrite" aria-pressed="' + (mode === 'overwrite') + '">덮어쓰기 · 기존 수거 데이터 지우고 백업으로 교체</button>'
     + '</div>';
 }
+/* ============================================================
+   선택형 클라우드 동기화 (Supabase Auth + public.waste_state)
+     - 한글 이름 + 비밀번호 로그인: 이름을 UTF-8 hex 로 바꾼 <hex>@donggu-waste.local 가상 이메일 사용
+     - 동기화 대상: 두 팀 데이터 키(w.* · t2.*). 공통 설정 w.cfg.* · w.sync.* 는 절대 클라우드에 올리지 않음
+     - 로그인하지 않아도 이 기기 로컬 저장만으로 100% 정상 동작 (완전 선택 기능)
+   ============================================================ */
+var CFG_SUPABASE_URL = 'w.cfg.supabaseUrl';
+var CFG_SUPABASE_ANON_KEY = 'w.cfg.supabaseAnonKey';
+var SYNC_FAKE_MAIL_DOMAIN = 'donggu-waste.local';
+var SYNC_PUSH_DEBOUNCE_MS = 800;
+
+var SYNC = { syncing: false, applying: false, pushTimer: null, lastError: '', lastSyncAt: '', focusBound: false, lastFocusSyncAt: 0 };
+
+function supabaseUrl() { return String(sGet(CFG_SUPABASE_URL) || '').trim().replace(/\/+$/, ''); }
+function supabaseAnonKey() { return String(sGet(CFG_SUPABASE_ANON_KEY) || '').trim(); }
+function supabaseConfigured() { return !!(supabaseUrl() && supabaseAnonKey()); }
+
+/* ---- 한글 이름 → 가상 이메일 (결정론적: UTF-8 bytes → 소문자 hex → <hex>@donggu-waste.local) ---- */
+function utf8Bytes(str) {
+  var out = [];
+  for (var i = 0; i < str.length; i++) {
+    var c = str.charCodeAt(i);
+    if (c >= 0xD800 && c <= 0xDBFF && i + 1 < str.length) {
+      var c2 = str.charCodeAt(i + 1);
+      if (c2 >= 0xDC00 && c2 <= 0xDFFF) { c = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00); i++; }
+    }
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 0x3F));
+    else if (c < 0x10000) out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F));
+    else out.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 0x3F), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F));
+  }
+  return out;
+}
+function bytesToHex(bytes) {
+  var hex = '0123456789abcdef', s = '';
+  for (var i = 0; i < bytes.length; i++) s += hex.charAt((bytes[i] >> 4) & 15) + hex.charAt(bytes[i] & 15);
+  return s;
+}
+function hexToUtf8(hex) {
+  var bytes = [], out = '';
+  for (var i = 0; i < hex.length; i += 2) bytes.push(parseInt(hex.substr(i, 2), 16));
+  for (var j = 0; j < bytes.length; j++) {
+    var b = bytes[j];
+    if (b < 0x80) out += String.fromCharCode(b);
+    else if (b >= 0xC0 && b < 0xE0 && j + 1 < bytes.length) { out += String.fromCharCode(((b & 31) << 6) | (bytes[++j] & 63)); }
+    else if (b >= 0xE0 && b < 0xF0 && j + 2 < bytes.length) { out += String.fromCharCode(((b & 15) << 12) | ((bytes[++j] & 63) << 6) | (bytes[++j] & 63)); }
+    else if (b >= 0xF0 && j + 3 < bytes.length) {
+      var cp = ((b & 7) << 18) | ((bytes[++j] & 63) << 12) | ((bytes[++j] & 63) << 6) | (bytes[++j] & 63);
+      cp -= 0x10000; out += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 1023));
+    } else out += String.fromCharCode(b);
+  }
+  return out;
+}
+function syncNameKey(name) { return String(name == null ? '' : name).trim(); }
+function nameToEmail(name) {
+  var n = syncNameKey(name);
+  if (!n) return '';
+  return bytesToHex(utf8Bytes(n)) + '@' + SYNC_FAKE_MAIL_DOMAIN;
+}
+function fakeEmailToName(email) {
+  var s = String(email || '');
+  var tail = '@' + SYNC_FAKE_MAIL_DOMAIN;
+  if (s.length <= tail.length || s.slice(-tail.length) !== tail) return '';
+  var hex = s.slice(0, s.length - tail.length);
+  if (!hex.length || hex.length % 2 || !/^[0-9a-f]+$/.test(hex)) return '';
+  try { return hexToUtf8(hex); } catch (e) { return ''; }
+}
+
+/* ---- 세션 · 메타 (w.sync.* — 팀 공통 고정, 클라우드 업로드·백업 제외) ---- */
+function syncSession() {
+  var o = parseJSON(rawGet(SYNC_SESSION_KEY));
+  if (!o || !o.access_token || !o.user_id) return null;
+  return o;
+}
+function saveSyncSession(o) { rawSet(SYNC_SESSION_KEY, JSON.stringify(o)); }
+function clearSyncSession() { rawDel(SYNC_SESSION_KEY); }
+function syncMeta() { var o = parseJSON(rawGet(SYNC_META_KEY)); return (o && typeof o === 'object') ? o : {}; }
+function saveSyncMeta(o) { rawSet(SYNC_META_KEY, JSON.stringify(o)); }
+
+/* ---- 상태 배지 (오프라인 / 로그인 필요 / 동기화 중 / 동기화됨) ---- */
+function syncStatusState() {
+  if (!supabaseConfigured()) return 'offline';
+  if (SYNC.syncing) return 'syncing';
+  if (!syncSession()) return 'login';
+  if (SYNC.lastError) return 'offline';
+  return 'synced';
+}
+function syncStatusLabel(st) {
+  return st === 'syncing' ? '동기화 중' : st === 'synced' ? '동기화됨' : st === 'login' ? '로그인 필요' : '오프라인';
+}
+function updateSyncBadge() {
+  var st = syncStatusState();
+  var el = $('syncBadge');
+  if (el) {
+    if (supabaseConfigured()) {
+      el.hidden = false; el.textContent = syncStatusLabel(st);
+      if (el.setAttribute) el.setAttribute('data-state', st);
+    } else {
+      el.hidden = true; el.textContent = '';
+      if (el.setAttribute) el.setAttribute('data-state', 'offline');
+    }
+  }
+  var box = $('syncAcctState');
+  if (box) box.textContent = syncStatusLabel(st);
+}
+
+/* ---- 로컬 쓰기 감지 → 디바운스(800ms) 자동 upsert ---- */
+function noteLocalWrite(phys) {
+  if (typeof SYNC === 'undefined' || !SYNC || SYNC.applying) return;
+  if (typeof phys !== 'string') return;
+  if (phys.indexOf('w.cfg.') === 0 || phys.indexOf('w.sync.') === 0) return;
+  if (!(phys.indexOf('w.') === 0 || phys.indexOf('t2.') === 0)) return;
+  if (!supabaseConfigured() || !syncSession()) return;
+  var m = syncMeta(); m.lastLocalChangeAt = Date.now(); saveSyncMeta(m);
+  scheduleCloudPush();
+}
+function noteSyncBulkChange() {
+  if (typeof SYNC === 'undefined' || !SYNC || SYNC.applying) return;
+  if (!supabaseConfigured() || !syncSession()) return;
+  var m = syncMeta(); m.lastLocalChangeAt = Date.now(); saveSyncMeta(m);
+  scheduleCloudPush();
+}
+function clearSyncPushTimer() {
+  if (SYNC.pushTimer != null && typeof clearTimeout === 'function') { try { clearTimeout(SYNC.pushTimer); } catch (e) {} }
+  SYNC.pushTimer = null;
+}
+function scheduleCloudPush() {
+  if (!supabaseConfigured() || !syncSession()) return;
+  clearSyncPushTimer();
+  if (typeof setTimeout !== 'function') return;
+  SYNC.pushTimer = setTimeout(function () { SYNC.pushTimer = null; cloudPush(); }, SYNC_PUSH_DEBOUNCE_MS);
+}
+
+/* ---- Supabase REST (Auth · PostgREST) ---- */
+function syncErr(msg, kind) { var e = new Error(msg); e.kind = kind || ''; return e; }
+function syncHttp(method, path, token, body, extraHeaders) {
+  var url = supabaseUrl(), key = supabaseAnonKey();
+  if (!url || !key) return Promise.reject(syncErr('Supabase 설정을 먼저 저장해 주세요', 'config'));
+  if (typeof fetch !== 'function') return Promise.reject(syncErr('네트워크를 쓸 수 없어요', 'network'));
+  var headers = { 'apikey': key, 'Authorization': 'Bearer ' + (token || key), 'Accept': 'application/json' };
+  if (extraHeaders) { for (var hk in extraHeaders) if (Object.prototype.hasOwnProperty.call(extraHeaders, hk)) headers[hk] = extraHeaders[hk]; }
+  var opts = { method: method || 'GET', headers: headers };
+  if (body !== undefined && body !== null) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  return fetch(url + path, opts).then(function (r) {
+    var ok = !!(r && r.ok), status = (r && r.status) || (ok ? 200 : 0);
+    if (r && typeof r.json === 'function') {
+      return r.json().then(function (data) { return { ok: ok, status: status, data: data }; },
+        function () { return { ok: ok, status: status, data: null }; });
+    }
+    return { ok: ok, status: status, data: null };
+  }, function () { throw syncErr('네트워크에 연결하지 못했어요', 'network'); });
+}
+function syncAuthErrorMessage(res) {
+  var d = (res && res.data) || {};
+  var m = String(d.error_description || d.msg || d.message || d.error || '');
+  if (/invalid login credentials/i.test(m)) return '이름 또는 비밀번호가 맞지 않아요';
+  if (/already registered|already been registered|user already exists/i.test(m)) return '이 이름으로는 이미 가입돼 있어요 · 로그인해 주세요';
+  if (/password/i.test(m) && /(at least|short|6)/i.test(m)) return '비밀번호가 너무 짧아요 (6자 이상)';
+  if (/rate limit|too many/i.test(m)) return '잠시 후 다시 시도해 주세요';
+  if (/confirm/i.test(m)) return '이메일 인증(Confirm email)을 꺼 주세요 · Supabase → Authentication → Email';
+  return m ? ('Supabase: ' + m) : '요청을 처리하지 못했어요';
+}
+function syncSessionFromAuth(res, fallbackName, fallbackTeam) {
+  var d = (res && res.data) || {};
+  if (!d.access_token) {
+    throw syncErr('이메일 인증이 켜져 있어 바로 로그인할 수 없어요. Supabase → Authentication → Email → Confirm email을 꺼 주세요.', 'confirm_email');
+  }
+  var u = d.user || {};
+  var meta = u.user_metadata || {};
+  var email = String(u.email || '');
+  var name = syncNameKey(meta.display_name || fallbackName || fakeEmailToName(email) || '');
+  var team = (meta.team === 'choryang' || meta.team === 'beomil') ? meta.team : (fallbackTeam === 'choryang' ? 'choryang' : 'beomil');
+  var sess = {
+    access_token: d.access_token,
+    refresh_token: d.refresh_token || '',
+    expires_at: Date.now() + ((parseInt(d.expires_in, 10) || 3600) * 1000),
+    user_id: String(u.id || ''),
+    name: name, team: team, email: email
+  };
+  saveSyncSession(sess);
+  return sess;
+}
+function applyTeamFromSession(sess) {
+  var t = (sess && sess.team === 'choryang') ? 'choryang' : 'beomil';
+  if (activeTeam() !== t) setActiveTeam(t, true);
+  else renderTeamBar();
+}
+function syncEnsureSession() {
+  var sess = syncSession();
+  if (!sess) return Promise.reject(syncErr('로그인이 필요해요', 'login'));
+  if (!sess.expires_at || sess.expires_at - Date.now() > 60000 || !sess.refresh_token) return Promise.resolve(sess);
+  return syncHttp('POST', '/auth/v1/token?grant_type=refresh_token', null, { refresh_token: sess.refresh_token })
+    .then(function (res) {
+      var d = (res && res.data) || {};
+      if (!res || !res.ok || !d.access_token) { clearSyncSession(); throw syncErr('다시 로그인해 주세요', 'login'); }
+      sess.access_token = d.access_token;
+      if (d.refresh_token) sess.refresh_token = d.refresh_token;
+      sess.expires_at = Date.now() + ((parseInt(d.expires_in, 10) || 3600) * 1000);
+      saveSyncSession(sess);
+      return sess;
+    }, function (e) {
+      if (e && e.kind === 'login') throw e;
+      throw syncErr('네트워크에 연결하지 못했어요', 'network');
+    });
+}
+function cloudSignup(name, pw, team) {
+  var n = syncNameKey(name), t = (team === 'choryang') ? 'choryang' : 'beomil';
+  if (!n) return Promise.reject(syncErr('이름을 입력해 주세요', 'input'));
+  if (String(pw || '').length < 6) return Promise.reject(syncErr('비밀번호는 6자 이상으로 정해 주세요', 'input'));
+  return syncHttp('POST', '/auth/v1/signup', null, { email: nameToEmail(n), password: String(pw), data: { display_name: n, team: t } })
+    .then(function (res) {
+      if (!res.ok) throw syncErr(syncAuthErrorMessage(res), 'auth');
+      var sess = syncSessionFromAuth(res, n, t);
+      applyTeamFromSession(sess);
+      return syncAfterLogin();
+    });
+}
+function cloudLogin(name, pw, team) {
+  var n = syncNameKey(name);
+  if (!n) return Promise.reject(syncErr('이름을 입력해 주세요', 'input'));
+  if (!String(pw || '')) return Promise.reject(syncErr('비밀번호를 입력해 주세요', 'input'));
+  return syncHttp('POST', '/auth/v1/token?grant_type=password', null, { email: nameToEmail(n), password: String(pw) })
+    .then(function (res) {
+      if (!res.ok) throw syncErr(syncAuthErrorMessage(res), 'auth');
+      var sess = syncSessionFromAuth(res, n, team);
+      applyTeamFromSession(sess);
+      return syncAfterLogin();
+    });
+}
+function syncAfterLogin() {
+  SYNC.lastError = '';
+  updateSyncBadge();
+  return syncPullMergePush().then(function (r) {
+    rerenderSyncAcctBox();
+    var sess = syncSession();
+    toast('동기화됐어요 · ' + ((sess && sess.name) || '') + ' (' + teamLabel(activeTeam()) + ')');
+    return r;
+  }, function (err) {
+    var e2 = syncErr('로그인은 됐지만 동기화에 실패했어요 · ' + ((err && err.message) || ''), 'afterlogin');
+    e2.__afterLogin = true;
+    throw e2;
+  });
+}
+
+/* ---- 양방향 병합: 서버 값이 더 최신이면 반영, 로컬에만 있는 키는 업로드 ---- */
+function cloudLocalValues() {
+  var out = {}, ks = allTeamDataKeys();
+  for (var i = 0; i < ks.length; i++) { var v = rawGet(ks[i]); if (v !== null) out[ks[i]] = String(v); }
+  return out;
+}
+function isSyncDataKey(k) {
+  return typeof k === 'string' && (k.indexOf('w.') === 0 || k.indexOf('t2.') === 0) && k.indexOf('w.cfg.') !== 0 && k.indexOf('w.sync.') !== 0;
+}
+function cloudMerge(localVals, serverVals, serverNewer) {
+  var out = {}, applyLocal = {}, cloudChanged = false, k;
+  serverVals = (serverVals && typeof serverVals === 'object') ? serverVals : {};
+  for (k in serverVals) {
+    if (!Object.prototype.hasOwnProperty.call(serverVals, k) || !isSyncDataKey(k)) continue;
+    var sv = serverVals[k]; if (sv == null) continue;
+    sv = String(sv);
+    if (Object.prototype.hasOwnProperty.call(localVals, k)) {
+      if (localVals[k] === sv) out[k] = sv;
+      else if (serverNewer) { out[k] = sv; applyLocal[k] = sv; }
+      else { out[k] = localVals[k]; cloudChanged = true; }
+    } else { out[k] = sv; applyLocal[k] = sv; }
+  }
+  for (k in localVals) {
+    if (!Object.prototype.hasOwnProperty.call(localVals, k)) continue;
+    if (!Object.prototype.hasOwnProperty.call(out, k)) { out[k] = localVals[k]; cloudChanged = true; }
+  }
+  return { values: out, applyLocal: applyLocal, applyCount: Object.keys(applyLocal).length, cloudChanged: cloudChanged };
+}
+function cloudRestGet(sess) {
+  var q = '/rest/v1/waste_state?user_id=eq.' + encodeURIComponent(sess.user_id) + '&select=user_id,data,updated_at';
+  return syncHttp('GET', q, sess.access_token).then(function (res) {
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
+      throw syncErr('클라우드 데이터를 불러오지 못했어요', 'sync');
+    }
+    var rows = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+    return rows[0] || null;
+  });
+}
+function cloudRestUpsert(sess, values) {
+  var body = { user_id: sess.user_id, data: values, updated_at: new Date().toISOString() };
+  return syncHttp('POST', '/rest/v1/waste_state?on_conflict=user_id', sess.access_token, body, { 'Prefer': 'resolution=merge-duplicates,return=minimal' })
+    .then(function (res) {
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
+        throw syncErr('클라우드에 저장하지 못했어요', 'sync');
+      }
+      return true;
+    });
+}
+function cloudFinishOk() {
+  SYNC.syncing = false; SYNC.lastError = ''; SYNC.lastSyncAt = new Date().toISOString();
+  var m = syncMeta(); m.lastLocalChangeAt = 0; m.lastSyncAt = SYNC.lastSyncAt; saveSyncMeta(m);
+  updateSyncBadge();
+}
+function cloudFinishErr(err) {
+  SYNC.syncing = false;
+  var kind = err && err.kind;
+  SYNC.lastError = (kind === 'network') ? 'network' : (kind === 'login') ? 'login' : 'sync';
+  if (kind === 'login') clearSyncSession();
+  updateSyncBadge();
+}
+function syncPullMergePush() {
+  if (!supabaseConfigured()) return Promise.reject(syncErr('Supabase 설정을 먼저 저장해 주세요', 'config'));
+  if (SYNC.syncing) return Promise.resolve({ applied: 0, pushed: false, busy: true });
+  SYNC.syncing = true; updateSyncBadge();
+  return syncEnsureSession().then(function (sess) {
+    return cloudRestGet(sess).then(function (row) {
+      var localVals = cloudLocalValues();
+      var serverVals = (row && row.data && typeof row.data === 'object') ? row.data : {};
+      var meta = syncMeta();
+      var serverMs = (row && row.updated_at) ? (Date.parse(row.updated_at) || 0) : 0;
+      var localMs = Number(meta.lastLocalChangeAt) || 0;
+      var serverNewer = serverMs > localMs;
+      var m = cloudMerge(localVals, serverVals, serverNewer);
+      if (m.applyCount > 0) {
+        SYNC.applying = true;
+        try { for (var k in m.applyLocal) if (Object.prototype.hasOwnProperty.call(m.applyLocal, k)) rawSet(k, m.applyLocal[k]); }
+        finally { SYNC.applying = false; }
+      }
+      var needPush = !row || m.cloudChanged || m.applyCount > 0;
+      var p = needPush ? cloudRestUpsert(sess, m.values) : Promise.resolve(true);
+      return p.then(function () { return { applied: m.applyCount, pushed: !!needPush, busy: false }; });
+    });
+  }).then(function (r) {
+    cloudFinishOk();
+    if (r.applied > 0) { try { refreshAfterImport(); } catch (e) {} }
+    return r;
+  }, function (err) {
+    cloudFinishErr(err);
+    throw err;
+  });
+}
+function cloudPush() {
+  if (!supabaseConfigured() || !syncSession()) return Promise.resolve(false);
+  if (SYNC.syncing) return Promise.resolve(false);
+  SYNC.syncing = true; updateSyncBadge();
+  return syncEnsureSession().then(function (sess) {
+    return cloudRestUpsert(sess, cloudLocalValues());
+  }).then(function () {
+    cloudFinishOk();
+    return true;
+  }, function (err) {
+    cloudFinishErr(err);
+    return false;
+  });
+}
+function cloudLogout() {
+  var sess = syncSession();
+  clearSyncPushTimer();
+  var p = (sess && sess.access_token) ? syncHttp('POST', '/auth/v1/logout', sess.access_token).then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
+  return p.then(function () {
+    clearSyncSession();
+    SYNC.syncing = false; SYNC.lastError = '';
+    var m = syncMeta(); delete m.lastLocalChangeAt; saveSyncMeta(m);
+    updateSyncBadge(); rerenderSyncAcctBox();
+    toast('로그아웃했어요 · 이 기기의 데이터는 그대로 남아 있어요');
+    return true;
+  });
+}
+function syncOnResume(isOpen) {
+  if (!supabaseConfigured() || !syncSession() || SYNC.syncing) return;
+  if (!isOpen) {
+    var now = Date.now();
+    if (SYNC.lastFocusSyncAt && now - SYNC.lastFocusSyncAt < 10000) return;
+    SYNC.lastFocusSyncAt = now;
+  }
+  syncPullMergePush().then(function () { rerenderSyncAcctBox(); }, function () { rerenderSyncAcctBox(); });
+}
+function initCloudSync() {
+  updateSyncBadge();
+  try {
+    if (typeof window !== 'undefined' && window && typeof window.addEventListener === 'function' && !SYNC.focusBound) {
+      SYNC.focusBound = true;
+      window.addEventListener('focus', function () { syncOnResume(false); });
+    }
+  } catch (e) {}
+  try {
+    if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', function () {
+        if (typeof document.visibilityState === 'undefined' || document.visibilityState === 'visible') syncOnResume(false);
+      });
+    }
+  } catch (e) {}
+  if (supabaseConfigured() && syncSession()) syncOnResume(true); /* 앱 재오픈: 최신 상태 병합 */
+}
+
+/* ---- 설정 시트 · 로그인 UI ---- */
+function shortSyncTime(iso) {
+  var d = new Date(iso); if (isNaN(d.getTime())) return '';
+  return pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function syncAcctHtml() {
+  if (!supabaseConfigured()) {
+    return '<p class="footnote">위 두 값을 저장하면 여기에 <b>이름 + 비밀번호</b> 로그인 칸이 나타나요. (지금은 이 기기 로컬 저장만 사용해요.)</p>';
+  }
+  var sess = syncSession();
+  if (sess) {
+    var st = syncStatusState();
+    var whenIso = SYNC.lastSyncAt || syncMeta().lastSyncAt || '';
+    var when = whenIso ? ('마지막 동기화 ' + shortSyncTime(whenIso)) : '아직 동기화 전';
+    var who = syncNameKey(sess.name || fakeEmailToName(sess.email) || '내 계정');
+    return '<div class="syncacct" id="syncAcct">'
+      + '<p class="syncwho">' + esc(who) + ' · ' + esc(teamLabel(activeTeam())) + '</p>'
+      + '<p class="syncwhen">' + esc(when) + ' · <span id="syncAcctState">' + esc(syncStatusLabel(st)) + '</span></p>'
+      + '<p class="footnote">두 팀(범일팀·초량팀) 데이터가 클라우드와 합쳐져 있고, 바꾸면 자동으로 저장돼요. 위 팀 탭에서 언제든 팀을 바꿀 수 있어요.</p>'
+      + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="syncnow">지금 동기화</button><button type="button" class="sbtn" data-sheet="synclogout">로그아웃</button></div>'
+      + '</div>';
+  }
+  var cur = (ui.syncTeam === 'choryang' || ui.syncTeam === 'beomil') ? ui.syncTeam : activeTeam();
+  var chips = ['beomil', 'choryang'].map(function (t) {
+    return '<button type="button" class="teamchip" data-sheet="syncteam" data-syncteam="' + t + '" aria-pressed="' + (cur === t) + '">' + teamLabel(t) + '</button>';
+  }).join('');
+  return '<div class="syncacct" id="syncAcct">'
+    + '<p class="syncwho">이름 + 비밀번호로 로그인</p>'
+    + '<p class="footnote">이메일 필요 없이 <b>이름(한글 가능)</b>과 <b>비밀번호</b>만 넣어요. 처음이면 <b>회원가입</b>. 이름은 이 기기 안에서 계정 ID로 바뀌어 저장되고 화면에는 한글 이름만 보여요.</p>'
+    + '<p class="footnote"><b>팀 선택</b> · 가입하면 이 팀 정보로 저장되고, 로그인하면 이 팀 탭으로 자동 전환돼요.</p>'
+    + '<div class="teamchips" role="group" aria-label="로그인할 팀 선택">' + chips + '</div>'
+    + '<div class="field"><label for="syncName">이름 (한글 가능)</label><input id="syncName" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="예: 이름" value="' + esc(ui.syncName || '') + '"></div>'
+    + '<div class="field"><label for="syncPw">비밀번호</label><input id="syncPw" type="password" autocomplete="current-password" placeholder="6자 이상" value=""></div>'
+    + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="synclogin">로그인</button><button type="button" class="sbtn" data-sheet="syncsignup">회원가입</button></div>'
+    + '</div>';
+}
+function syncSectionHtml() {
+  var url = supabaseUrl(), key = supabaseAnonKey();
+  return '<section class="setsec" id="setSync">'
+    + '<h3 class="sethead">클라우드 동기화 (선택)</h3>'
+    + '<p class="footnote">Supabase 무료 프로젝트를 연결하면 같은 이름·비밀번호로 다른 기기에서도 <b>범일팀·초량팀</b> 데이터를 이어 쓸 수 있어요. <b>로그인하지 않아도 이 기기 로컬 저장만으로 앱은 100% 그대로 작동해요.</b></p>'
+    + '<p class="footnote">설정: supabase.com → 새 프로젝트(서울 리전 <b>ap-northeast-2</b>) → SQL Editor에서 <b>supabase/schema.sql</b> 실행 → Authentication → Email → <b>Confirm email 끄기</b> → Project Settings → API의 Project URL과 <b>anon</b> 공개 키를 아래에 붙여넣기.</p>'
+    + '<div class="field"><label for="setSupabaseUrl">Supabase Project URL</label><input id="setSupabaseUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://<프로젝트>.supabase.co" value="' + esc(url) + '"></div>'
+    + '<div class="field"><label for="setSupabaseAnonKey">Supabase Anon Key</label><input id="setSupabaseAnonKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="anon public 키" value="' + esc(key) + '"></div>'
+    + '<p class="footnote">이 두 값과 카카오 키(<b>w.cfg.*</b>)는 이 기기에만 저장되고 클라우드·백업·저장소에는 올라가지 않아요.</p>'
+    + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="savesupabase">Supabase 설정 저장</button><button type="button" class="sbtn" data-sheet="clearsupabase">Supabase 설정 삭제</button></div>'
+    + '<div id="syncAcctBox">' + syncAcctHtml() + '</div>'
+    + '</section>';
+}
+function rerenderSyncAcctBox() {
+  var box = $('syncAcctBox');
+  if (box) box.innerHTML = syncAcctHtml();
+  updateSyncBadge();
+}
+function saveSupabaseFromSheet(clear) {
+  var uEl = $('setSupabaseUrl'), kEl = $('setSupabaseAnonKey');
+  var u = clear ? '' : String(uEl ? uEl.value : '').trim().replace(/\/+$/, '');
+  var k = clear ? '' : String(kEl ? kEl.value : '').trim();
+  if (!clear) {
+    if (!u || !k) { toast('Supabase Project URL과 Anon Key를 둘 다 넣어 주세요'); return; }
+    if (!/^https?:\/\//i.test(u)) { toast('Project URL은 https://… 형식이어야 해요'); return; }
+  }
+  if (u) sSet(CFG_SUPABASE_URL, u); else sDel(CFG_SUPABASE_URL);
+  if (k) sSet(CFG_SUPABASE_ANON_KEY, k); else sDel(CFG_SUPABASE_ANON_KEY);
+  if (uEl) uEl.value = u;
+  if (kEl) kEl.value = k;
+  if (clear) { clearSyncPushTimer(); clearSyncSession(); SYNC.lastError = ''; SYNC.syncing = false; }
+  updateSyncBadge();
+  rerenderSyncAcctBox();
+  toast(clear ? 'Supabase 설정을 지웠어요 · 이 기기 로컬로만 저장해요' : 'Supabase 설정을 저장했어요 · 이제 이름과 비밀번호로 로그인할 수 있어요');
+}
+function syncPickTeam(t) {
+  var nEl = $('syncName'); if (nEl) ui.syncName = String(nEl.value || '');
+  ui.syncTeam = (t === 'choryang') ? 'choryang' : 'beomil';
+  rerenderSyncAcctBox();
+}
+function syncSheetAction(kind) {
+  var nEl = $('syncName'), pEl = $('syncPw');
+  var name = String(nEl ? nEl.value : '').trim();
+  var pw = String(pEl ? pEl.value : '');
+  var team = (ui.syncTeam === 'choryang' || ui.syncTeam === 'beomil') ? ui.syncTeam : activeTeam();
+  ui.syncName = name; ui.syncTeam = team;
+  var p = (kind === 'signup') ? cloudSignup(name, pw, team) : cloudLogin(name, pw, team);
+  return p.then(function () { rerenderSyncAcctBox(); }, function (err) {
+    updateSyncBadge(); rerenderSyncAcctBox();
+    toast((err && err.message) || '처리하지 못했어요');
+  });
+}
+function syncNowFromSheet() {
+  if (!supabaseConfigured()) { toast('먼저 Supabase 설정을 저장해 주세요'); return; }
+  if (!syncSession()) { toast('먼저 이름과 비밀번호로 로그인해 주세요'); return; }
+  syncPullMergePush().then(function (r) {
+    rerenderSyncAcctBox();
+    toast(r.applied > 0 ? ('동기화했어요 · 클라우드에서 ' + r.applied + '개 항목을 받아왔어요') : '동기화했어요 · 최신 상태예요');
+  }, function (err) {
+    rerenderSyncAcctBox();
+    toast((err && err.message) || '동기화하지 못했어요');
+  });
+}
+function syncLogoutFromSheet() { cloudLogout(); }
+
 function renderSettingsSheet() {
   var key = kakaoRestKey();
   var jsKey = kakaoJsKey();
   var obj = backupObject();
   var s = summarizeValues(obj.values);
-  var html = '<section class="setsec" id="setKakao">'
+  var html = syncSectionHtml()
+    + '<section class="setsec" id="setKakao">'
     + '<h3 class="sethead">주소 자동완성 · 카카오 로컬 API (선택)</h3>'
     + '<p class="footnote">비워 두면 앱에 내장된 동구 주소 사전(도로명·아파트·건물·시설)만으로 자동완성이 작동해요. 본인 카카오 REST API 키를 넣으면 내장 사전에 더해 카카오 지도 검색 결과도 함께 뜨고, 고른 곳의 정확한 좌표가 핀으로 들어가요.</p>'
     + '<div class="field"><label for="setKakaoKey">카카오 REST API 키</label><input id="setKakaoKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="카카오 REST API 키 (무료)" value="' + esc(key) + '"></div>'
@@ -7067,7 +7658,7 @@ function renderSettingsSheet() {
     + '</section>'
     + '<section class="setsec" id="setBackup">'
     + '<h3 class="sethead">데이터 백업 · 복원</h3>'
-    + '<p class="notesrc">이 기기에 저장된 데이터 · <b>키 ' + s.keys + '개</b> · 수거지 ' + s.items + '곳 · 아파트 ' + s.apts + '단지/' + s.units + '세대 · 날짜 ' + s.dayN + '일</p>'
+    + '<p class="notesrc">이 기기에 저장된 데이터 · <b>키 ' + s.keys + '개</b> (범일팀 ' + s.teamW + ' · 초량팀 ' + s.teamT + ') · 수거지 ' + s.items + '곳 · 아파트 ' + s.apts + '단지/' + s.units + '세대 · 날짜 ' + s.dayN + '일</p>'
     + '<p class="footnote">내보내기는 지금 데이터를 JSON 파일(' + esc(backupFileName()) + ')로 저장하거나 텍스트로 복사해요. 가져오기는 백업 파일 또는 붙여넣은 JSON을 병합(기존 유지)하거나 덮어쓰기(기존 교체)로 한 번에 적용해요.</p>'
     + '<div class="setbtns">'
     + '<button type="button" class="sbtn primary" data-sheet="exportfile">JSON 파일로 내보내기</button>'
@@ -7087,7 +7678,7 @@ function openSettings(focusSec) {
   ui.settingsFocus = focusSec || 'kakao';
   $('sheetTitle').textContent = '설정 · 백업';
   renderSettingsSheet();
-  var sid = (ui.settingsFocus === 'backup') ? 'setBackup' : 'setKakao';
+  var sid = (ui.settingsFocus === 'backup') ? 'setBackup' : (ui.settingsFocus === 'sync' ? 'setSync' : 'setKakao');
   var sec = $(sid);
   if (sec && sec.scrollIntoView) { try { sec.scrollIntoView({ block: 'start' }); } catch (e) {} }
 }
@@ -7180,6 +7771,9 @@ document.addEventListener('click', function (e) {
   }
   var t = e.target; if (!t || !t.closest) return;
   var el, act;
+
+  el = t.closest('[data-team]');
+  if (el) { setActiveTeam(el.getAttribute('data-team')); return; }
 
   el = t.closest('[data-open-settings]');
   if (el) { openSettings(el.getAttribute('data-open-settings')); return; }
@@ -7489,6 +8083,13 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'clearkakao') { saveKakaoKeyFromSheet(true); return; }
   if (act === 'savekakaojs') { saveKakaoJsKeyFromSheet(false); return; }
   if (act === 'clearkakaojs') { saveKakaoJsKeyFromSheet(true); return; }
+  if (act === 'savesupabase') { saveSupabaseFromSheet(false); return; }
+  if (act === 'clearsupabase') { saveSupabaseFromSheet(true); return; }
+  if (act === 'syncteam') { syncPickTeam(el.getAttribute('data-syncteam')); return; }
+  if (act === 'synclogin') { syncSheetAction('login'); return; }
+  if (act === 'syncsignup') { syncSheetAction('signup'); return; }
+  if (act === 'syncnow') { syncNowFromSheet(); return; }
+  if (act === 'synclogout') { syncLogoutFromSheet(); return; }
   if (act === 'exportfile') { doExportFile(); return; }
   if (act === 'exportcopy') { doExportCopy(); return; }
   if (act === 'importpreview') { updateImportPreview(); toast('가져올 내용을 확인했어요'); return; }
@@ -7674,6 +8275,7 @@ function boot() {
   initDay();
   initIntake();
   initStandalone();
+  renderTeamBar();
   var mf = $('mapFull');
   if (mf) mf.hidden = true;
   initMapGestures();
@@ -7689,6 +8291,7 @@ function boot() {
   applyModeUI();
   renderDay();
   if (ui.mode === 'intake') renderIntake();
+  initCloudSync();
 }
 boot();
 </script>
