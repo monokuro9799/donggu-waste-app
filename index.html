@@ -896,6 +896,8 @@
     #mapCard .ovhint{display:none;}
     #mapCard .mapinfo{padding-top:10px;}
     #mapCard .dirrow{margin-top:8px;}
+    /* 창이 낮을 때는 아래 정보·길찾기 영역을 줄여 스크롤하도록 해 지도와 버튼이 잘리지 않게 한다 */
+    #mapCard .mapinfo, #mapCard .dirrow{flex:0 1 auto; overflow:auto; min-height:0;}
     /* 접수·정산 탭에서도 왼쪽 지도는 그대로 두고 수거 탭의 나머지 내용만 숨긴다 */
     body.mode-intake #pickupView[hidden], body.mode-settle #pickupView[hidden]{display:contents !important;}
     body.mode-intake #pickupView > *:not(#mapCard), body.mode-settle #pickupView > *:not(#mapCard){display:none !important;}
@@ -910,6 +912,14 @@
   @media (min-width:720px) and (max-width:980px){
     .head{flex-wrap:wrap;}
     .headacts{flex:1 1 100%;justify-content:flex-end;}
+  }
+  /* 낮은 화면(가로 폴드·작은 PC 창): 지도 카드 안 아래 설명을 줄여 지도와 길찾기 버튼을 온전히 보여 준다 */
+  @media (min-width:720px) and (max-height:700px){
+    #mapCard #mapOverview{min-height:96px;}
+    #mapCard .dirhead, #mapCard .dirnote{display:none;}
+    #mapCard .dirbtns{margin-top:4px;}
+    #mapCard .mapinfo{padding-top:6px;}
+    #mapCard .maplinks{margin-top:6px;}
   }
 </style>
 </head>
