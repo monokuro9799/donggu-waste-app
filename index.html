@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v26">
+<meta name="app-version" content="v27">
+<!-- v27: Android APK 런처 아이콘을 웹앱 아이콘과 통일(빌드 스크립트 .github/scripts/patch_android_icons.py) · 수거 주간 요일 칸 서브텍스트 제거 · 헤더 상단 안전 여백(상태 표시줄 겸침 방지) -->
 <!-- v26: 동시 수정 안전 병합(건별 3-way merge — 올리기 직전 서버 최신본을 받아 내가 바꾼 키만 덮어쓰기 · LWW 덮어쓰기 방지) · 로그인 로딩 오버레이(로그인 중… → 목록을 불러오는 중…) · 로그인 이름 예시 홍길동 -->
 <!-- v25: 원격 와이프(계정 차단·삭제·기기 해제 감지 시 업무 데이터 즉시 삭제 + 로그인 화면) · 72시간(3일) 오프라인 잠금(서버 재확인 전까지 잠금 오버레이 · 데이터 유지) -->
 <!-- v24: 지도 초기 중심·배율 수정(숨김 컨테이너 가드 · 핀 0건 부산 동구 기본 중심 · 한국 밖 이상치 좌표 제외 · 로그인 후 재맞춤) · APK 위치 권한 요청 · 오프라인 지도 동구 전체 확장 -->
@@ -66,7 +67,7 @@
   }
   body.lock{overflow:hidden;}
   .wrap{max-width:720px;margin:0 auto;padding:14px 16px 0;}
-  .head{padding:2px 2px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+  .head{padding:max(12px, env(safe-area-inset-top)) 2px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
   .head h1{font-size:21px;line-height:1.2;margin:0 0 4px;letter-spacing:-0.02em;text-wrap:balance;}
   .head .sub{margin:0;font-size:12.5px;color:var(--quiet);}
   .headacts{display:flex;gap:6px;flex:none;}
@@ -1541,7 +1542,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v26 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v27 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1641,7 +1642,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v26'; /* v26: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v27'; /* v27: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -7734,14 +7735,14 @@ function pickupDayStripInfo(k) {
   var active = dayStops(k).filter(function (v) { return !v.hidden; });
   var n = active.length;
   var aptN = active.filter(function (v) { return v.isAptStop; }).length;
-  var genN = n - aptN;
   return {
     count: n,
     cntCls: 'icnt',
     cntText: n + '건',
     closed: false,
-    hint: aptN > 0 ? ('일반 ' + genN + ' · 아파트 ' + aptN) : '',
-    ariaExtra: aptN > 0 ? (' · 일반 ' + genN + ' · 아파트 ' + aptN) : ''
+    /* v27: 좁은 5등분 요일 칸에는 '화 / 12/22 / 26건'만 — '일반 · 아파트'는 바로 위 남색 진행 카드(splitCount)에 이미 크게 표시 */
+    hint: '',
+    ariaExtra: aptN > 0 ? (' · 일반 ' + (n - aptN) + ' · 아파트 ' + aptN) : ''
   };
 }
 function pickupWeekStart() {

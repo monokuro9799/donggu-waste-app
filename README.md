@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v26) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v26", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v27) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v27", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -26,9 +26,10 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android`) |
 | `.github/workflows/pages.yml` | `main` push 시 GitHub Pages 자동 배포 |
-| `.github/workflows/build-apk.yml` | `main` push / 수동 실행 시 **고정 서명키**로 서명된 debug APK 빌드(`versionCode` = 100 + 실행 번호 자동 증가, `versionName` = `version.json`) → 아티팩트 `donggu-waste-pickup.apk` (90일 보관) |
+| `.github/workflows/build-apk.yml` | `main` push / 수동 실행 시 **고정 서명키**로 서명된 debug APK 빌드(`versionCode` = 100 + 실행 번호 자동 증가, `versionName` = `version.json`) → 아티팩트 `donggu-waste-pickup.apk` (90일 보관) — 빌드 중 런처 아이콘을 웹앱 아이콘으로 교체 |
 | `.github/scripts/patch_android_manifest.py` | 빌드 중 `AndroidManifest.xml` 에 `INTERNET` · `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한 + `tel:`/`https:`/`nmap:` queries 추가, `MainActivity.java` 에 첫 실행 위치 권한 요청 추가 |
 | `.github/scripts/patch_android_gradle.py` | 빌드 중 `android/app/build.gradle` 의 `versionCode`·`versionName` 패치 + 고정 서명키(`signingConfigs.fixed`, `donggu-fixed.p12` · 비밀번호는 GitHub Secrets 환경 변수로만 전달)를 `debug` buildType 에 연결 |
+| `.github/scripts/patch_android_icons.py` | (v27) 빌드 중 Capacitor 기본 런처 아이콘(`mipmap-*`)을 웹앱 아이콘(`icons/`)으로 교체 — `ic_launcher.png` ← `icon-512.png`, `ic_launcher_foreground.png` ← `icon-512-maskable.png`(108dp 캔버스 중앙 72dp 마스크 뷰포트, 안전 영역 유지), `ic_launcher_round.png` ← `icon-512-maskable.png` 원형, `values/ic_launcher_background.xml` 색 ← 아이콘 배경색(`#152845`) |
 
 ---
 
@@ -371,6 +372,17 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-18. Android 런처 아이콘 웹앱과 통일 (v27)
+
+- **APK 런처 아이콘 = 웹앱(PWA) 아이콘** — 빌드 워크플로에 `Patch Android launcher icons` 단계를 추가해, Capacitor 기본 Android 아이콘을 `icons/` 의 실제 웹앱 아이콘으로 교체합니다. 앱 화면·기능·데이터·서명·`versionCode` 로직은 변경 없습니다.
+  - `mipmap-*/ic_launcher.png` (48·72·96·144·192) ← `icons/icon-512.png` 리사이즈 (정사각 풀블리드)
+  - `mipmap-*/ic_launcher_foreground.png` (108dp 캔버스: 108·162·216·324·432) ← `icons/icon-512-maskable.png` 를 108dp 중앙 **72dp(마스크 뷰포트, 2/3)** 에 꼭 맞춰 배치하고 바깥 18dp 는 가장자리 색을 이어 붙임 — 로고는 66dp 적응형 안전 영역 안에 그대로 들어가고, 런처 마스크 안에서 PWA maskable 아이콘과 같은 비율·같은 그림이 됩니다.
+  - `mipmap-*/ic_launcher_round.png` ← `icons/icon-512-maskable.png` 원형 크롭(모서리 투명)
+  - `values/ic_launcher_background.xml` 의 `ic_launcher_background` 색 = `#152845` (웹앱 아이콘 배경 그라데이션의 중간색 — 전경 바깥으로 드러나는 부분과 자연스럽게 이어짐)
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v27` 으로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -429,6 +441,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 14. **v24 지도 초기 위치·좌표 검증 수정 · APK 위치 권한 · 오프라인 지도 동구 전체 확장** — 5-15번. 숨김 컨테이너에서 카카오 지도를 만들지 않도록 가드하고, 카드가 보인 뒤 · 로그인 게이트가 닫힌 뒤 · 첫 동기화 직후에 지도 크기 재계산과 `setBounds` 를 다시 호출합니다. 핀 0건은 부산 동구 기본 중심(`35.133, 129.055`, 배율 `6`)으로 고정하고, 한국 범위 밖 이상치 좌표는 지도·핀에서 제외하며, 핀 1곳은 `setCenter` + 배율 `4` 로 처리합니다. APK 는 `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한과 첫 실행 권한 요청을 추가했고, 내장 오프라인 지도를 동구 전체(`35.110~35.156`, `129.026~129.074`)로 확장했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v23` → `v24`.
 15. **v25 원격 와이프 · 72시간 오프라인 잠금** — 5-16번. 계정 차단·삭제·기기 해제가 서버 거절(토큰 갱신 401/403 · `invalid_grant` · `user_not_found` · `user_banned`, 이전에 승인됐던 계정의 `check_my_approval() === false`, `register_device() === false`)로 명시적으로 확인된 경우에만 양 팀 업무 데이터(`w.*` · `t2.*`)와 세션·`w.cfg.lastVerifiedAt` 을 즉시 삭제하고 *"계정 권한이 해제되어 이 기기에 저장된 업무 데이터를 안전하게 삭제했어요. 다시 이용하려면 관리자에게 문의해 주세요."* 안내와 함께 로그인 화면으로 이동합니다(네트워크 오류·오프라인·`5xx`·`429`·로컬 전용 모드에서는 절대 지우지 않음). 서버 확인 성공 시마다 `w.cfg.lastVerifiedAt` 을 기록하고, 마지막 확인 후 **72시간(3일)** 이 지나면 데이터는 유지한 채 잠금 오버레이(`#lockOverlay` — [지금 다시 확인] · [로그아웃])를 표시하며, 성공 시 즉시 잠금 해제 / 권한 해제 확인 시 원격 와이프합니다. 관리자 `설정 · 백업` 탭에 `72시간(3일)` 안내 1줄을 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v24` → `v25`.
 16. **v26 동시 수정 안전 병합(건별 3-way merge) · 로그인 로딩 오버레이** — 5-17번. 올리기 직전에 서버 최신 `team_state` 를 GET(`cloudTeamFetch`)해 기준선(`SYNC.baseValues[team]` · `w.sync.base`) 대비 내가 바꾼 키만 덮어쓰고 내가 삭제한 키만 지워, 내가 건드리지 않은 키는 서버 최신본 그대로 유지합니다. 같은 키를 둘 다 고친 경우에만 나중 업로드가 이깁니다. 업로드 성공 시 병합 결과를 로컬과 기준선에 즉시 반영하고 `refreshAfterImport()` 로 바로 화면에 보여 주며, `cloudPull()` 성공 시에도 기준선을 최신 서버 스냅샷으로 갱신합니다. 로그인 버튼을 누르면 `#loginOverlay`(회전 스피너 + **`로그인 중…`** → **`목록을 불러오는 중…`**)가 표시되고 성공 시 자동 숨김·실패 시 즉시 닫고 기존 오류 메시지를 보여 줍니다. 시작 로그인 게이트 이름 칸 placeholder 는 `예: 홍길동`. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v25` → `v26`.
+17. **v27 Android 런처 아이콘 웹앱과 통일** — 5-18번. 빌드 워크플로에 `Patch Android launcher icons` 단계(`.github/scripts/patch_android_icons.py`, Pillow)를 추가해 Capacitor 기본 런처 아이콘을 웹앱 아이콘으로 교체했습니다. `ic_launcher.png` ← `icon-512.png`, `ic_launcher_foreground.png` ← `icon-512-maskable.png`(108dp 캔버스 중앙 72dp 마스크 뷰포트 · 66dp 안전 영역 유지 · 바깥 18dp 가장자리 확장), `ic_launcher_round.png` ← `icon-512-maskable.png` 원형, `ic_launcher_background` 색 → `#152845`. 앱 기능·데이터·고정 서명키·`versionCode` 자동 증가 로직은 그대로입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v26` → `v27`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,

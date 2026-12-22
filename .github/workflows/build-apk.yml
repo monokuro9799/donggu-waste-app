@@ -12,6 +12,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/scripts/patch_android_manifest.py'
+      - '.github/scripts/patch_android_icons.py'
       - '.github/scripts/patch_android_gradle.py'
       - '.github/workflows/build-apk.yml'
 
@@ -40,15 +41,18 @@ jobs:
           cp index.html manifest.json sw.js www/
           cp -r icons/. www/icons/
           ls -la www www/icons
-
       - name: Install Capacitor and add Android platform
         run: |
           npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
-
       - name: Patch AndroidManifest (INTERNET + tel/https queries)
         run: python3 .github/scripts/patch_android_manifest.py
+
+      - name: Patch Android launcher icons
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check pillow
+          python3 .github/scripts/patch_android_icons.py
 
       - name: Patch Android version + fixed signing config
         run: python3 .github/scripts/patch_android_gradle.py
@@ -60,7 +64,6 @@ jobs:
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/donggu-fixed.p12
           test -s android/app/donggu-fixed.p12
-
       - name: Build debug APK (fixed signing key)
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -85,3 +88,7 @@ jobs:
           path: donggu-waste-pickup.apk
           retention-days: 90
           if-no-files-found: error
+
+
+
+
