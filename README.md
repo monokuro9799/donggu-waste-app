@@ -16,7 +16,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v9) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
+| `sw.js` | 서비스 워커(v10) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
@@ -90,22 +90,21 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 ---
 
-## 5-1. 카카오맵 실시간 지도 (선택)
+## 5-1. 카카오맵 실시간 지도 (기본 내장 키)
 
-기본은 앱에 내장된 **오프라인 지도(BASEMAP)** 로 그려서 신호가 없어도 수거지 핀·번호가 보입니다.
-여기에 **카카오 JavaScript 키**를 넣으면 같은 지도 자리에 **카카오맵 실시간 지도**(실제 도로·건물·타일)가 뜨고,
+앱에는 **도메인 잠금이 완료된 카카오 JavaScript 키**(`DEFAULT_KAKAO_JS_KEY` — `https://monokuro9799.github.io` · `https://localhost` 전용)가 기본 내장되어 있어, **새 기기에서도 링크만 열면 바로 카카오맵 실시간 지도**(실제 도로·건물·타일)가 뜨고
 핀·번호·완료/물건없음/`pp` 색·아파트 다이아몬드·`내 위치` 버튼이 그대로 연동됩니다.
+JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠가 주므로 코드에 내장해도 안전합니다.
+반면 **REST API 키는 도메인 잠금이 없어 절대 내장하지 않습니다**(아래 5번의 `w.cfg.kakaoRestKey` — 사용자가 설정 시트에서만 직접 입력).
 
 - **기본 정렬은 `노트순`(입력순)** 이고, 기본 화면은 **핀과 번호만** 표시합니다.
 - 지도 상단의 작은 **`경로선` 토글(기본 OFF)** 을 켜면 현재 순서대로 연결선(오프라인 지도 SVG 점선 · 카카오맵 Polyline)이 그려지고, 다시 누르면 사라집니다. `동선순` 정렬은 정렬 칩에서 고를 수 있습니다.
 
-1. <https://developers.kakao.com> → 내 애플리케이션 → **앱 키** → **JavaScript 키** 복사.
-2. 같은 앱 → **플랫폼** → **Web** → 사이트 도메인에 `https://monokuro9799.github.io` 등록.
-3. 앱 상단 **설정** → **카카오맵 JavaScript 키 (실시간 지도)** 칸에 붙여넣고 **JavaScript 키 저장**.
-   (`localStorage` 의 `w.cfg.kakaoJsKey` 에만 저장되며, 코드·저장소에는 키가 들어가지 않습니다. `w.cfg.*` 라서 덮어쓰기 가져오기에서도 보존됩니다.)
-4. 지도 위 **[실시간 | 오프라인]** 칩으로 현장에서 언제든 오프라인 지도로 바꿀 수 있고, 다시 **실시간** 을 누르면 바로 돌아옵니다.
-5. 키가 없거나 · 도메인 미등록 · SDK 로드 실패 · 오프라인이면 **조용히 내장 오프라인 지도로 자동 폴백**합니다.
-   카카오 SDK·타일(`dapi.kakao.com` 등 외부 요청)은 서비스 워커가 캐시하지 않습니다.
+- **다른 키로 바꾸기 (선택)**: 앱 상단 **설정** → **카카오맵 JavaScript 키 (실시간 지도)** 칸에 붙여넣고 **JavaScript 키 저장**. `localStorage` 의 `w.cfg.kakaoJsKey` 에 저장된 값이 있으면 기본 내장 키보다 우선 사용하며, **JavaScript 키 삭제**를 누르면 기본 내장 키로 돌아갑니다. (`w.cfg.*` 라서 덮어쓰기 가져오기에서도 보존됩니다.)
+  - 발급: <https://developers.kakao.com> → 내 애플리케이션 → **앱 키** → **JavaScript 키** 복사 → **플랫폼** → **Web** → 사이트 도메인에 사용하는 주소 등록.
+- 지도 위 **[실시간 | 오프라인]** 칩으로 현장에서 언제든 오프라인 지도(BASEMAP, 신호 없어도 핀·번호 표시)로 바꿀 수 있고, 다시 **실시간** 을 누르면 바로 돌아옵니다.
+- 도메인 미등록 · SDK 로드 실패 · 오프라인이면 **조용히 내장 오프라인 지도로 자동 폴백**합니다.
+  카카오 SDK·타일(`dapi.kakao.com` 등 외부 요청)은 서비스 워커가 캐시하지 않습니다.
 
 ---
 
@@ -201,7 +200,8 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 1. **한글 이름 로그인 + 선택형 클라우드 동기화 (Supabase)** — 5-2번. 이메일 없이 `이름 + 비밀번호` 로 로그인/회원가입, 로그인 시 양방향 병합, 변경 시 800ms 디바운스 자동 저장, 상단 `동기화` 버튼·상태 배지(`오프라인`/`로그인 필요`/`동기화 중`/`동기화됨`). 로그인하지 않아도 로컬 전용으로 100% 동작합니다.
 2. **헤더 왼쪽 상단 팀 버튼 `범일팀 ▾` → 드롭다운으로 `범일팀` / `초량팀` 전환** — 5-3번. 가로 팀 세그먼트 바를 없애고 현재 팀 버튼 + 드롭다운으로 바꿨습니다. 범일팀은 기존 `w.*`, 초량팀은 `t2.*` 로 데이터를 완전 분리(공통 설정 `w.cfg.*` 는 공유).
-3. **서비스 워커 v9** — `CACHE_NAME` `donggu-waste-pickup-v8` → `v9`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+3. **서비스 워커 v10** — `CACHE_NAME` `donggu-waste-pickup-v9` → `v10`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+   - **카카오맵 JavaScript 키 기본 내장** — 도메인 잠금(`https://monokuro9799.github.io` · `https://localhost`)이 완료된 `DEFAULT_KAKAO_JS_KEY` 를 내장해 새 기기·빈 `localStorage` 에서도 링크만 열면 바로 실시간 카카오맵을 시도합니다. `w.cfg.kakaoJsKey` 에 직접 저장한 값이 있으면 그 값을 우선 사용하고, **JavaScript 키 삭제**는 기본 내장 키로 되돌립니다. REST API 키는 도메인 잠금이 없어 내장하지 않습니다.
    - **Supabase 공개 설정 기본 내장** — `DEFAULT_SUPABASE_URL` · `DEFAULT_SUPABASE_KEY`(Project URL + Publishable key, RLS 보호)를 내장해 새 기기·빈 `localStorage` 에서도 링크만 열면 바로 `#authGate` 로그인 화면이 뜹니다. `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 가 있으면 그 값을 우선 사용하고, 설정 시트의 **삭제**는 기본 내장 설정으로 안전하게 되돌립니다.
    - **지도 기본은 핀만 · 경로선 토글(기본 OFF)** — 기본 정렬을 `동선순`에서 `노트순`(입력순)으로 바꾸고, 오프라인 지도 SVG(`.ovroute`)와 카카오맵 `Polyline` 모두 기본 상태에서는 그리지 않습니다. 지도 상단(전체화면 포함)의 작은 **`경로선`** 버튼을 켰을 때만 현재 순서대로 연결선을 표시합니다. 핀 클릭 상세 카드 · `내 위치` 파란 점 · 완료/`pp`/아파트 스타일은 그대로입니다.
    - **금~목 주간 정산 탭(`정산`)** — 모드 바에 작은 `정산` 탭 추가(`수거 | 접수 | 정산`). 현재 팀 데이터만 모아 금요일~목요일 주간 총합계(현금·카드·송금·미분류 칩 + 총 건수 + `가격 미입력 N건 · 미수거 M건`)와 금~목 일별 합계 7줄을 표시. 이전 주/다음 주/이번 주 이동, 날짜 행 탭 → 그 날짜 `접수` 탭 이동.
@@ -219,5 +219,5 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 6. **원탭 JSON 가져오기/내보내기** — 위 6번.
 7. **단독 앱(PWA)** — 매니페스트·서비스 워커·아이콘 내장, 내장 동구 지도(BASEMAP) 유지,
    `pickle://`·미니앱 안내 문구 제거, 상세 지도는 일반 구글지도 임베드로 교체.
-8. **개인정보 0건** — 초기 데이터는 빈 상태이며, 고객 이름·전화번호·손글씨 이미지는 저장소에 포함되지 않습니다. 코드에 들어 있는 Supabase 값은 RLS 로 보호되는 공개 Project URL·Publishable key 뿐이며 비밀 키(secret key · `service_role`)는 0건입니다.
+8. **개인정보 0건** — 초기 데이터는 빈 상태이며, 고객 이름·전화번호·손글씨 이미지는 저장소에 포함되지 않습니다. 코드에 들어 있는 값은 RLS 로 보호되는 공개 Project URL·Publishable key 와 도메인 잠금이 걸린 카카오 JavaScript 키뿐이며, 비밀 키(secret key · `service_role`)·카카오 REST API 키·비밀 값은 0건입니다.
 9. **시작 로그인 게이트 · 자동 로그인** — Supabase 설정(내장 기본값 또는 저장값)이 있고 로그인 세션이 없으면 앱 첫 화면에 `#authGate`(팀 선택 칩 · 이름 · 비밀번호 · `자동 로그인` 체크박스 · `오프라인으로 계속` · `동기화 서버 설정`)를 띄웁니다. `자동 로그인` ON(기본)이면 `localStorage`의 `w.sync.session`에 저장해 다시 열어도 바로 진입+자동 동기화, OFF면 `sessionStorage`에만 저장해 닫으면 로그인 화면이 다시 뜹니다. 로그아웃하면 두 저장소의 세션을 지우고 로그인 화면으로 돌아갑니다. `오프라인으로 계속` 을 고르면 이번 탭에서는 로그인 없이 로컬 데이터만 사용합니다.
