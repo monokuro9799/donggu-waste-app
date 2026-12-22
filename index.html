@@ -732,6 +732,7 @@
   .authbrand p{margin:0;font-size:12.5px;line-height:1.45;color:var(--quiet);}
   .authcard .field{margin:0 0 10px;}
   .authcard .teamchip{background:var(--fill);}
+  .authcard .teamchip[aria-pressed="true"],.authcard .teamchip.on{background:#14181F;color:#FFFFFF;font-weight:700;}
   .authcheck{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;}
   .authcheck input{width:20px;height:20px;margin:0;accent-color:var(--key);}
   .authmsg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgb(200 55 75 / .1);color:var(--red);font-size:12.5px;font-weight:600;line-height:1.45;}
@@ -7224,7 +7225,24 @@ var SYNC_PUSH_DEBOUNCE_MS = 800;
 
 var SYNC = { syncing: false, applying: false, pushTimer: null, lastError: '', lastSyncAt: '', focusBound: false, lastFocusSyncAt: 0 };
 
-function supabaseUrl() { return String(sGet(CFG_SUPABASE_URL) || '').trim().replace(/\/+$/, ''); }
+/* Supabase Data API 화면의 Copy 버튼은 https://<ref>.supabase.co/rest/v1 처럼 경로가 붙은 URL을 복사한다.
+   그대로 쓰면 /rest/v1/auth/v1/token 같은 잘못된 경로가 되어 "Invalid path specified in request URL" 이 나므로,
+   저장할 때와 요청할 때 모두 공백·끝 슬래시·경로를 떼고 오리진(https://<ref>.supabase.co)만 남긴다. */
+function normSupabaseUrl(raw) {
+  var u = String(raw == null ? '' : raw).trim();
+  if (!u) return '';
+  u = u.replace(/\s+/g, '').replace(/\/+$/, '');
+  if (typeof URL === 'function') {
+    try {
+      var p = new URL(u);
+      if (p && p.origin && p.origin !== 'null') return p.origin.replace(/\/+$/, '');
+    } catch (e) {}
+  }
+  var m = /^(https?:\/\/[^\/?#]+)/i.exec(u);
+  if (m) return m[1].replace(/\/+$/, '');
+  return u;
+}
+function supabaseUrl() { return normSupabaseUrl(sGet(CFG_SUPABASE_URL) || ''); }
 function supabaseAnonKey() { return String(sGet(CFG_SUPABASE_ANON_KEY) || '').trim(); }
 function supabaseConfigured() { return !!(supabaseUrl() && supabaseAnonKey()); }
 
@@ -7679,7 +7697,7 @@ function rerenderSyncAcctBox() {
 }
 function saveSupabaseFromSheet(clear) {
   var uEl = $('setSupabaseUrl'), kEl = $('setSupabaseAnonKey');
-  var u = clear ? '' : String(uEl ? uEl.value : '').trim().replace(/\/+$/, '');
+  var u = clear ? '' : normSupabaseUrl(uEl ? uEl.value : '');
   var k = clear ? '' : String(kEl ? kEl.value : '').trim();
   if (!clear) {
     if (!u || !k) { toast('Supabase Project URL과 Anon Key를 둘 다 넣어 주세요'); return; }

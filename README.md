@@ -16,7 +16,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v4) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
+| `sw.js` | 서비스 워커(v5) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
@@ -127,6 +127,7 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
    - `service_role` 비밀 키는 절대 넣지 마세요.
 5. 앱 상단 **동기화** 버튼(또는 **설정 → 클라우드 동기화**) → **Supabase Project URL** 과 **Supabase Anon Key** 칸에 붙여넣고 **Supabase 설정 저장**.
    - 두 값은 이 기기의 `localStorage` `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 에만 저장되며, **코드·저장소·클라우드·백업에는 절대 들어가지 않습니다.**
+   - **Project URL 은 오리진만 자동으로 남깁니다.** Data API 화면의 Copy 버튼이 주는 `https://<ref>.supabase.co/rest/v1` 처럼 경로·공백·끝 슬래시가 붙어 있어도 저장할 때와 요청할 때 모두 `https://<ref>.supabase.co` 로 정리하므로 그대로 붙여넣어도 됩니다(`Invalid path specified in request URL` 방지).
 6. 설정을 저장하면 앱 첫 화면에 **시작 로그인 게이트(`#authGate`)** 가 뜹니다. **이름(한글 가능)** 과 **비밀번호(6자 이상)** 를 넣고 **범일팀 / 초량팀** 칩을 고른 뒤 **회원가입** → 바로 로그인·동기화됩니다.
    - 고른 팀은 계정 정보(`user_metadata.team`)에 저장되고, 다른 기기에서 로그인하면 그 팀으로 자동 전환됩니다.
    - **자동 로그인** 체크(기본 켜짐): 앱을 껐다 열어도 로그인 화면 없이 바로 내 팀으로 진입·자동 동기화(`localStorage` `w.sync.session`). 체크를 끄면 `sessionStorage` 에만 세션을 저장해 브라우저/앱을 닫으면 다시 로그인 화면이 뜹니다.
@@ -179,7 +180,9 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 1. **한글 이름 로그인 + 선택형 클라우드 동기화 (Supabase)** — 5-2번. 이메일 없이 `이름 + 비밀번호` 로 로그인/회원가입, 로그인 시 양방향 병합, 변경 시 800ms 디바운스 자동 저장, 상단 `동기화` 버튼·상태 배지(`오프라인`/`로그인 필요`/`동기화 중`/`동기화됨`). 로그인하지 않아도 로컬 전용으로 100% 동작합니다.
 2. **헤더 왼쪽 상단 팀 버튼 `범일팀 ▾` → 드롭다운으로 `범일팀` / `초량팀` 전환** — 5-3번. 가로 팀 세그먼트 바를 없애고 현재 팀 버튼 + 드롭다운으로 바꿨습니다. 범일팀은 기존 `w.*`, 초량팀은 `t2.*` 로 데이터를 완전 분리(공통 설정 `w.cfg.*` 는 공유).
-3. **서비스 워커 v4** — `CACHE_NAME` `donggu-waste-pickup-v3` → `v4`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+3. **서비스 워커 v5** — `CACHE_NAME` `donggu-waste-pickup-v4` → `v5`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+   - **Supabase URL 오리진 정규화** — `/rest/v1` 등 경로가 붙은 Project URL 을 붙여넣어도 `https://<ref>.supabase.co` 오리진만 저장·사용.
+   - **시작 로그인 게이트 선택 팀 칩 대비 수정** — 선택된 칩(`aria-pressed="true"` · `.on`)을 진한 네이비(`#14181F`) 배경 + 흰 글씨(`#FFFFFF`, `font-weight:700`)로 표시.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,
