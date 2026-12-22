@@ -1,0 +1,67 @@
+name: Build Android APK (debug)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'index.html'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'icons/**'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/scripts/patch_android_manifest.py'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up JDK 21 (temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Copy web assets to www/
+        run: |
+          rm -rf www
+          mkdir -p www/icons
+          cp index.html manifest.json sw.js www/
+          cp -r icons/. www/icons/
+          ls -la www www/icons
+
+      - name: Install Capacitor and add Android platform
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+
+      - name: Patch AndroidManifest (INTERNET + tel/https queries)
+        run: python3 .github/scripts/patch_android_manifest.py
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK artifact file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk donggu-waste-pickup.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: donggu-waste-pickup.apk
+          path: donggu-waste-pickup.apk
+          retention-days: 90
+          if-no-files-found: error
