@@ -16,7 +16,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v6) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
+| `sw.js` | 서비스 워커(v7) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
@@ -180,7 +180,9 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 1. **한글 이름 로그인 + 선택형 클라우드 동기화 (Supabase)** — 5-2번. 이메일 없이 `이름 + 비밀번호` 로 로그인/회원가입, 로그인 시 양방향 병합, 변경 시 800ms 디바운스 자동 저장, 상단 `동기화` 버튼·상태 배지(`오프라인`/`로그인 필요`/`동기화 중`/`동기화됨`). 로그인하지 않아도 로컬 전용으로 100% 동작합니다.
 2. **헤더 왼쪽 상단 팀 버튼 `범일팀 ▾` → 드롭다운으로 `범일팀` / `초량팀` 전환** — 5-3번. 가로 팀 세그먼트 바를 없애고 현재 팀 버튼 + 드롭다운으로 바꿨습니다. 범일팀은 기존 `w.*`, 초량팀은 `t2.*` 로 데이터를 완전 분리(공통 설정 `w.cfg.*` 는 공유).
-3. **서비스 워커 v6** — `CACHE_NAME` `donggu-waste-pickup-v5` → `v6`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+3. **서비스 워커 v7** — `CACHE_NAME` `donggu-waste-pickup-v6` → `v7`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+   - **수정 모달 빨간 삭제 버튼** — 접수 수정 · 수거 수정 · 제니스 수정 · 아파트 세대 수정 모달 하단에 `삭제` 버튼(`#FEF2F2` 배경 · `#DC2626` 글씨/테두리). 한 번 확인(`이 항목을 삭제할까요?`) 후 추가 항목(`w.addedItem.<id>`)은 `w.addedIds.*` · `w.done.*` · `w.price.*` · `w.order.*` · `w.hide.*` 등 관련 키까지 정리해 삭제, 노트 원본(기본) 항목은 `w.hide.<id>` 숨김, 아파트 세대·제니스는 해당 세대 키 삭제. 토스트 `삭제했어요` + 자동 동기화.
+   - **접수 필터 칩 중복 카운트 해소** — `전체 | 현금 | 카드 | 송금 | 미정 | 미수거` 순서. `현금`·`카드`는 가격의 결제 방법이 확정된 항목만, `송금`은 송금 확정 또는 송금 접수, 나머지(`현금/카드`만 지정된 미확정·결제 방식 미입력)는 `미정`으로 분리해 `현금 + 카드 + 송금 + 미정 === 전체`가 항상 성립.
    - **Supabase URL 오리진 정규화** — `/rest/v1` 등 경로가 붙은 Project URL 을 붙여넣어도 `https://<ref>.supabase.co` 오리진만 저장·사용.
    - **시작 로그인 게이트 선택 팀 칩 대비 수정** — 선택된 칩(`aria-pressed="true"` · `.on`)을 진한 네이비(`#14181F`) 배경 + 흰 글씨(`#FFFFFF`, `font-weight:700`)로 표시.
    - **결제 수단 색상 통일** — `현금`·`카드`는 초록 계열(`#E8F8EE` 배경 · `#15803D` 글씨 · `#86EFAC` 테두리, 선택 시 `#16A34A` + 흰 글씨), `송금`은 파랑 계열(`#EBF3FF` 배경 · `#1D4ED8` 글씨 · `#93C5FD` 테두리, 선택 시 `#2563EB` + 흰 글씨)로 배지·선택 버튼·가격 필·결제 수단별 합계 줄 전체에 적용.

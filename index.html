@@ -384,6 +384,7 @@
   .sbtn{flex:1 1 auto;min-height:48px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:transform .12s ease-out;}
   .sbtn.primary{background:var(--key);color:var(--on-key);}
   .sbtn.danger{color:var(--red);}
+  .sbtn.deletebtn{background:#FEF2F2;color:#DC2626;border:1.5px solid #DC2626;}
   .sbtn:active{transform:scale(.97);}
   .fielderr{margin:-4px 0 10px;font-size:12.5px;color:var(--red);}
   .notesrc{margin:0 0 12px;font-size:12px;color:var(--quiet);line-height:1.45;}
@@ -698,6 +699,8 @@
   .payfilterchip.pf-cash[aria-pressed="true"],.payfilterchip.pf-card[aria-pressed="true"]{background:#16A34A;color:#FFFFFF;box-shadow:none;}
   .payfilterchip.pf-transfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
   .payfilterchip.pf-transfer[aria-pressed="true"]{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+  .payfilterchip.pf-pending{background:#EDE9FE;color:#6D28D9;box-shadow:inset 0 0 0 1px #C4B5FD;}
+  .payfilterchip.pf-pending[aria-pressed="true"]{background:#7C3AED;color:#FFFFFF;box-shadow:none;}
   .payfilterchip.pf-todo{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
   .payfilterchip.pf-todo[aria-pressed="true"]{background:#D97706;color:#FFFFFF;box-shadow:none;}
   .payfilterchip[aria-pressed="true"] .n{background:rgb(255 255 255 / .24);}
@@ -4011,6 +4014,38 @@ function saveEdit(id, patch) {
 function revertItem(id) { sDel(K.edit(id)); sDel(K.tag(id)); sDel(K.memo(id)); }
 function hideItem(id) { sSet(K.hide(id), '1'); }
 function restoreItem(id) { sDel(K.hide(id)); }
+/* ---------------- 항목 삭제 (수정 모달의 빨간 삭제 버튼) ----------------
+   - addedItem 항목(사진 추가·JSON 가져오기·직접 추가·접수): w.addedItem.<id> · w.addedIds.<day> 에서 지우고
+     w.done.* · w.doneAt.* · w.status.* · w.statusAt.* · w.price.* · w.payMethod.* · w.pay.* · w.edit.* ·
+     w.tag.* · w.memo.* · w.hide.* · w.order.* 에 남은 흔적을 정리한다.
+   - 기본(ITEMS/노트) 항목: 원본 데이터는 건드리지 않고 w.hide.<id> = '1' 로 숨김 처리(숨긴 항목에서 복원 가능).
+   - 아파트 세대 · 제니스는 각각 deleteAptUnitById · deleteZenithItemById 가 처리한다. */
+function deleteItemById(id) {
+  if (!id) return '';
+  var added = addedItem(id);
+  if (added) {
+    lsKeys().forEach(function (k) {
+      var m = /^w\.addedIds\.(\d{4}-\d{2}-\d{2})$/.exec(k);
+      if (!m) return;
+      var arr = addedIds(m[1]);
+      if (arr.indexOf(id) < 0) return;
+      var rest = arr.filter(function (x) { return x !== id; });
+      if (rest.length) sSet(K.addedIds(m[1]), JSON.stringify(rest)); else sDel(K.addedIds(m[1]));
+    });
+  }
+  [K.done(id), K.doneAt(id), K.status(id), K.statusAt(id), K.price(id), K.payMethod(id), K.pay(id), K.edit(id), K.tag(id), K.memo(id), K.hide(id)].forEach(function (k) { sDel(k); });
+  lsKeys().forEach(function (k) {
+    var m = /^w\.order\.(\d{4}-\d{2}-\d{2})$/.exec(k);
+    if (!m) return;
+    var ord = savedOrder(m[1]);
+    if (ord.indexOf(id) < 0) return;
+    var rest = ord.filter(function (x) { return x !== id; });
+    if (rest.length) sSet(K.order(m[1]), JSON.stringify(rest)); else sDel(K.order(m[1]));
+  });
+  if (added) { sDel(K.addedItem(id)); return 'deleted'; }
+  sSet(K.hide(id), '1');
+  return 'hidden';
+}
 function addItemToDay(dayKey, data, extra) {
   var address = String(data.address == null ? '' : data.address).trim(); if (!address) return null;
   var id = 'a' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
@@ -4047,27 +4082,33 @@ function intakeStats(dayKey) {
   });
   return st;
 }
-/* 접수 필터(전체·현금·카드·송금·미수거): 결제 수단은 가격의 payMethod → 없으면 payType(송금 / 현금·카드) 순으로 판단.
-   '현금/카드'로만 지정된 항목은 현금·카드 두 필터 모두에 보여 어느 쪽이든 빠지지 않게 한다. */
+/* 접수 필터(전체·현금·카드·송금·미정·미수거): 결제 수단은 가격의 payMethod(확정) → 없으면 payType(송금 / 현금·카드) 순으로 판단.
+   현금 = payMethod 'cash' 확정, 카드 = payMethod 'card' 확정, 송금 = payMethod 'transfer' 또는 (payMethod 없이 payType 'transfer').
+   나머지('현금/카드'로만 지정돼 아직 현금/카드가 확정되지 않았거나 payType 미입력)는 '미정'으로 분리해 현금·카드에 중복 집계하지 않는다.
+   → 현금 + 카드 + 송금 + 미정 === 전체 (항상 일치). 미수거(!done)는 독립 필터. */
 function intakePayKind(v) {
   if (!v) return '';
   var m = unitPayMethod(v.payMethod);
   if (m) return m;
   if (v.payType === 'transfer') return 'transfer';
   if (v.payType === 'cash_card') return 'cash_card';
+  if (v.payType === 'cash') return 'cash_card';
   return '';
 }
+function isPayPendingKind(k) { return k !== 'cash' && k !== 'card' && k !== 'transfer'; }
 function intakeFilterMatches(v, f) {
   f = f || ui.intakePayFilter || 'all';
   if (f === 'all') return true;
   if (f === 'todo') return !(v && v.done);
   var k = intakePayKind(v);
-  if (f === 'cash' || f === 'card') return k === f || k === 'cash_card';
+  if (f === 'cash') return k === 'cash';
+  if (f === 'card') return k === 'card';
   if (f === 'transfer') return k === 'transfer';
+  if (f === 'pending') return isPayPendingKind(k);
   return true;
 }
 function intakePayFilterLabel(f) {
-  return f === 'cash' ? '현금' : f === 'card' ? '카드' : f === 'transfer' ? '송금' : f === 'todo' ? '미수거' : '전체';
+  return f === 'cash' ? '현금' : f === 'card' ? '카드' : f === 'transfer' ? '송금' : f === 'pending' ? '미정' : f === 'todo' ? '미수거' : '전체';
 }
 /* 지금 접수 화면에 보이는 목록(일반 · 제니스 · 아파트 세대)을 필터 기준 목록으로 삼는다 */
 function intakeFilterSourceList() {
@@ -4080,16 +4121,17 @@ function intakeFilterSourceList() {
 function renderIntakePayFilter() {
   var box = $('intakePayFilter'); if (!box) return;
   var list = intakeFilterSourceList();
-  var c = { all: list.length, cash: 0, card: 0, transfer: 0, todo: 0 };
+  var c = { all: list.length, cash: 0, card: 0, transfer: 0, pending: 0, todo: 0 };
   list.forEach(function (v) {
     if (!v.done) c.todo++;
     var k = intakePayKind(v);
-    if (k === 'cash' || k === 'cash_card') c.cash++;
-    if (k === 'card' || k === 'cash_card') c.card++;
-    if (k === 'transfer') c.transfer++;
+    if (k === 'cash') c.cash++;
+    else if (k === 'card') c.card++;
+    else if (k === 'transfer') c.transfer++;
+    else c.pending++;
   });
   var cur = ui.intakePayFilter || 'all';
-  var opts = [['all', '전체', 'pf-all'], ['cash', '현금', 'pf-cash'], ['card', '카드', 'pf-card'], ['transfer', '송금', 'pf-transfer'], ['todo', '미수거', 'pf-todo']];
+  var opts = [['all', '전체', 'pf-all'], ['cash', '현금', 'pf-cash'], ['card', '카드', 'pf-card'], ['transfer', '송금', 'pf-transfer'], ['pending', '미정', 'pf-pending'], ['todo', '미수거', 'pf-todo']];
   box.innerHTML = opts.map(function (o) {
     return '<button type="button" class="payfilterchip ' + o[2] + '" data-payfilter="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + ' <span class="n">' + c[o[0]] + '</span></button>';
   }).join('');
@@ -4565,7 +4607,7 @@ function openIntakeEdit(id) {
       ? '<p class="footnote">저장하면 이 항목이 선택한 날짜 목록으로 옮겨져요. 새 날짜 수거 탭 목록에도 바로 나타나요.</p>'
       : '<p class="footnote">노트 원본 항목을 다른 날짜로 옮기면 이 날짜 목록에서는 숨기고 새 날짜에 접수로 복사해요.</p>');
   $('sheetBody').innerHTML = html;
-  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn primary" data-sheet="saveintakeedit">저장</button>';
+  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="saveintakeedit">저장</button>';
   var iePEl = $('iePrice'); if (iePEl) iePEl.value = v.price || '';
   renderIntakeDateInfo('ie');
   syncIntakeChannelUI('ie');
@@ -5106,7 +5148,7 @@ function openZenithEdit(id) {
     + '<div class="field"><label for="zeMemo">메모 (선택)</label><input id="zeMemo" type="text" maxlength="60" autocomplete="off" value="' + esc(z.memo) + '" placeholder="메모 (선택)"></div>'
     + '<div class="field"><label for="zeDate">수거 날짜 (수요일)</label><input id="zeDate" type="date" data-ze-date="1" value="' + esc(z.day) + '"><div id="zeDateInfo"></div></div>'
     + '<p class="fielderr" id="zeErr" hidden></p>';
-  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn primary" data-sheet="savezenithedit">저장</button>';
+  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="savezenithedit">저장</button>';
   var hoEl = $('zeHo'); if (hoEl) hoEl.value = z.ho;
   var gEl = $('zeGoods'); if (gEl) gEl.value = z.goods;
   var zpEl = $('zePrice'); if (zpEl) zpEl.value = z.price;
@@ -6228,7 +6270,7 @@ function openAptUnitEdit(unitId) {
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="aueChnOpts" role="group" aria-label="접수 구분">' + unitChnBtnsHtml('', ui.aueChn, 'aue') + '</div></div>'
     + '<div class="field"><label for="aueMemo">메모 (선택)</label><input id="aueMemo" type="text" maxlength="60" autocomplete="off" value="' + esc(u.memo) + '" placeholder="메모 (선택)"></div>'
     + '<p class="fielderr" id="aueErr" hidden></p>';
-  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn primary" data-sheet="saveaptunitedit">저장</button>';
+  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="saveaptunitedit">저장</button>';
   var hoEl = $('aueHo'); if (hoEl) hoEl.value = u.ho;
   var gEl = $('aueGoods'); if (gEl) gEl.value = u.goods;
   var apEl = $('auePrice'); if (apEl) apEl.value = u.price;
@@ -6806,10 +6848,10 @@ function openEditSheet(id) {
     + '<div class="field"><label>폴더 태그</label><div class="tagopts" id="formTags">' + formTagChipsHtml(v.tag) + '</div></div>'
     + '<div class="field"><label for="efMemo">현장 메모</label><textarea id="efMemo" placeholder="예: 문 앞에 둠, 2층">' + esc(v.memo) + '</textarea></div>'
     + '<p class="fielderr" id="formErr" hidden>주소를 입력해 주세요.</p>'
-    + '<p class="footnote">숨기기는 삭제가 아니에요. 목록 아래 "숨긴 항목"에서 다시 복원할 수 있어요.</p>';
+    + '<p class="footnote">삭제를 누르면 이 항목이 목록에서 빠져요. 노트 원본(기본) 항목은 숨김으로 처리되어 목록 아래 "숨긴 항목"에서 복원할 수 있어요.</p>';
   var foot = '';
   if (v.override) foot += '<button type="button" class="sbtn" data-sheet="revert">원래대로</button>';
-  foot += '<button type="button" class="sbtn danger" data-sheet="hide">숨기기</button>';
+  foot += '<button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button>';
   foot += '<button type="button" class="sbtn primary" data-sheet="saveedit">저장</button>';
   $('sheetFoot').innerHTML = foot;
 }
@@ -6881,6 +6923,31 @@ function saveAddFromSheet() {
   toast('추가했어요 · ' + address);
 }
 
+function confirmDeleteItem() {
+  if (typeof window !== 'undefined' && typeof window.confirm === 'function') return !!window.confirm('이 항목을 삭제할까요?');
+  if (typeof confirm === 'function') return !!confirm('이 항목을 삭제할까요?');
+  return false;
+}
+/* 수정 모달(접수 수정 · 수거 수정 · 제니스 수정 · 아파트 세대 수정)의 빨간 삭제 버튼 공통 처리 */
+function deleteFromEditSheet() {
+  var id = ui.sheetId; if (!id) return;
+  var mode = ui.sheetMode;
+  if (!confirmDeleteItem()) return;
+  if (mode === 'zenithEdit') {
+    deleteZenithItemById(id);
+  } else if (mode === 'aptUnitEdit') {
+    deleteAptUnitById(id);
+  } else if (mode === 'edit' || mode === 'intakeEdit') {
+    deleteItemById(id);
+    if (ui.selectedId === id) ui.selectedId = null;
+  } else {
+    return;
+  }
+  closeSheet();
+  renderIntake();
+  renderDay({ skipMap: true });
+  toast('삭제했어요');
+}
 function hideFromSheet() {
   var id = ui.sheetId; if (!id) return;
   hideItem(id);
@@ -8121,7 +8188,7 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-payfilter]');
   if (el) {
     var pfv = el.getAttribute('data-payfilter');
-    ui.intakePayFilter = (pfv === 'cash' || pfv === 'card' || pfv === 'transfer' || pfv === 'todo') ? pfv : 'all';
+    ui.intakePayFilter = (pfv === 'cash' || pfv === 'card' || pfv === 'transfer' || pfv === 'pending' || pfv === 'todo') ? pfv : 'all';
     renderIntake();
     if (ui.searchQuery) renderSearch();
     return;
@@ -8466,6 +8533,7 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'copyexec') { copyFromSheet(); return; }
   if (act === 'savememo') { saveMemoFromSheet(); return; }
   if (act === 'saveedit') { saveEditFromSheet(); return; }
+  if (act === 'deleteitem') { deleteFromEditSheet(); return; }
   if (act === 'hide') { hideFromSheet(); return; }
   if (act === 'revert') { var rid = ui.sheetId; doRevert(rid); return; }
   if (act === 'saveadd') { saveAddFromSheet(); return; }
