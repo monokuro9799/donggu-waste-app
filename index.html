@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v21">
+<meta name="app-version" content="v22">
+<!-- v22: 공식 수수료표 119품목(별표 3) 내장 · 헤더/설정/로그인 게이트 요금표 검색 모달(읽기 전용 · localStorage 쓰기 0) -->
 <!-- v21: 내 계정 비밀번호 변경(일반 설정 → 내 계정 · Supabase PUT /auth/v1/user) · 🔒 관리자 가입자 카드 비번 초기화/삭제(admin_user_mgmt_setup.sql) -->
 <!-- v20: 송금 대조 — 금액 입력된 송금 건만 표시·집계(입금 확인 찍은 건 포함) · 수거 전(!done) 건은 줄에 '수거 전' 배지 · 금액 미입력 송금 건은 입금 대기 칩 숨김 + 대조 제외(하단 안내) -->
 <!-- v19: 송금 입금 대조 — 별도 w.transferPaid.<id>(초량 t2.transferPaid.<id>) 키 · 정산 '송금 대조' 섹션(전체|미입금|입금 확인) · 접수/수거 송금 건 원탭 토글 -->
@@ -1031,6 +1032,33 @@
     .tfchip.tf-unpaid{background:rgb(217 119 6 / .2);color:#FCD34D;}
     .tfchip.tf-paid{background:rgb(37 99 235 / .2);color:#93C5FD;}
   }
+  /* v22: 공식 수수료표(요금표) 모달 — 검색 · 분류 칩 · 품목 행(총액 크게) · 출처/비고 */
+  .feesource{margin:0 0 8px;font-size:11.5px;line-height:1.4;color:var(--quiet);}
+  .feesearchwrap{display:flex;align-items:center;gap:6px;min-height:52px;margin:0 0 8px;padding:4px 4px 4px 14px;border-radius:999px;background:var(--fill);}
+  .feesearchwrap input{flex:1 1 auto;min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:1.35;appearance:none;-webkit-appearance:none;}
+  .feesearchwrap input::-webkit-search-cancel-button,.feesearchwrap input::-webkit-search-decoration{display:none;}
+  .feesearchwrap input::placeholder{color:var(--faint);}
+  .feesearchwrap input:focus{outline:2px solid var(--key);outline-offset:-2px;}
+  .feechips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;min-width:0;}
+  .feechip{min-height:38px;display:inline-flex;align-items:center;gap:4px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out;}
+  .feechip .n{font-size:11px;font-weight:800;line-height:1.5;padding:0 6px;border-radius:999px;background:rgb(17 18 20 / .08);}
+  .feechip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .feechip[aria-pressed="true"] .n{background:rgb(255 255 255 / .24);}
+  .feechip:active{transform:scale(.97);}
+  .feecount{margin:0 2px 2px;font-size:12px;font-weight:700;color:var(--quiet);}
+  .feelist{display:flex;flex-direction:column;min-width:0;}
+  .feerow{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid var(--fill);min-width:0;}
+  .feerow:first-child{border-top:0;}
+  .feeleft{flex:1 1 auto;min-width:0;}
+  .feename{margin:0;font-size:15px;font-weight:800;line-height:1.35;letter-spacing:-0.01em;overflow-wrap:anywhere;}
+  .feecat{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;background:var(--fill);color:var(--quiet);font-size:11px;font-weight:800;white-space:nowrap;}
+  .feespec{font-size:12.5px;font-weight:600;color:var(--quiet);}
+  .feesub{margin:3px 0 0;font-size:12px;line-height:1.4;color:var(--quiet);overflow-wrap:anywhere;}
+  .feetotal{flex:none;margin:0;font-size:20px;font-weight:900;line-height:1.2;letter-spacing:-0.02em;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .feeempty{margin:12px 2px;padding:14px;border-radius:14px;background:var(--fill);font-size:13.5px;line-height:1.5;color:var(--quiet);text-align:center;}
+  .feeempty p{margin:0 0 4px;}
+  .feeempty p:last-child{margin:0;}
+  .feegeneral{margin:12px 2px 2px;font-size:11.5px;line-height:1.45;color:var(--quiet);}
   /* v18: 큰 글씨 모드 (html.large-text · 기기별 w.cfg.largeText) — 글씨·주요 터치 타깃 약 1.25배.
      가로 스크롤이 생기지 않도록 고정폭 항목은 flex-basis만 조금 넓히고 나머지는 줄바꿈·min-width:0 에 맡긴다. */
   html.large-text .head h1{font-size:26px;}
@@ -1193,6 +1221,19 @@
   html.large-text .acctpweye{font-size:15px;min-height:48px;}
   html.large-text .acctpwmsg{font-size:15px;}
   html.large-text .adminresetmsg,html.large-text .adminselfnote{font-size:14.5px;}
+  /* v22: 큰 글씨 모드 — 요금표 검색 · 분류 칩 · 품목 행 · 총액 */
+  html.large-text .feesource,html.large-text .feegeneral{font-size:13.5px;}
+  html.large-text .feesearchwrap{min-height:56px;}
+  html.large-text .feesearchwrap input{font-size:20px;min-height:48px;}
+  html.large-text .feechip{font-size:15px;min-height:44px;}
+  html.large-text .feechip .n{font-size:13px;}
+  html.large-text .feecount{font-size:14.5px;}
+  html.large-text .feename{font-size:18px;}
+  html.large-text .feecat{font-size:13px;}
+  html.large-text .feespec{font-size:15px;}
+  html.large-text .feesub{font-size:14.5px;}
+  html.large-text .feetotal{font-size:24px;}
+  html.large-text .feeempty{font-size:16px;}
 </style>
 </head>
 <body>
@@ -1211,6 +1252,7 @@
       </div>
     </div>
     <div class="headacts">
+      <button type="button" class="headbtn" id="btnFeeTop" data-open-fee="1" aria-label="공식 수수료표 요금표">요금표</button>
       <button type="button" class="headbtn" id="btnSync" data-open-settings="sync" aria-label="클라우드 동기화">동기화</button>
       <button type="button" class="headbtn" id="btnBackupTop" data-open-settings="backup" aria-label="데이터 가져오기·백업">백업</button>
       <button type="button" class="headbtn" id="btnSettings" data-open-settings="kakao" aria-label="설정">설정</button>
@@ -1436,6 +1478,7 @@
     <div class="setbtns"><button type="button" class="sbtn primary" id="gateLoginBtn" data-gateact="login">로그인</button><button type="button" class="sbtn" id="gateSignupBtn" data-gateact="signup">회원가입</button></div>
     <div class="authlinks">
       <button type="button" class="authlink" id="gateSkip" data-gateact="skip">오프라인으로 계속</button>
+      <button type="button" class="authlink" id="gateFee" data-gateact="fee">수수료표 보기</button>
       <button type="button" class="authlink" id="gateServerCfg" data-gateact="serversettings">동기화 서버 설정</button>
     </div>
   </div>
@@ -1457,7 +1500,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v21 (내 계정 비밀번호 변경 · 관리자 가입자 비번 초기화/삭제)
+   대형폐기물 수거 — 부산 동구 · v22 (공식 수수료표 119품목 내장 · 요금표 검색 모달)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1557,9 +1600,147 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v21'; /* v21: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v22'; /* v22: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false };
+/* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
+   출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
+   비고: 표에 없는 품목은 유사 품목 수수료 준용
+   항목: [분류, 품명, 규격, 총액(계), 수집운반비, 처리비] — work/donggu_fee_table.json 그대로 내장
+   읽기 전용 조회 데이터 — 로그인·팀·네트워크와 무관하게 FEE_TABLE 만으로 즉시 검색 (localStorage 쓰기 0) */
+var FEE_CATS = ['가전제품', '가구류', '사무용품', '주방용품', '기타'];
+var FEE_ALIASES = [
+  ['소파', '쇼파'], ['쇼파', '소파'],
+  ['티비', 'tv'], ['tv', 't.v'],
+  ['장농', '장롱'], ['옷장', '장롱'],
+  ['에어콘', '에어컨'],
+  ['세면대', '세면기'],
+  ['냉동고', '냉장고']
+];
+var FEE_SOURCE_NOTE = '출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)';
+var FEE_GENERAL_NOTE = '표에 없는 품목은 유사 품목 수수료 준용';
+var FEE_TABLE = [
+  ['가전제품', 'T.V', '42인치 이상', 5000, 3000, 2000],
+  ['가전제품', 'T.V', '42인치 미만 ~ 14인치 이상', 3000, 1500, 1500],
+  ['가전제품', 'T.V', '14인치 미만', 2000, 1000, 1000],
+  ['가전제품', '공기청정기', '높이1m이상', 7000, 4000, 3000],
+  ['가전제품', '냉장고', '500ℓ이상', 20000, 13000, 7000],
+  ['가전제품', '냉장고', '500ℓ미만 ~ 300ℓ이상', 15000, 10000, 5000],
+  ['가전제품', '냉장고', '300ℓ미만', 10000, 6000, 4000],
+  ['가전제품', '선풍기', '1m이상', 1000, 500, 500],
+  ['가전제품', '세탁기', '용량8Kg이상', 5000, 3000, 2000],
+  ['가전제품', '세탁기', '용량8Kg미만', 4000, 3000, 1000],
+  ['가전제품', '에어컨', '264㎡형이상', 12000, 9000, 3000],
+  ['가전제품', '에어컨', '66㎡형이상', 8000, 6000, 2000],
+  ['가전제품', '에어컨', '66㎡형미만', 6000, 5000, 1000],
+  ['가전제품', '온풍기', '1m이상', 8000, 5000, 3000],
+  ['가전제품', '전기요', '폭70㎝이상', 3000, 2000, 1000],
+  ['가전제품', '전기요', '폭70㎝미만', 2000, 1000, 1000],
+  ['가전제품', '전축', '모든규격', 5000, 3000, 2000],
+  ['가전제품', '전축', '스 피 커', 1500, 1000, 500],
+  ['가전제품', '재봉틀', '모든규격', 3000, 2000, 1000],
+  ['가구류', 'TV장식장', '모든규격', 2000, 1000, 1000],
+  ['가구류', '거울액자', '1m이상', 2000, 1000, 1000],
+  ['가구류', '거울액자', '1m미만', 1000, 500, 500],
+  ['가구류', '매트리스', '2인용', 9000, 5000, 4000],
+  ['가구류', '매트리스', '1인용', 6000, 4000, 2000],
+  ['가구류', '문갑', '1짝당', 4000, 2000, 2000],
+  ['가구류', '방찬장', '모든규격', 5000, 3000, 2000],
+  ['가구류', '병풍', '모든규격', 3000, 2000, 1000],
+  ['가구류', '서랍장', '5단이상', 10000, 7000, 3000],
+  ['가구류', '서랍장', '5단미만', 7000, 5000, 2000],
+  ['가구류', '쇼파', '5인용이상', 10000, 6000, 4000],
+  ['가구류', '쇼파', '3인용', 7000, 4000, 3000],
+  ['가구류', '쇼파', '2인용', 5000, 3000, 2000],
+  ['가구류', '쇼파', '1인용', 3000, 2000, 1000],
+  ['가구류', '쇼파', '보조의자', 2000, 1000, 1000],
+  ['가구류', '신발장', '높이1m이상', 5000, 3000, 2000],
+  ['가구류', '신발장', '높이1m미만', 4000, 2000, 2000],
+  ['가구류', '옷걸이', '모든규격', 1500, 1000, 500],
+  ['가구류', '장롱', '120cm 1칸', 15000, 10000, 5000],
+  ['가구류', '장롱', '90cm 1칸', 10000, 6000, 4000],
+  ['가구류', '침 대(매트리스 포함)', '2인용', 15000, 10000, 5000],
+  ['가구류', '침 대(매트리스 포함)', '1인용', 10000, 6000, 4000],
+  ['가구류', '침 대(돌, 옥, 흙)', '2인용', 20000, 8000, 12000],
+  ['가구류', '침 대(돌, 옥, 흙)', '1인용', 15000, 7000, 8000],
+  ['가구류', '책장․장식장', '문유리포함', 7000, 4000, 3000],
+  ['가구류', '책장․장식장', '전면개방형', 4000, 2000, 2000],
+  ['가구류', '탁자', '1m이상', 3000, 2000, 1000],
+  ['가구류', '탁자', '1m미만', 2000, 1000, 1000],
+  ['가구류', '화장대', '모든규격', 5000, 3000, 2000],
+  ['사무용품', '책상', '양수.대형', 7000, 4000, 3000],
+  ['사무용품', '책상', '편수.소형', 5000, 3000, 2000],
+  ['사무용품', '책꽂이', '목 재', 1500, 1000, 500],
+  ['사무용품', '책꽂이', '철 재', 1000, 500, 500],
+  ['사무용품', '의자', '회전의자', 3000, 2000, 1000],
+  ['사무용품', '의자', '목 재', 2000, 1000, 1000],
+  ['사무용품', '의자', '철 재', 1500, 1000, 500],
+  ['사무용품', '캐비넷', '높이1m이상', 7000, 4000, 3000],
+  ['사무용품', '캐비넷', '높이1m미만', 4000, 2000, 2000],
+  ['사무용품', '복사기', '모든규격', 10000, 7000, 3000],
+  ['주방용품', '가스오븐렌지', '높이1m이상', 4000, 2000, 2000],
+  ['주방용품', '쌀통', '모든규격', 3000, 2000, 1000],
+  ['주방용품', '밥상,교자상', '6인용이상', 3000, 2000, 1000],
+  ['주방용품', '밥상,교자상', '6인 미만 ~ 4인용이상', 2000, 1000, 1000],
+  ['주방용품', '밥상,교자상', '4인용미만', 1000, 500, 500],
+  ['주방용품', '식탁', '4인이상', 6000, 4000, 2000],
+  ['주방용품', '식탁', '4인미만', 4000, 2000, 2000],
+  ['주방용품', '싱크찬장', '2칸', 4000, 2000, 2000],
+  ['주방용품', '싱크찬장', '1칸', 3000, 1500, 1500],
+  ['주방용품', '싱크대', '가로 1m 이상', 10000, 7000, 3000],
+  ['주방용품', '싱크대', '가로 1m 미만', 8000, 6000, 2000],
+  ['기타', '가방류', '모든규격', 1000, 500, 500],
+  ['기타', '간판', '2m이상', 8000, 5000, 3000],
+  ['기타', '간판', '2m미만', 7000, 4000, 3000],
+  ['기타', '개집', '모든규격', 4000, 3000, 1000],
+  ['기타', '기름탱크', '400ℓ이상', 6000, 4000, 2000],
+  ['기타', '기름탱크', '400ℓ미만', 4000, 3000, 1000],
+  ['기타', '나무류', '2.5톤 트럭 1대', 180000, 100000, 80000],
+  ['기타', '나무류', '1톤 트럭 1대', 40000, 30000, 10000],
+  ['기타', '나무류', '100ℓ마대 1개당', 4000, 3000, 1000],
+  ['기타', '난로', '석 유', 5000, 3000, 2000],
+  ['기타', '난로', '전 기', 3000, 2000, 1000],
+  ['기타', '드럼통', '모든규격', 4000, 2000, 2000],
+  ['기타', '문짝', '모든규격', 4000, 3000, 1000],
+  ['기타', '물탱크', '1000ℓ이상', 20000, 15000, 50000],
+  ['기타', '물탱크', '1000ℓ미만', 15000, 10000, 5000],
+  ['기타', '매 트 류(옥,황토,전기)', '2인용이상', 7000, 4000, 3000],
+  ['기타', '매 트 류(옥,황토,전기)', '1인용', 5000, 3000, 2000],
+  ['기타', '보일러', '모든규격', 7000, 4000, 3000],
+  ['기타', '변기', '모든규격', 12000, 7000, 5000],
+  ['기타', '벽시계', '모든규격', 2000, 1000, 1000],
+  ['기타', '수족관', '가로2m이상', 10000, 6000, 4000],
+  ['기타', '수족관', '가로 2m 미만~ 가로 1m 이상', 7000, 4000, 3000],
+  ['기타', '수족관', '가로1m미만', 4000, 2000, 2000],
+  ['기타', '세면기', '모든규격', 4000, 2000, 2000],
+  ['기타', '스티로폼포장재', '100ℓ마대 1개당', 2000, 1000, 1000],
+  ['기타', '이불', '1채당', 2000, 1000, 1000],
+  ['기타', '욕조', '모든규격', 20000, 10000, 10000],
+  ['기타', '우산', '모든규격', 1000, 500, 500],
+  ['기타', '유모차보행기', '모든규격', 2000, 1000, 1000],
+  ['기타', '유리창문', '모든규격', 2500, 1500, 1000],
+  ['기타', '자전거', '모든규격', 2000, 1000, 1000],
+  ['기타', '장판', '3.3㎡당', 1000, 500, 500],
+  ['기타', '장독', '20ℓ이상', 4000, 2000, 2000],
+  ['기타', '장독', '20ℓ미만', 2000, 1000, 1000],
+  ['기타', '정화조(FRP)', '10인용이상', 30000, 15000, 15000],
+  ['기타', '정화조(FRP)', '10인용미만', 20000, 10000, 10000],
+  ['기타', '창틀', '모든규격', 2000, 1000, 1000],
+  ['기타', '천막', '3.3㎡당', 2000, 1000, 1000],
+  ['기타', '카페트', '3.3㎡당', 8000, 4000, 4000],
+  ['기타', '칸막이 (내부석고등)', '1㎡당', 3000, 1500, 1500],
+  ['기타', '파이프(PVC)', '1m당', 500, 300, 200],
+  ['기타', '폐합성수지', '톤당', 200000, 50000, 150000],
+  ['기타', '평상', '2m×2m이상', 7000, 4000, 3000],
+  ['기타', '평상', '2m×2m미만', 5000, 3000, 2000],
+  ['기타', '피아노', '그 랜 드', 20000, 12000, 8000],
+  ['기타', '피아노', '업라이트', 15000, 9000, 6000],
+  ['기타', '항아리', '20ℓ이상', 3000, 2000, 1000],
+  ['기타', '항아리', '20ℓ미만', 1000, 500, 500],
+  ['기타', '형광등류', '장식용', 5000, 3000, 2000],
+  ['기타', '형광등류', '일반용', 1000, 500, 500]
+];
+
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '' };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -10324,6 +10505,7 @@ function onAuthGateClick(e) {
   if (act === 'login') { gateSubmit('login'); return; }
   if (act === 'signup') { gateSubmit('signup'); return; }
   if (act === 'skip') { gateSkip(); return; }
+  if (act === 'fee') { openFeeSheet(); return; }
   if (act === 'serversettings') { openSettings('sync'); return; }
 }
 
@@ -10440,7 +10622,12 @@ function renderSettingsSheet() {
   /* v15: 일반 설정 모달 = 내 계정 카드(로그인 전에는 로그인 폼) + 🔒 관리자 버튼만.
      서버·카카오 키와 데이터 백업 · 복원은 🔒 관리자 모달의 '설정 · 백업' 탭에만 있다. */
   ui.acctPwOpen = false; ui.acctPwShow = false; ui.acctPwMsg = ''; ui.acctPwMsgOk = false; ui.acctPwBusy = false;
-  var html = '<section class="setsec" id="setAccount">'
+  var html = '<section class="setsec" id="setFee">'
+    + '<h3 class="sethead">대형폐기물 수수료표</h3>'
+    + '<div class="setbtns"><button type="button" class="sbtn" id="btnFeeSettings" data-sheet="openfee">📋 수수료표 열기 (119품목)</button></div>'
+    + '<p class="footnote">부산 동구청 공식 별표 3 수수료표를 로그인·팀과 무관하게 바로 찾아볼 수 있어요. 보기 전용이라 데이터는 바뀌지 않아요.</p>'
+    + '</section>'
+    + '<section class="setsec" id="setAccount">'
     + '<h3 class="sethead">내 계정</h3>'
     + '<div id="syncAcctBox">' + syncAcctHtml() + '</div>'
     + '<div class="setbtns"><button type="button" class="sbtn" data-sheet="openbackup">📦 데이터 백업 · 복원</button></div>'
@@ -10468,6 +10655,130 @@ function openBackupSheet() {
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
   var pv = $('importPreview'); if (pv) { pv.hidden = true; pv.innerHTML = ''; }
 }
+/* ---------------- v22: 공식 수수료표(요금표) 모달 — 읽기 전용 · localStorage 쓰기 0 ----------------
+   FEE_TABLE(119품목)을 index.html 에 내장해 네트워크·로그인·팀과 무관하게 즉시 검색한다.
+   검색: 공백·기호를 무시하고 품명·규격·분류를 부분 일치. 흔한 표기는 FEE_ALIASES 로 펼쳐 매칭.
+   ui.feeCat / ui.feeQuery 는 메모리 상태만 사용한다 (어떤 저장소에도 쓰지 않는다). */
+function feeNorm(s) {
+  return String(s == null ? '' : s).toLowerCase().replace(/[^0-9a-z\uac00-\ud7a3]/g, '');
+}
+function feeVariants(token) {
+  var q = feeNorm(token);
+  var out = [q];
+  if (!q) return out;
+  for (var i = 0; i < FEE_ALIASES.length; i++) {
+    var a = feeNorm(FEE_ALIASES[i][0]), b = feeNorm(FEE_ALIASES[i][1]);
+    if (!a || !b) continue;
+    if (q.indexOf(a) >= 0) {
+      var v = q.split(a).join(b);
+      if (v && out.indexOf(v) < 0) out.push(v);
+    }
+  }
+  return out;
+}
+function feeItemHay(it) {
+  return feeNorm(it[0] + ' ' + it[1] + ' ' + it[2]);
+}
+function feeItemMatches(it, query) {
+  var q = String(query == null ? '' : query).trim();
+  if (!q) return true;
+  var hay = feeItemHay(it);
+  var vs = feeVariants(q), j;
+  for (j = 0; j < vs.length; j++) if (vs[j] && hay.indexOf(vs[j]) >= 0) return true;
+  var toks = q.split(/\s+/);
+  if (toks.length > 1) {
+    for (var i = 0; i < toks.length; i++) {
+      var tv = feeVariants(toks[i]), ok = false;
+      for (j = 0; j < tv.length; j++) if (tv[j] && hay.indexOf(tv[j]) >= 0) { ok = true; break; }
+      if (!ok) return false;
+    }
+    return true;
+  }
+  return false;
+}
+function feeCatCount(cat) {
+  if (cat === '전체') return FEE_TABLE.length;
+  var n = 0;
+  for (var i = 0; i < FEE_TABLE.length; i++) if (FEE_TABLE[i][0] === cat) n++;
+  return n;
+}
+function feeFilteredIndexes() {
+  var cat = ui.feeCat || '전체', q = ui.feeQuery || '', out = [];
+  for (var i = 0; i < FEE_TABLE.length; i++) {
+    var it = FEE_TABLE[i];
+    if (cat !== '전체' && it[0] !== cat) continue;
+    if (!feeItemMatches(it, q)) continue;
+    out.push(i);
+  }
+  return out;
+}
+function feeNumStr(n) {
+  return String(Math.max(0, parseInt(n, 10) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function feeWon(n) {
+  return '₩' + feeNumStr(n);
+}
+function feeChipsHtml() {
+  var cats = ['전체'].concat(FEE_CATS);
+  return cats.map(function (c) {
+    var on = (ui.feeCat || '전체') === c;
+    return '<button type="button" class="feechip' + (c === '전체' ? ' feeall' : '') + '" data-sheet="feecat" data-cat="' + esc(c) + '" aria-pressed="' + on + '">' + esc(c) + ' <span class="n">' + feeCatCount(c) + '</span></button>';
+  }).join('');
+}
+function feeRowHtml(it) {
+  return '<div class="feerow" data-feecat="' + esc(it[0]) + '">'
+    + '<div class="feeleft">'
+    + '<p class="feename"><span class="feecat">' + esc(it[0]) + '</span>' + esc(it[1]) + (it[2] ? ' <span class="feespec">' + esc(it[2]) + '</span>' : '') + '</p>'
+    + '<p class="feesub">수집운반 ' + feeNumStr(it[4]) + ' · 처리 ' + feeNumStr(it[5]) + '</p>'
+    + '</div>'
+    + '<p class="feetotal">' + feeWon(it[3]) + '</p>'
+    + '</div>';
+}
+function feeEmptyHtml(q) {
+  return '<p><b>' + esc(q) + '</b> 검색 결과가 없어요.</p>'
+    + '<p>' + esc(FEE_GENERAL_NOTE) + ' — 비슷한 품목 이름으로 다시 검색해 보세요.</p>';
+}
+function renderFeeChips() {
+  var c = $('feeChips'); if (c) c.innerHTML = feeChipsHtml();
+}
+function renderFeeList() {
+  var q = String(ui.feeQuery || '').trim();
+  var idx = feeFilteredIndexes();
+  var list = $('feeList'), cnt = $('feeCount'), emp = $('feeEmpty');
+  if (cnt) cnt.textContent = idx.length + '개 품목' + (q ? ' · "' + q + '" 검색' : '');
+  if (!idx.length) {
+    if (list) list.innerHTML = '';
+    if (emp) { emp.hidden = false; emp.innerHTML = feeEmptyHtml(q); }
+  } else {
+    var out = [];
+    for (var i = 0; i < idx.length; i++) out.push(feeRowHtml(FEE_TABLE[idx[i]]));
+    if (list) list.innerHTML = out.join('');
+    if (emp) { emp.hidden = true; emp.innerHTML = ''; }
+  }
+  var cb = $('feeSearchClear'); if (cb) cb.hidden = !q;
+}
+function renderFeeSheet() {
+  var q = String(ui.feeQuery || '');
+  $('sheetBody').innerHTML = '<p class="feesource" id="feeSource">' + esc(FEE_SOURCE_NOTE) + '</p>'
+    + '<div class="feesearchwrap" role="search">'
+    + '<input id="feeSearch" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="품명·규격 검색 (예: 냉장고, 소파, TV)" aria-label="수수료표 품목 검색" value="' + esc(q) + '">'
+    + '<button type="button" class="searchclear" id="feeSearchClear" data-sheet="feeclear" aria-label="검색어 지우기"' + (q ? '' : ' hidden') + '>×</button>'
+    + '</div>'
+    + '<div class="feechips" id="feeChips" role="group" aria-label="수수료표 분류">' + feeChipsHtml() + '</div>'
+    + '<p class="feecount" id="feeCount" role="status"></p>'
+    + '<div class="feelist" id="feeList"></div>'
+    + '<div class="feeempty" id="feeEmpty" hidden></div>'
+    + '<p class="feegeneral" id="feeGeneral">' + esc(FEE_GENERAL_NOTE) + '</p>';
+  renderFeeList();
+}
+function openFeeSheet() {
+  ui.feeCat = '전체'; ui.feeQuery = '';
+  openSheet('fee', null);
+  $('sheetTitle').textContent = '수수료표';
+  renderFeeSheet();
+  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
+}
+
 function openSettings(focusSec) {
   var sec = focusSec || 'kakao';
   /* v17: 헤더 '백업' · 가져오기·백업 버튼 → 비번 없이 데이터 백업 · 복원 시트 바로 열기 (키 설정은 🔒 관리자 → 설정 · 백업 탭) */
@@ -10601,6 +10912,7 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target; if (!t) return;
+  if (t.id === 'feeSearch') { ui.feeQuery = String(t.value || ''); renderFeeList(); return; }
   if (t.id && t.getAttribute && t.getAttribute('data-ac')) { acOnInput(t); return; }
   if (t.id === 'importText') { updateImportPreview(); return; }
   if (t.id === 'iaDate' || (t.getAttribute && t.getAttribute('data-ia-date'))) { onIntakeDateInput('ia', t.value); return; }
@@ -10661,6 +10973,9 @@ document.addEventListener('click', function (e) {
 
   el = t.closest('[data-open-settings]');
   if (el) { openSettings(el.getAttribute('data-open-settings')); return; }
+
+  el = t.closest('[data-open-fee]');
+  if (el) { openFeeSheet(); return; }
 
   el = t.closest('[data-ac-pick]');
   if (el) { acPickAttr(el); return; }
@@ -11015,6 +11330,21 @@ $('sheet').addEventListener('click', function (e) {
   var el = t.closest('[data-sheet]'); if (!el) return;
   var act = el.getAttribute('data-sheet');
   if (act === 'close') { closeSheet(); return; }
+  if (act === 'openfee') { openFeeSheet(); return; }
+  if (act === 'feecat') {
+    var feeC = el.getAttribute('data-cat') || '전체';
+    if (feeC !== '전체' && FEE_CATS.indexOf(feeC) < 0) feeC = '전체';
+    ui.feeCat = feeC;
+    renderFeeChips();
+    renderFeeList();
+    return;
+  }
+  if (act === 'feeclear') {
+    ui.feeQuery = '';
+    var feeInp = $('feeSearch'); if (feeInp) feeInp.value = '';
+    renderFeeList();
+    return;
+  }
   if (act === 'savekakao') { saveKakaoKeyFromSheet(false); return; }
   if (act === 'clearkakao') { saveKakaoKeyFromSheet(true); return; }
   if (act === 'savekakaojs') { saveKakaoJsKeyFromSheet(false); return; }
