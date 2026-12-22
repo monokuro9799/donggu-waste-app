@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v18">
+<meta name="app-version" content="v19">
+<!-- v19: 송금 입금 대조 — 별도 w.transferPaid.<id>(초량 t2.transferPaid.<id>) 키 · 정산 '송금 대조' 섹션(전체|미입금|입금 확인) · 접수/수거 송금 건 원탭 토글 -->
 <!-- v18: 정산 미입력·금액 확인 칩 + 정산 복사 · 큰 글씨 모드(기기별 w.cfg.largeText) · 새 버전 있음 배너 · 수거 날짜 탭=접수 날짜 탭 통일 -->
 <!-- v17: 데이터 백업·복원 팀별 범위 선택(전체 통합 | 범일팀만 | 초량팀만) · 헤더 백업 버튼은 2차 비번 없이 바로 백업 시트 · 키 설정은 🔒 관리자 설정 · 백업 탭에 그대로 -->
 <style>
@@ -963,6 +964,50 @@
     .updatebtn{background:#111214;color:#FFFFFF;}
   }
   .pickupweek,#intakeWeek{min-width:0;max-width:100%;}
+  /* v19: 송금 입금 대조 — 정산 탭 '송금 대조' 섹션 + 접수·수거 송금 건 원탭 입금 확인 칩 */
+  .transfercard{margin-top:10px;padding:16px;}
+  .transfersum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;min-width:0;}
+  .tsum{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;}
+  .tsum b{font-weight:800;}
+  .tsum.total{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
+  .tsum.paid{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .tsum.unpaid{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
+  .transferchips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;min-width:0;}
+  .tfchip{min-height:38px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out;}
+  .tfchip .n{font-size:11px;font-weight:800;line-height:1.5;padding:0 6px;border-radius:999px;background:rgb(17 18 20 / .08);}
+  .tfchip:active{transform:scale(.97);}
+  .tfchip.tf-all[aria-pressed="true"]{background:#14181F;color:#FFFFFF;}
+  .tfchip.tf-unpaid{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
+  .tfchip.tf-unpaid[aria-pressed="true"]{background:#D97706;color:#FFFFFF;box-shadow:none;}
+  .tfchip.tf-paid{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
+  .tfchip.tf-paid[aria-pressed="true"]{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+  .tfchip[aria-pressed="true"] .n{background:rgb(255 255 255 / .24);}
+  .transferlist{display:flex;flex-direction:column;margin-top:8px;}
+  .trow{display:flex;flex-direction:column;gap:4px;padding:11px 2px;border-top:1px solid var(--fill);}
+  .trow:first-child{border-top:0;}
+  .trowtop{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;min-width:0;}
+  .trow .tdate{flex:none;font-size:13.5px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;}
+  .trow .tpayer{flex:1 1 auto;min-width:0;font-size:14px;font-weight:800;overflow-wrap:anywhere;}
+  .trow .tamt{flex:none;font-size:14px;font-weight:800;white-space:nowrap;}
+  .trow .tmeta{margin:0;font-size:12.5px;line-height:1.4;color:var(--quiet);overflow-wrap:anywhere;}
+  .trow .tmeta .sep{margin:0 5px;color:var(--faint);}
+  .trow .tacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+  .trow .tacts .pill{min-height:38px;font-size:12.5px;padding:0 12px;}
+  .trow .tcheck{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;font-weight:800;}
+  .trow .tcheck.on{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+  .trow.paidrow{opacity:.86;}
+  .transferempty{margin:10px 2px 2px;font-size:12.5px;line-height:1.5;color:var(--quiet);}
+  .paidchip{min-height:32px;padding:0 10px;font-size:12px;font-weight:800;background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
+  .paidchip.on{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+  .irowmid .paidchip,.zunit .paidchip,.flags .paidchip{flex:none;}
+  @media (prefers-color-scheme: dark){
+    .tsum.total{background:rgb(37 99 235 / .2);color:#93C5FD;box-shadow:inset 0 0 0 1px rgb(147 197 253 / .45);}
+    .tsum.paid{background:rgb(22 163 74 / .2);color:#86EFAC;box-shadow:inset 0 0 0 1px rgb(134 239 172 / .45);}
+    .tsum.unpaid,.trow .tcheck,.paidchip{background:rgb(217 119 6 / .2);color:#FCD34D;box-shadow:inset 0 0 0 1px rgb(252 211 77 / .45);}
+    .trow .tcheck.on,.paidchip.on{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+    .tfchip.tf-unpaid{background:rgb(217 119 6 / .2);color:#FCD34D;}
+    .tfchip.tf-paid{background:rgb(37 99 235 / .2);color:#93C5FD;}
+  }
   /* v18: 큰 글씨 모드 (html.large-text · 기기별 w.cfg.largeText) — 글씨·주요 터치 타깃 약 1.25배.
      가로 스크롤이 생기지 않도록 고정폭 항목은 flex-basis만 조금 넓히고 나머지는 줄바꿈·min-width:0 에 맡긴다. */
   html.large-text .head h1{font-size:26px;}
@@ -1086,6 +1131,16 @@
   html.large-text .settlerow .scnt{font-size:15.5px;}
   html.large-text .settlerow .stot{font-size:17.5px;}
   html.large-text .settlerow .spay{font-size:14.5px;}
+  html.large-text .tsum{font-size:15.5px;min-height:36px;}
+  html.large-text .tfchip{font-size:15.5px;min-height:44px;}
+  html.large-text .tfchip .n{font-size:13px;}
+  html.large-text .trow .tdate{font-size:16.5px;}
+  html.large-text .trow .tpayer{font-size:18px;}
+  html.large-text .trow .tamt{font-size:18px;}
+  html.large-text .trow .tmeta{font-size:15.5px;}
+  html.large-text .trow .tacts .pill{font-size:15px;min-height:44px;}
+  html.large-text .transferempty{font-size:15px;}
+  html.large-text .paidchip{font-size:14.5px;min-height:38px;}
   html.large-text .sheet h2{font-size:19px;}
   html.large-text .field label{font-size:14.5px;}
   html.large-text .field input,html.large-text .field textarea{font-size:20px;min-height:48px;}
@@ -1299,8 +1354,9 @@
   <div id="settleView" class="settleview" hidden>
     <div id="settleWeekBar"></div>
     <section class="card settlecard" id="settleSummary" aria-label="금~목 주간 정산 합계"></section>
+    <section class="card transfercard" id="settleTransfer" aria-label="송금 입금 대조"></section>
     <section class="card settledays" id="settleDays" aria-label="금~목 일별 정산"></section>
-    <p class="settleempty">날짜 줄을 누르면 그 날짜의 접수 탭으로 바로 이동해요. 빠진 가격을 입력하거나 수정할 수 있어요.</p>
+    <p class="settleempty">송금 건은 위 송금 대조에서 입금 확인을 켜고 끌 수 있어요. 날짜 줄을 누르면 그 날짜의 접수 탭으로 바로 이동해요. 빠진 가격을 입력하거나 수정할 수 있어요.</p>
   </div>
 </div>
 
@@ -1372,7 +1428,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v18 (정산 미입력·금액 확인 칩 + 정산 복사 · 큰 글씨 모드 · 새 버전 배너 · 수거 날짜 탭 통일)
+   대형폐기물 수거 — 부산 동구 · v19 (송금 입금 대조 — 별도 w.transferPaid.<id> 키 · 정산 '송금 대조' 섹션 · 접수/수거 원탭 토글)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1401,6 +1457,7 @@
      w.addedItem.<id> 추가 필드: channel("call"|"sms")
      w.price.<id>           가격 숫자 문자열 (예: "15000") | 삭제 (수거·접수 공용)
      w.payMethod.<id>       "cash" | "card" | "transfer" | 삭제 (가격 결제 방법)
+     w.transferPaid.<id>    "1" | 삭제 (v19: 송금 입금 확인 — 별도 키 · 키 삭제 = 입금 대기 · 기존 데이터/키는 건드리지 않음)
      * createdAt은 한국 시간 ISO 문자열(예: "2026-12-21T17:05:00+09:00")
      * 접수 탭 상단 전화·문자 집계(tallyCount)는 수거 예정일(day)이 아니라 받은 날짜(createdAt의 한국 날짜) 기준!
      * 전화 접수는 createdAt의 한국 시각으로 오전(<12시)/오후(>=12시)를 나눠 센다 (시각 없는 날짜만 있으면 오전).
@@ -1459,6 +1516,7 @@ var K = {
   ppCount: function (day) { return 'w.ppCount.' + day; },
   price: function (id) { return 'w.price.' + id; },
   payMethod: function (id) { return 'w.payMethod.' + id; },
+  transferPaid: function (id) { return 'w.transferPaid.' + id; },
   sort: 'w.sort'
 };
 
@@ -1470,9 +1528,9 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v18'; /* v18: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v19'; /* v19: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil' };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil' };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -4479,7 +4537,7 @@ function deleteItemById(id) {
       if (rest.length) sSet(K.addedIds(m[1]), JSON.stringify(rest)); else sDel(K.addedIds(m[1]));
     });
   }
-  [K.done(id), K.doneAt(id), K.status(id), K.statusAt(id), K.price(id), K.payMethod(id), K.pay(id), K.edit(id), K.tag(id), K.memo(id), K.hide(id)].forEach(function (k) { sDel(k); });
+  [K.done(id), K.doneAt(id), K.status(id), K.statusAt(id), K.price(id), K.payMethod(id), K.transferPaid(id), K.pay(id), K.edit(id), K.tag(id), K.memo(id), K.hide(id)].forEach(function (k) { sDel(k); });
   lsKeys().forEach(function (k) {
     var m = /^w\.order\.(\d{4}-\d{2}-\d{2})$/.exec(k);
     if (!m) return;
@@ -4622,6 +4680,7 @@ function setActiveTeam(team, quiet) {
   renderTeamBar();
   ui.selectedId = null; ui.aptPinSel = null; ui.searchQuery = '';
   ui.intakeEditId = null; ui.zenithTab = 'general'; ui.zenithDelId = null; ui.zenithDup = null;
+  ui.transferFilter = 'all';
   ui.ieDay = null; ui.zeDay = null;
   var si = $('searchInput'); if (si) si.value = '';
   var si2 = $('intakeSearchInput'); if (si2) si2.value = '';
@@ -4844,7 +4903,7 @@ function intakeRowHtml(v) {
     + '<div class="irowtop">' + flags + '</div>'
     + '<button type="button" class="iaddr" data-intake-edit="' + esc(v.id) + '">' + esc(v.address) + '</button>'
     + (meta.length ? '<p class="imeta">' + meta.join('<span class="sep">·</span>') + '</p>' : '')
-    + '<div class="irowmid">' + phoneHtml + priceBtn + '</div>'
+    + '<div class="irowmid">' + phoneHtml + priceBtn + transferChipForView(v) + '</div>'
     + '<div class="iacts">'
     + '<button type="button" class="pill" data-intake-edit="' + esc(v.id) + '">수정</button>'
     + '<a class="pill" href="' + esc(naverHref(v)) + '" target="_blank" rel="noopener">네이버지도</a>'
@@ -5431,6 +5490,7 @@ function zenithRowHtml(z) {
     + '<button type="button" class="zhobtn" data-zenith-edit="' + esc(z.id) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 수정') + '">' + esc(z.ho) + '호</button>'
     + '<button type="button" class="pill pricepill' + (z.price ? ' has' + priceMethodClass(z.payMethod) : '') + '" data-zenith-price="' + esc(z.id) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 가격 ' + (fmtPriceLabel(z.price, z.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(z.price, z.payMethod) || '금액 입력') + '</button>'
     + (z.payType ? payBadgeHtml(z) : '')
+    + transferChipForView(z)
     + unitChnTagHtml(z.channel)
     + (z.done ? '<span class="badge zdoneb">수거</span>' : '')
     + (z.goods ? '<span class="zmemo">물건 · ' + esc(z.goods) + '</span>' : '')
@@ -5608,6 +5668,7 @@ function deleteZenithItemById(id) {
   var ids = zenithIds(z.day).filter(function (x) { return x !== id; });
   if (ids.length) sSet(K.zenithIds(z.day), JSON.stringify(ids)); else sDel(K.zenithIds(z.day));
   sDel(K.zenithItem(id));
+  sDel(K.transferPaid(id));
   ui.zenithDelId = null;
   if (ui.intakeDay === z.day) { renderZenithHead(); renderZenithGroupChips(); renderZenithList(); renderIntakeDayCard(); renderTally(); renderIntakeChips(); renderPriceSummaries(); }
   toast(z.dong + '동 ' + z.ho + '호를 삭제했어요');
@@ -5911,6 +5972,117 @@ function settleWeekAudit(startKey) {
   }
   return out;
 }
+/* ---------------- v19: 송금 입금 대조 (별도 키 w.transferPaid.<id> · 초량팀은 자동 t2.transferPaid.<id>) ----------------
+   - 기존 w.addedItem.* · w.zenithItem.* · w.aptUnit.* · w.price.* · w.payMethod.* 구조는 전혀 건드리지 않고,
+     '입금 확인' 여부만 별도 키 w.transferPaid.<id> = '1' 로 저장한다(키 삭제 = 입금 대기).
+   - 송금 건 판정: settlePayKind(v) === 'transfer' — payMethod === 'transfer' 또는 (payMethod 없이 payType === 'transfer').
+   - 대상: 현재 팀의 그 날짜 접수(일반 + 추가 항목) + 제니스 + 추가 아파트 세대 전부.
+   - 팀 라우팅(범일 w.* / 초량 t2.*) · 클라우드 동기화 · 팀별 백업/복원 · 보기 전용/마스터 편집 가드는 기존 sGet/sSet/sDel 훅 그대로 탄다. */
+function transferPaid(id) { return !!id && sGet(K.transferPaid(id)) === '1'; }
+function transferChipHtml(id, label) {
+  var paid = transferPaid(id);
+  return '<button type="button" class="pill paidchip' + (paid ? ' on' : '') + '" data-transfer-paid="' + esc(id) + '" aria-pressed="' + paid + '" aria-label="' + esc((label || '') + ' 송금 ' + (paid ? '입금 확인' : '입금 대기')) + '">' + (paid ? '입금 확인 ✓' : '입금 대기') + '</button>';
+}
+function transferChipForView(v) {
+  if (!v || settlePayKind(v) !== 'transfer') return '';
+  var label = v.address || (v.dong ? ((v.name ? v.name + ' ' : '') + v.dong + '동 ' + v.ho + '호') : (v.id || ''));
+  return transferChipHtml(v.id, label);
+}
+function toggleTransferPaid(id) {
+  if (!id) return;
+  var pk = physKey(K.transferPaid(id));
+  if (blockReadOnlyWrite(pk)) return;
+  var on = transferPaid(id);
+  if (on) sDel(K.transferPaid(id)); else sSet(K.transferPaid(id), '1');
+  toast(on ? '입금 대기로 되돌렸어요' : '입금 확인으로 표시했어요');
+  if (ui.mode === 'settle') renderSettle();
+  else if (ui.mode === 'intake') renderIntake();
+  else renderDay({ skipMap: true });
+}
+function settleTransferItems(startKey) {
+  var start = settleWeekStartOf(startKey || todayKey());
+  var out = [];
+  function push(v, kind, addr) {
+    if (settlePayKind(v) !== 'transfer') return;
+    out.push({
+      id: v.id, day: v.day || '', kind: kind,
+      payer: String(v.payer || ''), note: String(v.note || ''),
+      address: addr || v.address || '', goods: String(v.goods || ''), phone: String(v.phone || ''),
+      price: parseInt(normPrice(v.price), 10) || 0,
+      paid: transferPaid(v.id)
+    });
+  }
+  for (var i = 0; i < 7; i++) {
+    var day = addDays(start, i);
+    intakeEntries(day).forEach(function (v) { push(v, 'item', v.address || ''); });
+    zenithEntries(day).forEach(function (z) { push(z, 'zenith', '제니스 ' + z.dong + '동 ' + z.ho + '호'); });
+    aptMetasForDay(day).forEach(function (a) {
+      aptUnits(a.id).forEach(function (u) { push(u, 'apt', a.name + ' ' + u.dong + '동 ' + u.ho + '호'); });
+    });
+  }
+  return out;
+}
+function settleTransferSummary(startKey) {
+  var list = settleTransferItems(startKey);
+  var s = { total: list.length, totalAmt: 0, paid: 0, paidAmt: 0, unpaid: 0, unpaidAmt: 0, items: list };
+  list.forEach(function (it) {
+    s.totalAmt += it.price;
+    if (it.paid) { s.paid++; s.paidAmt += it.price; } else { s.unpaid++; s.unpaidAmt += it.price; }
+  });
+  return s;
+}
+function transferPayerOf(it) { return it.payer || it.note || '입금자 미입력'; }
+function settleTransferHtml(startKey) {
+  var start = settleWeekStartOf(startKey || todayKey());
+  var s = settleTransferSummary(start);
+  var f = ui.transferFilter || 'all';
+  var html = '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>'
+    + '<div class="transfersum" id="transferSummary">'
+    + '<span class="tsum total" id="transferSumTotal">송금 총 <b>' + s.total + '건</b> · ' + won(s.totalAmt) + '</span>'
+    + '<span class="tsum paid" id="transferSumPaid">확인 <b>' + s.paid + '건</b> · ' + won(s.paidAmt) + '</span>'
+    + '<span class="tsum unpaid" id="transferSumUnpaid">미입금 <b>' + s.unpaid + '건</b> · ' + won(s.unpaidAmt) + '</span>'
+    + '</div>'
+    + '<div class="transferchips" id="transferFilterChips" role="group" aria-label="송금 입금 필터">'
+    + '<button type="button" class="tfchip tf-all" data-transfer-filter="all" aria-pressed="' + (f === 'all') + '">전체 <span class="n">' + s.total + '</span></button>'
+    + '<button type="button" class="tfchip tf-unpaid" data-transfer-filter="unpaid" aria-pressed="' + (f === 'unpaid') + '">미입금 <span class="n">' + s.unpaid + '</span></button>'
+    + '<button type="button" class="tfchip tf-paid" data-transfer-filter="paid" aria-pressed="' + (f === 'paid') + '">입금 확인 <span class="n">' + s.paid + '</span></button>'
+    + '</div>';
+  if (!s.total) {
+    html += '<p class="transferempty" id="transferEmpty">이 주간에 송금 건이 없어요</p>';
+    return html;
+  }
+  var list = s.items.filter(function (it) {
+    if (f === 'paid') return it.paid;
+    if (f === 'unpaid') return !it.paid;
+    return true;
+  });
+  if (!list.length) {
+    html += '<p class="transferempty" id="transferEmpty">' + (f === 'paid' ? '입금 확인한 송금 건이 없어요' : '미입금 송금 건이 없어요') + '</p>';
+    return html;
+  }
+  html += '<div class="transferlist" id="transferList">';
+  list.forEach(function (it) {
+    var p = String(it.day).split('-');
+    var dateTxt = String(parseInt(p[1], 10)) + '/' + String(parseInt(p[2], 10)) + ' (' + WD_LABEL[dayOfWeek(it.day)] + ')';
+    html += '<article class="trow' + (it.paid ? ' paidrow' : '') + '" data-transfer-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '">'
+      + '<div class="trowtop"><span class="tdate">' + esc(dateTxt) + '</span>'
+      + '<span class="tpayer">' + esc(transferPayerOf(it)) + '</span>'
+      + '<span class="tamt">' + (it.price > 0 ? esc(won(it.price)) : '금액 미입력') + '</span></div>'
+      + '<p class="tmeta"><span class="taddr">' + esc(it.address) + '</span>'
+      + (it.goods ? '<span class="sep">·</span><span class="tgoods">' + esc(it.goods) + '</span>' : '')
+      + '</p>'
+      + '<div class="tacts">'
+      + (it.phone ? '<a class="pill tphone" href="' + esc(telHref(it.phone)) + '">전화</a>' : '')
+      + '<button type="button" class="pill tcheck' + (it.paid ? ' on' : '') + '" data-transfer-paid="' + esc(it.id) + '" aria-pressed="' + it.paid + '" aria-label="' + esc(it.address + ' ' + transferPayerOf(it) + ' 송금 입금 ' + (it.paid ? '확인' : '대기')) + '">' + (it.paid ? '입금 확인 ✓' : '입금 대기') + '</button>'
+      + '</div></article>';
+  });
+  html += '</div>';
+  return html;
+}
+function renderSettleTransfer() {
+  var box = $('settleTransfer'); if (!box) return;
+  box.innerHTML = settleTransferHtml(ui.settleStart || settleWeekStartOf(todayKey()));
+}
 function settleRangeCopyText(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var end = settleWeekEndOf(start);
@@ -6021,6 +6193,7 @@ function renderSettle() {
   if (days) {
     days.innerHTML = '<h2 class="settlelab" id="settleDaysTitle">금 ~ 목 일별 합계 · ' + esc(teamLabel(activeTeam())) + '</h2>' + settleDaysHtml(t);
   }
+  renderSettleTransfer();
 }
 function settleShiftWeek(dir) {
   if (!dir) ui.settleStart = settleWeekStartOf(todayKey());
@@ -6733,6 +6906,7 @@ function aptUnitRowHtml(a, u) {
     + '<button type="button" class="zhobtn" data-apt-unit-edit="' + esc(u.id) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 수정') + '">' + esc(u.ho) + '호</button>'
     + '<button type="button" class="pill pricepill' + (u.price ? ' has' + priceMethodClass(u.payMethod) : '') + '" data-apt-unit-price="' + esc(u.id) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 가격 ' + (fmtPriceLabel(u.price, u.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(u.price, u.payMethod) || '금액 입력') + '</button>'
     + (u.payType ? payBadgeHtml(u) : '')
+    + (settlePayKind(u) === 'transfer' ? transferChipHtml(u.id, a.name + ' ' + u.dong + '동 ' + u.ho + '호') : '')
     + unitChnTagHtml(u.channel)
     + (u.done ? '<span class="badge zdoneb">수거</span>' : '')
     + (u.goods ? '<span class="zmemo">물건 · ' + esc(u.goods) + '</span>' : '')
@@ -6921,6 +7095,7 @@ function deleteAptUnitById(id) {
   var ids = aptIds(a.id).filter(function (x) { return x !== id; });
   if (ids.length) sSet(K.aptIds(a.id), JSON.stringify(ids)); else sDel(K.aptIds(a.id));
   sDel(K.aptUnit(id));
+  sDel(K.transferPaid(id));
   ui.aptUnitDelId = null;
   if (ui.intakeDay === a.day) renderIntake();
   toast(u.dong + '동 ' + u.ho + '호를 삭제했어요');
@@ -6937,7 +7112,7 @@ function toggleAptClosed(aptId) {
 }
 function deleteAptPageById(aptId) {
   var a = aptMeta(aptId); if (!a) return;
-  aptUnits(a.id).forEach(function (u) { sDel(K.aptUnit(u.id)); });
+  aptUnits(a.id).forEach(function (u) { sDel(K.aptUnit(u.id)); sDel(K.transferPaid(u.id)); });
   sDel(K.aptIds(a.id));
   var list = aptListIds(a.day).filter(function (x) { return x !== aptId; });
   if (list.length) sSet(K.aptList(a.day), JSON.stringify(list)); else sDel(K.aptList(a.day));
@@ -7322,6 +7497,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   if (v.added) flags += '<span class="badge added">당일 추가</span>';
   if (v.edited) flags += '<span class="badge edited">수정됨</span>';
   flags += payBadgeHtml(v);
+  flags += transferChipForView(v);
   var gimg = '';
   if (v.goodsImg) {
     gimg = '<div class="gphotowrap"><button type="button" class="gphotobtn" data-goodsimg="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 손글씨 품목 크게 보기"><img src="' + v.goodsImg + '" alt="' + esc((v.goods || '품목') + ' 손글씨') + '"></button></div>';
@@ -10250,6 +10426,18 @@ document.addEventListener('click', function (e) {
 
   el = t.closest('[data-settle-goto]');
   if (el) { settleGotoIntake(el.getAttribute('data-goto-day')); return; }
+
+  /* v19: 송금 입금 대조 — 입금 확인 토글 · 전체 | 미입금 | 입금 확인 필터 */
+  el = t.closest('[data-transfer-paid]');
+  if (el) { toggleTransferPaid(el.getAttribute('data-transfer-paid')); return; }
+
+  el = t.closest('[data-transfer-filter]');
+  if (el) {
+    var tfv = el.getAttribute('data-transfer-filter');
+    ui.transferFilter = (tfv === 'unpaid' || tfv === 'paid') ? tfv : 'all';
+    renderSettle();
+    return;
+  }
 
   el = t.closest('[data-settle-copy]');
   if (el) { settleCopyReport(); return; }
