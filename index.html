@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v25">
+<meta name="app-version" content="v26">
+<!-- v26: 동시 수정 안전 병합(건별 3-way merge — 올리기 직전 서버 최신본을 받아 내가 바꾼 키만 덮어쓰기 · LWW 덮어쓰기 방지) · 로그인 로딩 오버레이(로그인 중… → 목록을 불러오는 중…) · 로그인 이름 예시 홍길동 -->
 <!-- v25: 원격 와이프(계정 차단·삭제·기기 해제 감지 시 업무 데이터 즉시 삭제 + 로그인 화면) · 72시간(3일) 오프라인 잠금(서버 재확인 전까지 잠금 오버레이 · 데이터 유지) -->
 <!-- v24: 지도 초기 중심·배율 수정(숨김 컨테이너 가드 · 핀 0건 부산 동구 기본 중심 · 한국 밖 이상치 좌표 제외 · 로그인 후 재맞춤) · APK 위치 권한 요청 · 오프라인 지도 동구 전체 확장 -->
 <!-- v23: 전화번호 7자리→051 자동 부착(8자리→010 유지·칩 없음) · version.json GitHub Pages 배포 포함 -->
@@ -905,6 +906,16 @@
   .authlinks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;}
   .authlink{padding:8px 4px;border:0;background:transparent;color:var(--quiet);font:inherit;font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
   body.authgate-open{overflow:hidden;}
+  /* v26: 로그인 로딩 오버레이 (#loginOverlay) — 로그인 → 승인/차단 체크 → 기기 등록 → 초기 목록 동기화 동안 멈춘 것처럼 보이지 않게 */
+  .logingate{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom));background:rgb(247 248 250 / .82);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);}
+  .logingcard{width:100%;max-width:300px;background:var(--card);border-radius:22px;padding:24px 18px 20px;box-shadow:0 12px 36px rgb(0 0 0 / .16);text-align:center;}
+  .logingspin{width:46px;height:46px;margin:0 auto 14px;border-radius:50%;border:4px solid var(--fill);border-top-color:#14181F;animation:loginsweep .8s linear infinite;}
+  @keyframes loginsweep{to{transform:rotate(360deg);}}
+  .logingtext{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-0.01em;color:var(--text);}
+  .logingsub{margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--quiet);}
+  html.large-text .logingtext{font-size:19.5px;}
+  html.large-text .logingsub{font-size:15px;}
+  @media (prefers-reduced-motion: reduce){.logingspin{animation-duration:1.6s;}}
   /* v25: 72시간 오프라인 잠금 오버레이 (#lockOverlay) — 데이터는 유지한 채 전체 화면 잠금 */
   .lockgate{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;background:var(--ground);}
   .lockcard{width:100%;max-width:400px;background:var(--card);border-radius:24px;padding:24px 18px 18px;box-shadow:0 12px 36px rgb(0 0 0 / .16);text-align:center;}
@@ -1484,7 +1495,7 @@
       <p>이름과 비밀번호로 로그인하면 범일팀·초량팀 데이터가 클라우드와 자동으로 동기화돼요.</p>
     </div>
     <div class="teamchips" id="gateTeams" role="group" aria-label="로그인할 팀 선택"></div>
-    <div class="field"><label for="gateName">이름</label><input id="gateName" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="예: 김희용"></div>
+    <div class="field"><label for="gateName">이름</label><input id="gateName" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="예: 홍길동"></div>
     <div class="field"><label for="gatePw">비밀번호</label><input id="gatePw" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="6자 이상"></div>
     <label class="authcheck" for="gateAutoLogin"><input id="gateAutoLogin" type="checkbox" checked> 자동 로그인</label>
     <p class="authmsg" id="gateMsg" role="alert" hidden></p>
@@ -1494,6 +1505,14 @@
       <button type="button" class="authlink" id="gateFee" data-gateact="fee">수수료표 보기</button>
       <button type="button" class="authlink" id="gateServerCfg" data-gateact="serversettings">동기화 서버 설정</button>
     </div>
+  </div>
+</div>
+
+<div class="logingate" id="loginOverlay" role="status" aria-live="polite" aria-label="로그인 진행 중" aria-hidden="true" hidden>
+  <div class="logingcard" id="loginCard">
+    <div class="logingspin" aria-hidden="true"></div>
+    <p class="logingtext" id="loginLoadText">로그인 중…</p>
+    <p class="logingsub" id="loginLoadSub">이름과 비밀번호를 확인하고 있어요</p>
   </div>
 </div>
 
@@ -1522,7 +1541,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v25 (원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v26 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1622,7 +1641,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v25'; /* v25: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v26'; /* v26: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -8944,7 +8963,7 @@ var DEFAULT_SUPABASE_KEY = 'sb_publishable_VCK3WJl9NlsecsLtp9zmPg_Okx8Std4';
 var SYNC_FAKE_MAIL_DOMAIN = 'donggu-waste.local';
 var SYNC_PUSH_DEBOUNCE_MS = 800;
 
-var SYNC = { syncing: false, applying: false, pushTimer: null, lastError: '', lastSyncAt: '', focusBound: false, lastFocusSyncAt: 0, pending: false, approved: null, myTeam: '', mode: '', dirty: {} };
+var SYNC = { syncing: false, applying: false, pushTimer: null, lastError: '', lastSyncAt: '', focusBound: false, lastFocusSyncAt: 0, pending: false, approved: null, myTeam: '', mode: '', dirty: {}, baseValues: null }; /* v26: baseValues[team] = 마지막으로 서버와 동기화된 팀별 스냅샷(기준선) */
 var SYNC_PENDING_MSG = '관리자 승인 대기 중이에요 · 승인 후 팀 데이터가 동기화돼요.';
 
 /* Supabase Data API 화면의 Copy 버튼은 https://<ref>.supabase.co/rest/v1 처럼 경로가 붙은 URL을 복사한다.
@@ -9281,14 +9300,17 @@ function syncAfterLogin() {
   hideAuthGate();
   ssDel(AUTH_SKIP_KEY);
   updateSyncBadge();
+  showLoginLoading('sync'); /* v26: 승인/차단 체크 · 기기 등록 · 초기 목록 동기화 단계 */
   return syncPullMergePush().then(function (r) {
     rerenderSyncAcctBox();
     var sess = syncSession();
     hideAuthGate();
+    hideLoginLoading(); /* v26: 화면 전환 완료 → 로딩 오버레이 자동 숨김 */
     if (r && r.pending) { toast(SYNC_PENDING_MSG); return r; }
     toast('동기화됐어요 · ' + ((sess && sess.name) || '') + ' (' + teamLabel(activeTeam()) + ')');
     return r;
   }, function (err) {
+    hideLoginLoading(); /* v26: 실패·오류면 즉시 닫고 기존 오류 메시지 표시 */
     if (err && (err.kind === 'revoked' || err.kind === 'wiped')) throw err;
     var e2 = syncErr('로그인은 됐지만 동기화에 실패했어요 · ' + ((err && err.message) || ''), 'afterlogin');
     e2.__afterLogin = true;
@@ -9382,6 +9404,177 @@ function lastLocalChangeMs(meta, team) {
   if (v > 0) return v;
   return Number(meta && meta.lastLocalChangeAt) || 0;
 }
+/* ---- v26: 동시 수정 안전 병합 (건별 3-way merge — Last-Write-Wins 덮어쓰기 방지)
+   · 기준선(base): 마지막으로 서버와 동기화된 팀별 스냅샷 (SYNC.baseValues[team] · w.sync.base 에 기기별 저장 · 클라우드·백업 제외)
+   · 올리기 직전에 서버 최신 team_state 를 GET(cloudTeamFetch) 해서,
+     · 서버 최신본을 바탕으로 내가 바꾼 키(changed)만 덮어쓰고 내가 삭제한 키(deleted)만 지운다.
+     · 내가 건드리지 않은 키는 서버 최신본 그대로 유지 → A가 1번 수거 완료, B가 5번 접수 추가를 동시에 해도 둘 다 100% 살아남는다.
+     · 같은 키를 둘 다 바꿨을 때만 나중 업로드가 이긴다. w.cfg.* · w.sync.* 는 기존처럼 클라우드 제외. */
+var SYNC_BASE_KEY = 'w.sync.base'; /* v26: 팀별 기준선 스냅샷 JSON — w.sync.* 이므로 클라우드 업로드·백업·팀 라우팅 대상에서 제외 */
+function syncBaseLoad() {
+  var out = { beomil: null, choryang: null };
+  var o = parseJSON(rawGet(SYNC_BASE_KEY));
+  if (o && typeof o === 'object') {
+    var teams = ['beomil', 'choryang'];
+    for (var i = 0; i < teams.length; i++) {
+      var t = teams[i];
+      var b = o[t];
+      if (b && typeof b === 'object') {
+        var clean = filterTeamState(b, t);
+        if (Object.keys(clean).length) out[t] = clean;
+      }
+    }
+  }
+  return out;
+}
+function syncBaseOf(team) {
+  if (!SYNC.baseValues || typeof SYNC.baseValues !== 'object') SYNC.baseValues = syncBaseLoad();
+  var b = SYNC.baseValues[team];
+  return (b && typeof b === 'object') ? b : null;
+}
+function syncBaseSave() {
+  if (!SYNC.baseValues || typeof SYNC.baseValues !== 'object') return;
+  var b = SYNC.baseValues.beomil, c = SYNC.baseValues.choryang;
+  if (!b && !c) { rawDel(SYNC_BASE_KEY); return; }
+  rawSet(SYNC_BASE_KEY, JSON.stringify({ beomil: b || null, choryang: c || null }));
+}
+function setSyncBase(team, state) {
+  if (team !== 'beomil' && team !== 'choryang') return;
+  if (!SYNC.baseValues || typeof SYNC.baseValues !== 'object') SYNC.baseValues = syncBaseLoad();
+  var clean = filterTeamState(state, team);
+  SYNC.baseValues[team] = Object.keys(clean).length ? clean : null;
+  syncBaseSave();
+}
+function clearSyncBase() {
+  SYNC.baseValues = null;
+  rawDel(SYNC_BASE_KEY);
+}
+/* 기준선 대비 내 로컬이 바꾼 키(changed)와 삭제한 키(deleted)만 뽑아낸다 */
+function cloudDiff3(base, localVals) {
+  var changed = {}, deleted = [], k;
+  base = (base && typeof base === 'object') ? base : {};
+  localVals = (localVals && typeof localVals === 'object') ? localVals : {};
+  for (k in localVals) {
+    if (!Object.prototype.hasOwnProperty.call(localVals, k) || localVals[k] == null) continue;
+    if (!Object.prototype.hasOwnProperty.call(base, k) || String(base[k]) !== String(localVals[k])) changed[k] = String(localVals[k]);
+  }
+  for (k in base) {
+    if (!Object.prototype.hasOwnProperty.call(base, k)) continue;
+    if (!Object.prototype.hasOwnProperty.call(localVals, k) || localVals[k] == null) deleted.push(k);
+  }
+  return { changed: changed, deleted: deleted };
+}
+/* 서버 최신본 + 내가 바꾼 키(changed) - 내가 삭제한 키(deleted) — 내가 건드리지 않은 키는 서버 최신본 그대로 */
+function cloudMerge3Way(serverVals, diff) {
+  var out = {}, k;
+  serverVals = (serverVals && typeof serverVals === 'object') ? serverVals : {};
+  for (k in serverVals) {
+    if (!Object.prototype.hasOwnProperty.call(serverVals, k) || serverVals[k] == null) continue;
+    if (!isSyncDataKey(k)) continue;
+    out[k] = String(serverVals[k]);
+  }
+  var ch = (diff && diff.changed) || {};
+  for (k in ch) {
+    if (!Object.prototype.hasOwnProperty.call(ch, k) || ch[k] == null) continue;
+    if (!isSyncDataKey(k)) continue;
+    out[k] = String(ch[k]);
+  }
+  var del = (diff && diff.deleted) || [];
+  for (var i = 0; i < del.length; i++) delete out[del[i]];
+  return out;
+}
+/* 풀(당겨오기) 병합 — 기준선 3-way: 서버가 바꾼 키는 로컬로, 내가 바꾼 키는 남겨 업로드 후보로.
+   같은 키를 둘 다 바꿨으면 나중 것(서버 updated_at vs 내 로컬 변경 시각)이 이긴다. */
+function cloudMerge3WayPull(base, local, server, serverNewer) {
+  var out = {}, applySet = {}, applyDelMap = {}, k;
+  base = base || {}; local = local || {}; server = server || {};
+  var ld = cloudDiff3(base, local);
+  var sd = cloudDiff3(base, server);
+  function inList(list, key) { for (var q = 0; q < list.length; q++) if (list[q] === key) return true; return false; }
+  for (k in server) {
+    if (!Object.prototype.hasOwnProperty.call(server, k) || server[k] == null) continue;
+    if (!isSyncDataKey(k)) continue;
+    out[k] = String(server[k]);
+  }
+  /* 내가 바꾼 키 */
+  for (k in ld.changed) {
+    if (!Object.prototype.hasOwnProperty.call(ld.changed, k)) continue;
+    var serverTouched = Object.prototype.hasOwnProperty.call(sd.changed, k) || inList(sd.deleted, k);
+    if (!serverTouched) { out[k] = ld.changed[k]; continue; }
+    if (serverNewer) {
+      if (Object.prototype.hasOwnProperty.call(sd.changed, k)) { out[k] = sd.changed[k]; applySet[k] = sd.changed[k]; }
+      else { delete out[k]; applyDelMap[k] = 1; }
+    } else {
+      out[k] = ld.changed[k];
+    }
+  }
+  /* 내가 삭제한 키 */
+  for (var di = 0; di < ld.deleted.length; di++) {
+    k = ld.deleted[di];
+    if (Object.prototype.hasOwnProperty.call(sd.changed, k) && serverNewer) { out[k] = sd.changed[k]; applySet[k] = sd.changed[k]; }
+    else delete out[k];
+  }
+  /* 서버만 바꾼 키 · 서버만 삭제한 키 → 로컬에 반영 */
+  for (k in sd.changed) {
+    if (!Object.prototype.hasOwnProperty.call(sd.changed, k)) continue;
+    if (Object.prototype.hasOwnProperty.call(ld.changed, k) || inList(ld.deleted, k)) continue;
+    out[k] = sd.changed[k];
+    applySet[k] = sd.changed[k];
+  }
+  for (var si = 0; si < sd.deleted.length; si++) {
+    k = sd.deleted[si];
+    if (Object.prototype.hasOwnProperty.call(ld.changed, k) || inList(ld.deleted, k)) continue;
+    if (Object.prototype.hasOwnProperty.call(out, k)) delete out[k];
+    applyDelMap[k] = 1;
+  }
+  var pushDiff = cloudDiff3(server, out);
+  var needPush = Object.keys(pushDiff.changed).length > 0 || pushDiff.deleted.length > 0;
+  return { merged: out, applySet: applySet, applyDel: Object.keys(applyDelMap), needPush: needPush };
+}
+/* 한 팀의 풀 병합 계획 — 기준선이 없으면(업그레이드 직후 등) 기존 cloudMerge(타임스탬프) 로 폴백 */
+function cloudPullTeamMerge(team, row, localTeamVals, meta) {
+  var serverVals = filterTeamState(row && row.state, team);
+  var serverMs = (row && row.updated_at) ? (Date.parse(row.updated_at) || 0) : 0;
+  var localMs = lastLocalChangeMs(meta, team);
+  var serverNewer = serverMs > localMs;
+  if (!row) {
+    return { merged: localTeamVals, applySet: {}, applyDel: [], needPush: Object.keys(localTeamVals).length > 0, noRow: true };
+  }
+  var base = syncBaseOf(team);
+  if (!base) {
+    var m = cloudMerge(localTeamVals, serverVals, serverNewer);
+    return { merged: m.values, applySet: m.applyLocal, applyDel: [], needPush: !!(m.cloudChanged || m.applyCount > 0) };
+  }
+  return cloudMerge3WayPull(base, localTeamVals, serverVals, serverNewer);
+}
+/* 병합 결과를 로컬에 반영 — 업로드 중 사용자가 다시 고친 키(beforeVals 와 달라진 키)는 건드리지 않는다 */
+function applyTeamSnapshotToLocal(team, beforeVals, snapshot) {
+  var pre = teamPrefixOf(team), changed = false, late = false, k;
+  snapshot = (snapshot && typeof snapshot === 'object') ? snapshot : {};
+  beforeVals = (beforeVals && typeof beforeVals === 'object') ? beforeVals : {};
+  var seen = {};
+  for (k in snapshot) {
+    if (!Object.prototype.hasOwnProperty.call(snapshot, k) || snapshot[k] == null) continue;
+    if (k.indexOf(pre) !== 0 || !isSyncDataKey(k)) continue;
+    seen[k] = 1;
+    var cur = rawGet(k);
+    var before = Object.prototype.hasOwnProperty.call(beforeVals, k) ? String(beforeVals[k]) : null;
+    if (cur === String(snapshot[k])) continue;
+    if (cur === before) { rawSet(k, String(snapshot[k])); changed = true; }
+    else late = true;
+  }
+  var keys = allTeamDataKeys();
+  for (var i = 0; i < keys.length; i++) {
+    var lk = keys[i];
+    if (lk.indexOf(pre) !== 0) continue;
+    if (Object.prototype.hasOwnProperty.call(seen, lk)) continue;
+    var c2 = rawGet(lk);
+    var b2 = Object.prototype.hasOwnProperty.call(beforeVals, lk) ? String(beforeVals[lk]) : null;
+    if (c2 === b2) { rawDel(lk); changed = true; }
+    else late = true;
+  }
+  return { changed: changed, late: late };
+}
 function cloudTeamGet(sess) {
   var q = '/rest/v1/team_state?select=team,state,updated_at';
   return syncHttp('GET', q, sess.access_token).then(function (res) {
@@ -9399,6 +9592,25 @@ function cloudTeamGet(sess) {
       if (r && (r.team === 'beomil' || r.team === 'choryang')) out[r.team] = r;
     }
     return { rows: out };
+  });
+}
+/* v26: 올리기 직전에 해당 팀의 서버 최신 team_state 를 먼저 GET — 3-way 병합의 베이스 */
+function cloudTeamFetch(sess, team) {
+  var q = '/rest/v1/team_state?select=team,state,updated_at&team=eq.' + encodeURIComponent(team);
+  return syncHttp('GET', q, sess.access_token).then(function (res) {
+    if (!res.ok) {
+      var code = String((res.data && res.data.code) || '');
+      var msg = String((res.data && res.data.message) || '');
+      if (res.status === 404 || code === 'PGRST205' || /could not find the table|team_state.*does not exist/i.test(msg)) return { missing: true };
+      if (res.status === 401 || res.status === 403) return { forbidden: true, status: res.status, data: res.data };
+      throw syncErr('클라우드 데이터를 불러오지 못했어요', 'sync');
+    }
+    var rows = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+    var row = null;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i] && rows[i].team === team) { row = rows[i]; break; }
+    }
+    return { row: row, state: filterTeamState(row && row.state, team) };
   });
 }
 function cloudCheckApproval(sess) {
@@ -9439,6 +9651,52 @@ function cloudTeamUpsert(sess, team, state) {
 }
 function cloudAdminUpsertTeamState(sess, team, state) {
   return syncHttp('POST', '/rest/v1/rpc/admin_upsert_team_state', sess.access_token, { p_pw: ADMIN.pw, p_team: team, p_state: state });
+}
+/* v26: 한 팀을 '서버 최신본 + 내가 바꾼 키(changed) - 내가 삭제한 키(deleted)' 로 병합해 올린다.
+   · 서버에 행이 아직 없으면 기존처럼 로컬 전체 업로드
+   · 기준선이 없으면 서버 최신본과 타임스탬프 기준으로 병합(서버에만 있는 키는 유지)
+   · 업로드 성공 시 병합 결과를 내 로컬과 SYNC.baseValues[team] 에 즉시 반영 */
+function cloudPushTeamMerged(sess, team) {
+  return cloudTeamFetch(sess, team).then(function (g) {
+    if (g.missing) return { ok: false, legacy: true };
+    if (g.forbidden) {
+      if (syncRejectIsExplicitWipe(g)) { remoteWipe(); throw syncErr(WIPE_MSG, 'wiped'); }
+      return { ok: false, status: g.status, data: g.data };
+    }
+    var localVals = filterTeamValues(cloudLocalValues(), team);
+    var serverState = g.state || {};
+    var base = syncBaseOf(team);
+    var merged;
+    if (!g.row) {
+      merged = localVals;
+    } else if (base) {
+      merged = cloudMerge3Way(serverState, cloudDiff3(base, localVals));
+    } else {
+      var meta = syncMeta();
+      var serverMs = (g.row.updated_at) ? (Date.parse(g.row.updated_at) || 0) : 0;
+      var localMs = lastLocalChangeMs(meta, team);
+      merged = cloudMerge(localVals, serverState, serverMs > localMs).values;
+    }
+    var myTeam = myEditableTeam() || syncSessionTeam(sess);
+    var writeP;
+    if (team === myTeam) {
+      writeP = cloudTeamUpsert(sess, team, merged);
+    } else if (isMasterEditing()) {
+      writeP = cloudAdminUpsertTeamState(sess, team, merged).then(function (up) {
+        checkAdminUpsertResult(up);
+        return { ok: true };
+      });
+    } else {
+      return { ok: true, did: false };
+    }
+    return writeP.then(function (up) {
+      if (up && up.missing) return { ok: false, legacy: true };
+      if (up && up.ok === false) return up;
+      var ap = applyTeamSnapshotToLocal(team, localVals, merged);
+      setSyncBase(team, merged);
+      return { ok: true, did: true, localChanged: ap.changed, late: ap.late };
+    });
+  });
 }
 function checkAdminUpsertResult(res) {
   if (res && res.ok) return true;
@@ -9519,60 +9777,90 @@ function cloudLegacyPullPush(sess) {
 function cloudTeamPullMergePush(sess, rows) {
   var localVals = cloudLocalValues();
   var meta = syncMeta();
-  var mergedByTeam = {}, applyLocal = {}, applyCount = 0, res = {};
   var teams = ['beomil', 'choryang'];
+  var plan = {}, applySet = {}, applyDel = [], applyCount = 0;
   for (var i = 0; i < teams.length; i++) {
     var t = teams[i];
     var row = rows[t] || null;
-    var serverVals = filterTeamState(row && row.state, t);
     var localTeamVals = filterTeamValues(localVals, t);
-    var serverMs = (row && row.updated_at) ? (Date.parse(row.updated_at) || 0) : 0;
-    var localMs = lastLocalChangeMs(meta, t);
-    var serverNewer = serverMs > localMs;
-    var m = cloudMerge(localTeamVals, serverVals, serverNewer);
-    mergedByTeam[t] = m.values;
-    for (var ak in m.applyLocal) {
-      if (Object.prototype.hasOwnProperty.call(m.applyLocal, ak)) { applyLocal[ak] = m.applyLocal[ak]; applyCount++; }
+    var pm = cloudPullTeamMerge(t, row, localTeamVals, meta);
+    plan[t] = { row: row, pm: pm, localVals: localTeamVals, serverVals: filterTeamState(row && row.state, t) };
+    for (var ak in pm.applySet) {
+      if (Object.prototype.hasOwnProperty.call(pm.applySet, ak)) { applySet[ak] = pm.applySet[ak]; applyCount++; }
     }
-    res[t] = { m: m, row: row };
+    var ad = pm.applyDel || [];
+    for (var aj = 0; aj < ad.length; aj++) { applyDel.push(ad[aj]); applyCount++; }
   }
   if (applyCount > 0) {
     SYNC.applying = true;
-    try { for (var k in applyLocal) if (Object.prototype.hasOwnProperty.call(applyLocal, k)) rawSet(k, applyLocal[k]); }
-    finally { SYNC.applying = false; }
+    try {
+      for (var k in applySet) if (Object.prototype.hasOwnProperty.call(applySet, k)) rawSet(k, applySet[k]);
+      for (var d = 0; d < applyDel.length; d++) rawDel(applyDel[d]);
+    } finally { SYNC.applying = false; }
   }
   var myTeam = myEditableTeam() || syncSessionTeam(sess);
-  var myRes = res[myTeam];
-  var needPushMine = !!(myRes && (!myRes.row || myRes.m.cloudChanged || myRes.m.applyCount > 0));
+  var myRes = plan[myTeam];
+  var needPushMine = !!(myRes && (!myRes.row || myRes.pm.needPush));
   var otherTeam = (myTeam === 'beomil') ? 'choryang' : 'beomil';
-  var oRes = res[otherTeam];
-  var needPushOther = !!(oRes && isMasterEditing() && (oRes.m.cloudChanged || SYNC.dirty[otherTeam]));
-  var pushed = false;
+  var oRes = plan[otherTeam];
+  var needPushOther = !!(oRes && isMasterEditing() && (oRes.pm.needPush || SYNC.dirty[otherTeam]));
+  /* v26: 기준선을 이번 풀의 서버 최신 스냅샷으로 맞춘다 — 업로드 성공 시 cloudPushTeamMerged 가 방금 올린 병합본으로 바꾼다 */
+  for (var bi = 0; bi < teams.length; bi++) {
+    var bt = teams[bi];
+    if (plan[bt].row) setSyncBase(bt, plan[bt].serverVals);
+    else setSyncBase(bt, {});
+  }
+  var pushed = false, localChanged = false, lateTeams = [], pushedTeams = [];
   var chain = Promise.resolve({ ok: true });
   if (needPushMine) {
-    chain = chain.then(function () {
-      return cloudTeamUpsert(sess, myTeam, filterTeamValues(mergedByTeam[myTeam], myTeam)).then(function (up) {
-        if (up && up.ok === false) return handleTeamWriteFailure(sess, up);
-        pushed = true;
-        SYNC.dirty[myTeam] = false;
-        return { ok: true };
+    if (!myRes.row) {
+      /* 서버에 행이 아직 없음 → 기존처럼 로컬 전체 업로드 (추가 GET 없음) */
+      var fullVals = filterTeamValues(cloudLocalValues(), myTeam);
+      chain = chain.then(function () {
+        return cloudTeamUpsert(sess, myTeam, fullVals).then(function (up) {
+          if (up && up.ok === false) return handleTeamWriteFailure(sess, up);
+          pushed = true; pushedTeams.push(myTeam);
+          var ap = applyTeamSnapshotToLocal(myTeam, fullVals, fullVals);
+          if (ap.changed) localChanged = true;
+          if (ap.late) lateTeams.push(myTeam);
+          setSyncBase(myTeam, fullVals);
+          SYNC.dirty[myTeam] = false;
+          return { ok: true };
+        });
       });
-    });
+    } else {
+      chain = chain.then(function () {
+        return cloudPushTeamMerged(sess, myTeam).then(function (up) {
+          if (up && up.legacy) return { ok: false, legacy: true };
+          if (up && up.pending) return { pending: true };
+          if (up && up.ok === false) return handleTeamWriteFailure(sess, up).then(function (r) { return (r && r.pending) ? { pending: true } : { ok: false }; });
+          if (up && up.did) { pushed = true; pushedTeams.push(myTeam); }
+          if (up && up.localChanged) localChanged = true;
+          if (up && up.late) lateTeams.push(myTeam);
+          SYNC.dirty[myTeam] = false;
+          return { ok: true };
+        });
+      });
+    }
   }
   if (needPushOther) {
     chain = chain.then(function (prev) {
-      if (prev && prev.pending) return prev;
-      return cloudAdminUpsertTeamState(sess, otherTeam, filterTeamValues(mergedByTeam[otherTeam], otherTeam)).then(function (up) {
-        checkAdminUpsertResult(up);
-        pushed = true;
+      if (prev && (prev.pending || prev.legacy)) return prev;
+      return cloudPushTeamMerged(sess, otherTeam).then(function (up) {
+        if (up && up.legacy) return { ok: false, legacy: true };
+        if (up && up.pending) return { pending: true };
+        if (up && up.ok === false) return up;
+        if (up && up.did) { pushed = true; pushedTeams.push(otherTeam); }
+        if (up && up.localChanged) localChanged = true;
+        if (up && up.late) lateTeams.push(otherTeam);
         SYNC.dirty[otherTeam] = false;
         return { ok: true };
       });
     });
   }
   return chain.then(function (r) {
-    if (r && r.pending) return { applied: applyCount, pushed: pushed, pending: true, busy: false };
-    return { applied: applyCount, pushed: pushed, busy: false };
+    if (r && r.pending) return { applied: applyCount, pushed: pushed, pending: true, busy: false, localChanged: localChanged, pushedTeams: pushedTeams, lateTeams: lateTeams };
+    return { applied: applyCount, pushed: pushed, busy: false, localChanged: localChanged, pushedTeams: pushedTeams, lateTeams: lateTeams };
   });
 }
 function syncPullMergePush(opt) {
@@ -9599,6 +9887,7 @@ function syncPullMergePush(opt) {
       }
       if (g.missing) {
         SYNC.mode = 'legacy'; SYNC.myTeam = ''; SYNC.pending = false; SYNC.approved = null; SYNC.dirty = {};
+        clearSyncBase();
         updateSyncNotice();
         return cloudLegacyPullPush(sess);
       }
@@ -9622,7 +9911,12 @@ function syncPullMergePush(opt) {
   }).then(function (r) {
     if (r && r.pending) { cloudFinishPending(); return r; }
     cloudFinishOk();
-    if (r && r.applied > 0) { try { refreshAfterImport(); } catch (e) {} }
+    if (r && (r.applied > 0 || r.localChanged)) { try { refreshAfterImport(); } catch (e) {} }
+    /* v26: 업로드 중에 사용자가 다시 고친 키가 있으면 dirty 를 유지해 다음 병합 업로드로 이어 간다 */
+    if (r && r.lateTeams && r.lateTeams.length) {
+      for (var li = 0; li < r.lateTeams.length; li++) SYNC.dirty[r.lateTeams[li]] = true;
+      scheduleCloudPush();
+    }
     return r;
   }, function (err) {
     if (err && (err.kind === 'revoked' || err.kind === 'wiped')) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); throw err; }
@@ -9655,6 +9949,7 @@ function cloudPush() {
   if (SYNC.mode === 'legacy') return cloudLegacyPush();
   if (SYNC.pending) return Promise.resolve(false);
   SYNC.syncing = true; updateSyncBadge();
+  var localChangedAny = false, lateTeams = [];
   return syncEnsureSession().then(function (sess) {
     return registerDeviceForSession(sess).then(function (allowed) {
       if (!allowed) return { revoked: true, wiped: true };
@@ -9673,18 +9968,25 @@ function cloudPush() {
       (function (team) {
         chain = chain.then(function (prev) {
           if (prev && (prev.pending || prev.legacy)) return prev;
-          var vals = filterTeamValues(cloudLocalValues(), team);
           if (team === myTeam) {
-            return cloudTeamUpsert(sess, team, vals).then(function (up) {
-              if (up && up.missing) return { ok: false, legacy: true };
+            /* v26: 올리기 직전에 서버 최신본을 GET(cloudTeamFetch) 해서 내가 바꾼 키만 건별로 병합 업로드 */
+            return cloudPushTeamMerged(sess, team).then(function (up) {
+              if (up && up.legacy) return { ok: false, legacy: true };
+              if (up && up.pending) return { pending: true };
               if (up && up.ok === false) return handleTeamWriteFailure(sess, up).then(function (r) { return (r && r.pending) ? { pending: true } : { ok: false }; });
+              if (up && up.localChanged) localChangedAny = true;
+              if (up && up.late) lateTeams.push(team);
               SYNC.dirty[team] = false;
               return { ok: true, did: true };
             });
           }
           if (isMasterEditing()) {
-            return cloudAdminUpsertTeamState(sess, team, vals).then(function (up) {
-              checkAdminUpsertResult(up);
+            return cloudPushTeamMerged(sess, team).then(function (up) {
+              if (up && up.legacy) return { ok: false, legacy: true };
+              if (up && up.pending) return { pending: true };
+              if (up && up.ok === false) return handleTeamWriteFailure(sess, up).then(function () { return { ok: false }; });
+              if (up && up.localChanged) localChangedAny = true;
+              if (up && up.late) lateTeams.push(team);
               SYNC.dirty[team] = false;
               return { ok: true, did: true };
             });
@@ -9699,10 +10001,17 @@ function cloudPush() {
     if (r && r.wiped) return false; /* v25: register_device=false 로 원격 와이프된 경우 — 마무리 기록을 남기지 않는다 */
     if (r && r.pending) { cloudFinishPending(); return false; }
     if (r && r.legacy) {
-      SYNC.syncing = false; SYNC.mode = 'legacy'; SYNC.myTeam = ''; updateSyncBadge();
+      SYNC.syncing = false; SYNC.mode = 'legacy'; SYNC.myTeam = '';
+      clearSyncBase();
+      updateSyncBadge();
       return cloudLegacyPush();
     }
     cloudFinishOk();
+    if (localChangedAny) { try { refreshAfterImport(); } catch (e) {} } /* v26: 다른 사람이 방금 바꾼 줄도 화면에 바로 보이게 */
+    if (lateTeams.length) {
+      for (var li = 0; li < lateTeams.length; li++) SYNC.dirty[lateTeams[li]] = true;
+      scheduleCloudPush();
+    }
     return true;
   }, function (err) {
     if (err && (err.kind === 'revoked' || err.kind === 'wiped')) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); return false; }
@@ -9852,8 +10161,10 @@ function syncSheetAction(kind) {
   var pw = String(pEl ? pEl.value : '');
   var team = (ui.syncTeam === 'choryang' || ui.syncTeam === 'beomil') ? ui.syncTeam : activeTeam();
   ui.syncName = name; ui.syncTeam = team;
+  showLoginLoading('login'); /* v26: 설정 시트 로그인에서도 같은 로딩 오버레이 */
   var p = (kind === 'signup') ? cloudSignup(name, pw, team) : cloudLogin(name, pw, team);
-  return p.then(function () { rerenderSyncAcctBox(); }, function (err) {
+  return p.then(function () { hideLoginLoading(); rerenderSyncAcctBox(); }, function (err) {
+    hideLoginLoading();
     updateSyncBadge(); rerenderSyncAcctBox();
     toast((err && err.message) || '처리하지 못했어요');
   });
@@ -10113,6 +10424,7 @@ function wipeLocalBusinessData() {
   }
   clearSyncSession();
   ssDel(AUTH_SKIP_KEY);
+  clearSyncBase(); /* v26: 기준선 스냅샷(w.sync.base)도 함께 삭제 */
   SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = false; SYNC.approved = null; SYNC.myTeam = ''; SYNC.mode = ''; SYNC.dirty = {}; SYNC.lastSyncAt = ''; SYNC.lastFocusSyncAt = 0;
   OFFLINE_LOCK.locked = false; OFFLINE_LOCK.busy = false; OFFLINE_LOCK.lastVerifiedAt = 0;
   try { adminWipeMemory(); } catch (e) {}
@@ -10126,6 +10438,7 @@ function wipeLocalBusinessData() {
 function remoteWipe() {
   if (OFFLINE_LOCK.wiping) return 0;
   OFFLINE_LOCK.wiping = true;
+  hideLoginLoading();
   var n = 0;
   try { n = wipeLocalBusinessData(); } finally { OFFLINE_LOCK.wiping = false; }
   if (supabaseConfigured()) { showAuthGate(); gateMsg(WIPE_MSG); } else { hideAuthGate(); }
@@ -10717,6 +11030,27 @@ function adminDeleteUserFromSheet(uid) {
    - 미설정(로컬 전용)이거나 '오프라인으로 계속'(sessionStorage skip)이면 게이트를 띄우지 않고 바로 앱
    - 자동 로그인 ON: localStorage w.sync.session · OFF: sessionStorage 에만 저장 ---- */
 var AUTHGATE = { busy: false };
+/* v26: 로그인 로딩 오버레이 (#loginOverlay)
+   로그인 버튼 → 인증('로그인 중…') → 승인/차단 체크 · 기기 등록 · 초기 목록 동기화('목록을 불러오는 중…') 동안 회전 스피너 표시.
+   성공해 화면 전환이 끝나면 자동 숨김, 실패·오류면 즉시 닫고 기존 오류 메시지(gateMsg · 토스트)를 보여 준다. */
+var LOGIN_LOAD = { active: false, step: '' };
+function showLoginLoading(step) {
+  var el = $('loginOverlay'); if (!el) return;
+  LOGIN_LOAD.active = true;
+  LOGIN_LOAD.step = (step === 'sync') ? 'sync' : 'login';
+  var tx = $('loginLoadText'), sub = $('loginLoadSub');
+  if (tx) tx.textContent = LOGIN_LOAD.step === 'sync' ? '목록을 불러오는 중…' : '로그인 중…';
+  if (sub) sub.textContent = LOGIN_LOAD.step === 'sync' ? '승인 확인 · 기기 등록 · 최신 목록 동기화' : '이름과 비밀번호를 확인하고 있어요';
+  el.hidden = false;
+  if (el.setAttribute) el.setAttribute('aria-hidden', 'false');
+}
+function hideLoginLoading() {
+  LOGIN_LOAD.active = false;
+  LOGIN_LOAD.step = '';
+  var el = $('loginOverlay'); if (!el) return;
+  el.hidden = true;
+  if (el.setAttribute) el.setAttribute('aria-hidden', 'true');
+}
 function gateTeamChipsHtml() {
   var cur = (ui.gateTeam === 'choryang') ? 'choryang' : 'beomil';
   return ['beomil', 'choryang'].map(function (t) {
@@ -10748,6 +11082,7 @@ function gateShouldShow() {
 function showAuthGate() {
   var el = $('authGate'); if (!el) return;
   el.hidden = false;
+  hideLoginLoading();
   var al = $('gateAutoLogin'); if (al) al.checked = autoLoginPref();
   var gt = $('gateTeams'); if (gt) gt.innerHTML = gateTeamChipsHtml();
   gateMsg('');
@@ -10761,11 +11096,13 @@ function hideAuthGate() {
   if (typeof scheduleKakaoRefit === 'function') scheduleKakaoRefit();
 }
 function initAuthGate() {
+  hideLoginLoading(); /* v26: 시작 시 로딩 오버레이 숨김 상태 보장 */
   if (gateShouldShow()) showAuthGate(); else hideAuthGate();
 }
 function gateSkip() {
   ssSet(AUTH_SKIP_KEY, '1');
   gateMsg('');
+  hideLoginLoading();
   hideAuthGate();
   toast('오프라인으로 계속 · 이 기기 로컬 데이터로 사용해요');
 }
@@ -10787,15 +11124,18 @@ function gateSubmit(kind) {
   ui.syncName = name; ui.syncTeam = team;
   setAutoLoginPref(auto);
   gateBusy(true);
+  showLoginLoading('login'); /* v26: 로그인 → 승인/차단 체크 → 기기 등록 → 초기 목록 동기화 동안 로딩 오버레이 */
   var p = (kind === 'signup') ? cloudSignup(name, pw, team) : cloudLogin(name, pw, team);
   return p.then(function () {
     gateBusy(false);
+    hideLoginLoading();
     if (pwEl) pwEl.value = '';
     hideAuthGate();
     ssDel(AUTH_SKIP_KEY);
     return true;
   }, function (err) {
     gateBusy(false);
+    hideLoginLoading(); /* v26: 실패·오류면 즉시 닫고 기존 오류 메시지 표시 */
     updateSyncBadge(); rerenderSyncAcctBox();
     if (syncSession()) {
       /* 로그인·세션 저장은 됐고 첫 동기화만 실패: 게이트는 닫고 앱 사용 */
