@@ -699,12 +699,17 @@
   .field input[type="file"]{padding:8px 10px;font-size:13px;}
   .field textarea#importText{min-height:92px;font-size:12.5px;}
 
-  /* 팀 전환 탭 (범일팀 | 초량팀) · 클라우드 동기화 상태 배지 · 로그인 박스 */
-  .teambar{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;margin:0 0 8px;}
-  .teambtn{flex:1;min-height:42px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--quiet);font:inherit;font-size:13.5px;font-weight:700;letter-spacing:-0.01em;cursor:pointer;transition:transform .12s ease-out,background .15s ease-out;}
-  .teambtn[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
-  .teambtn:active{transform:scale(.97);}
-  .teambtn .teamsub{font-size:11px;font-weight:600;opacity:.65;margin-left:4px;}
+  /* 팀 전환: 헤더 왼쪽 상단 현재 팀 버튼(범일팀 ▾) → 드롭다운 메뉴 */
+  .headleft{display:flex;align-items:flex-start;gap:10px;min-width:0;position:relative;}
+  .headtitle{min-width:0;}
+  .teamswitch{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 12px;border:0;border-radius:999px;background:var(--key);color:var(--on-key);font:inherit;font-size:13px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out;}
+  .teamswitch:active{transform:scale(.97);}
+  .teamswitch .caret{font-size:10px;line-height:1;opacity:.75;}
+  .teamdrop{position:absolute;top:calc(100% + 4px);left:0;z-index:35;min-width:140px;padding:5px;border-radius:16px;background:var(--card);box-shadow:0 10px 28px rgb(0 0 0 / .18);display:flex;flex-direction:column;gap:3px;}
+  .teamopt{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .teamopt[aria-checked="true"]{background:var(--key);color:var(--on-key);}
+  .teamopt[aria-checked="true"]::after{content:"✓";font-size:12px;}
+  .teamopt:active{transform:scale(.98);}
   .syncbadge{display:inline-flex;align-items:center;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--fill);color:var(--quiet);font-size:11px;font-weight:700;line-height:1.55;vertical-align:middle;cursor:pointer;white-space:nowrap;}
   .syncbadge[data-state="synced"]{background:rgb(31 122 77 / .14);color:var(--green);}
   .syncbadge[data-state="syncing"]{background:rgb(37 99 235 / .14);color:var(--blue);}
@@ -718,6 +723,20 @@
   .teamchip{flex:1;min-height:42px;padding:0 10px;border:0;border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s ease-out;}
   .teamchip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
   .teamchip:active{transform:scale(.97);}
+  /* 시작 로그인 게이트 (#authGate) — Supabase 설정 + 미로그인 시 앱 첫 화면 */
+  .authgate{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;background:var(--ground);}
+  .authcard{width:100%;max-width:400px;background:var(--card);border-radius:24px;padding:24px 18px 18px;box-shadow:0 12px 36px rgb(0 0 0 / .12);}
+  .authbrand{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 0 18px;text-align:center;}
+  .authicon{width:64px;height:64px;border-radius:18px;box-shadow:0 4px 14px rgb(0 0 0 / .14);}
+  .authbrand h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-0.02em;color:var(--text);}
+  .authbrand p{margin:0;font-size:12.5px;line-height:1.45;color:var(--quiet);}
+  .authcard .field{margin:0 0 10px;}
+  .authcheck{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;}
+  .authcheck input{width:20px;height:20px;margin:0;accent-color:var(--key);}
+  .authmsg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgb(200 55 75 / .1);color:var(--red);font-size:12.5px;font-weight:600;line-height:1.45;}
+  .authlinks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;}
+  .authlink{padding:8px 4px;border:0;background:transparent;color:var(--quiet);font:inherit;font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+  body.authgate-open{overflow:hidden;}
   @media (max-width:430px){
     .head{flex-wrap:wrap;}
     .headacts{flex:1 1 100%;justify-content:flex-end;}
@@ -727,9 +746,16 @@
 <body>
 <div class="wrap">
   <header class="head">
-    <div>
-      <h1>대형폐기물 수거</h1>
-      <p class="sub">부산 동구 · <span id="headSub">수거 노트</span><span class="syncbadge" id="syncBadge" data-open-settings="sync" role="status" hidden>오프라인</span></p>
+    <div class="headleft">
+      <button type="button" class="teamswitch" id="teamBtn" data-teamtoggle="1" aria-haspopup="menu" aria-expanded="false" aria-controls="teamDrop" aria-label="팀 변경 (현재 범일팀)"><span id="teamBtnLabel">범일팀</span><span class="caret" aria-hidden="true">▾</span></button>
+      <div class="teamdrop" id="teamDrop" data-teamdrop="1" role="menu" aria-label="팀 선택" hidden>
+        <button type="button" class="teamopt" id="teamOptBeomil" data-team="beomil" role="menuitemradio" aria-checked="true">범일팀</button>
+        <button type="button" class="teamopt" id="teamOptChoryang" data-team="choryang" role="menuitemradio" aria-checked="false">초량팀</button>
+      </div>
+      <div class="headtitle">
+        <h1>대형폐기물 수거</h1>
+        <p class="sub">부산 동구 · <span id="headSub">수거 노트</span><span class="syncbadge" id="syncBadge" data-open-settings="sync" role="status" hidden>오프라인</span></p>
+      </div>
     </div>
     <div class="headacts">
       <button type="button" class="headbtn" id="btnSync" data-open-settings="sync" aria-label="클라우드 동기화">동기화</button>
@@ -737,8 +763,6 @@
       <button type="button" class="headbtn" id="btnSettings" data-open-settings="kakao" aria-label="설정">설정</button>
     </div>
   </header>
-
-  <nav class="teambar" id="teamBar" role="tablist" aria-label="팀 전환"></nav>
 
   <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
     <button type="button" class="modebtn" data-mode="pickup" role="tab" aria-pressed="true">수거</button>
@@ -927,6 +951,26 @@
   </div>
 </section>
 
+<div class="authgate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden>
+  <div class="authcard" id="authCard">
+    <div class="authbrand">
+      <img class="authicon" src="icons/icon-192.png" alt="" width="64" height="64">
+      <h2 id="gateTitle">동구 대형폐기물 수거</h2>
+      <p>이름과 비밀번호로 로그인하면 범일팀·초량팀 데이터가 클라우드와 자동으로 동기화돼요.</p>
+    </div>
+    <div class="teamchips" id="gateTeams" role="group" aria-label="로그인할 팀 선택"></div>
+    <div class="field"><label for="gateName">이름</label><input id="gateName" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="예: 김희용"></div>
+    <div class="field"><label for="gatePw">비밀번호</label><input id="gatePw" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="6자 이상"></div>
+    <label class="authcheck" for="gateAutoLogin"><input id="gateAutoLogin" type="checkbox" checked> 자동 로그인</label>
+    <p class="authmsg" id="gateMsg" role="alert" hidden></p>
+    <div class="setbtns"><button type="button" class="sbtn primary" id="gateLoginBtn" data-gateact="login">로그인</button><button type="button" class="sbtn" id="gateSignupBtn" data-gateact="signup">회원가입</button></div>
+    <div class="authlinks">
+      <button type="button" class="authlink" id="gateSkip" data-gateact="skip">오프라인으로 계속</button>
+      <button type="button" class="authlink" id="gateServerCfg" data-gateact="serversettings">동기화 서버 설정</button>
+    </div>
+  </div>
+</div>
+
 <div class="scrim" id="scrim" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
   <div class="handle" aria-hidden="true"></div>
@@ -1036,7 +1080,7 @@ var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 �
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'route', selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', syncName: '', syncTeam: '' };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'route', selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', syncName: '', syncTeam: '', gateTeam: 'beomil' };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -1049,6 +1093,8 @@ function esc(s) {
 var CFG_ACTIVE_TEAM = 'w.cfg.activeTeam';
 var SYNC_SESSION_KEY = 'w.sync.session'; /* 공통 고정 키 — 팀 라우팅·클라우드 업로드·백업 제외 */
 var SYNC_META_KEY = 'w.sync.meta';
+var CFG_AUTO_LOGIN = 'w.cfg.autoLogin'; /* 'true' | 'false' — 시작 로그인 게이트의 자동 로그인 (기본 true) */
+var AUTH_SKIP_KEY = 'w.auth.skip'; /* sessionStorage 전용 — 이번 탭에서 '오프라인으로 계속' 선택 */
 function teamLabel(t) { return t === 'choryang' ? '초량팀' : '범일팀'; }
 function activeTeam() {
   var t = null;
@@ -1071,6 +1117,7 @@ function sSet(k, v) { var pk = physKey(k); try { window.localStorage.setItem(pk,
 function sDel(k) { var pk = physKey(k); try { window.localStorage.removeItem(pk); } catch (e) {} noteLocalWrite(pk); }
 function ssGet(k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } }
 function ssSet(k, v) { try { window.sessionStorage.setItem(k, String(v)); } catch (e) {} }
+function ssDel(k) { try { window.sessionStorage.removeItem(k); } catch (e) {} }
 function parseJSON(t) { if (!t) return null; try { var o = JSON.parse(t); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; } }
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -3962,17 +4009,34 @@ function nextOpenWeekday(fromKey) {
   }
   return addDays(fromKey, 1);
 }
-/* ---------------- 최상위 팀 전환 탭 (범일팀 | 초량팀) ---------------- */
+/* ---------------- 팀 전환 (헤더 왼쪽 상단 현재 팀 버튼 → 드롭다운 메뉴) ---------------- */
 function renderTeamBar() {
-  var bar = $('teamBar'); if (!bar) return;
   var cur = activeTeam();
-  bar.innerHTML = '<button type="button" class="teambtn" data-team="beomil" role="tab" aria-pressed="' + (cur === 'beomil') + '">범일팀<span class="teamsub">내 팀</span></button>'
-    + '<button type="button" class="teambtn" data-team="choryang" role="tab" aria-pressed="' + (cur === 'choryang') + '">초량팀</button>';
+  closeTeamDrop();
+  var lbl = $('teamBtnLabel'); if (lbl) lbl.textContent = teamLabel(cur);
+  var btn = $('teamBtn');
+  if (btn && btn.setAttribute) { btn.setAttribute('aria-label', '팀 변경 (현재 ' + teamLabel(cur) + ')'); btn.setAttribute('data-current-team', cur); }
+  var o1 = $('teamOptBeomil'), o2 = $('teamOptChoryang');
+  if (o1 && o1.setAttribute) { o1.setAttribute('aria-checked', cur === 'beomil' ? 'true' : 'false'); o1.setAttribute('aria-pressed', cur === 'beomil' ? 'true' : 'false'); }
+  if (o2 && o2.setAttribute) { o2.setAttribute('aria-checked', cur === 'choryang' ? 'true' : 'false'); o2.setAttribute('aria-pressed', cur === 'choryang' ? 'true' : 'false'); }
 }
+function teamDropOpen() { var d = $('teamDrop'); return !!(d && !d.hidden); }
+function openTeamDrop() {
+  var d = $('teamDrop'), b = $('teamBtn');
+  if (d) d.hidden = false;
+  if (b && b.setAttribute) b.setAttribute('aria-expanded', 'true');
+}
+function closeTeamDrop() {
+  var d = $('teamDrop'), b = $('teamBtn');
+  if (d) d.hidden = true;
+  if (b && b.setAttribute) b.setAttribute('aria-expanded', 'false');
+}
+function toggleTeamDrop() { if (teamDropOpen()) closeTeamDrop(); else openTeamDrop(); }
 function setActiveTeam(team, quiet) {
   var t = (team === 'choryang') ? 'choryang' : 'beomil';
   var prev = activeTeam();
   if (prev !== t) { try { window.localStorage.setItem(CFG_ACTIVE_TEAM, t); } catch (e) {} }
+  closeTeamDrop();
   renderTeamBar();
   ui.selectedId = null; ui.aptPinSel = null; ui.searchQuery = '';
   ui.intakeEditId = null; ui.zenithTab = 'general'; ui.zenithDelId = null; ui.zenithDup = null;
@@ -7214,14 +7278,29 @@ function fakeEmailToName(email) {
   try { return hexToUtf8(hex); } catch (e) { return ''; }
 }
 
-/* ---- 세션 · 메타 (w.sync.* — 팀 공통 고정, 클라우드 업로드·백업 제외) ---- */
+/* ---- 세션 · 메타 (w.sync.* — 팀 공통 고정, 클라우드 업로드·백업 제외) ----
+   자동 로그인 ON(기본): localStorage 와 sessionStorage — 앱을 껐다 열어도 유지
+   자동 로그인 OFF: sessionStorage 에만 — 브라우저/앱을 닫으면 로그인 화면이 다시 뜸 ---- */
+function autoLoginPref() { return sGet(CFG_AUTO_LOGIN) !== 'false'; }
+function setAutoLoginPref(on) { sSet(CFG_AUTO_LOGIN, on ? 'true' : 'false'); }
 function syncSession() {
-  var o = parseJSON(rawGet(SYNC_SESSION_KEY));
+  var raw = rawGet(SYNC_SESSION_KEY);
+  if (raw == null) raw = ssGet(SYNC_SESSION_KEY);
+  var o = parseJSON(raw);
   if (!o || !o.access_token || !o.user_id) return null;
   return o;
 }
-function saveSyncSession(o) { rawSet(SYNC_SESSION_KEY, JSON.stringify(o)); }
-function clearSyncSession() { rawDel(SYNC_SESSION_KEY); }
+function saveSyncSession(o) {
+  var json = JSON.stringify(o);
+  if (autoLoginPref()) {
+    rawSet(SYNC_SESSION_KEY, json);
+    ssDel(SYNC_SESSION_KEY);
+  } else {
+    rawDel(SYNC_SESSION_KEY);
+    ssSet(SYNC_SESSION_KEY, json);
+  }
+}
+function clearSyncSession() { rawDel(SYNC_SESSION_KEY); ssDel(SYNC_SESSION_KEY); }
 function syncMeta() { var o = parseJSON(rawGet(SYNC_META_KEY)); return (o && typeof o === 'object') ? o : {}; }
 function saveSyncMeta(o) { rawSet(SYNC_META_KEY, JSON.stringify(o)); }
 
@@ -7377,10 +7456,13 @@ function cloudLogin(name, pw, team) {
 }
 function syncAfterLogin() {
   SYNC.lastError = '';
+  hideAuthGate();
+  ssDel(AUTH_SKIP_KEY);
   updateSyncBadge();
   return syncPullMergePush().then(function (r) {
     rerenderSyncAcctBox();
     var sess = syncSession();
+    hideAuthGate();
     toast('동기화됐어요 · ' + ((sess && sess.name) || '') + ' (' + teamLabel(activeTeam()) + ')');
     return r;
   }, function (err) {
@@ -7503,9 +7585,12 @@ function cloudLogout() {
   var p = (sess && sess.access_token) ? syncHttp('POST', '/auth/v1/logout', sess.access_token).then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
   return p.then(function () {
     clearSyncSession();
+    ssDel(AUTH_SKIP_KEY);
     SYNC.syncing = false; SYNC.lastError = '';
     var m = syncMeta(); delete m.lastLocalChangeAt; saveSyncMeta(m);
     updateSyncBadge(); rerenderSyncAcctBox();
+    if (ui.sheetMode) { try { closeSheet(); } catch (e) {} }
+    if (supabaseConfigured()) showAuthGate(); else hideAuthGate();
     toast('로그아웃했어요 · 이 기기의 데이터는 그대로 남아 있어요');
     return true;
   });
@@ -7606,6 +7691,7 @@ function saveSupabaseFromSheet(clear) {
   if (clear) { clearSyncPushTimer(); clearSyncSession(); SYNC.lastError = ''; SYNC.syncing = false; }
   updateSyncBadge();
   rerenderSyncAcctBox();
+  if (clear) hideAuthGate(); else initAuthGate();
   toast(clear ? 'Supabase 설정을 지웠어요 · 이 기기 로컬로만 저장해요' : 'Supabase 설정을 저장했어요 · 이제 이름과 비밀번호로 로그인할 수 있어요');
 }
 function syncPickTeam(t) {
@@ -7637,6 +7723,113 @@ function syncNowFromSheet() {
   });
 }
 function syncLogoutFromSheet() { cloudLogout(); }
+
+/* ---- 시작 로그인 게이트 (#authGate) + 자동 로그인 ----
+   - Supabase URL/Anon Key 가 설정되고 현재 세션이 없을 때 앱을 열면 전체 화면 로그인 카드 표시
+   - 미설정(로컬 전용)이거나 '오프라인으로 계속'(sessionStorage skip)이면 게이트를 띄우지 않고 바로 앱
+   - 자동 로그인 ON: localStorage w.sync.session · OFF: sessionStorage 에만 저장 ---- */
+var AUTHGATE = { busy: false };
+function gateTeamChipsHtml() {
+  var cur = (ui.gateTeam === 'choryang') ? 'choryang' : 'beomil';
+  return ['beomil', 'choryang'].map(function (t) {
+    return '<button type="button" class="teamchip" data-gateteam="' + t + '" aria-pressed="' + (cur === t) + '">' + teamLabel(t) + '</button>';
+  }).join('');
+}
+function gateMsg(text) {
+  var el = $('gateMsg'); if (!el) return;
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+function gateBusy(on) {
+  AUTHGATE.busy = !!on;
+  var b1 = $('gateLoginBtn'), b2 = $('gateSignupBtn');
+  if (b1) b1.disabled = !!on;
+  if (b2) b2.disabled = !!on;
+}
+function gatePickTeam(t) {
+  ui.gateTeam = (t === 'choryang') ? 'choryang' : 'beomil';
+  var gt = $('gateTeams'); if (gt) gt.innerHTML = gateTeamChipsHtml();
+  gateMsg('');
+}
+function gateShouldShow() {
+  if (!supabaseConfigured()) return false;
+  if (syncSession()) return false;
+  if (ssGet(AUTH_SKIP_KEY) === '1') return false;
+  return true;
+}
+function showAuthGate() {
+  var el = $('authGate'); if (!el) return;
+  el.hidden = false;
+  var al = $('gateAutoLogin'); if (al) al.checked = autoLoginPref();
+  var gt = $('gateTeams'); if (gt) gt.innerHTML = gateTeamChipsHtml();
+  gateMsg('');
+  updateSyncBadge();
+  try { if (document.body && document.body.classList) document.body.classList.add('authgate-open'); } catch (e) {}
+}
+function hideAuthGate() {
+  var el = $('authGate'); if (el) el.hidden = true;
+  try { if (document.body && document.body.classList) document.body.classList.remove('authgate-open'); } catch (e) {}
+}
+function initAuthGate() {
+  if (gateShouldShow()) showAuthGate(); else hideAuthGate();
+}
+function gateSkip() {
+  ssSet(AUTH_SKIP_KEY, '1');
+  gateMsg('');
+  hideAuthGate();
+  toast('오프라인으로 계속 · 이 기기 로컬 데이터로 사용해요');
+}
+function onGateAutoLoginChange() {
+  var al = $('gateAutoLogin');
+  var on = al ? !!al.checked : true;
+  setAutoLoginPref(on);
+  var sess = syncSession();
+  if (sess) saveSyncSession(sess); /* 켜고 끔에 따라 저장소 즉시 이동 */
+}
+function gateSubmit(kind) {
+  if (AUTHGATE.busy) return Promise.resolve(false);
+  var nameEl = $('gateName'), pwEl = $('gatePw'), alEl = $('gateAutoLogin');
+  var name = String(nameEl ? nameEl.value : '').trim();
+  var pw = String(pwEl ? pwEl.value : '');
+  var team = (ui.gateTeam === 'choryang') ? 'choryang' : 'beomil';
+  var auto = alEl ? !!alEl.checked : true;
+  gateMsg('');
+  ui.syncName = name; ui.syncTeam = team;
+  setAutoLoginPref(auto);
+  gateBusy(true);
+  var p = (kind === 'signup') ? cloudSignup(name, pw, team) : cloudLogin(name, pw, team);
+  return p.then(function () {
+    gateBusy(false);
+    if (pwEl) pwEl.value = '';
+    hideAuthGate();
+    ssDel(AUTH_SKIP_KEY);
+    return true;
+  }, function (err) {
+    gateBusy(false);
+    updateSyncBadge(); rerenderSyncAcctBox();
+    if (syncSession()) {
+      /* 로그인·세션 저장은 됐고 첫 동기화만 실패: 게이트는 닫고 앱 사용 */
+      if (pwEl) pwEl.value = '';
+      hideAuthGate();
+      toast((err && err.message) || '로그인했어요');
+      return false;
+    }
+    gateMsg((err && err.message) || '로그인하지 못했어요');
+    return false;
+  });
+}
+function onAuthGateClick(e) {
+  var t = e && e.target; if (!t || !t.closest) return;
+  var el = t.closest('[data-gateteam]');
+  if (el) { gatePickTeam(el.getAttribute('data-gateteam')); return; }
+  el = t.closest('[data-gateact]');
+  if (!el) return;
+  var act = el.getAttribute('data-gateact');
+  if (act === 'login') { gateSubmit('login'); return; }
+  if (act === 'signup') { gateSubmit('signup'); return; }
+  if (act === 'skip') { gateSkip(); return; }
+  if (act === 'serversettings') { openSettings('sync'); return; }
+}
 
 function renderSettingsSheet() {
   var key = kakaoRestKey();
@@ -7771,6 +7964,9 @@ document.addEventListener('click', function (e) {
   }
   var t = e.target; if (!t || !t.closest) return;
   var el, act;
+
+  el = t.closest('[data-teamtoggle]');
+  if (el) { toggleTeamDrop(); return; }
 
   el = t.closest('[data-team]');
   if (el) { setActiveTeam(el.getAttribute('data-team')); return; }
@@ -8199,14 +8395,24 @@ $('sheet').addEventListener('click', function (e) {
 });
 
 $('scrim').addEventListener('click', closeSheet);
+document.addEventListener('click', function (e) {
+  var t = e.target; if (!t || !t.closest) return;
+  if (t.closest('[data-teamtoggle]') || t.closest('[data-team]') || t.closest('[data-teamdrop]')) return;
+  if (teamDropOpen()) closeTeamDrop();
+});
 $('btnAdd').addEventListener('click', openAddSheet);
 $('gview').addEventListener('click', function (e) { if (e.target === this) closeGoodsView(); });
 document.addEventListener('keydown', function (e) {
+  if ((e.key === 'Escape' || e.key === 'Esc') && teamDropOpen()) { closeTeamDrop(); return; }
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.acInputId) { acHideAll(); return; }
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.gviewOpen) { closeGoodsView(); return; }
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.sheetMode) { closeSheet(); return; }
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.mapFull) { closeMapFull(); return; }
   var t = e.target;
+  if (e.key === 'Enter' && t && (t.id === 'gateName' || t.id === 'gatePw')) {
+    var gateNow = $('authGate');
+    if (gateNow && !gateNow.hidden) { if (e.preventDefault) e.preventDefault(); gateSubmit('login'); return; }
+  }
   if (e.key === 'Enter' && t && t.id === 'priceInput' && ui.sheetMode === 'price') {
     if (e.preventDefault) e.preventDefault();
     savePriceFromSheet();
@@ -8291,7 +8497,12 @@ function boot() {
   applyModeUI();
   renderDay();
   if (ui.mode === 'intake') renderIntake();
+  var gateEl = $('authGate');
+  if (gateEl && gateEl.addEventListener) gateEl.addEventListener('click', onAuthGateClick);
+  var gateAl = $('gateAutoLogin');
+  if (gateAl && gateAl.addEventListener) gateAl.addEventListener('change', onGateAutoLoginChange);
   initCloudSync();
+  initAuthGate();
 }
 boot();
 </script>
