@@ -799,6 +799,21 @@
   .syncbadge[data-state="synced"]{background:rgb(31 122 77 / .14);color:var(--green);}
   .syncbadge[data-state="syncing"]{background:rgb(37 99 235 / .14);color:var(--blue);}
   .syncbadge[data-state="login"]{background:rgb(180 83 9 / .15);color:var(--amber);}
+  .syncbadge[data-state="pending"]{background:rgb(185 28 28 / .14);color:#B91C1C;}
+  .syncnotice{margin:0 0 8px;padding:8px 12px;border-radius:12px;background:#FEF3C7;color:#92400E;font-size:12px;font-weight:600;line-height:1.5;}
+  .syncnotice[hidden]{display:none;}
+  .readonlybar{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:3px 8px 3px 4px;border-radius:999px;background:#F3F4F6;border:1px solid #D1D5DB;font-size:11px;color:#374151;width:fit-content;max-width:100%;}
+  .readonlybar[hidden]{display:none;}
+  .readonlybar .badge{font-size:11px;padding:2px 8px;line-height:1.5;}
+  .badge.readonly{background:#E5E7EB;color:#374151;}
+  .badge.masteredit{background:#111827;color:#F59E0B;}
+  .readonlybar.master{background:#111827;border-color:#111827;color:#FDE68A;}
+  .readonlybar .readonlynote{font-weight:600;}
+  .adminmasterbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:#F9FAFB;border:1px solid #E5E7EB;}
+  .sbtn.adminmasterbtn{font-weight:700;}
+  .sbtn.adminmasterbtn.on{background:#111827;color:#F59E0B;border-color:#111827;}
+  .adminmasternote{font-size:11px;color:#6B7280;line-height:1.45;}
+  .syncpending{margin:6px 0;padding:8px 10px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:12px;font-weight:600;line-height:1.5;}
   .syncacct{background:var(--fill);border-radius:14px;padding:12px;margin:8px 0 10px;}
   .syncacct p{margin:0 0 6px;}
   .syncacct .syncwho{font-size:14.5px;font-weight:700;color:var(--text);}
@@ -881,6 +896,9 @@
       <button type="button" class="headbtn" id="btnSettings" data-open-settings="kakao" aria-label="설정">설정</button>
     </div>
   </header>
+
+  <div class="syncnotice" id="syncNotice" role="status" hidden></div>
+  <div class="readonlybar" id="readonlyBar" role="status" hidden></div>
 
   <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
     <button type="button" class="modebtn" data-mode="pickup" role="tab" aria-pressed="true">수거</button>
@@ -1244,8 +1262,32 @@ function rawGet(k) { try { return window.localStorage.getItem(k); } catch (e) { 
 function rawSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
 function rawDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
 function sGet(k) { try { return window.localStorage.getItem(physKey(k)); } catch (e) { return null; } }
-function sSet(k, v) { var pk = physKey(k); try { window.localStorage.setItem(pk, String(v)); } catch (e) {} noteLocalWrite(pk); }
-function sDel(k) { var pk = physKey(k); try { window.localStorage.removeItem(pk); } catch (e) {} noteLocalWrite(pk); }
+function teamOfDataKey(pk) {
+  if (typeof pk !== 'string') return '';
+  if (pk.indexOf('w.cfg.') === 0 || pk.indexOf('w.sync.') === 0 || pk.indexOf('t2.cfg.') === 0 || pk.indexOf('t2.sync.') === 0) return '';
+  if (pk.indexOf('w.') === 0) return 'beomil';
+  if (pk.indexOf('t2.') === 0) return 'choryang';
+  return '';
+}
+function readOnlyBlockedTeam(pk) {
+  var team = teamOfDataKey(pk);
+  if (!team) return '';
+  if (pk === 'w.sort' || pk === 't2.sort') return ''; /* 정렬 보기 설정은 읽기 전용 팀에서도 허용(로컬 전용) */
+  var mt = (typeof myEditableTeam === 'function') ? myEditableTeam() : '';
+  if (!mt || mt === team) return '';
+  if (typeof isMasterEditing === 'function' && isMasterEditing()) return '';
+  return team;
+}
+var RO_TEAM_MSG = '보기 전용 (다른 팀)이에요 · 수정은 내 팀에서만 할 수 있어요';
+function blockReadOnlyWrite(pk) {
+  var t = readOnlyBlockedTeam(pk);
+  if (!t) return false;
+  if (typeof SYNC !== 'undefined' && SYNC) SYNC.roHold = Date.now();
+  toast(RO_TEAM_MSG);
+  return true;
+}
+function sSet(k, v) { var pk = physKey(k); if (blockReadOnlyWrite(pk)) return; try { window.localStorage.setItem(pk, String(v)); } catch (e) {} noteLocalWrite(pk); }
+function sDel(k) { var pk = physKey(k); if (blockReadOnlyWrite(pk)) return; try { window.localStorage.removeItem(pk); } catch (e) {} noteLocalWrite(pk); }
 function ssGet(k) { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } }
 function ssSet(k, v) { try { window.sessionStorage.setItem(k, String(v)); } catch (e) {} }
 function ssDel(k) { try { window.sessionStorage.removeItem(k); } catch (e) {} }
@@ -4245,6 +4287,7 @@ function renderTeamBar() {
   var o1 = $('teamOptBeomil'), o2 = $('teamOptChoryang');
   if (o1 && o1.setAttribute) { o1.setAttribute('aria-checked', cur === 'beomil' ? 'true' : 'false'); o1.setAttribute('aria-pressed', cur === 'beomil' ? 'true' : 'false'); }
   if (o2 && o2.setAttribute) { o2.setAttribute('aria-checked', cur === 'choryang' ? 'true' : 'false'); o2.setAttribute('aria-pressed', cur === 'choryang' ? 'true' : 'false'); }
+  updateSyncNotice();
 }
 function teamDropOpen() { var d = $('teamDrop'); return !!(d && !d.hidden); }
 function openTeamDrop() {
@@ -6954,6 +6997,10 @@ function renderDay(opts) {
 
 /* ---------------- actions ---------------- */
 function toast(msg) {
+  if (typeof SYNC !== 'undefined' && SYNC && SYNC.roHold) {
+    if (msg !== RO_TEAM_MSG && (Date.now() - SYNC.roHold) < 600) return;
+    if ((Date.now() - SYNC.roHold) >= 600) SYNC.roHold = 0;
+  }
   var el = $('toast'); if (!el) return;
   el.textContent = msg;
   if (el.classList) el.classList.add('show');
@@ -7002,8 +7049,11 @@ function openSheet(mode, id) {
 function closeSheet() {
   if (ui.sheetMode === 'zenithAdd') { ui.zenithDup = null; }
   if (ui.sheetMode === 'aptUnitAdd') { ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; }
-  /* 관리자 시트를 닫으면 메모리의 관리자 비밀번호도 즉시 파기 */
-  if (ui.sheetMode === 'adminlock' || ui.sheetMode === 'admin') adminWipeMemory();
+  /* 관리자 시트를 닫으면 메모리의 관리자 비밀번호도 즉시 파기 (단, 마스터 편집 ON 중에는 다른 팀 편집을 위해 메모리 잠금 유지) */
+  if (ui.sheetMode === 'adminlock' || ui.sheetMode === 'admin') {
+    if (!(typeof ADMIN !== 'undefined' && ADMIN && ADMIN.pw && ADMIN.master)) adminWipeMemory();
+    else { try { updateSyncNotice(); } catch (e) {} }
+  }
   ui.sheetMode = null; ui.sheetId = null;
   $('scrim').hidden = true; $('sheet').hidden = true;
   if (document.body && document.body.classList && !ui.mapFull) document.body.classList.remove('lock');
@@ -7723,7 +7773,8 @@ var DEFAULT_SUPABASE_KEY = 'sb_publishable_VCK3WJl9NlsecsLtp9zmPg_Okx8Std4';
 var SYNC_FAKE_MAIL_DOMAIN = 'donggu-waste.local';
 var SYNC_PUSH_DEBOUNCE_MS = 800;
 
-var SYNC = { syncing: false, applying: false, pushTimer: null, lastError: '', lastSyncAt: '', focusBound: false, lastFocusSyncAt: 0 };
+var SYNC = { syncing: false, applying: false, pushTimer: null, lastError: '', lastSyncAt: '', focusBound: false, lastFocusSyncAt: 0, pending: false, approved: null, myTeam: '', mode: '', dirty: {} };
+var SYNC_PENDING_MSG = '관리자 승인 대기 중이에요 · 승인 후 팀 데이터가 동기화돼요.';
 
 /* Supabase Data API 화면의 Copy 버튼은 https://<ref>.supabase.co/rest/v1 처럼 경로가 붙은 URL을 복사한다.
    그대로 쓰면 /rest/v1/auth/v1/token 같은 잘못된 경로가 되어 "Invalid path specified in request URL" 이 나므로,
@@ -7828,11 +7879,53 @@ function syncStatusState() {
   if (!supabaseConfigured()) return 'offline';
   if (SYNC.syncing) return 'syncing';
   if (!syncSession()) return 'login';
+  if (SYNC.pending) return 'pending';
   if (SYNC.lastError) return 'offline';
   return 'synced';
 }
 function syncStatusLabel(st) {
-  return st === 'syncing' ? '동기화 중' : st === 'synced' ? '동기화됨' : st === 'login' ? '로그인 필요' : '오프라인';
+  return st === 'syncing' ? '동기화 중' : st === 'synced' ? '동기화됨' : st === 'login' ? '로그인 필요' : st === 'pending' ? '승인 대기' : '오프라인';
+}
+function syncSessionTeam(sess) {
+  return (sess && (sess.team === 'choryang' || sess.team === 'beomil')) ? sess.team : 'beomil';
+}
+function isMasterEditing() {
+  return !!(typeof ADMIN !== 'undefined' && ADMIN && ADMIN.pw && ADMIN.master);
+}
+function myEditableTeam() {
+  if (!supabaseConfigured() || !syncSession()) return '';
+  if (SYNC.mode === 'legacy') return '';
+  if (SYNC.myTeam === 'beomil' || SYNC.myTeam === 'choryang') return SYNC.myTeam;
+  if (SYNC.mode === 'team') return syncSessionTeam(syncSession());
+  return '';
+}
+function isViewingOtherTeam() {
+  var mt = myEditableTeam();
+  return !!(mt && activeTeam() !== mt);
+}
+function updateSyncNotice() {
+  var sn = $('syncNotice');
+  if (sn) {
+    var show = !!(SYNC.pending && syncSession());
+    sn.hidden = !show;
+    sn.textContent = show ? SYNC_PENDING_MSG : '';
+  }
+  var rb = $('readonlyBar');
+  if (rb) {
+    if (isMasterEditing()) {
+      rb.hidden = false;
+      rb.className = 'readonlybar master';
+      rb.innerHTML = '<span class="badge masteredit">🔓 마스터 편집 중</span><span class="readonlynote">다른 팀도 수정·저장할 수 있어요</span>';
+    } else if (isViewingOtherTeam()) {
+      rb.hidden = false;
+      rb.className = 'readonlybar';
+      rb.innerHTML = '<span class="badge readonly">보기 전용 (다른 팀)</span><span class="readonlynote">수정은 내 팀으로 전환해야 해요</span>';
+    } else {
+      rb.hidden = true;
+      rb.className = 'readonlybar';
+      rb.innerHTML = '';
+    }
+  }
 }
 function updateSyncBadge() {
   var st = syncStatusState();
@@ -7848,22 +7941,33 @@ function updateSyncBadge() {
   }
   var box = $('syncAcctState');
   if (box) box.textContent = syncStatusLabel(st);
+  updateSyncNotice();
 }
 
 /* ---- 로컬 쓰기 감지 → 디바운스(800ms) 자동 upsert ---- */
+function markLocalChange(team, both) {
+  var now = Date.now();
+  var m = syncMeta(); m.lastLocalChangeAt = now;
+  if (!m.lastLocalChangeAtTeam || typeof m.lastLocalChangeAtTeam !== 'object') m.lastLocalChangeAtTeam = {};
+  if (both) { m.lastLocalChangeAtTeam.beomil = now; m.lastLocalChangeAtTeam.choryang = now; }
+  else if (team === 'beomil' || team === 'choryang') { m.lastLocalChangeAtTeam[team] = now; }
+  saveSyncMeta(m);
+  if (both) { SYNC.dirty.beomil = true; SYNC.dirty.choryang = true; }
+  else if (team === 'beomil' || team === 'choryang') { SYNC.dirty[team] = true; }
+}
 function noteLocalWrite(phys) {
   if (typeof SYNC === 'undefined' || !SYNC || SYNC.applying) return;
   if (typeof phys !== 'string') return;
-  if (phys.indexOf('w.cfg.') === 0 || phys.indexOf('w.sync.') === 0) return;
+  if (phys.indexOf('w.cfg.') === 0 || phys.indexOf('w.sync.') === 0 || phys.indexOf('t2.cfg.') === 0 || phys.indexOf('t2.sync.') === 0) return;
   if (!(phys.indexOf('w.') === 0 || phys.indexOf('t2.') === 0)) return;
   if (!supabaseConfigured() || !syncSession()) return;
-  var m = syncMeta(); m.lastLocalChangeAt = Date.now(); saveSyncMeta(m);
+  markLocalChange(teamOfDataKey(phys) || 'beomil', false);
   scheduleCloudPush();
 }
 function noteSyncBulkChange() {
   if (typeof SYNC === 'undefined' || !SYNC || SYNC.applying) return;
   if (!supabaseConfigured() || !syncSession()) return;
-  var m = syncMeta(); m.lastLocalChangeAt = Date.now(); saveSyncMeta(m);
+  markLocalChange(myEditableTeam() || 'beomil', isMasterEditing());
   scheduleCloudPush();
 }
 function clearSyncPushTimer() {
@@ -7982,6 +8086,7 @@ function syncAfterLogin() {
     rerenderSyncAcctBox();
     var sess = syncSession();
     hideAuthGate();
+    if (r && r.pending) { toast(SYNC_PENDING_MSG); return r; }
     toast('동기화됐어요 · ' + ((sess && sess.name) || '') + ' (' + teamLabel(activeTeam()) + ')');
     return r;
   }, function (err) {
@@ -7999,7 +8104,9 @@ function cloudLocalValues() {
   return out;
 }
 function isSyncDataKey(k) {
-  return typeof k === 'string' && (k.indexOf('w.') === 0 || k.indexOf('t2.') === 0) && k.indexOf('w.cfg.') !== 0 && k.indexOf('w.sync.') !== 0;
+  if (typeof k !== 'string') return false;
+  if (k.indexOf('w.cfg.') === 0 || k.indexOf('w.sync.') === 0 || k.indexOf('t2.cfg.') === 0 || k.indexOf('t2.sync.') === 0) return false;
+  return k.indexOf('w.') === 0 || k.indexOf('t2.') === 0;
 }
 function cloudMerge(localVals, serverVals, serverNewer) {
   var out = {}, applyLocal = {}, cloudChanged = false, k;
@@ -8042,17 +8149,221 @@ function cloudRestUpsert(sess, values) {
       return true;
     });
 }
+/* ---- 팀 공용 team_state (v13)
+   · beomil 행에는 w.* 키만, choryang 행에는 t2.* 키만 저장·병합 (w.cfg.* · w.sync.* 제외)
+   · 승인된 사용자는 양 팀 SELECT 가능, INSERT/UPDATE 는 자기 팀(my_team()) 행만 DB RLS 로 허용
+   · 마스터 편집 ON(관리자 2차 비번 메모리 잠금 해제)일 때만 다른 팀을 admin_upsert_team_state RPC 로 저장 */
+function teamPrefixOf(team) { return team === 'choryang' ? 't2.' : 'w.'; }
+function filterTeamValues(vals, team) {
+  var out = {}, pre = teamPrefixOf(team);
+  for (var k in vals) {
+    if (!Object.prototype.hasOwnProperty.call(vals, k)) continue;
+    if (k.indexOf(pre) !== 0 || !isSyncDataKey(k)) continue;
+    if (vals[k] == null) continue;
+    out[k] = String(vals[k]);
+  }
+  return out;
+}
+function filterTeamState(serverState, team) {
+  var out = {}, pre = teamPrefixOf(team);
+  if (!serverState || typeof serverState !== 'object') return out;
+  for (var k in serverState) {
+    if (!Object.prototype.hasOwnProperty.call(serverState, k)) continue;
+    if (k.indexOf(pre) !== 0 || !isSyncDataKey(k)) continue;
+    if (serverState[k] == null) continue;
+    out[k] = String(serverState[k]);
+  }
+  return out;
+}
+function lastLocalChangeMs(meta, team) {
+  var by = (meta && meta.lastLocalChangeAtTeam && typeof meta.lastLocalChangeAtTeam === 'object') ? meta.lastLocalChangeAtTeam : null;
+  var v = by ? Number(by[team]) : 0;
+  if (v > 0) return v;
+  return Number(meta && meta.lastLocalChangeAt) || 0;
+}
+function cloudTeamGet(sess) {
+  var q = '/rest/v1/team_state?select=team,state,updated_at';
+  return syncHttp('GET', q, sess.access_token).then(function (res) {
+    if (!res.ok) {
+      var code = String((res.data && res.data.code) || '');
+      var msg = String((res.data && res.data.message) || '');
+      if (res.status === 404 || code === 'PGRST205' || /could not find the table|team_state.*does not exist/i.test(msg)) return { missing: true };
+      if (res.status === 401 || res.status === 403) return { forbidden: true, status: res.status, data: res.data };
+      throw syncErr('클라우드 데이터를 불러오지 못했어요', 'sync');
+    }
+    var rows = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+    var out = {};
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r && (r.team === 'beomil' || r.team === 'choryang')) out[r.team] = r;
+    }
+    return { rows: out };
+  });
+}
+function cloudCheckApproval(sess) {
+  return syncHttp('POST', '/rest/v1/rpc/check_my_approval', sess.access_token, {}).then(function (res) {
+    if (!res.ok) {
+      if (res.status === 404 || (res.data && res.data.code === 'PGRST202')) return null;
+      if (res.status === 401) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
+      return null;
+    }
+    var v = res.data;
+    if (typeof v === 'string') return v === 'true' || v === 't';
+    if (v === true || v === false) return v;
+    return null;
+  });
+}
+function cloudFetchMyTeam(sess) {
+  return syncHttp('POST', '/rest/v1/rpc/my_team', sess.access_token, {}).then(function (res) {
+    if (!res.ok) return '';
+    var v = res.data;
+    if (typeof v === 'string') {
+      var t = v.replace(/^"|"$/g, '');
+      return (t === 'beomil' || t === 'choryang') ? t : '';
+    }
+    return '';
+  });
+}
+function cloudTeamUpsert(sess, team, state) {
+  var body = { team: team, state: state, updated_at: new Date().toISOString(), updated_by: sess.user_id };
+  return syncHttp('POST', '/rest/v1/team_state?on_conflict=team', sess.access_token, body, { 'Prefer': 'resolution=merge-duplicates,return=minimal' })
+    .then(function (res) {
+      if (res.ok) return { ok: true };
+      var code = String((res.data && res.data.code) || '');
+      var msg = String((res.data && res.data.message) || '');
+      if (res.status === 404 || code === 'PGRST205' || /could not find the table|team_state.*does not exist/i.test(msg)) return { ok: false, missing: true };
+      return { ok: false, status: res.status, data: res.data };
+    });
+}
+function cloudAdminUpsertTeamState(sess, team, state) {
+  return syncHttp('POST', '/rest/v1/rpc/admin_upsert_team_state', sess.access_token, { p_pw: ADMIN.pw, p_team: team, p_state: state });
+}
+function checkAdminUpsertResult(res) {
+  if (res && res.ok) return true;
+  var d = (res && res.data) || {};
+  var m = String(d.message || d.error_description || d.msg || d.error || '');
+  if (/관리자 비밀번호|플레이스홀더/.test(m)) {
+    adminWipeMemory();
+    throw syncErr('관리자 비밀번호가 맞지 않아요 · 다시 🔒 관리자에서 잠금을 풀어 주세요', 'sync');
+  }
+  throw syncErr('마스터 편집 저장에 실패했어요', 'sync');
+}
+function handleTeamWriteFailure(sess, up) {
+  if (!up || !up.status) throw syncErr('클라우드에 저장하지 못했어요', 'sync');
+  return cloudCheckApproval(sess).then(function (ap) {
+    if (ap === false) return { pending: true };
+    if (up.status === 401) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
+    if (up.status === 403) throw syncErr('이 팀 데이터는 수정할 수 없어요 · 내 팀 확인이 필요해요', 'sync');
+    throw syncErr('클라우드에 저장하지 못했어요', 'sync');
+  });
+}
+function applyEditableTeam(team, prevSessionTeam) {
+  var t = (team === 'choryang' || team === 'beomil') ? team : '';
+  var old = SYNC.myTeam || prevSessionTeam || '';
+  SYNC.myTeam = t;
+  var sess = syncSession();
+  if (t && sess && sess.team !== t) { sess.team = t; saveSyncSession(sess); }
+  if (t && old && old !== t && activeTeam() === old) { setActiveTeam(t, true); }
+  else { renderTeamBar(); updateSyncNotice(); }
+}
+function resetSyncAccessState() {
+  SYNC.pending = false; SYNC.approved = null; SYNC.myTeam = ''; SYNC.mode = ''; SYNC.dirty = {};
+}
 function cloudFinishOk() {
-  SYNC.syncing = false; SYNC.lastError = ''; SYNC.lastSyncAt = new Date().toISOString();
-  var m = syncMeta(); m.lastLocalChangeAt = 0; m.lastSyncAt = SYNC.lastSyncAt; saveSyncMeta(m);
+  SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = false; SYNC.approved = true; SYNC.lastSyncAt = new Date().toISOString();
+  var m = syncMeta(); m.lastLocalChangeAt = 0; m.lastLocalChangeAtTeam = {}; m.lastSyncAt = SYNC.lastSyncAt; saveSyncMeta(m);
+  SYNC.dirty = {};
   updateSyncBadge();
+}
+function cloudFinishPending() {
+  SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = true; SYNC.approved = false;
+  updateSyncBadge();
+  try { rerenderSyncAcctBox(); } catch (e) {}
 }
 function cloudFinishErr(err) {
   SYNC.syncing = false;
   var kind = err && err.kind;
   SYNC.lastError = (kind === 'network') ? 'network' : (kind === 'login') ? 'login' : 'sync';
-  if (kind === 'login') clearSyncSession();
+  if (kind === 'login') { clearSyncSession(); resetSyncAccessState(); }
   updateSyncBadge();
+}
+function cloudLegacyPullPush(sess) {
+  return cloudRestGet(sess).then(function (row) {
+    var localVals = cloudLocalValues();
+    var serverVals = (row && row.data && typeof row.data === 'object') ? row.data : {};
+    var meta = syncMeta();
+    var serverMs = (row && row.updated_at) ? (Date.parse(row.updated_at) || 0) : 0;
+    var localMs = Number(meta.lastLocalChangeAt) || 0;
+    var serverNewer = serverMs > localMs;
+    var m = cloudMerge(localVals, serverVals, serverNewer);
+    if (m.applyCount > 0) {
+      SYNC.applying = true;
+      try { for (var k in m.applyLocal) if (Object.prototype.hasOwnProperty.call(m.applyLocal, k)) rawSet(k, m.applyLocal[k]); }
+      finally { SYNC.applying = false; }
+    }
+    var needPush = !row || m.cloudChanged || m.applyCount > 0;
+    var p = needPush ? cloudRestUpsert(sess, m.values) : Promise.resolve(true);
+    return p.then(function () { return { applied: m.applyCount, pushed: !!needPush, busy: false }; });
+  });
+}
+function cloudTeamPullMergePush(sess, rows) {
+  var localVals = cloudLocalValues();
+  var meta = syncMeta();
+  var mergedByTeam = {}, applyLocal = {}, applyCount = 0, res = {};
+  var teams = ['beomil', 'choryang'];
+  for (var i = 0; i < teams.length; i++) {
+    var t = teams[i];
+    var row = rows[t] || null;
+    var serverVals = filterTeamState(row && row.state, t);
+    var localTeamVals = filterTeamValues(localVals, t);
+    var serverMs = (row && row.updated_at) ? (Date.parse(row.updated_at) || 0) : 0;
+    var localMs = lastLocalChangeMs(meta, t);
+    var serverNewer = serverMs > localMs;
+    var m = cloudMerge(localTeamVals, serverVals, serverNewer);
+    mergedByTeam[t] = m.values;
+    for (var ak in m.applyLocal) {
+      if (Object.prototype.hasOwnProperty.call(m.applyLocal, ak)) { applyLocal[ak] = m.applyLocal[ak]; applyCount++; }
+    }
+    res[t] = { m: m, row: row };
+  }
+  if (applyCount > 0) {
+    SYNC.applying = true;
+    try { for (var k in applyLocal) if (Object.prototype.hasOwnProperty.call(applyLocal, k)) rawSet(k, applyLocal[k]); }
+    finally { SYNC.applying = false; }
+  }
+  var myTeam = myEditableTeam() || syncSessionTeam(sess);
+  var myRes = res[myTeam];
+  var needPushMine = !!(myRes && (!myRes.row || myRes.m.cloudChanged || myRes.m.applyCount > 0));
+  var otherTeam = (myTeam === 'beomil') ? 'choryang' : 'beomil';
+  var oRes = res[otherTeam];
+  var needPushOther = !!(oRes && isMasterEditing() && (oRes.m.cloudChanged || SYNC.dirty[otherTeam]));
+  var pushed = false;
+  var chain = Promise.resolve({ ok: true });
+  if (needPushMine) {
+    chain = chain.then(function () {
+      return cloudTeamUpsert(sess, myTeam, filterTeamValues(mergedByTeam[myTeam], myTeam)).then(function (up) {
+        if (up && up.ok === false) return handleTeamWriteFailure(sess, up);
+        pushed = true;
+        SYNC.dirty[myTeam] = false;
+        return { ok: true };
+      });
+    });
+  }
+  if (needPushOther) {
+    chain = chain.then(function (prev) {
+      if (prev && prev.pending) return prev;
+      return cloudAdminUpsertTeamState(sess, otherTeam, filterTeamValues(mergedByTeam[otherTeam], otherTeam)).then(function (up) {
+        checkAdminUpsertResult(up);
+        pushed = true;
+        SYNC.dirty[otherTeam] = false;
+        return { ok: true };
+      });
+    });
+  }
+  return chain.then(function (r) {
+    if (r && r.pending) return { applied: applyCount, pushed: pushed, pending: true, busy: false };
+    return { applied: applyCount, pushed: pushed, busy: false };
+  });
 }
 function syncPullMergePush() {
   if (!supabaseConfigured()) return Promise.reject(syncErr('Supabase 설정을 먼저 저장해 주세요', 'config'));
@@ -8064,26 +8375,32 @@ function syncPullMergePush() {
       return sess;
     });
   }).then(function (sess) {
-    return cloudRestGet(sess).then(function (row) {
-      var localVals = cloudLocalValues();
-      var serverVals = (row && row.data && typeof row.data === 'object') ? row.data : {};
-      var meta = syncMeta();
-      var serverMs = (row && row.updated_at) ? (Date.parse(row.updated_at) || 0) : 0;
-      var localMs = Number(meta.lastLocalChangeAt) || 0;
-      var serverNewer = serverMs > localMs;
-      var m = cloudMerge(localVals, serverVals, serverNewer);
-      if (m.applyCount > 0) {
-        SYNC.applying = true;
-        try { for (var k in m.applyLocal) if (Object.prototype.hasOwnProperty.call(m.applyLocal, k)) rawSet(k, m.applyLocal[k]); }
-        finally { SYNC.applying = false; }
+    return cloudTeamGet(sess).then(function (g) {
+      if (g.missing) {
+        SYNC.mode = 'legacy'; SYNC.myTeam = ''; SYNC.pending = false; SYNC.approved = null; SYNC.dirty = {};
+        updateSyncNotice();
+        return cloudLegacyPullPush(sess);
       }
-      var needPush = !row || m.cloudChanged || m.applyCount > 0;
-      var p = needPush ? cloudRestUpsert(sess, m.values) : Promise.resolve(true);
-      return p.then(function () { return { applied: m.applyCount, pushed: !!needPush, busy: false }; });
+      var rows = g.rows || {};
+      var hasRows = Object.keys(rows).length > 0;
+      var apP = (!g.forbidden && hasRows) ? Promise.resolve(true) : cloudCheckApproval(sess);
+      return apP.then(function (ap) {
+        if (ap === false) return { applied: 0, pushed: false, pending: true, busy: false };
+        if (g.forbidden) {
+          if (g.status === 401) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
+          throw syncErr('클라우드 데이터에 접근하지 못했어요', 'sync');
+        }
+        return cloudFetchMyTeam(sess).then(function (mt) {
+          SYNC.mode = 'team'; SYNC.pending = false; SYNC.approved = true;
+          applyEditableTeam(mt || syncSessionTeam(sess), sess.team);
+          return cloudTeamPullMergePush(sess, rows);
+        });
+      });
     });
   }).then(function (r) {
+    if (r && r.pending) { cloudFinishPending(); return r; }
     cloudFinishOk();
-    if (r.applied > 0) { try { refreshAfterImport(); } catch (e) {} }
+    if (r && r.applied > 0) { try { refreshAfterImport(); } catch (e) {} }
     return r;
   }, function (err) {
     if (err && err.kind === 'revoked') { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); throw err; }
@@ -8091,7 +8408,7 @@ function syncPullMergePush() {
     throw err;
   });
 }
-function cloudPush() {
+function cloudLegacyPush() {
   if (!supabaseConfigured() || !syncSession()) return Promise.resolve(false);
   if (SYNC.syncing) return Promise.resolve(false);
   SYNC.syncing = true; updateSyncBadge();
@@ -8109,6 +8426,65 @@ function cloudPush() {
     return false;
   });
 }
+function cloudPush() {
+  if (!supabaseConfigured() || !syncSession()) return Promise.resolve(false);
+  if (SYNC.syncing) return Promise.resolve(false);
+  if (SYNC.mode === 'legacy') return cloudLegacyPush();
+  if (SYNC.pending) return Promise.resolve(false);
+  SYNC.syncing = true; updateSyncBadge();
+  return syncEnsureSession().then(function (sess) {
+    return registerDeviceForSession(sess).then(function (allowed) {
+      if (!allowed) return { revoked: true };
+      return sess;
+    });
+  }).then(function (sess) {
+    if (sess && sess.revoked) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); return false; }
+    var myTeam = myEditableTeam() || syncSessionTeam(sess);
+    var dirtyTeams = [];
+    for (var t in SYNC.dirty) {
+      if (Object.prototype.hasOwnProperty.call(SYNC.dirty, t) && SYNC.dirty[t] && (t === 'beomil' || t === 'choryang')) dirtyTeams.push(t);
+    }
+    if (!dirtyTeams.length) dirtyTeams.push(activeTeam());
+    var chain = Promise.resolve({ ok: true });
+    for (var i = 0; i < dirtyTeams.length; i++) {
+      (function (team) {
+        chain = chain.then(function (prev) {
+          if (prev && (prev.pending || prev.legacy)) return prev;
+          var vals = filterTeamValues(cloudLocalValues(), team);
+          if (team === myTeam) {
+            return cloudTeamUpsert(sess, team, vals).then(function (up) {
+              if (up && up.missing) return { ok: false, legacy: true };
+              if (up && up.ok === false) return handleTeamWriteFailure(sess, up).then(function (r) { return (r && r.pending) ? { pending: true } : { ok: false }; });
+              SYNC.dirty[team] = false;
+              return { ok: true, did: true };
+            });
+          }
+          if (isMasterEditing()) {
+            return cloudAdminUpsertTeamState(sess, team, vals).then(function (up) {
+              checkAdminUpsertResult(up);
+              SYNC.dirty[team] = false;
+              return { ok: true, did: true };
+            });
+          }
+          SYNC.dirty[team] = false;
+          return { ok: true, did: false };
+        });
+      })(dirtyTeams[i]);
+    }
+    return chain;
+  }).then(function (r) {
+    if (r && r.pending) { cloudFinishPending(); return false; }
+    if (r && r.legacy) {
+      SYNC.syncing = false; SYNC.mode = 'legacy'; SYNC.myTeam = ''; updateSyncBadge();
+      return cloudLegacyPush();
+    }
+    cloudFinishOk();
+    return true;
+  }, function (err) {
+    cloudFinishErr(err);
+    return false;
+  });
+}
 function cloudLogout() {
   var sess = syncSession();
   clearSyncPushTimer();
@@ -8118,7 +8494,8 @@ function cloudLogout() {
     adminWipeMemory();
     ssDel(AUTH_SKIP_KEY);
     SYNC.syncing = false; SYNC.lastError = '';
-    var m = syncMeta(); delete m.lastLocalChangeAt; saveSyncMeta(m);
+    resetSyncAccessState();
+    var m = syncMeta(); delete m.lastLocalChangeAt; delete m.lastLocalChangeAtTeam; saveSyncMeta(m);
     updateSyncBadge(); rerenderSyncAcctBox();
     if (ui.sheetMode) { try { closeSheet(); } catch (e) {} }
     if (supabaseConfigured()) showAuthGate(); else hideAuthGate();
@@ -8168,10 +8545,12 @@ function syncAcctHtml() {
     var whenIso = SYNC.lastSyncAt || syncMeta().lastSyncAt || '';
     var when = whenIso ? ('마지막 동기화 ' + shortSyncTime(whenIso)) : '아직 동기화 전';
     var who = syncNameKey(sess.name || fakeEmailToName(sess.email) || '내 계정');
+    var mt = myEditableTeam();
     return '<div class="syncacct" id="syncAcct">'
       + '<p class="syncwho">' + esc(who) + ' · ' + esc(teamLabel(activeTeam())) + '</p>'
       + '<p class="syncwhen">' + esc(when) + ' · <span id="syncAcctState">' + esc(syncStatusLabel(st)) + '</span></p>'
-      + '<p class="footnote">두 팀(범일팀·초량팀) 데이터가 클라우드와 합쳐져 있고, 바꾸면 자동으로 저장돼요. 위 팀 탭에서 언제든 팀을 바꿀 수 있어요.</p>'
+      + (SYNC.pending ? '<p class="syncpending" id="syncPendingMsg">' + esc(SYNC_PENDING_MSG) + '</p>' : '')
+      + (mt ? '<p class="footnote">내 수정 가능 팀: <b>' + esc(teamLabel(mt)) + '</b> · 다른 팀은 <b>보기 전용</b>이에요. 승인된 팀원은 두 팀을 모두 볼 수 있고, 수정은 자기 팀만 저장됩니다.</p>' : '<p class="footnote">팀 공용 데이터(범일팀 w.* · 초량팀 t2.*)가 클라우드와 합쳐져 있고, 바꾸면 자동으로 저장돼요.</p>')
       + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="syncnow">지금 동기화</button><button type="button" class="sbtn" data-sheet="synclogout">로그아웃</button></div>'
       + '</div>';
   }
@@ -8221,7 +8600,7 @@ function saveSupabaseFromSheet(clear) {
   /* 화면에는 실제로 쓰일 값(저장값, 없으면 기본 내장값)을 보여 준다 */
   if (uEl) uEl.value = clear ? supabaseUrl() : u;
   if (kEl) kEl.value = clear ? supabaseAnonKey() : k;
-  if (clear) { clearSyncPushTimer(); clearSyncSession(); SYNC.lastError = ''; SYNC.syncing = false; }
+  if (clear) { clearSyncPushTimer(); clearSyncSession(); SYNC.lastError = ''; SYNC.syncing = false; resetSyncAccessState(); }
   updateSyncBadge();
   rerenderSyncAcctBox();
   /* 삭제해도 기본 내장 공개 설정으로 연결되므로, 세션이 없으면 시작 로그인 게이트를 다시 띄운다 */
@@ -8250,6 +8629,7 @@ function syncNowFromSheet() {
   if (!syncSession()) { toast('먼저 이름과 비밀번호로 로그인해 주세요'); return; }
   syncPullMergePush().then(function (r) {
     rerenderSyncAcctBox();
+    if (r && r.pending) { toast(SYNC_PENDING_MSG); return; }
     toast(r.applied > 0 ? ('동기화했어요 · 클라우드에서 ' + r.applied + '개 항목을 받아왔어요') : '동기화했어요 · 최신 상태예요');
   }, function (err) {
     rerenderSyncAcctBox();
@@ -8309,6 +8689,7 @@ function handleDeviceRevoked() {
   clearSyncSession();
   ssDel(AUTH_SKIP_KEY);
   SYNC.syncing = false; SYNC.lastError = '';
+  resetSyncAccessState();
   adminWipeMemory();
   updateSyncBadge(); rerenderSyncAcctBox();
   try { if (ui.sheetMode) closeSheet(); } catch (e) {}
@@ -8336,9 +8717,9 @@ function registerDevice() {
    · 검증은 Supabase DB 안의 SECURITY DEFINER RPC(pgcrypto crypt)로만 수행 (코드에 비번·해시 없음)
    · 관리자 비밀번호는 메모리(ADMIN.pw)에만 잠깐 보관하고 시트를 닫으면 즉시 파기
    · localStorage · sessionStorage · 백업 · 클라우드 어디에도 저장하지 않음 */
-var ADMIN = { pw: '', users: null, devices: null, tab: 'users', busy: false, err: '', devErr: '' };
+var ADMIN = { pw: '', users: null, devices: null, tab: 'users', busy: false, err: '', devErr: '', master: false };
 function adminWipeMemory() {
-  if (typeof ADMIN !== 'undefined' && ADMIN) { ADMIN.pw = ''; ADMIN.users = null; ADMIN.devices = null; ADMIN.tab = 'users'; ADMIN.busy = false; ADMIN.err = ''; ADMIN.devErr = ''; }
+  if (typeof ADMIN !== 'undefined' && ADMIN) { ADMIN.pw = ''; ADMIN.users = null; ADMIN.devices = null; ADMIN.tab = 'users'; ADMIN.busy = false; ADMIN.err = ''; ADMIN.devErr = ''; ADMIN.master = false; }
   try {
     if (typeof $ === 'function') {
       var el = $('adminPwInput'); if (el) el.value = '';
@@ -8346,6 +8727,7 @@ function adminWipeMemory() {
       var a2 = $('adminNewPw2'); if (a2) a2.value = '';
     }
   } catch (e) {}
+  try { if (typeof updateSyncNotice === 'function') updateSyncNotice(); } catch (e2) {}
 }
 function adminEntryHtml() {
   /* 로그인된 상태(Supabase 세션 보유)에서만 표시 — 오프라인 모드에서는 숨김 */
@@ -8400,6 +8782,16 @@ function renderAdminLock(msg) {
 }
 function openAdminLock() {
   if (!supabaseConfigured() || !syncSession()) { toast('먼저 이름과 비밀번호로 로그인해 주세요'); return; }
+  if (ADMIN.pw) {
+    /* 마스터 편집 등으로 2차 비번이 메모리에 잠금 해제된 상태 — 다시 묻지 않고 관리자 화면 열기 */
+    openSheet('admin', null);
+    var tab0 = (ADMIN.tab === 'devices') ? 'devices' : 'users';
+    $('sheetTitle').textContent = (tab0 === 'devices') ? '🔒 관리자 · 접속 기기' : '🔒 관리자 · 가입자 관리';
+    if (tab0 === 'devices' && !ADMIN.devices) adminFetchDevices(ADMIN.pw, true);
+    else if (ADMIN.users) renderAdminPanel();
+    else adminFetchList(ADMIN.pw, false);
+    return;
+  }
   adminWipeMemory();
   openSheet('adminlock', null);
   $('sheetTitle').textContent = '🔒 관리자';
@@ -8459,11 +8851,11 @@ function adminUserCardHtml(u) {
     + '<div class="adminutop"><span class="adminuname">' + esc(name) + '</span>'
     + (isMe ? '<span class="adminme">(나)</span>' : '')
     + '<span class="badge team-' + team + '">' + teamLabel(team) + '</span>'
-    + '<span class="badge adminact ' + (active ? 'on' : 'off') + '">' + (active ? '활성' : '차단') + '</span></div>'
+    + '<span class="badge adminact ' + (active ? 'on' : 'off') + '">' + (active ? '활성' : '미승인/차단') + '</span></div>'
     + '<p class="adminumeta">가입일 ' + esc(created || '-') + (last ? ' · 최근 로그인 ' + esc(last) : '') + '</p>'
     + '<div class="adminubtns">'
     + '<button type="button" class="sbtn tiny" data-sheet="adminsetteam" data-uid="' + esc(uid) + '" data-team="' + nextTeam + '">팀 변경 → ' + teamLabel(nextTeam) + '</button>'
-    + '<button type="button" class="sbtn tiny ' + (active ? 'danger' : 'primary') + '" data-sheet="adminsetactive" data-uid="' + esc(uid) + '" data-active="' + (nextActive ? '1' : '0') + '">' + (active ? '차단' : '차단 해제') + '</button>'
+    + '<button type="button" class="sbtn tiny ' + (active ? 'danger' : 'primary') + '" data-sheet="adminsetactive" data-uid="' + esc(uid) + '" data-active="' + (nextActive ? '1' : '0') + '">' + (active ? '차단' : '승인 / 해제') + '</button>'
     + '</div>'
     + '</article>';
 }
@@ -8481,11 +8873,27 @@ function adminListHtml() {
   list.forEach(function (u) { if (u && u.active !== false) activeN++; });
   var cards = list.length ? list.map(adminUserCardHtml).join('') : '<p class="empty">가입자가 없어요.</p>';
   return '<section class="setsec" id="adminList">'
-    + '<p class="notesrc">가입자 <b>' + list.length + '명</b> · 활성 ' + activeN + '명 · 차단 ' + (list.length - activeN) + '명</p>'
+    + '<p class="notesrc">가입자 <b>' + list.length + '명</b> · 활성 ' + activeN + '명 · 미승인/차단 ' + (list.length - activeN) + '명</p>'
     + '<div class="adminulist" id="adminUsers">' + cards + '</div>'
     + '<p class="footnote adminnote">비밀번호 초기화·계정 완전 삭제는 Supabase 대시보드 → Authentication → Users에서 처리</p>'
     + adminChangePwHtml()
     + '</section>';
+}
+function adminMasterHtml() {
+  var on = !!(ADMIN.pw && ADMIN.master);
+  var dis = ADMIN.pw ? '' : ' disabled';
+  return '<div class="adminmasterbar" id="adminMasterBar">'
+    + '<button type="button" class="sbtn tiny adminmasterbtn' + (on ? ' on' : '') + '" id="btnAdminMaster" data-sheet="adminmaster" aria-pressed="' + on + '"' + dis + '>' + (on ? '마스터 편집 OFF' : '마스터 편집 ON') + '</button>'
+    + '<span class="adminmasternote">' + (on ? '🔓 마스터 편집 중 · 다른 팀도 수정·저장할 수 있어요 (2차 비번은 메모리에만 잠금 해제)' : '켜면 다른 팀도 수정·저장할 수 있어요 (2차 비번 잠금 해제 중에만 · 다시 잠금/닫기/로그아웃 시 자동 OFF)') + '</span>'
+    + '</div>';
+}
+function adminMasterToggle() {
+  if (!ADMIN.pw) { toast('관리자 2차 비밀번호를 먼저 확인해 주세요'); return; }
+  if (ADMIN.busy) return;
+  ADMIN.master = !ADMIN.master;
+  updateSyncNotice();
+  renderAdminPanel();
+  toast(ADMIN.master ? '마스터 편집을 켰어요 · 다른 팀도 수정·저장할 수 있어요' : '마스터 편집을 껐어요 · 다시 보기 전용으로 돌아가요');
 }
 function adminTabsHtml() {
   var tab = (ADMIN.tab === 'devices') ? 'devices' : 'users';
@@ -8542,7 +8950,7 @@ function renderAdminPanel(msg) {
     content = msg ? ('<section class="setsec" id="adminList"><p class="empty">' + esc(msg) + '</p></section>') : adminListHtml();
   }
   var body = $('sheetBody');
-  if (body) body.innerHTML = adminTabsHtml() + content;
+  if (body) body.innerHTML = adminTabsHtml() + adminMasterHtml() + content;
   var foot = $('sheetFoot');
   if (foot) foot.innerHTML = '<button type="button" class="sbtn" data-sheet="adminrefresh">새로고침</button><button type="button" class="sbtn" data-sheet="adminrelock">다시 잠금</button><button type="button" class="sbtn" data-sheet="close">닫기</button>';
 }
@@ -8623,7 +9031,7 @@ function adminSetActive(uid, active) {
   adminRpcCall('admin_set_user_active', { p_pw: ADMIN.pw, p_user_id: uid, p_active: !!active }).then(function (res) {
     ADMIN.busy = false;
     if (!res || !res.ok) { adminHandleOpError(res, null); return; }
-    toast(active ? '차단을 해제했어요' : '차단으로 표시했어요');
+    toast(active ? '승인했어요 · 이제 팀 데이터를 동기화할 수 있어요' : '미승인/차단으로 표시했어요');
     if (ADMIN.pw) adminFetchList(ADMIN.pw, false);
   }, function (err) {
     ADMIN.busy = false;
@@ -8638,6 +9046,10 @@ function adminSetTeam(uid, team) {
     ADMIN.busy = false;
     if (!res || !res.ok) { adminHandleOpError(res, null); return; }
     toast(teamLabel(t) + '으로 변경했어요');
+    var selfSess = syncSession();
+    if (selfSess && String(selfSess.user_id) === String(uid)) {
+      cloudFetchMyTeam(selfSess).then(function (mt) { if (mt) applyEditableTeam(mt, selfSess.team); }, function () {});
+    }
     if (ADMIN.pw) adminFetchList(ADMIN.pw, false);
   }, function (err) {
     ADMIN.busy = false;
@@ -9252,6 +9664,7 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'adminsubmit') { adminSubmitPw(); return; }
   if (act === 'adminrefresh') { adminRefresh(); return; }
   if (act === 'adminrelock') { adminRelock(); return; }
+  if (act === 'adminmaster') { adminMasterToggle(); return; }
   if (act === 'admintab') {
     var atb = el.getAttribute('data-tab') === 'devices' ? 'devices' : 'users';
     if (ADMIN.busy) return;
