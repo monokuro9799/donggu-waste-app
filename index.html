@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v24">
+<meta name="app-version" content="v25">
+<!-- v25: 원격 와이프(계정 차단·삭제·기기 해제 감지 시 업무 데이터 즉시 삭제 + 로그인 화면) · 72시간(3일) 오프라인 잠금(서버 재확인 전까지 잠금 오버레이 · 데이터 유지) -->
 <!-- v24: 지도 초기 중심·배율 수정(숨김 컨테이너 가드 · 핀 0건 부산 동구 기본 중심 · 한국 밖 이상치 좌표 제외 · 로그인 후 재맞춤) · APK 위치 권한 요청 · 오프라인 지도 동구 전체 확장 -->
 <!-- v23: 전화번호 7자리→051 자동 부착(8자리→010 유지·칩 없음) · version.json GitHub Pages 배포 포함 -->
 <!-- v22: 공식 수수료표 119품목(별표 3) 내장 · 헤더/설정/로그인 게이트 요금표 검색 모달(읽기 전용 · localStorage 쓰기 0) -->
@@ -904,6 +905,16 @@
   .authlinks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;}
   .authlink{padding:8px 4px;border:0;background:transparent;color:var(--quiet);font:inherit;font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
   body.authgate-open{overflow:hidden;}
+  /* v25: 72시간 오프라인 잠금 오버레이 (#lockOverlay) — 데이터는 유지한 채 전체 화면 잠금 */
+  .lockgate{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;background:var(--ground);}
+  .lockcard{width:100%;max-width:400px;background:var(--card);border-radius:24px;padding:24px 18px 18px;box-shadow:0 12px 36px rgb(0 0 0 / .16);text-align:center;}
+  .lockicon{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;background:#14181F;color:#FFFFFF;font-size:30px;}
+  .lockcard h2{margin:0 0 8px;font-size:19px;font-weight:800;letter-spacing:-0.02em;color:var(--text);}
+  .lockcard p{margin:0 0 14px;font-size:13px;line-height:1.55;color:var(--quiet);}
+  .lockmsg{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgb(200 55 75 / .1);color:var(--red);font-size:12.5px;font-weight:600;line-height:1.45;}
+  body.lock-open{overflow:hidden;}
+  html.large-text .lockcard h2{font-size:23px;}
+  html.large-text .lockcard p,html.large-text .lockmsg{font-size:15.5px;}
   @media (max-width:430px){
     .head{flex-wrap:wrap;}
     .headacts{flex:1 1 100%;justify-content:flex-end;}
@@ -1486,6 +1497,15 @@
   </div>
 </div>
 
+<div class="lockgate" id="lockOverlay" role="alertdialog" aria-modal="true" aria-labelledby="lockTitle" hidden>
+  <div class="lockcard" id="lockCard">
+    <div class="lockicon" aria-hidden="true">🔒</div>
+    <h2 id="lockTitle">안전을 위해 잠겼어요</h2>
+    <p id="lockText">마지막 서버 확인 후 72시간이 지나 안전을 위해 잠겼어요. 인터넷에 연결한 뒤 다시 확인해 주세요.</p>
+    <p class="lockmsg" id="lockMsg" role="alert" hidden></p>
+    <div class="setbtns"><button type="button" class="sbtn primary" id="lockRecheckBtn" data-lockact="recheck">지금 다시 확인</button><button type="button" class="sbtn" id="lockLogoutBtn" data-lockact="logout">로그아웃</button></div>
+  </div>
+</div>
 <div class="scrim" id="scrim" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
   <div class="handle" aria-hidden="true"></div>
@@ -1502,7 +1522,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v24 (지도 초기 위치·좌표 검증 수정 · APK 위치 권한 · 오프라인 지도 동구 전체 확장)
+   대형폐기물 수거 — 부산 동구 · v25 (원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1602,7 +1622,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v24'; /* v24: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v25'; /* v25: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -9147,6 +9167,8 @@ function syncHttp(method, path, token, body, extraHeaders) {
   var url = supabaseUrl(), key = supabaseAnonKey();
   if (!url || !key) return Promise.reject(syncErr('Supabase 설정을 먼저 저장해 주세요', 'config'));
   if (typeof fetch !== 'function') return Promise.reject(syncErr('네트워크를 쓸 수 없어요', 'network'));
+  /* v25: 오프라인 상태면 요청 자체를 보내지 않는다 — 네트워크 오류를 권한 해제로 오인하지 않도록 */
+  if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) return Promise.reject(syncErr('오프라인 상태예요 · 인터넷에 연결한 뒤 다시 시도해 주세요', 'network'));
   var headers = { 'apikey': key, 'Authorization': 'Bearer ' + (token || key), 'Accept': 'application/json' };
   if (extraHeaders) { for (var hk in extraHeaders) if (Object.prototype.hasOwnProperty.call(extraHeaders, hk)) headers[hk] = extraHeaders[hk]; }
   var opts = { method: method || 'GET', headers: headers };
@@ -9188,6 +9210,7 @@ function syncSessionFromAuth(res, fallbackName, fallbackTeam) {
     name: name, team: team, email: email
   };
   saveSyncSession(sess);
+  noteServerVerified(); /* v25: 로그인/가입 성공 = 서버 인증 확인 성공 시각 기록 */
   return sess;
 }
 function applyTeamFromSession(sess) {
@@ -9195,23 +9218,39 @@ function applyTeamFromSession(sess) {
   if (activeTeam() !== t) setActiveTeam(t, true);
   else renderTeamBar();
 }
+/* v25: 토큰 갱신 — 401/403 · invalid_grant · user_not_found · user_banned 는 '명시적 권한 해제' → 원격 와이프.
+   5xx · 429 · 네트워크 오류는 절대 와이프하지 않고 'network' 오류로만 처리(세션·데이터 유지). */
+function syncRefreshSession(sess) {
+  if (!sess || !sess.refresh_token) return Promise.reject(syncErr('다시 로그인해 주세요', 'login'));
+  return syncHttp('POST', '/auth/v1/token?grant_type=refresh_token', null, { refresh_token: sess.refresh_token })
+    .then(function (res) {
+      var d = (res && res.data) || {};
+      if (res && res.ok && d.access_token) {
+        sess.access_token = d.access_token;
+        if (d.refresh_token) sess.refresh_token = d.refresh_token;
+        sess.expires_at = Date.now() + ((parseInt(d.expires_in, 10) || 3600) * 1000);
+        saveSyncSession(sess);
+        noteServerVerified();
+        return sess;
+      }
+      if (res && (res.status === 429 || res.status >= 500)) throw syncErr('서버가 잠시 불안정해요 · 잠시 후 다시 시도해 주세요', 'network');
+      if (syncRejectIsExplicitWipe(res, true)) {
+        remoteWipe();
+        throw syncErr(WIPE_MSG, 'wiped');
+      }
+      /* 그 외(예: 200 인데 토큰 없음 / 기타 400) — 데이터는 지우지 않고 세션만 정리 → 로그인 화면 */
+      clearSyncSession(); resetSyncAccessState(); updateSyncBadge();
+      throw syncErr('다시 로그인해 주세요', 'login');
+    }, function (e) {
+      if (e && e.kind === 'wiped') throw e;
+      throw syncErr('네트워크에 연결하지 못했어요', 'network');
+    });
+}
 function syncEnsureSession() {
   var sess = syncSession();
   if (!sess) return Promise.reject(syncErr('로그인이 필요해요', 'login'));
   if (!sess.expires_at || sess.expires_at - Date.now() > 60000 || !sess.refresh_token) return Promise.resolve(sess);
-  return syncHttp('POST', '/auth/v1/token?grant_type=refresh_token', null, { refresh_token: sess.refresh_token })
-    .then(function (res) {
-      var d = (res && res.data) || {};
-      if (!res || !res.ok || !d.access_token) { clearSyncSession(); throw syncErr('다시 로그인해 주세요', 'login'); }
-      sess.access_token = d.access_token;
-      if (d.refresh_token) sess.refresh_token = d.refresh_token;
-      sess.expires_at = Date.now() + ((parseInt(d.expires_in, 10) || 3600) * 1000);
-      saveSyncSession(sess);
-      return sess;
-    }, function (e) {
-      if (e && e.kind === 'login') throw e;
-      throw syncErr('네트워크에 연결하지 못했어요', 'network');
-    });
+  return syncRefreshSession(sess);
 }
 function cloudSignup(name, pw, team) {
   var n = syncNameKey(name), t = (team === 'choryang') ? 'choryang' : 'beomil';
@@ -9250,7 +9289,7 @@ function syncAfterLogin() {
     toast('동기화됐어요 · ' + ((sess && sess.name) || '') + ' (' + teamLabel(activeTeam()) + ')');
     return r;
   }, function (err) {
-    if (err && err.kind === 'revoked') throw err;
+    if (err && (err.kind === 'revoked' || err.kind === 'wiped')) throw err;
     var e2 = syncErr('로그인은 됐지만 동기화에 실패했어요 · ' + ((err && err.message) || ''), 'afterlogin');
     e2.__afterLogin = true;
     throw e2;
@@ -9291,6 +9330,7 @@ function cloudRestGet(sess) {
   var q = '/rest/v1/waste_state?user_id=eq.' + encodeURIComponent(sess.user_id) + '&select=user_id,data,updated_at';
   return syncHttp('GET', q, sess.access_token).then(function (res) {
     if (!res.ok) {
+      if (syncRejectIsExplicitWipe(res)) { remoteWipe(); throw syncErr(WIPE_MSG, 'wiped'); }
       if (res.status === 401 || res.status === 403) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
       throw syncErr('클라우드 데이터를 불러오지 못했어요', 'sync');
     }
@@ -9303,6 +9343,7 @@ function cloudRestUpsert(sess, values) {
   return syncHttp('POST', '/rest/v1/waste_state?on_conflict=user_id', sess.access_token, body, { 'Prefer': 'resolution=merge-duplicates,return=minimal' })
     .then(function (res) {
       if (!res.ok) {
+        if (syncRejectIsExplicitWipe(res)) { remoteWipe(); throw syncErr(WIPE_MSG, 'wiped'); }
         if (res.status === 401 || res.status === 403) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
         throw syncErr('클라우드에 저장하지 못했어요', 'sync');
       }
@@ -9364,7 +9405,8 @@ function cloudCheckApproval(sess) {
   return syncHttp('POST', '/rest/v1/rpc/check_my_approval', sess.access_token, {}).then(function (res) {
     if (!res.ok) {
       if (res.status === 404 || (res.data && res.data.code === 'PGRST202')) return null;
-      if (res.status === 401) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
+      if (syncRejectIsExplicitWipe(res)) { remoteWipe(); throw syncErr(WIPE_MSG, 'wiped'); }
+      if (res.status === 401 || res.status === 403) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
       return null;
     }
     var v = res.data;
@@ -9410,8 +9452,13 @@ function checkAdminUpsertResult(res) {
 }
 function handleTeamWriteFailure(sess, up) {
   if (!up || !up.status) throw syncErr('클라우드에 저장하지 못했어요', 'sync');
+  if (syncRejectIsExplicitWipe(up)) { remoteWipe(); throw syncErr(WIPE_MSG, 'wiped'); }
   return cloudCheckApproval(sess).then(function (ap) {
-    if (ap === false) return { pending: true };
+    if (ap === false) {
+      /* v25: 이전에 승인되어 동기화했던 계정이 차단/삭제됨 → 원격 와이프 (신규 미승인 계정은 승인 대기 유지) */
+      if (accountWasApproved(sess)) { remoteWipe(); throw syncErr(WIPE_MSG, 'wiped'); }
+      return { pending: true };
+    }
     if (up.status === 401) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
     if (up.status === 403) throw syncErr('이 팀 데이터는 수정할 수 없어요 · 내 팀 확인이 필요해요', 'sync');
     throw syncErr('클라우드에 저장하지 못했어요', 'sync');
@@ -9433,10 +9480,13 @@ function cloudFinishOk() {
   SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = false; SYNC.approved = true; SYNC.lastSyncAt = new Date().toISOString();
   var m = syncMeta(); m.lastLocalChangeAt = 0; m.lastLocalChangeAtTeam = {}; m.lastSyncAt = SYNC.lastSyncAt; saveSyncMeta(m);
   SYNC.dirty = {};
+  noteServerVerified(); /* v25: 동기화 성공 = 서버 확인 성공 시각(w.cfg.lastVerifiedAt) 갱신 */
+  if (SYNC.mode === 'team') noteAccountApproved(); /* v25: 승인된 계정 확인 — 차단/삭제(approved=false) 감지 시 와이프 판정에 사용 */
   updateSyncBadge();
 }
 function cloudFinishPending() {
   SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = true; SYNC.approved = false;
+  noteServerVerified(); /* v25: 서버 인증 자체는 확인됨 — 72시간 잠금 기준 시각만 갱신 (승인 계정 기록은 하지 않음) */
   updateSyncBadge();
   try { rerenderSyncAcctBox(); } catch (e) {}
 }
@@ -9525,17 +9575,28 @@ function cloudTeamPullMergePush(sess, rows) {
     return { applied: applyCount, pushed: pushed, busy: false };
   });
 }
-function syncPullMergePush() {
+function syncPullMergePush(opt) {
+  opt = opt || {};
   if (!supabaseConfigured()) return Promise.reject(syncErr('Supabase 설정을 먼저 저장해 주세요', 'config'));
   if (SYNC.syncing) return Promise.resolve({ applied: 0, pushed: false, busy: true });
   SYNC.syncing = true; updateSyncBadge();
   return syncEnsureSession().then(function (sess) {
     return registerDeviceForSession(sess).then(function (allowed) {
-      if (!allowed) throw syncErr('관리자에 의해 로그아웃된 기기예요.', 'revoked');
+      if (!allowed) throw syncErr(WIPE_MSG, 'wiped');
       return sess;
     });
   }).then(function (sess) {
     return cloudTeamGet(sess).then(function (g) {
+      if (g.forbidden) {
+        /* v25: 401(JWT 만료 등)은 토큰을 한 번 강제 갱신해 재시도, 그래도 거절되면 아래에서 판정 */
+        if (g.status === 401 && !opt.refreshed && sess.refresh_token) {
+          SYNC.syncing = false;
+          return syncRefreshSession(sess).then(function () { return syncPullMergePush({ refreshed: true }); });
+        }
+        if (syncRejectIsExplicitWipe(g)) { remoteWipe(); throw syncErr(WIPE_MSG, 'wiped'); }
+        if (g.status === 403) throw syncErr('클라우드 데이터에 접근하지 못했어요', 'sync');
+        throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
+      }
       if (g.missing) {
         SYNC.mode = 'legacy'; SYNC.myTeam = ''; SYNC.pending = false; SYNC.approved = null; SYNC.dirty = {};
         updateSyncNotice();
@@ -9543,12 +9604,13 @@ function syncPullMergePush() {
       }
       var rows = g.rows || {};
       var hasRows = Object.keys(rows).length > 0;
-      var apP = (!g.forbidden && hasRows) ? Promise.resolve(true) : cloudCheckApproval(sess);
+      var apP = hasRows ? Promise.resolve(true) : cloudCheckApproval(sess);
       return apP.then(function (ap) {
-        if (ap === false) return { applied: 0, pushed: false, pending: true, busy: false };
-        if (g.forbidden) {
-          if (g.status === 401) throw syncErr('로그인이 만료됐어요 · 다시 로그인해 주세요', 'login');
-          throw syncErr('클라우드 데이터에 접근하지 못했어요', 'sync');
+        if (ap === false) {
+          /* v25: 이전에 승인되어 동기화했던 계정이 이제 승인 false = 차단/삭제됨 → 원격 와이프.
+             한 번도 승인된 적 없는 신규 가입 계정은 기존처럼 '승인 대기' (로컬 데이터 보존). */
+          if (accountWasApproved(sess)) { remoteWipe(); throw syncErr(WIPE_MSG, 'wiped'); }
+          return { applied: 0, pushed: false, pending: true, busy: false };
         }
         return cloudFetchMyTeam(sess).then(function (mt) {
           SYNC.mode = 'team'; SYNC.pending = false; SYNC.approved = true;
@@ -9563,7 +9625,7 @@ function syncPullMergePush() {
     if (r && r.applied > 0) { try { refreshAfterImport(); } catch (e) {} }
     return r;
   }, function (err) {
-    if (err && err.kind === 'revoked') { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); throw err; }
+    if (err && (err.kind === 'revoked' || err.kind === 'wiped')) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); throw err; }
     cloudFinishErr(err);
     throw err;
   });
@@ -9582,6 +9644,7 @@ function cloudLegacyPush() {
     cloudFinishOk();
     return true;
   }, function (err) {
+    if (err && (err.kind === 'revoked' || err.kind === 'wiped')) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); return false; }
     cloudFinishErr(err);
     return false;
   });
@@ -9594,11 +9657,11 @@ function cloudPush() {
   SYNC.syncing = true; updateSyncBadge();
   return syncEnsureSession().then(function (sess) {
     return registerDeviceForSession(sess).then(function (allowed) {
-      if (!allowed) return { revoked: true };
+      if (!allowed) return { revoked: true, wiped: true };
       return sess;
     });
   }).then(function (sess) {
-    if (sess && sess.revoked) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); return false; }
+    if (sess && sess.revoked) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); return { wiped: true }; } /* v25: 원격 와이프 후 cloudFinishOk 금지 */
     var myTeam = myEditableTeam() || syncSessionTeam(sess);
     var dirtyTeams = [];
     for (var t in SYNC.dirty) {
@@ -9633,6 +9696,7 @@ function cloudPush() {
     }
     return chain;
   }).then(function (r) {
+    if (r && r.wiped) return false; /* v25: register_device=false 로 원격 와이프된 경우 — 마무리 기록을 남기지 않는다 */
     if (r && r.pending) { cloudFinishPending(); return false; }
     if (r && r.legacy) {
       SYNC.syncing = false; SYNC.mode = 'legacy'; SYNC.myTeam = ''; updateSyncBadge();
@@ -9641,6 +9705,7 @@ function cloudPush() {
     cloudFinishOk();
     return true;
   }, function (err) {
+    if (err && (err.kind === 'revoked' || err.kind === 'wiped')) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); return false; }
     cloudFinishErr(err);
     return false;
   });
@@ -9665,6 +9730,8 @@ function cloudLogout() {
 }
 function syncOnResume(isOpen) {
   if (!supabaseConfigured() || !syncSession() || SYNC.syncing) return;
+  /* v25: 마지막 서버 확인 후 72시간이 지났으면 서버 재확인 전까지 먼저 잠금 — 자동 동기화로 이어 보지 못하게 */
+  if (checkOfflineLock()) return;
   if (!isOpen) {
     var now = Date.now();
     if (SYNC.lastFocusSyncAt && now - SYNC.lastFocusSyncAt < 10000) return;
@@ -9674,6 +9741,8 @@ function syncOnResume(isOpen) {
 }
 function initCloudSync() {
   updateSyncBadge();
+  try { migrateLastVerified(); } catch (e0) {}
+  try { if (typeof setInterval === 'function' && !SYNC.lockTimer) SYNC.lockTimer = setInterval(function () { checkOfflineLock(); }, 60000); } catch (e1) {}
   try {
     if (typeof window !== 'undefined' && window && typeof window.addEventListener === 'function' && !SYNC.focusBound) {
       SYNC.focusBound = true;
@@ -9953,24 +10022,16 @@ function deviceLabel() {
   return os + ' · ' + br;
 }
 function handleDeviceRevoked() {
-  clearSyncPushTimer();
-  clearSyncSession();
-  ssDel(AUTH_SKIP_KEY);
-  SYNC.syncing = false; SYNC.lastError = '';
-  resetSyncAccessState();
-  adminWipeMemory();
-  updateSyncBadge(); rerenderSyncAcctBox();
-  try { if (ui.sheetMode) closeSheet(); } catch (e) {}
-  if (supabaseConfigured()) {
-    showAuthGate();
-    gateMsg('관리자에 의해 로그아웃된 기기예요.');
-  } else { hideAuthGate(); }
-  toast('관리자에 의해 로그아웃된 기기예요.');
+  /* v25: 관리자가 이 기기를 강제 로그아웃(revoked) → 계정 권한 해제 안내와 함께 업무 데이터까지 즉시 삭제(원격 와이프) */
+  remoteWipe();
 }
 function registerDeviceForSession(sess) {
   if (!sess || !sess.access_token) return Promise.resolve(true);
   return syncHttp('POST', '/rest/v1/rpc/register_device', sess.access_token, { p_device_id: deviceId(), p_label: deviceLabel() }).then(function (res) {
-    if (!res || !res.ok) return true; /* SQL 미실행(404/스키마 캐시 없음) 등 → 조용히 무시하고 앱은 그대로 */
+    if (!res || !res.ok) {
+      if (res && syncRejectIsExplicitWipe(res)) { remoteWipe(); return false; } /* v25: user_banned·user_not_found 등 명시적 거절만 */
+      return true; /* SQL 미실행(404/스키마 캐시 없음) · 5xx · 429 등 → 조용히 무시하고 앱은 그대로 */
+    }
     if (res.data === false || res.data === 'false') { handleDeviceRevoked(); return false; }
     return true;
   }, function () { return true; /* 네트워크 오류 → 앱은 그대로 */ });
@@ -9979,6 +10040,173 @@ function registerDevice() {
   var sess = syncSession();
   if (!sess || !supabaseConfigured()) return Promise.resolve(true);
   return registerDeviceForSession(sess);
+}
+
+/* ============================================================
+   v25: 원격 와이프 + 72시간 오프라인 잠금 (퇴사자 데이터 보호)
+     ① 원격 와이프 — 계정 차단/삭제·기기 해제가 '명시적 서버 거절'로 확인된 경우에만 이 기기의 업무 데이터를 즉시 삭제
+        · 토큰 갱신 401/403 · invalid_grant / user_not_found / user_banned
+        · 승인 상태 check_my_approval() === false (이전에 승인돼 동기화했던 계정 = 차단/삭제)
+        · register_device === false (관리자가 이 기기를 '강제 로그아웃' → revoked)
+        · 네트워크 오류 · 타임아웃 · 5xx · 429 · 오프라인 · 로컬 전용(비설정/비로그인) 모드에서는 절대 지우지 않는다
+     ② 72시간 오프라인 잠금 — 서버 인증/동기화 확인에 성공할 때마다 w.cfg.lastVerifiedAt(epoch ms) 기록,
+        마지막 확인 후 72시간(3일)이 지나면 업무 데이터는 그대로 둔 채 잠금 오버레이만 표시.
+        [지금 다시 확인] 성공 → 즉시 잠금 해제 / 차단·삭제·기기 해제 확인 → 원격 와이프
+   ============================================================ */
+var CFG_LAST_VERIFIED = 'w.cfg.lastVerifiedAt'; /* 기기별 · 클라우드·백업 제외 */
+var CFG_APPROVED_USER = 'w.cfg.approvedUser'; /* 이 기기에서 마지막으로 '승인되어 동기화된' 계정 uid (기기별 · 클라우드·백업 제외) */
+var OFFLINE_LOCK_MS = 72 * 60 * 60 * 1000; /* 72시간 / 3일 — 금요일 퇴근 후 월요일 아침에도 안 잠김 */
+var WIPE_MSG = '계정 권한이 해제되어 이 기기에 저장된 업무 데이터를 안전하게 삭제했어요. 다시 이용하려면 관리자에게 문의해 주세요.';
+var LOCK_MSG = '마지막 서버 확인 후 72시간이 지나 안전을 위해 잠겼어요. 인터넷에 연결한 뒤 다시 확인해 주세요.';
+var WIPE_KEEP_CFG = { 'w.cfg.supabaseUrl': 1, 'w.cfg.supabaseAnonKey': 1, 'w.cfg.autoLogin': 1, 'w.cfg.largeText': 1, 'w.cfg.mapOffline': 1, 'w.cfg.deviceId': 1, 'w.cfg.kakaoRestKey': 1, 'w.cfg.kakaoJsKey': 1, 'w.cfg.activeTeam': 1 };
+var OFFLINE_LOCK = { locked: false, busy: false, wiping: false, lastVerifiedAt: 0 };
+
+function lastVerifiedMs() {
+  var v = Number(sGet(CFG_LAST_VERIFIED) || 0);
+  return (isFinite(v) && v > 0) ? v : 0;
+}
+function noteServerVerified() {
+  var now = Date.now();
+  OFFLINE_LOCK.lastVerifiedAt = now;
+  sSet(CFG_LAST_VERIFIED, String(now));
+  return now;
+}
+function noteAccountApproved() {
+  var s = syncSession();
+  if (!s || !s.user_id) return;
+  sSet(CFG_APPROVED_USER, String(s.user_id));
+}
+function accountWasApproved(sess) {
+  var s = sess || syncSession();
+  var uid = (s && s.user_id) ? String(s.user_id) : '';
+  return !!(uid && String(sGet(CFG_APPROVED_USER) || '') === uid);
+}
+function migrateLastVerified() {
+  /* v24 → v25 첫 실행: 마지막 동기화 성공 시각을 lastVerifiedAt 으로 이어 받는다 */
+  if (!syncSession()) return;
+  if (lastVerifiedMs() > 0) return;
+  var m = syncMeta();
+  var t = m.lastSyncAt ? (Date.parse(m.lastSyncAt) || 0) : 0;
+  if (t > 0 && t <= Date.now()) { OFFLINE_LOCK.lastVerifiedAt = t; sSet(CFG_LAST_VERIFIED, String(t)); }
+}
+/* 서버 응답이 '계정/기기 권한 해제'를 명시적으로 알리는지 — 5xx·429 는 절대 아님 */
+function syncRejectIsExplicitWipe(res, authEndpoint) {
+  if (!res) return false;
+  var status = Number(res.status) || 0;
+  if (status === 429 || status >= 500) return false;
+  var d = (res.data && typeof res.data === 'object') ? res.data : {};
+  var text = String([d.error_code || '', d.code || '', d.error || '', d.error_description || '', d.msg || '', d.message || ''].join(' ')).toLowerCase();
+  if (/user_not_found|user_banned|user_deleted|invalid_grant|user is banned|has been banned|invalid refresh token|refresh token not found|user.*not found|not found.*user/.test(text)) return true;
+  if (authEndpoint && (status === 401 || status === 403)) return true; /* 토큰 갱신/검증의 401·403 */
+  return false;
+}
+/* 이 기기의 업무 데이터(w.* · t2.*) 전부 삭제 — 기기별 필수 설정(w.cfg.*)만 보존 */
+function wipeLocalBusinessData() {
+  clearSyncPushTimer();
+  var keys = lsPhysicalKeys(), removed = 0, i;
+  for (i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (typeof k !== 'string') continue;
+    if (k.indexOf('w.') !== 0 && k.indexOf('t2.') !== 0) continue;
+    if (WIPE_KEEP_CFG[k]) continue; /* 기기별 필수 설정(supabase·카카오 키 · autoLogin · largeText · mapOffline · deviceId · activeTeam)만 보존 */
+    rawDel(k); removed++;
+  }
+  clearSyncSession();
+  ssDel(AUTH_SKIP_KEY);
+  SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = false; SYNC.approved = null; SYNC.myTeam = ''; SYNC.mode = ''; SYNC.dirty = {}; SYNC.lastSyncAt = ''; SYNC.lastFocusSyncAt = 0;
+  OFFLINE_LOCK.locked = false; OFFLINE_LOCK.busy = false; OFFLINE_LOCK.lastVerifiedAt = 0;
+  try { adminWipeMemory(); } catch (e) {}
+  try { if (ui.sheetMode) closeSheet(); } catch (e2) {}
+  hideLockOverlay();
+  try { refreshAfterImport(); } catch (e3) {} /* 메모리·화면을 빈 로컬 상태로 다시 그림 */
+  updateSyncBadge();
+  try { rerenderSyncAcctBox(); } catch (e4) {}
+  return removed;
+}
+function remoteWipe() {
+  if (OFFLINE_LOCK.wiping) return 0;
+  OFFLINE_LOCK.wiping = true;
+  var n = 0;
+  try { n = wipeLocalBusinessData(); } finally { OFFLINE_LOCK.wiping = false; }
+  if (supabaseConfigured()) { showAuthGate(); gateMsg(WIPE_MSG); } else { hideAuthGate(); }
+  toast(WIPE_MSG);
+  return n;
+}
+/* ---- 72시간 오프라인 잠금 ---- */
+function lockSetMsg(text) {
+  var el = $('lockMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+function showLockOverlay(msg) {
+  var el = $('lockOverlay'); if (!el) return;
+  OFFLINE_LOCK.locked = true;
+  var tx = $('lockText'); if (tx) tx.textContent = LOCK_MSG;
+  lockSetMsg(msg || '');
+  el.hidden = false;
+  try { if (document.body && document.body.classList) document.body.classList.add('lock-open'); } catch (e) {}
+  try { if (ui.sheetMode) closeSheet(); } catch (e2) {}
+}
+function hideLockOverlay() {
+  var el = $('lockOverlay'); if (!el) return;
+  OFFLINE_LOCK.locked = false;
+  el.hidden = true;
+  var m = $('lockMsg'); if (m) { m.hidden = true; m.textContent = ''; }
+  try { if (document.body && document.body.classList) document.body.classList.remove('lock-open'); } catch (e) {}
+}
+function offlineLockElapsedMs() {
+  var lv = lastVerifiedMs();
+  return lv > 0 ? (Date.now() - lv) : 0;
+}
+function offlineLockDue() {
+  /* 적용 대상: Supabase 팀 동기화 계정(설정 + 로그인 세션 + 마지막 서버 확인 기록)이 있는 기기만 — 로컬 전용/비로그인 모드는 영향 없음 */
+  if (!supabaseConfigured()) return false;
+  if (!syncSession()) return false;
+  var lv = lastVerifiedMs();
+  if (!(lv > 0)) return false;
+  return (Date.now() - lv) > OFFLINE_LOCK_MS;
+}
+function checkOfflineLock(showMsg) {
+  if (OFFLINE_LOCK.locked) return true;
+  if (!offlineLockDue()) return false;
+  showLockOverlay(showMsg || '');
+  return true;
+}
+function lockRecheck() {
+  if (OFFLINE_LOCK.busy) return Promise.resolve(false);
+  if (!supabaseConfigured() || !syncSession()) { hideLockOverlay(); initAuthGate(); return Promise.resolve(false); }
+  if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) {
+    lockSetMsg('인터넷에 연결되지 않았어요. 연결한 뒤 다시 확인해 주세요.');
+    return Promise.resolve(false);
+  }
+  OFFLINE_LOCK.busy = true;
+  lockSetMsg('');
+  return syncPullMergePush().then(function (r) {
+    OFFLINE_LOCK.busy = false;
+    /* 서버 확인 성공(정상 동기화 또는 승인 대기 — lastVerifiedAt 갱신됨) → 잠금 해제 */
+    if (lastVerifiedMs() > 0 && !offlineLockDue()) {
+      OFFLINE_LOCK.locked = false; hideLockOverlay();
+      toast('서버 확인 완료 · 잠금을 풀었어요');
+      try { rerenderSyncAcctBox(); } catch (e) {}
+      return true;
+    }
+    lockSetMsg('서버 확인에 실패했어요 · 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    return false;
+  }, function (err) {
+    OFFLINE_LOCK.busy = false;
+    if (err && (err.kind === 'wiped' || err.kind === 'revoked')) return false; /* 원격 와이프가 처리 */
+    if (err && err.kind === 'login') { OFFLINE_LOCK.locked = false; hideLockOverlay(); if (supabaseConfigured()) showAuthGate(); return false; }
+    lockSetMsg('서버 확인에 실패했어요 · 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    return false;
+  });
+}
+function onLockOverlayClick(e) {
+  var t = e && e.target; if (!t || !t.closest) return;
+  var el = t.closest('[data-lockact]'); if (!el) return;
+  var act = el.getAttribute('data-lockact');
+  if (act === 'recheck') { lockRecheck(); return; }
+  if (act === 'logout') { hideLockOverlay(); cloudLogout(); return; }
 }
 
 /* ---- 관리자 (2차 비밀번호) — 로그인 비밀번호와 별개의 관리자 비밀번호로 가입자 관리 ----
@@ -10698,6 +10926,7 @@ function adminSettingsHtml() {
   return '<section class="setsec" id="adminSettings">'
     + '<h3 class="sethead">관리자 설정 · 백업</h3>'
     + '<p class="footnote">서버·카카오 키와 데이터 백업 · 복원은 <b>🔒 관리자</b> 2차 비밀번호를 잠금 해제한 이 화면에서만 바꿀 수 있어요. 여기서 저장한 값(<b>w.cfg.*</b>)은 이 기기에만 보관되고 기존 저장 값은 그대로 유지돼요.</p>'
+    + '<p class="footnote" id="setOfflineLock">🔒 오프라인 잠금 기한: 마지막 서버 확인 후 <b>72시간(3일)</b> — 지나면 업무 데이터는 그대로 둔 채 잠금 화면이 뜨고, 인터넷에서 <b>지금 다시 확인</b>하면 풀려요. <b>계정 차단·삭제</b>나 <b>이 기기 강제 로그아웃</b>이 확인되면 이 기기의 업무 데이터를 자동으로 삭제해요.</p>'
     + '</section>'
     + '<section class="setsec" id="setSync">' + syncServerFieldsHtml() + '</section>'
     + kakaoSectionHtml()
@@ -11697,6 +11926,8 @@ function boot() {
   if (gateEl && gateEl.addEventListener) gateEl.addEventListener('click', onAuthGateClick);
   var gateAl = $('gateAutoLogin');
   if (gateAl && gateAl.addEventListener) gateAl.addEventListener('change', onGateAutoLoginChange);
+  var lockEl = $('lockOverlay');
+  if (lockEl && lockEl.addEventListener) lockEl.addEventListener('click', onLockOverlayClick);
   initCloudSync();
   initAuthGate();
 }

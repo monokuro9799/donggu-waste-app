@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v24) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v24", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v25) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v25", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -340,6 +340,23 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-16. 원격 와이프 · 72시간 오프라인 잠금 (v25)
+
+- **원격 와이프(계정 차단·삭제·기기 해제 감지 시 자동 데이터 삭제 + 강제 로그아웃)** — 서버가 **명시적으로 거절**한 경우에만 이 기기의 업무 데이터를 즉시 지웁니다.
+  - 판정 기준: 토큰 갱신의 `401`/`403` 또는 명시적 `invalid_grant` · `user_not_found` · `user_banned` 응답, 승인 상태 `check_my_approval()` 이 **이전에 승인돼 동기화했던 계정**에 대해 `false`(차단·삭제), `register_device()` 가 `false`(관리자가 `접속 기기` 에서 이 기기를 **강제 로그아웃** → revoked).
+  - **절대 지우지 않는 경우**: 오프라인(`navigator.onLine === false`), 네트워크 오류·타임아웃, `5xx` 서버 오류, 일시적 `429`, Supabase 를 아예 설정하지 않은 로컬 전용/비로그인 모드(신규 가입 후 아직 승인되지 않은 계정은 기존처럼 `승인 대기` 로컬 데이터 보존).
+  - 지워지는 것: 양 팀의 업무 데이터 키 전부(`w.*` · `t2.*` — `w.addedItem.*` · `w.zenith*` · `w.apt*` · `w.edit.*` · `w.price.*` · `w.done.*` · `w.payMethod.*` · `w.transferPaid.*` · `w.memo.*` 등), 세션 토큰(`w.sync.session`), 동기화 메타(`w.sync.meta`), `w.cfg.lastVerifiedAt` · `w.cfg.approvedUser`. **기기별 필수 설정**(`w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` · `w.cfg.autoLogin` · `w.cfg.largeText` · `w.cfg.mapOffline` · `w.cfg.deviceId` · `w.cfg.kakaoRestKey` · `w.cfg.kakaoJsKey` · `w.cfg.activeTeam`)만 남깁니다.
+  - 지운 직후 로그인 화면(`#authGate`)으로 이동하고 *"계정 권한이 해제되어 이 기기에 저장된 업무 데이터를 안전하게 삭제했어요. 다시 이용하려면 관리자에게 문의해 주세요."* 안내를 토스트와 로그인 화면 메시지로 보여 줍니다.
+- **72시간(3일) 오프라인 잠금** — Supabase 로그인·동기화가 활성화된 기기에서, 서버 인증/동기화 확인에 **성공할 때마다** `w.cfg.lastVerifiedAt`(epoch ms · 기기별 · 클라우드·백업 제외)를 갱신합니다.
+  - 앱 시작·화면 복귀(`visibilitychange`)·1분 주기 확인에서 `현재 시각 − lastVerifiedAt > 72시간` 이면 업무 데이터는 **지우지 않고 잠금만** 겁니다(정상 직원이 주말·휴가로 3일 넘게 안 열었을 수 있으므로).
+  - 전체 화면 잠금 오버레이(`#lockOverlay`): *"마지막 서버 확인 후 72시간이 지나 안전을 위해 잠겼어요. 인터넷에 연결한 뒤 다시 확인해 주세요."* + **[지금 다시 확인]** · **[로그아웃]**.
+  - **[지금 다시 확인]** 성공(정상) → `lastVerifiedAt` 갱신 → 데이터 그대로 **즉시 잠금 해제**. 차단·삭제·기기 해제가 확인되면 → 위 원격 와이프. 오프라인이거나 실패하면 잠금 유지 + 안내(데이터 보존).
+  - 적용 대상: Supabase 팀 동기화 계정(설정 + 로그인 세션 + `lastVerifiedAt` 기록)이 있는 기기만 — 미연결/비로그인 로컬 전용 모드는 영향 없음.
+  - 관리자 `설정 · 백업` 탭에 현재 오프라인 잠금 기한(`72시간(3일)`) 안내 1줄을 표시합니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v25` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -396,6 +413,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 12. **v22 공식 수수료표 119품목 · 요금표 검색** — 5-13번. 부산 동구청 공식 별표 3 수수료표 119품목(가전제품 19 · 가구류 29 · 사무용품 10 · 주방용품 11 · 기타 50)을 `FEE_TABLE` 상수로 `index.html` 에 내장하고, 헤더 `요금표` · `설정` 최상단 · 로그인 게이트 `수수료표 보기` 로 여는 검색 모달을 추가했습니다. 공백·기호 무시 검색과 `소파`↔`쇼파` · `티비`→`TV` 별칭, 분류 칩, 총액 크게 표시, 빈 결과 안내를 지원하며 읽기 전용이라 `localStorage` 쓰기 0건입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v21` → `v22`.
 13. **v23 전화번호 7자리→051 자동 부착 · version.json 배포 포함** — 5-14번. `fmtPhone()` 에서 7자리 번호는 `051` 을 붙여 `051-XXX-XXXX` 로, 8자리는 기존대로 `010-XXXX-XXXX` 로 저장합니다(별도 칩 없음). 안내 문구를 `8자리→010 · 7자리→051 자동` 으로 맞췄고, GitHub Pages 워크플로 복사 목록·트리거 경로에 `version.json` 을 추가해 라이브 `version.json` 404 를 고쳤습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v22` → `v23`.
 14. **v24 지도 초기 위치·좌표 검증 수정 · APK 위치 권한 · 오프라인 지도 동구 전체 확장** — 5-15번. 숨김 컨테이너에서 카카오 지도를 만들지 않도록 가드하고, 카드가 보인 뒤 · 로그인 게이트가 닫힌 뒤 · 첫 동기화 직후에 지도 크기 재계산과 `setBounds` 를 다시 호출합니다. 핀 0건은 부산 동구 기본 중심(`35.133, 129.055`, 배율 `6`)으로 고정하고, 한국 범위 밖 이상치 좌표는 지도·핀에서 제외하며, 핀 1곳은 `setCenter` + 배율 `4` 로 처리합니다. APK 는 `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한과 첫 실행 권한 요청을 추가했고, 내장 오프라인 지도를 동구 전체(`35.110~35.156`, `129.026~129.074`)로 확장했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v23` → `v24`.
+15. **v25 원격 와이프 · 72시간 오프라인 잠금** — 5-16번. 계정 차단·삭제·기기 해제가 서버 거절(토큰 갱신 401/403 · `invalid_grant` · `user_not_found` · `user_banned`, 이전에 승인됐던 계정의 `check_my_approval() === false`, `register_device() === false`)로 명시적으로 확인된 경우에만 양 팀 업무 데이터(`w.*` · `t2.*`)와 세션·`w.cfg.lastVerifiedAt` 을 즉시 삭제하고 *"계정 권한이 해제되어 이 기기에 저장된 업무 데이터를 안전하게 삭제했어요. 다시 이용하려면 관리자에게 문의해 주세요."* 안내와 함께 로그인 화면으로 이동합니다(네트워크 오류·오프라인·`5xx`·`429`·로컬 전용 모드에서는 절대 지우지 않음). 서버 확인 성공 시마다 `w.cfg.lastVerifiedAt` 을 기록하고, 마지막 확인 후 **72시간(3일)** 이 지나면 데이터는 유지한 채 잠금 오버레이(`#lockOverlay` — [지금 다시 확인] · [로그아웃])를 표시하며, 성공 시 즉시 잠금 해제 / 권한 해제 확인 시 원격 와이프합니다. 관리자 `설정 · 백업` 탭에 `72시간(3일)` 안내 1줄을 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v24` → `v25`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,
