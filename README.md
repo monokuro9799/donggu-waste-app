@@ -16,7 +16,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v8) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
+| `sw.js` | 서비스 워커(v9) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
@@ -92,9 +92,12 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 ## 5-1. 카카오맵 실시간 지도 (선택)
 
-기본은 앱에 내장된 **오프라인 지도(BASEMAP)** 로 그려서 신호가 없어도 수거지 핀·동선이 보입니다.
+기본은 앱에 내장된 **오프라인 지도(BASEMAP)** 로 그려서 신호가 없어도 수거지 핀·번호가 보입니다.
 여기에 **카카오 JavaScript 키**를 넣으면 같은 지도 자리에 **카카오맵 실시간 지도**(실제 도로·건물·타일)가 뜨고,
-핀·번호·완료/물건없음/`pp` 색·아파트 다이아몬드·동선 선·`내 위치` 버튼이 그대로 연동됩니다.
+핀·번호·완료/물건없음/`pp` 색·아파트 다이아몬드·`내 위치` 버튼이 그대로 연동됩니다.
+
+- **기본 정렬은 `노트순`(입력순)** 이고, 기본 화면은 **핀과 번호만** 표시합니다.
+- 지도 상단의 작은 **`경로선` 토글(기본 OFF)** 을 켜면 현재 순서대로 연결선(오프라인 지도 SVG 점선 · 카카오맵 Polyline)이 그려지고, 다시 누르면 사라집니다. `동선순` 정렬은 정렬 칩에서 고를 수 있습니다.
 
 1. <https://developers.kakao.com> → 내 애플리케이션 → **앱 키** → **JavaScript 키** 복사.
 2. 같은 앱 → **플랫폼** → **Web** → 사이트 도메인에 `https://monokuro9799.github.io` 등록.
@@ -111,6 +114,11 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 로그인하지 않아도 앱은 **이 기기 안 로컬 저장만으로 100% 그대로** 작동합니다.
 같은 이름·비밀번호로 다른 기기(또는 동료 폰)에서 데이터를 이어 쓰고 싶을 때만 켜는 **선택 기능**입니다.
 
+> **기본 내장 공개 설정** — 앱에는 공개 브라우저 설정(**Project URL + Publishable key**, RLS 로 보호되는 공개용 키)이 `DEFAULT_SUPABASE_URL` · `DEFAULT_SUPABASE_KEY` 로 들어 있습니다.
+> 그래서 **새 기기에서 링크만 열어도**(빈 `localStorage`) 바로 시작 로그인 게이트(`#authGate`)가 떠서 이름·비밀번호로 로그인/회원가입할 수 있습니다.
+> 설정 시트에서 직접 저장한 `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 값이 있으면 그 값을 우선 사용하고, **삭제**하면 기본 내장 설정으로 돌아갑니다.
+> 비밀 키(secret key · `service_role`)는 앱·저장소 어디에도 넣지 않습니다.
+
 **한글 이름 로그인** — 화면에서 이메일 없이 `이름(한글 가능)` + `비밀번호`만 입력합니다.
 앱이 이름을 기기 안에서 UTF-8 hex(소문자)로 바꿔 `<hex>@donggu-waste.local` 가상 이메일로 Supabase Auth에 전달하므로,
 같은 이름은 항상 같은 계정이 되고 화면에는 한글 이름만 표시됩니다.
@@ -123,10 +131,11 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
    - `public.waste_state` 테이블과 **RLS(본인 행 `auth.uid() = user_id` 만 SELECT/INSERT/UPDATE/DELETE)** 정책이 만들어집니다.
 3. 왼쪽 **Authentication** → **Sign In / Providers** (또는 **Providers**) → **Email** → **Confirm email 을 반드시 끄기(OFF)** → Save.
    - 앱이 받을 수 없는 `@donggu-waste.local` 가상 이메일을 쓰기 때문에 이 설정이 **필수**입니다. 켜져 있으면 회원가입 후 바로 로그인되지 않습니다.
-4. 왼쪽 **Project Settings → API** (또는 **Data API**) 에서 **Project URL** 과 **`anon` public** 키를 복사합니다.
-   - `service_role` 비밀 키는 절대 넣지 마세요.
-5. 앱 상단 **동기화** 버튼(또는 **설정 → 클라우드 동기화**) → **Supabase Project URL** 과 **Supabase Anon Key** 칸에 붙여넣고 **Supabase 설정 저장**.
-   - 두 값은 이 기기의 `localStorage` `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 에만 저장되며, **코드·저장소·클라우드·백업에는 절대 들어가지 않습니다.**
+4. 왼쪽 **Project Settings → API** (또는 **Data API**) 에서 **Project URL** 과 **`anon` public** 키(또는 Publishable key)를 복사합니다.
+   - `service_role` · secret 비밀 키는 절대 넣지 마세요.
+5. 앱 상단 **동기화** 버튼(또는 **설정 → 클라우드 동기화**) → **Supabase Project URL** 과 **Supabase Publishable Key** 칸에 붙여넣고 **Supabase 설정 저장**.
+   - 두 값은 이 기기의 `localStorage` `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 에만 저장되며, **클라우드·백업에는 들어가지 않습니다.** 직접 저장한 값이 없으면 내장된 기본 공개 설정을 사용합니다.
+   - **삭제** 버튼을 누르면 저장한 값이 지워지고 기본 내장 공개 설정으로 돌아갑니다(로그인 세션도 정리).
    - **Project URL 은 오리진만 자동으로 남깁니다.** Data API 화면의 Copy 버튼이 주는 `https://<ref>.supabase.co/rest/v1` 처럼 경로·공백·끝 슬래시가 붙어 있어도 저장할 때와 요청할 때 모두 `https://<ref>.supabase.co` 로 정리하므로 그대로 붙여넣어도 됩니다(`Invalid path specified in request URL` 방지).
 6. 설정을 저장하면 앱 첫 화면에 **시작 로그인 게이트(`#authGate`)** 가 뜹니다. **이름(한글 가능)** 과 **비밀번호(6자 이상)** 를 넣고 **범일팀 / 초량팀** 칩을 고른 뒤 **회원가입** → 바로 로그인·동기화됩니다.
    - 고른 팀은 계정 정보(`user_metadata.team`)에 저장되고, 다른 기기에서 로그인하면 그 팀으로 자동 전환됩니다.
@@ -192,7 +201,9 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 1. **한글 이름 로그인 + 선택형 클라우드 동기화 (Supabase)** — 5-2번. 이메일 없이 `이름 + 비밀번호` 로 로그인/회원가입, 로그인 시 양방향 병합, 변경 시 800ms 디바운스 자동 저장, 상단 `동기화` 버튼·상태 배지(`오프라인`/`로그인 필요`/`동기화 중`/`동기화됨`). 로그인하지 않아도 로컬 전용으로 100% 동작합니다.
 2. **헤더 왼쪽 상단 팀 버튼 `범일팀 ▾` → 드롭다운으로 `범일팀` / `초량팀` 전환** — 5-3번. 가로 팀 세그먼트 바를 없애고 현재 팀 버튼 + 드롭다운으로 바꿨습니다. 범일팀은 기존 `w.*`, 초량팀은 `t2.*` 로 데이터를 완전 분리(공통 설정 `w.cfg.*` 는 공유).
-3. **서비스 워커 v8** — `CACHE_NAME` `donggu-waste-pickup-v7` → `v8`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+3. **서비스 워커 v9** — `CACHE_NAME` `donggu-waste-pickup-v8` → `v9`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+   - **Supabase 공개 설정 기본 내장** — `DEFAULT_SUPABASE_URL` · `DEFAULT_SUPABASE_KEY`(Project URL + Publishable key, RLS 보호)를 내장해 새 기기·빈 `localStorage` 에서도 링크만 열면 바로 `#authGate` 로그인 화면이 뜹니다. `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 가 있으면 그 값을 우선 사용하고, 설정 시트의 **삭제**는 기본 내장 설정으로 안전하게 되돌립니다.
+   - **지도 기본은 핀만 · 경로선 토글(기본 OFF)** — 기본 정렬을 `동선순`에서 `노트순`(입력순)으로 바꾸고, 오프라인 지도 SVG(`.ovroute`)와 카카오맵 `Polyline` 모두 기본 상태에서는 그리지 않습니다. 지도 상단(전체화면 포함)의 작은 **`경로선`** 버튼을 켰을 때만 현재 순서대로 연결선을 표시합니다. 핀 클릭 상세 카드 · `내 위치` 파란 점 · 완료/`pp`/아파트 스타일은 그대로입니다.
    - **금~목 주간 정산 탭(`정산`)** — 모드 바에 작은 `정산` 탭 추가(`수거 | 접수 | 정산`). 현재 팀 데이터만 모아 금요일~목요일 주간 총합계(현금·카드·송금·미분류 칩 + 총 건수 + `가격 미입력 N건 · 미수거 M건`)와 금~목 일별 합계 7줄을 표시. 이전 주/다음 주/이번 주 이동, 날짜 행 탭 → 그 날짜 `접수` 탭 이동.
    - **수정 모달 빨간 삭제 버튼** — 접수 수정 · 수거 수정 · 제니스 수정 · 아파트 세대 수정 모달 하단에 `삭제` 버튼(`#FEF2F2` 배경 · `#DC2626` 글씨/테두리). 한 번 확인(`이 항목을 삭제할까요?`) 후 추가 항목(`w.addedItem.<id>`)은 `w.addedIds.*` · `w.done.*` · `w.price.*` · `w.order.*` · `w.hide.*` 등 관련 키까지 정리해 삭제, 노트 원본(기본) 항목은 `w.hide.<id>` 숨김, 아파트 세대·제니스는 해당 세대 키 삭제. 토스트 `삭제했어요` + 자동 동기화.
    - **접수 필터 칩 중복 카운트 해소** — `전체 | 현금 | 카드 | 송금 | 미정 | 미수거` 순서. `현금`·`카드`는 가격의 결제 방법이 확정된 항목만, `송금`은 송금 확정 또는 송금 접수, 나머지(`현금/카드`만 지정된 미확정·결제 방식 미입력)는 `미정`으로 분리해 `현금 + 카드 + 송금 + 미정 === 전체`가 항상 성립.
@@ -208,5 +219,5 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 6. **원탭 JSON 가져오기/내보내기** — 위 6번.
 7. **단독 앱(PWA)** — 매니페스트·서비스 워커·아이콘 내장, 내장 동구 지도(BASEMAP) 유지,
    `pickle://`·미니앱 안내 문구 제거, 상세 지도는 일반 구글지도 임베드로 교체.
-8. **개인정보 0건** — 초기 데이터는 빈 상태이며, 고객 이름·전화번호·손글씨 이미지는 저장소에 포함되지 않습니다. (실제 Supabase URL·키도 저장소·코드에 넣지 않습니다.)
-9. **시작 로그인 게이트 · 자동 로그인** — Supabase URL/Anon Key가 설정되고 로그인 세션이 없으면 앱 첫 화면에 `#authGate`(팀 선택 칩 · 이름 · 비밀번호 · `자동 로그인` 체크박스 · `오프라인으로 계속` · `동기화 서버 설정`)를 띄웁니다. `자동 로그인` ON(기본)이면 `localStorage`의 `w.sync.session`에 저장해 다시 열어도 바로 진입+자동 동기화, OFF면 `sessionStorage`에만 저장해 닫으면 로그인 화면이 다시 뜹니다. 로그아웃하면 두 저장소의 세션을 지우고 로그인 화면으로 돌아갑니다. Supabase 미설정 기기는 기존처럼 바로 앱이 열립니다.
+8. **개인정보 0건** — 초기 데이터는 빈 상태이며, 고객 이름·전화번호·손글씨 이미지는 저장소에 포함되지 않습니다. 코드에 들어 있는 Supabase 값은 RLS 로 보호되는 공개 Project URL·Publishable key 뿐이며 비밀 키(secret key · `service_role`)는 0건입니다.
+9. **시작 로그인 게이트 · 자동 로그인** — Supabase 설정(내장 기본값 또는 저장값)이 있고 로그인 세션이 없으면 앱 첫 화면에 `#authGate`(팀 선택 칩 · 이름 · 비밀번호 · `자동 로그인` 체크박스 · `오프라인으로 계속` · `동기화 서버 설정`)를 띄웁니다. `자동 로그인` ON(기본)이면 `localStorage`의 `w.sync.session`에 저장해 다시 열어도 바로 진입+자동 동기화, OFF면 `sessionStorage`에만 저장해 닫으면 로그인 화면이 다시 뜹니다. 로그아웃하면 두 저장소의 세션을 지우고 로그인 화면으로 돌아갑니다. `오프라인으로 계속` 을 고르면 이번 탭에서는 로그인 없이 로컬 데이터만 사용합니다.

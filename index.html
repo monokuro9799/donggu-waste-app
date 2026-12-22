@@ -894,6 +894,7 @@
     <div class="mapviewbar">
       <div class="seg segview" id="mapViewSeg" aria-label="지도 보기 방식"></div>
       <button type="button" class="pill roadtoggle" id="roadToggle" data-road="1" aria-pressed="false">도로명</button>
+      <button type="button" class="pill roadtoggle" id="routeToggle" data-route="1" aria-pressed="false">경로선</button>
       <button type="button" class="pill fsbtn" id="btnMapFull" data-fsopen="1">전체화면</button>
     </div>
     <div class="mapbar2" id="mapBar2">
@@ -914,7 +915,7 @@
         <p class="ovempty" id="pinMapEmpty" hidden>지도에 표시할 좌표가 있는 수거지가 없어요.</p>
         <p class="ovattr" aria-hidden="true">© OpenStreetMap</p>
       </div>
-      <p class="ovhint">번호와 점선은 현재 정렬 순서예요. 핀을 누르면 아래에 주소·품목·태그가 떠요. 두 손가락으로 확대·축소, 확대한 뒤 한 손가락으로 옮길 수 있어요.</p>
+      <p class="ovhint">번호는 현재 정렬 순서예요. 핀을 누르면 아래에 주소·품목·태그가 떠요. <b>경로선</b>을 켜면 순서대로 연결선이 그려져요. 두 손가락으로 확대·축소, 확대한 뒤 한 손가락으로 옮길 수 있어요.</p>
     </div>
     <div class="mapbox" id="mapDetailBox" hidden>
       <iframe id="mapFrame" title="선택한 수거지 지도" loading="lazy" referrerpolicy="no-referrer" src="https://maps.google.com/maps?q=35.135,129.0506&amp;z=14&amp;output=embed&amp;hl=ko"></iframe>
@@ -1021,6 +1022,7 @@
 <section class="mapfs" id="mapFull" role="dialog" aria-modal="true" aria-label="전체 핀 지도 전체화면" hidden>
   <div class="fsbar">
     <button type="button" class="pill fsroad" id="fsRoadToggle" data-road="1" aria-pressed="false">도로명</button>
+    <button type="button" class="pill fsroad" id="fsRouteToggle" data-route="1" aria-pressed="false">경로선</button>
     <div class="seglive" id="fsMapLiveSeg" role="group" aria-label="지도 방식 (실시간 카카오맵 / 오프라인 내장 지도)" hidden></div>
     <button type="button" class="pill locbtn" id="btnLocFull" data-locate="full" hidden>내 위치</button>
     <button type="button" class="pill" id="fsClose" data-fsclose="1">× 닫기</button>
@@ -1178,7 +1180,7 @@ var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 �
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'route', selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', syncName: '', syncTeam: '', gateTeam: 'beomil' };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', syncName: '', syncTeam: '', gateTeam: 'beomil' };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -3207,7 +3209,8 @@ function paintPinMap(kind) {
   var rmlabAt = parts.length; parts.push('');
   var routePtsArr = [];
   ordered.forEach(function (v) { var rp = pos[v.id]; if (rp) routePtsArr.push(f1(rp[0]) + ',' + f1(rp[1])); });
-  if (routePtsArr.length > 1) {
+  /* 경로선은 [경로선] 토글을 켰을 때만 그린다 (기본 OFF — 핀만 표시) */
+  if (ui.showRoute && routePtsArr.length > 1) {
     parts.push('<polyline class="ovroute" points="' + routePtsArr.join(' ') + '"></polyline>');
   }
   // OSM-style scale bar — screen-fixed HTML overlay at bottom-left (10px / 24px), above © OpenStreetMap
@@ -3554,7 +3557,7 @@ function paintKakaoLive(kind, hasAny) {
       KAKAO_LIVE.overlays[kind].push(ov2);
     } catch (e) {}
   });
-  if (coords.length > 1 && typeof K.maps.Polyline === 'function') {
+  if (ui.showRoute && coords.length > 1 && typeof K.maps.Polyline === 'function') {
     try {
       var path = coords.map(function (c) { return new K.maps.LatLng(c[0], c[1]); });
       KAKAO_LIVE.polylines[kind] = new K.maps.Polyline({
@@ -3931,6 +3934,9 @@ function renderMapMeta(v, keepForAptPins) {
   var rt = $('roadToggle');
   if (rt) { rt.hidden = detail; if (rt.setAttribute) rt.setAttribute('aria-pressed', ui.roadLabels ? 'true' : 'false'); }
   var frt = $('fsRoadToggle'); if (frt && frt.setAttribute) frt.setAttribute('aria-pressed', ui.roadLabels ? 'true' : 'false');
+  var rrt = $('routeToggle');
+  if (rrt) { rrt.hidden = detail; if (rrt.setAttribute) rrt.setAttribute('aria-pressed', ui.showRoute ? 'true' : 'false'); }
+  var frrt = $('fsRouteToggle'); if (frrt && frrt.setAttribute) frrt.setAttribute('aria-pressed', ui.showRoute ? 'true' : 'false');
   var bf = $('btnMapFull'); if (bf) bf.hidden = detail;
   var mb2 = $('mapBar2'); if (mb2) mb2.hidden = detail;
   $('mapDetailBox').hidden = !detail;
@@ -6725,7 +6731,7 @@ function renderTagChips(active) {
   $('tagChips').innerHTML = html;
 }
 function renderSortSeg() {
-  var opts = [['route', '동선순'], ['note', '노트순'], ['mine', '내 순서']];
+  var opts = [['note', '노트순'], ['route', '동선순'], ['mine', '내 순서']];
   $('sortSeg').innerHTML = opts.map(function (o) {
     return '<button type="button" data-sort="' + o[0] + '" aria-pressed="' + (ui.sort === o[0]) + '">' + o[1] + '</button>';
   }).join('');
@@ -7593,6 +7599,11 @@ function updateImportPreview() {
    ============================================================ */
 var CFG_SUPABASE_URL = 'w.cfg.supabaseUrl';
 var CFG_SUPABASE_ANON_KEY = 'w.cfg.supabaseAnonKey';
+/* 기본 내장 공개 브라우저 설정 (Project URL + Publishable key — RLS 로 보호되는 공개용 키, 비밀 키 아님).
+   새 기기·빈 localStorage 에서도 링크만 열면 바로 로그인 게이트(#authGate)가 뜨도록 내장한다.
+   설정 시트에서 사용자가 저장한 값(w.cfg.*)이 있으면 그 값을 우선 사용한다. */
+var DEFAULT_SUPABASE_URL = 'https://vqzvxppevbqfmuxwlggl.supabase.co';
+var DEFAULT_SUPABASE_KEY = 'sb_publishable_VCK3WJl9NlsecsLtp9zmPg_Okx8Std4';
 var SYNC_FAKE_MAIL_DOMAIN = 'donggu-waste.local';
 var SYNC_PUSH_DEBOUNCE_MS = 800;
 
@@ -7615,8 +7626,8 @@ function normSupabaseUrl(raw) {
   if (m) return m[1].replace(/\/+$/, '');
   return u;
 }
-function supabaseUrl() { return normSupabaseUrl(sGet(CFG_SUPABASE_URL) || ''); }
-function supabaseAnonKey() { return String(sGet(CFG_SUPABASE_ANON_KEY) || '').trim(); }
+function supabaseUrl() { return normSupabaseUrl(sGet(CFG_SUPABASE_URL) || DEFAULT_SUPABASE_URL); }
+function supabaseAnonKey() { return String(sGet(CFG_SUPABASE_ANON_KEY) || '').trim() || DEFAULT_SUPABASE_KEY; }
 function supabaseConfigured() { return !!(supabaseUrl() && supabaseAnonKey()); }
 
 /* ---- 한글 이름 → 가상 이메일 (결정론적: UTF-8 bytes → 소문자 hex → <hex>@donggu-waste.local) ---- */
@@ -8055,10 +8066,11 @@ function syncSectionHtml() {
   return '<section class="setsec" id="setSync">'
     + '<h3 class="sethead">클라우드 동기화 (선택)</h3>'
     + '<p class="footnote">Supabase 무료 프로젝트를 연결하면 같은 이름·비밀번호로 다른 기기에서도 <b>범일팀·초량팀</b> 데이터를 이어 쓸 수 있어요. <b>로그인하지 않아도 이 기기 로컬 저장만으로 앱은 100% 그대로 작동해요.</b></p>'
-    + '<p class="footnote">설정: supabase.com → 새 프로젝트(서울 리전 <b>ap-northeast-2</b>) → SQL Editor에서 <b>supabase/schema.sql</b> 실행 → Authentication → Email → <b>Confirm email 끄기</b> → Project Settings → API의 Project URL과 <b>anon</b> 공개 키를 아래에 붙여넣기.</p>'
+    + '<p class="footnote"><b>기본 내장 설정</b>(공개 Project URL + Publishable key · RLS 보호)이 앱에 들어 있어 새 기기에서도 링크만 열면 바로 로그인 화면이 떠요. 아래에 직접 저장한 값이 있으면 그 값을 우선 사용하고, <b>삭제</b>하면 기본 내장 설정으로 돌아가요.</p>'
+    + '<p class="footnote">다른 프로젝트로 바꾸려면: supabase.com → 새 프로젝트(서울 리전 <b>ap-northeast-2</b>) → SQL Editor에서 <b>supabase/schema.sql</b> 실행 → Authentication → Email → <b>Confirm email 끄기</b> → Project Settings → API의 Project URL과 공개 키를 아래에 붙여넣기. (<b>비밀 키(secret · service_role)</b>는 절대 넣지 마세요.)</p>'
     + '<div class="field"><label for="setSupabaseUrl">Supabase Project URL</label><input id="setSupabaseUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://<프로젝트>.supabase.co" value="' + esc(url) + '"></div>'
-    + '<div class="field"><label for="setSupabaseAnonKey">Supabase Anon Key</label><input id="setSupabaseAnonKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="anon public 키" value="' + esc(key) + '"></div>'
-    + '<p class="footnote">이 두 값과 카카오 키(<b>w.cfg.*</b>)는 이 기기에만 저장되고 클라우드·백업·저장소에는 올라가지 않아요.</p>'
+    + '<div class="field"><label for="setSupabaseAnonKey">Supabase Publishable Key (또는 Anon Key)</label><input id="setSupabaseAnonKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sb_publishable_… 또는 anon public 키" value="' + esc(key) + '"></div>'
+    + '<p class="footnote">여기서 직접 저장한 값과 카카오 키(<b>w.cfg.*</b>)는 이 기기에만 저장되고 클라우드·백업에는 올라가지 않아요. 기본 내장 값은 공개용(RLS 보호) 설정으로 코드에 들어 있어요.</p>'
     + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="savesupabase">Supabase 설정 저장</button><button type="button" class="sbtn" data-sheet="clearsupabase">Supabase 설정 삭제</button></div>'
     + '<div id="syncAcctBox">' + syncAcctHtml() + '</div>'
     + '</section>';
@@ -8078,13 +8090,15 @@ function saveSupabaseFromSheet(clear) {
   }
   if (u) sSet(CFG_SUPABASE_URL, u); else sDel(CFG_SUPABASE_URL);
   if (k) sSet(CFG_SUPABASE_ANON_KEY, k); else sDel(CFG_SUPABASE_ANON_KEY);
-  if (uEl) uEl.value = u;
-  if (kEl) kEl.value = k;
+  /* 화면에는 실제로 쓰일 값(저장값, 없으면 기본 내장값)을 보여 준다 */
+  if (uEl) uEl.value = clear ? supabaseUrl() : u;
+  if (kEl) kEl.value = clear ? supabaseAnonKey() : k;
   if (clear) { clearSyncPushTimer(); clearSyncSession(); SYNC.lastError = ''; SYNC.syncing = false; }
   updateSyncBadge();
   rerenderSyncAcctBox();
-  if (clear) hideAuthGate(); else initAuthGate();
-  toast(clear ? 'Supabase 설정을 지웠어요 · 이 기기 로컬로만 저장해요' : 'Supabase 설정을 저장했어요 · 이제 이름과 비밀번호로 로그인할 수 있어요');
+  /* 삭제해도 기본 내장 공개 설정으로 연결되므로, 세션이 없으면 시작 로그인 게이트를 다시 띄운다 */
+  initAuthGate();
+  toast(clear ? 'Supabase 설정을 지웠어요 · 기본 내장 Supabase 설정으로 연결돼요' : 'Supabase 설정을 저장했어요 · 이제 이름과 비밀번호로 로그인할 수 있어요');
 }
 function syncPickTeam(t) {
   var nEl = $('syncName'); if (nEl) ui.syncName = String(nEl.value || '');
@@ -8628,6 +8642,9 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-road]');
   if (el) { ui.roadLabels = !ui.roadLabels; renderDay({ skipMap: true }); return; }
 
+  el = t.closest('[data-route]');
+  if (el) { ui.showRoute = !ui.showRoute; renderDay({ skipMap: true }); return; }
+
   el = t.closest('[data-maplive]');
   if (el) { setMapLiveMode(el.getAttribute('data-maplive')); return; }
 
@@ -8882,7 +8899,8 @@ function initDay() {
   var saved = ssGet('w.day');
   ui.day = (saved && pk.indexOf(saved) >= 0) ? saved : (pk.length ? pk[pk.length - 1] : todayKey());
   var s = sGet(K.sort);
-  ui.sort = (s === 'note' || s === 'route' || s === 'mine') ? s : 'route';
+  ui.sort = (s === 'note' || s === 'route' || s === 'mine') ? s : 'note';
+  ui.showRoute = false; /* 경로선은 기본 OFF — 핀만 표시 */
   ui.status = 'all'; ui.tag = 'all'; ui.selectedId = null; ui.aptPinSel = null;
 }
 function boot() {
