@@ -1,8 +1,9 @@
 -- 동구 대형폐기물 수거 — 관리자(2차 비밀번호) 1회성 설정 SQL (v12)
 -- ============================================================================
 -- 사용법
---   1) 아래 '여기에_별도_관리자_비번_입력' 부분을 로그인 비밀번호와 완전히 다른
+--   1) 아래 '여기에_별도_관리자_비번_입력' 부분(insert 문의 값)을 로그인 비밀번호와 완전히 다른
 --      관리자 전용 비밀번호로 바꿉니다 (따옴표 안 · 6자 이상 권장).
+--      ※ 전체 바꾸기(모든 항목 바꾸기)로 바꿔도 안전하게 동작합니다.
 --   2) Supabase Dashboard → SQL Editor → New query 에 이 파일 전체를 붙여넣고 Run (한 번만).
 --   3) 관리자 비밀번호는 DB 안에 bcrypt 해시(pgcrypto crypt)로만 저장됩니다.
 --      앱(index.html)이나 GitHub 저장소에는 어떤 형태로도 저장되지 않습니다.
@@ -93,7 +94,9 @@ begin
     raise exception '관리자 비밀번호가 아직 설정되지 않았어요. Supabase SQL Editor에서 admin_setup.sql을 실행해 주세요.'
       using errcode = 'P0001';
   end if;
-  if p_pw = '여기에_별도_관리자_비번_입력' then
+  -- (문자열을 일부러 나눠 쓴다: 사용자가 '모든 항목 바꾸기'로 플레이스홀더를 일괄 변경해도
+  --  이 안전장치는 플레이스홀더를 그대로 인식한다)
+  if p_pw = ('여기에' || '_별도_관리자_비번_입력') then
     raise exception '관리자 비밀번호가 아직 설정되지 않았어요. admin_setup.sql의 비밀번호를 바꿔 다시 실행해 주세요.'
       using errcode = 'P0001';
   end if;
@@ -269,7 +272,7 @@ begin
   if p_new_pw is null or char_length(p_new_pw) < 6 then
     raise exception '새 관리자 비밀번호는 6자 이상으로 정해 주세요' using errcode = 'P0001';
   end if;
-  if p_new_pw = '여기에_별도_관리자_비번_입력' then
+  if p_new_pw = ('여기에' || '_별도_관리자_비번_입력') then
     raise exception '플레이스홀더가 아닌 새 비밀번호를 입력해 주세요' using errcode = 'P0001';
   end if;
 
