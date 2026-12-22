@@ -16,11 +16,12 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v20) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v20", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v21) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v21", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
+| `supabase/admin_user_mgmt_setup.sql` | (선택 · v21) **관리자 가입자 비번 초기화·계정 삭제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등(`create or replace function`). `admin_reset_user_password(p_pw, p_user_id, p_new_pw)`(`auth.users.encrypted_password` bcrypt 갱신) · `admin_delete_user(p_pw, p_user_id)`(본인 계정 차단 · `app_devices`·`admin_accounts`·`waste_state` 정리 후 `auth.users` 삭제 · `team_state` 미변경) |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android`) |
@@ -299,6 +300,14 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-12. 내 계정 비밀번호 변경 · 🔒 관리자 가입자 비번 초기화/삭제 (v21)
+
+- **내 계정 비밀번호 변경** — 일반 `설정` 모달 → **내 계정** 카드 안의 작은 `내 계정 비밀번호 변경` 버튼(로그인한 상태에서만 표시). 누르면 `새 비밀번호` · `새 비밀번호 확인` 입력칸(최소 6자 · 두 값 일치 확인 · `비밀번호 보기` 토글)과 `변경` / `취소` 버튼이 펼쳐집니다. `변경`을 누르면 Supabase Auth 표준 엔드포인트 `PUT /auth/v1/user`(`Authorization: Bearer <access_token>` · `apikey` · `{ "password": newPw }`)로 본인 계정 비밀번호만 바꿉니다(`sql` 추가 불필요). 성공하면 입력칸을 비우고 접은 뒤 `비밀번호가 변경됐어요. 다음 로그인부터 새 비밀번호를 쓰세요.` 안내를 표시합니다. 현재 세션 · 자동 로그인 · 다른 데이터 키는 건드리지 않습니다. 기존 `🔒 관리자` 안의 `관리자 2차 비밀번호 변경` 과는 별개입니다.
+- **🔒 관리자 → 가입자 카드: `비번 초기화` · `삭제`** — 먼저 `supabase/admin_user_mgmt_setup.sql`(`--` 주석 0개)을 Supabase SQL Editor 에서 1회 실행합니다. `admin_reset_user_password(p_pw, p_user_id, p_new_pw)` · `admin_delete_user(p_pw, p_user_id)` 가 추가되며, 각 카드의 `비번 초기화` → 새 비밀번호(6자 이상) 입력 → `초기화`, `삭제`(빨간 버튼) → 확인 후 계정 삭제를 합니다. 본인 계정은 삭제 버튼이 비활성화되고 `본인 계정은 삭제할 수 없어요` 안내가 표시됩니다. `team_state` 공용 팀 데이터는 삭제하지 않으며, SQL 미설치(404/PGRST202)면 `먼저 Supabase SQL Editor에서 admin_user_mgmt_setup.sql을 실행해 주세요.` 를 안내합니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v21` 으로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -351,6 +360,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 8. **v18 정산 업그레이드 · 큰 글씨 모드 · 새 버전 배너 · 수거 날짜 탭 통일 · 태그 단순화 · 이름형 아파트 지도/링크** — 5-10번. 정산 탭에 `미입력 N건` · `금액 확인 필요 N건` 칩(탭하면 해당 날짜 접수 탭 이동)과 `정산 복사`(팀 자동 반영 카톡용 텍스트)를 추가했습니다. 일반 설정 모달에 기기별 `큰 글씨 모드` 토글(`w.cfg.largeText`, 클라우드·백업 제외)을 추가하고, 상단 `새 버전이 있어요 · [지금 새로고침]` 배너로 SW 업데이트·`version.json` 원격 버전을 감지합니다. 수거 탭 날짜 선택은 접수 탭과 같은 주간 날짜 탭 컴포넌트로 통일하고 선택 날짜를 두 탭이 공유합니다. 폴더 태그는 `전체 | 일반 | pp` 로 단순화(옛 `내 장소`·기타 태그는 `일반`으로 매핑, 제니스 등 아파트도 `일반`에 포함)했고, 이름형 아파트가 앱 지도에 일반 핀으로 표시되고 네이버지도 버튼이 `mapsUrl` · 정리한 주소를 쓰도록 고쳤습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v17` → `v18`.
 9. **v19 송금 입금 대조** — 5-11번. 입금 확인 여부만 별도 키 `w.transferPaid.<id>`(초량팀은 자동 `t2.transferPaid.<id>`)에 `'1'`/삭제로 저장해 기존 데이터를 전혀 건드리지 않습니다. 정산 탭에 `송금 대조` 섹션(`송금 총 · 확인 · 미입금` 요약, `전체 | 미입금 | 입금 확인` 필터, 날짜·입금자명·주소/동호수·품목·금액·`전화`·`입금 확인` 토글)을 추가하고, 접수·수거 탭 송금 건 행에도 `입금 대기` ↔ `입금 확인 ✓` 원탭 칩을 표시합니다. 팀 라우팅·클라우드 동기화·팀별 백업/복원·보기 전용/마스터 편집 가드는 기존 `sGet`/`sSet`/`sDel` 훅을 그대로 타서 자동 동작합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v18` → `v19`.
 10. **v20 송금 대조 표시 조건 (금액 있는 송금 건만 · 수거 전 배지)** — 5-11번. `송금 대조` 노출·집계와 `입금 대기` 칩은 `송금 건 && 금액 > 0`(또는 이미 `transferPaid === '1'`)인 건만 보여 줍니다. 수거 전(`!done`)이어도 금액이 있으면 포함하고 `송금 대조` 줄에 작은 회색 `수거 전` 배지를 붙입니다. 금액 미입력(`!price`)이면서 입금 확인 전인 송금 건은 `입금 대기` 칩을 숨기고 `송금 대조` 집계·목록에서 제외하며 하단에 `※ 금액 미입력 송금 N건 제외` 안내만 표시합니다. `transferPaid` 키 구조는 그대로입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v19` → `v20`.
+11. **v21 내 계정 비밀번호 변경 · 관리자 가입자 비번 초기화/삭제** — 5-12번. 일반 `설정` 모달의 내 계정 카드에 로그인 상태에서만 보이는 `내 계정 비밀번호 변경` 접이식 입력칸(새 비밀번호 · 확인 · 6자 이상 · 일치 확인 · 보기/숨기기)을 추가하고 `PUT /auth/v1/user` 로 본인 비밀번호를 바꿉니다(성공 시 입력 비움·접기·안내 메시지, 세션·자동 로그인·다른 데이터 키는 그대로). `🔒 관리자` → 가입자 카드에 `비번 초기화` · `삭제`(본인 계정 차단)를 추가하고 `supabase/admin_user_mgmt_setup.sql`(`--` 주석 0개 · `admin_reset_user_password` · `admin_delete_user`, `team_state` 미변경)을 새로 마련했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v20` → `v21`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,

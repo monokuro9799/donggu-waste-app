@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v20">
+<meta name="app-version" content="v21">
+<!-- v21: 내 계정 비밀번호 변경(일반 설정 → 내 계정 · Supabase PUT /auth/v1/user) · 🔒 관리자 가입자 카드 비번 초기화/삭제(admin_user_mgmt_setup.sql) -->
 <!-- v20: 송금 대조 — 금액 입력된 송금 건만 표시·집계(입금 확인 찍은 건 포함) · 수거 전(!done) 건은 줄에 '수거 전' 배지 · 금액 미입력 송금 건은 입금 대기 칩 숨김 + 대조 제외(하단 안내) -->
 <!-- v19: 송금 입금 대조 — 별도 w.transferPaid.<id>(초량 t2.transferPaid.<id>) 키 · 정산 '송금 대조' 섹션(전체|미입금|입금 확인) · 접수/수거 송금 건 원탭 토글 -->
 <!-- v18: 정산 미입력·금액 확인 칩 + 정산 복사 · 큰 글씨 모드(기기별 w.cfg.largeText) · 새 버전 있음 배너 · 수거 날짜 탭=접수 날짜 탭 통일 -->
@@ -854,6 +855,24 @@
   .adminpwbox{margin:10px 0 2px;padding:8px 12px;border-radius:14px;background:var(--fill);}
   .adminpwbox summary{font-size:13px;font-weight:700;color:var(--text);cursor:pointer;min-height:32px;display:flex;align-items:center;}
   .adminpwbox .field input{background:var(--card);}
+  /* v21: 내 계정 비밀번호 변경(로그인 계정 · 관리자 2차 비밀번호와 별개) · 관리자 가입자 비번 초기화/삭제 */
+  .acctpwbox{margin:10px 0 2px;padding:8px 12px;border-radius:14px;background:var(--fill);}
+  .acctpwtoggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer;}
+  .acctpwtoggle::after{content:'▾';font-size:12px;color:var(--quiet);}
+  .acctpwtoggle[aria-expanded="true"]::after{content:'▴';}
+  .acctpwform{margin-top:4px;}
+  .acctpwform .field input{background:var(--card);}
+  .acctpweye{width:100%;min-height:40px;margin:0 0 10px;padding:0 10px;border:0;border-radius:12px;background:var(--card);color:var(--quiet);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
+  .acctpwmsg{margin:6px 0 2px;font-size:12.5px;line-height:1.45;font-weight:700;}
+  .acctpwmsg.ok{color:#15803D;}
+  .acctpwmsg.err{color:#DC2626;}
+  .acctpwmsg[hidden]{display:none;}
+  .adminresetbox{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--card);}
+  .adminresetbox .field{margin-bottom:8px;}
+  .adminresetbox .field input{background:var(--fill);}
+  .adminresetmsg{margin:0 0 8px;font-size:12px;line-height:1.4;font-weight:700;color:#DC2626;}
+  .adminselfnote{margin:6px 0 0;font-size:11.5px;line-height:1.4;color:var(--quiet);}
+  .sbtn.tiny.danger[disabled]{opacity:.5;cursor:not-allowed;}
   .admintabs{display:flex;gap:6px;margin:2px 0 10px;}
   .admintab{flex:1;min-width:0;min-height:38px;padding:0 8px;border:0;border-radius:12px;background:var(--fill);color:var(--text);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:transform .12s ease-out;}
   .admintab[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
@@ -1170,6 +1189,10 @@
   html.large-text .updatebar{font-size:15.5px;}
   html.large-text .updatebtn{font-size:14.5px;min-height:40px;}
   html.large-text .adminuname,html.large-text .adminumeta{font-size:15px;}
+  html.large-text .acctpwtoggle{font-size:16.5px;min-height:52px;}
+  html.large-text .acctpweye{font-size:15px;min-height:48px;}
+  html.large-text .acctpwmsg{font-size:15px;}
+  html.large-text .adminresetmsg,html.large-text .adminselfnote{font-size:14.5px;}
 </style>
 </head>
 <body>
@@ -1434,7 +1457,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v20 (송금 대조 — 금액 있는 송금 건만 표시 · 수거 전 배지 · 금액 미입력 제외)
+   대형폐기물 수거 — 부산 동구 · v21 (내 계정 비밀번호 변경 · 관리자 가입자 비번 초기화/삭제)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1534,9 +1557,9 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v20'; /* v20: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v21'; /* v21: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil' };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -9425,6 +9448,7 @@ function syncAcctHtml() {
       + (SYNC.pending ? '<p class="syncpending" id="syncPendingMsg">' + esc(SYNC_PENDING_MSG) + '</p>' : '')
       + (mt ? '<p class="footnote">내 수정 가능 팀: <b>' + esc(teamLabel(mt)) + '</b> · 다른 팀은 <b>보기 전용</b>이에요. 승인된 팀원은 두 팀을 모두 볼 수 있고, 수정은 자기 팀만 저장됩니다.</p>' : '<p class="footnote">팀 공용 데이터(범일팀 w.* · 초량팀 t2.*)가 클라우드와 합쳐져 있고, 바꾸면 자동으로 저장돼요.</p>')
       + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="syncnow">지금 동기화</button><button type="button" class="sbtn" data-sheet="synclogout">로그아웃</button></div>'
+      + acctPwBoxHtml()
       + '</div>';
   }
   var cur = (ui.syncTeam === 'choryang' || ui.syncTeam === 'beomil') ? ui.syncTeam : activeTeam();
@@ -9515,6 +9539,109 @@ function syncNowFromSheet() {
 }
 function syncLogoutFromSheet() { cloudLogout(); }
 
+/* ---------------- v21: 내 계정 비밀번호 변경 (Supabase Auth PUT /auth/v1/user) ----------------
+   · 로그인한 본인 계정의 비밀번호만 바꾼다 (관리자 2차 비밀번호와 별개 · SQL 추가 불필요)
+   · 현재 세션(w.sync.session) · 자동 로그인 설정 · 다른 데이터 키는 건드리지 않는다 */
+function acctPwBoxHtml() {
+  if (!supabaseConfigured() || !syncSession()) return '';
+  var open = !!ui.acctPwOpen;
+  var show = !!ui.acctPwShow;
+  var msg = ui.acctPwMsg || '';
+  var msgCls = 'acctpwmsg ' + (ui.acctPwMsgOk ? 'ok' : 'err');
+  var type = show ? 'text' : 'password';
+  return '<div class="acctpwbox" id="acctPwBox">'
+    + '<button type="button" class="acctpwtoggle" id="acctPwToggle" data-sheet="acctpwtoggle" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="acctPwForm">내 계정 비밀번호 변경</button>'
+    + '<p class="' + msgCls + '" id="acctPwMsg" role="status" aria-live="polite"' + (msg ? '' : ' hidden') + '>' + esc(msg) + '</p>'
+    + '<div class="acctpwform" id="acctPwForm"' + (open ? '' : ' hidden') + '>'
+    + '<p class="footnote">로그인 비밀번호를 바꿔요. <b>관리자 2차 비밀번호</b>와는 별개이며, 바꾼 뒤 다음 로그인부터 새 비밀번호를 쓰세요.</p>'
+    + '<div class="field"><label for="acctNewPw">새 비밀번호</label><input id="acctNewPw" type="' + type + '" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="6자 이상"></div>'
+    + '<div class="field"><label for="acctNewPw2">새 비밀번호 확인</label><input id="acctNewPw2" type="' + type + '" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="한 번 더 입력"></div>'
+    + '<button type="button" class="acctpweye" id="btnAcctPwEye" data-sheet="acctpweye" aria-pressed="' + (show ? 'true' : 'false') + '">' + (show ? '비밀번호 숨기기' : '비밀번호 보기') + '</button>'
+    + '<div class="setbtns"><button type="button" class="sbtn primary" id="btnAcctPwSave" data-sheet="acctpwsave">변경</button><button type="button" class="sbtn" id="btnAcctPwCancel" data-sheet="acctpwcancel">취소</button></div>'
+    + '</div>'
+    + '</div>';
+}
+function acctPwToggleFromSheet() {
+  ui.acctPwOpen = !ui.acctPwOpen;
+  ui.acctPwShow = false;
+  ui.acctPwMsg = '';
+  ui.acctPwMsgOk = false;
+  if (!ui.acctPwOpen) { var a1 = $('acctNewPw'); if (a1) a1.value = ''; var a2 = $('acctNewPw2'); if (a2) a2.value = ''; }
+  rerenderSyncAcctBox();
+  if (ui.acctPwOpen) { var inp = $('acctNewPw'); if (inp && inp.focus) { try { inp.focus(); } catch (e) {} } }
+}
+function acctPwCancelFromSheet() {
+  ui.acctPwOpen = false;
+  ui.acctPwShow = false;
+  ui.acctPwMsg = '';
+  ui.acctPwMsgOk = false;
+  var c1 = $('acctNewPw'); if (c1) c1.value = '';
+  var c2 = $('acctNewPw2'); if (c2) c2.value = '';
+  rerenderSyncAcctBox();
+}
+function acctPwToggleShowFromSheet() {
+  ui.acctPwShow = !ui.acctPwShow;
+  var t = ui.acctPwShow ? 'text' : 'password';
+  ['acctNewPw', 'acctNewPw2'].forEach(function (id) {
+    var el = $(id);
+    if (el) { el.type = t; if (el.setAttribute) el.setAttribute('type', t); }
+  });
+  var b = $('btnAcctPwEye');
+  if (b) {
+    if (b.setAttribute) b.setAttribute('aria-pressed', ui.acctPwShow ? 'true' : 'false');
+    b.textContent = ui.acctPwShow ? '비밀번호 숨기기' : '비밀번호 보기';
+  }
+}
+function acctPwShowError(msg) {
+  ui.acctPwMsg = msg;
+  ui.acctPwMsgOk = false;
+  var el = $('acctPwMsg');
+  if (el) {
+    el.textContent = msg;
+    el.hidden = false;
+    if (el.setAttribute) el.setAttribute('class', 'acctpwmsg err');
+  }
+  toast(msg);
+}
+function acctPasswordErrorMessage(res) {
+  var status = (res && res.status) || 0;
+  var d = (res && res.data) || {};
+  var m = String(d.error_description || d.msg || d.message || d.error || '');
+  if (status === 401 || status === 403 || /jwt|token.*(expired|invalid)|session|unauthori[sz]ed/i.test(m)) return '세션이 만료됐어요 · 다시 로그인한 뒤 시도해 주세요';
+  if (/should be different|same password|same as/i.test(m)) return '지금 쓰는 비밀번호와 다른 새 비밀번호를 넣어 주세요';
+  if (/password/i.test(m) && /(at least|short|6|length)/i.test(m)) return '비밀번호는 6자 이상으로 정해 주세요';
+  if (/reauthentication|reauth|recent/i.test(m)) return '보안을 위해 다시 로그인한 뒤 시도해 주세요';
+  if (/rate limit|too many/i.test(m)) return '잠시 후 다시 시도해 주세요';
+  if (m) return '비밀번호를 바꾸지 못했어요 · ' + m;
+  return '비밀번호를 바꾸지 못했어요 · 잠시 후 다시 시도해 주세요';
+}
+function acctPwSaveFromSheet() {
+  if (ui.acctPwBusy) return;
+  var sess = syncSession();
+  if (!supabaseConfigured() || !sess) { toast('다시 로그인해 주세요'); return; }
+  var p1El = $('acctNewPw'), p2El = $('acctNewPw2');
+  var p1 = String(p1El ? p1El.value : ''), p2 = String(p2El ? p2El.value : '');
+  if (!p1) { acctPwShowError('새 비밀번호를 입력해 주세요'); return; }
+  if (p1.length < 6) { acctPwShowError('새 비밀번호는 6자 이상으로 정해 주세요'); return; }
+  if (p1 !== p2) { acctPwShowError('새 비밀번호가 서로 달라요 · 확인 칸을 다시 봐 주세요'); return; }
+  ui.acctPwBusy = true;
+  syncHttp('PUT', '/auth/v1/user', sess.access_token, { password: p1 }).then(function (res) {
+    ui.acctPwBusy = false;
+    if (!res || !res.ok) { acctPwShowError(acctPasswordErrorMessage(res)); return; }
+    if (p1El) p1El.value = '';
+    if (p2El) p2El.value = '';
+    ui.acctPwOpen = false;
+    ui.acctPwShow = false;
+    ui.acctPwMsg = '비밀번호가 변경됐어요. 다음 로그인부터 새 비밀번호를 쓰세요.';
+    ui.acctPwMsgOk = true;
+    rerenderSyncAcctBox();
+    toast('비밀번호가 변경됐어요. 다음 로그인부터 새 비밀번호를 쓰세요.');
+  }, function (err) {
+    ui.acctPwBusy = false;
+    acctPwShowError((err && err.message) ? ('비밀번호를 바꾸지 못했어요 · ' + err.message) : '네트워크에 연결하지 못했어요 · 잠시 후 다시 시도해 주세요');
+  });
+}
+
 /* ---- 이 기기 식별 (관리자 '접속 기기' · 강제 로그아웃) ----
    · w.cfg.deviceId — 이 기기에서만 만드는 랜덤 ID (공통 설정 w.cfg.* → 클라우드 동기화·백업 제외)
    · label 은 userAgent 로 자동 생성 (예: Android · Chrome, iPhone · Safari)
@@ -9594,9 +9721,9 @@ function registerDevice() {
    · 검증은 Supabase DB 안의 SECURITY DEFINER RPC(pgcrypto crypt)로만 수행 (코드에 비번·해시 없음)
    · 관리자 비밀번호는 메모리(ADMIN.pw)에만 잠깐 보관하고 시트를 닫으면 즉시 파기
    · localStorage · sessionStorage · 백업 · 클라우드 어디에도 저장하지 않음 */
-var ADMIN = { pw: '', users: null, devices: null, tab: 'users', busy: false, err: '', devErr: '', master: false, pendingTab: '' };
+var ADMIN = { pw: '', users: null, devices: null, tab: 'users', busy: false, err: '', devErr: '', master: false, pendingTab: '', resetUid: '', resetMsg: '' };
 function adminWipeMemory() {
-  if (typeof ADMIN !== 'undefined' && ADMIN) { ADMIN.pw = ''; ADMIN.users = null; ADMIN.devices = null; ADMIN.tab = 'users'; ADMIN.busy = false; ADMIN.err = ''; ADMIN.devErr = ''; ADMIN.master = false; ADMIN.pendingTab = ''; }
+  if (typeof ADMIN !== 'undefined' && ADMIN) { ADMIN.pw = ''; ADMIN.users = null; ADMIN.devices = null; ADMIN.tab = 'users'; ADMIN.busy = false; ADMIN.err = ''; ADMIN.devErr = ''; ADMIN.master = false; ADMIN.pendingTab = ''; ADMIN.resetUid = ''; ADMIN.resetMsg = ''; }
   try {
     if (typeof $ === 'function') {
       var el = $('adminPwInput'); if (el) el.value = '';
@@ -9732,6 +9859,7 @@ function adminUserCardHtml(u) {
   var sess = syncSession();
   var isMe = !!(sess && sess.user_id && String(sess.user_id) === uid);
   var last = adminFmtDate(u && u.last_sign_in_at);
+  var resetOpen = !!(ADMIN.resetUid && String(ADMIN.resetUid) === uid);
   return '<article class="adminuser' + (active ? '' : ' off') + '" data-admin-uid="' + esc(uid) + '">'
     + '<div class="adminutop"><span class="adminuname">' + esc(name) + '</span>'
     + (isMe ? '<span class="adminme">(나)</span>' : '')
@@ -9742,14 +9870,29 @@ function adminUserCardHtml(u) {
     + '<button type="button" class="sbtn tiny" data-sheet="adminsetteam" data-uid="' + esc(uid) + '" data-team="' + nextTeam + '">팀 변경 → ' + teamLabel(nextTeam) + '</button>'
     + '<button type="button" class="sbtn tiny ' + (active ? 'danger' : 'primary') + '" data-sheet="adminsetactive" data-uid="' + esc(uid) + '" data-active="' + (nextActive ? '1' : '0') + '">' + (active ? '차단' : '승인 / 해제') + '</button>'
     + '</div>'
+    + '<div class="adminubtns">'
+    + '<button type="button" class="sbtn tiny" data-sheet="adminresetpw" data-uid="' + esc(uid) + '">비번 초기화</button>'
+    + (isMe
+      ? '<button type="button" class="sbtn tiny danger" data-sheet="admindeluser" data-uid="' + esc(uid) + '" disabled aria-disabled="true" title="본인 계정은 삭제할 수 없어요">삭제</button>'
+      : '<button type="button" class="sbtn tiny danger" data-sheet="admindeluser" data-uid="' + esc(uid) + '">삭제</button>')
+    + '</div>'
+    + (isMe ? '<p class="adminselfnote" id="adminSelfNote">본인 계정은 삭제할 수 없어요</p>' : '')
+    + (resetOpen
+      ? '<div class="adminresetbox" id="adminResetBox">'
+        + '<div class="field"><label for="adminResetPw">' + esc(name) + ' 새 비밀번호</label><input id="adminResetPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="6자 이상"></div>'
+        + (ADMIN.resetMsg ? '<p class="adminresetmsg" id="adminResetMsg" role="alert">' + esc(ADMIN.resetMsg) + '</p>' : '')
+        + '<div class="adminubtns"><button type="button" class="sbtn tiny primary" data-sheet="adminresetpwapply" data-uid="' + esc(uid) + '">초기화</button>'
+        + '<button type="button" class="sbtn tiny" data-sheet="adminresetpwcancel" data-uid="' + esc(uid) + '">취소</button></div>'
+        + '</div>'
+      : '')
     + '</article>';
 }
 function adminChangePwHtml() {
   return '<details class="adminpwbox" id="adminPwBox">'
-    + '<summary>관리자 비밀번호 변경</summary>'
-    + '<div class="field"><label for="adminNewPw">새 관리자 비밀번호</label><input id="adminNewPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="6자 이상"></div>'
-    + '<div class="field"><label for="adminNewPw2">새 관리자 비밀번호 확인</label><input id="adminNewPw2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="한 번 더 입력"></div>'
-    + '<div class="setbtns"><button type="button" class="sbtn" data-sheet="adminchangepw">비밀번호 변경</button></div>'
+    + '<summary>관리자 2차 비밀번호 변경</summary>'
+    + '<div class="field"><label for="adminNewPw">새 관리자 2차 비밀번호</label><input id="adminNewPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="6자 이상"></div>'
+    + '<div class="field"><label for="adminNewPw2">새 관리자 2차 비밀번호 확인</label><input id="adminNewPw2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="한 번 더 입력"></div>'
+    + '<div class="setbtns"><button type="button" class="sbtn" data-sheet="adminchangepw">관리자 2차 비밀번호 변경</button></div>'
     + '</details>';
 }
 function adminListHtml() {
@@ -9760,7 +9903,7 @@ function adminListHtml() {
   return '<section class="setsec" id="adminList">'
     + '<p class="notesrc">가입자 <b>' + list.length + '명</b> · 활성 ' + activeN + '명 · 미승인/차단 ' + (list.length - activeN) + '명</p>'
     + '<div class="adminulist" id="adminUsers">' + cards + '</div>'
-    + '<p class="footnote adminnote">비밀번호 초기화·계정 완전 삭제는 Supabase 대시보드 → Authentication → Users에서 처리</p>'
+    + '<p class="footnote adminnote">비밀번호 초기화·계정 완전 삭제는 Supabase 대시보드 → Authentication → Users에서 처리하거나, admin_user_mgmt_setup.sql 실행 후 위 카드의 <b>비번 초기화</b> · <b>삭제</b> 버튼으로도 할 수 있어요.</p>'
     + adminChangePwHtml()
     + '</section>';
 }
@@ -9962,6 +10105,118 @@ function adminChangePwFromSheet() {
   }, function (err) {
     ADMIN.busy = false;
     adminHandleOpError(null, err);
+  });
+}
+
+/* ---------------- v21: 관리자 가입자 카드 — 비번 초기화 · 계정 삭제 -------------
+   · admin_user_mgmt_setup.sql 의 RPC(admin_reset_user_password · admin_delete_user)를 사용
+   · 실패 시 코드(invalid_admin_password · password_too_short · user_not_found · cannot_delete_self)를 한글 안내로 바꿔 보여 준다 */
+function adminUserMgmtErrorText(res, err) {
+  if (err && err.kind === 'network') return '네트워크에 연결하지 못했어요';
+  if (err && err.kind === 'login') return '로그인이 만료됐어요 · 다시 로그인해 주세요';
+  var d = (res && res.data) || {};
+  var m = String(d.message || d.error_description || d.msg || d.error || (err && err.message) || '');
+  var code = String(d.code || '');
+  if ((res && res.status === 404) || code === 'PGRST202' || code === '42883' || /could not find the function|function .*admin_(reset_user_password|delete_user).* does not exist/i.test(m)) {
+    return '먼저 Supabase SQL Editor에서 admin_user_mgmt_setup.sql을 실행해 주세요.';
+  }
+  if (/invalid_admin_password/.test(m)) return '관리자 비밀번호가 맞지 않아요';
+  if (/password_too_short/.test(m)) return '새 비밀번호는 6자 이상으로 정해 주세요';
+  if (/user_not_found/.test(m)) return '사용자를 찾을 수 없어요';
+  if (/cannot_delete_self/.test(m)) return '본인 계정은 삭제할 수 없어요';
+  if (/관리자 비밀번호가 맞지 않아요|관리자 비밀번호가 아직 설정되지 않았어요|플레이스홀더/.test(m)) return m;
+  if (res && (res.status === 401 || res.status === 403)) return '권한이 없어요 · 다시 로그인해 주세요';
+  if (/rate limit|too many/i.test(m)) return '잠시 후 다시 시도해 주세요';
+  return m ? ('관리자 요청을 처리하지 못했어요 · ' + m) : '관리자 요청을 처리하지 못했어요';
+}
+function adminUserMgmtFail(res, err) {
+  var msg = adminUserMgmtErrorText(res, err);
+  if (/비밀번호가 맞지|비밀번호가 아직 설정/.test(msg)) {
+    adminWipeMemory();
+    openSheet('adminlock', null);
+    $('sheetTitle').textContent = '🔒 관리자';
+    renderAdminLock(msg);
+    return msg;
+  }
+  toast(msg);
+  return msg;
+}
+function adminResetPwOpen(uid) {
+  if (!ADMIN.pw || !uid) return;
+  ADMIN.resetUid = String(uid);
+  ADMIN.resetMsg = '';
+  renderAdminPanel();
+  var inp = $('adminResetPw');
+  if (inp && inp.focus) { try { inp.focus(); } catch (e) {} }
+}
+function adminResetPwCancel() {
+  ADMIN.resetUid = '';
+  ADMIN.resetMsg = '';
+  renderAdminPanel();
+}
+function adminResetPwApply(uid) {
+  if (!ADMIN.pw || !uid || ADMIN.busy) return;
+  var inp = $('adminResetPw');
+  var np = String(inp ? inp.value : '');
+  if (np.length < 6) {
+    ADMIN.resetMsg = '새 비밀번호는 6자 이상으로 정해 주세요';
+    renderAdminPanel();
+    toast(ADMIN.resetMsg);
+    return;
+  }
+  ADMIN.busy = true;
+  ADMIN.resetMsg = '';
+  adminRpcCall('admin_reset_user_password', { p_pw: ADMIN.pw, p_user_id: String(uid), p_new_pw: np }).then(function (res) {
+    ADMIN.busy = false;
+    if (!res || !res.ok) {
+      var msg = adminUserMgmtErrorText(res, null);
+      if (/비밀번호가 맞지|비밀번호가 아직 설정/.test(msg)) { adminUserMgmtFail(res, null); return; }
+      ADMIN.resetMsg = msg;
+      renderAdminPanel();
+      toast(msg);
+      return;
+    }
+    if (inp) inp.value = '';
+    ADMIN.resetUid = '';
+    ADMIN.resetMsg = '';
+    renderAdminPanel();
+    toast('비밀번호를 초기화했어요 · 새 비밀번호로 로그인할 수 있어요');
+  }, function (err) {
+    ADMIN.busy = false;
+    var msg2 = adminUserMgmtErrorText(null, err);
+    ADMIN.resetMsg = msg2;
+    renderAdminPanel();
+    toast(msg2);
+  });
+}
+function adminDeleteUserFromSheet(uid) {
+  if (!ADMIN.pw || !uid || ADMIN.busy) return;
+  var sess = syncSession();
+  if (sess && sess.user_id && String(sess.user_id) === String(uid)) {
+    toast('본인 계정은 삭제할 수 없어요');
+    return;
+  }
+  var list = Array.isArray(ADMIN.users) ? ADMIN.users : [];
+  var who = '';
+  for (var i = 0; i < list.length; i++) if (list[i] && String(list[i].id) === String(uid)) { who = list[i].name || ''; break; }
+  var ask = (who ? '[' + who + '] ' : '') + '계정을 완전히 삭제할까요? 되돌릴 수 없어요.';
+  var ok = false;
+  try {
+    if (typeof window !== 'undefined' && typeof window.confirm === 'function') ok = !!window.confirm(ask);
+    else if (typeof confirm === 'function') ok = !!confirm(ask);
+  } catch (e) { ok = false; }
+  if (!ok) return;
+  ADMIN.busy = true;
+  adminRpcCall('admin_delete_user', { p_pw: ADMIN.pw, p_user_id: String(uid) }).then(function (res) {
+    ADMIN.busy = false;
+    if (!res || !res.ok) { adminUserMgmtFail(res, null); return; }
+    ADMIN.resetUid = '';
+    ADMIN.resetMsg = '';
+    toast('계정을 삭제했어요');
+    if (ADMIN.pw) adminFetchList(ADMIN.pw, false);
+  }, function (err) {
+    ADMIN.busy = false;
+    adminUserMgmtFail(null, err);
   });
 }
 
@@ -10184,6 +10439,7 @@ function adminSettingsHtml() {
 function renderSettingsSheet() {
   /* v15: 일반 설정 모달 = 내 계정 카드(로그인 전에는 로그인 폼) + 🔒 관리자 버튼만.
      서버·카카오 키와 데이터 백업 · 복원은 🔒 관리자 모달의 '설정 · 백업' 탭에만 있다. */
+  ui.acctPwOpen = false; ui.acctPwShow = false; ui.acctPwMsg = ''; ui.acctPwMsgOk = false; ui.acctPwBusy = false;
   var html = '<section class="setsec" id="setAccount">'
     + '<h3 class="sethead">내 계정</h3>'
     + '<div id="syncAcctBox">' + syncAcctHtml() + '</div>'
@@ -10770,6 +11026,10 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'syncsignup') { syncSheetAction('signup'); return; }
   if (act === 'syncnow') { syncNowFromSheet(); return; }
   if (act === 'synclogout') { syncLogoutFromSheet(); return; }
+  if (act === 'acctpwtoggle') { acctPwToggleFromSheet(); return; }
+  if (act === 'acctpweye') { acctPwToggleShowFromSheet(); return; }
+  if (act === 'acctpwsave') { acctPwSaveFromSheet(); return; }
+  if (act === 'acctpwcancel') { acctPwCancelFromSheet(); return; }
   if (act === 'adminopen') { openAdminLock(); return; }
   if (act === 'adminsubmit') { adminSubmitPw(); return; }
   if (act === 'adminrefresh') { adminRefresh(); return; }
@@ -10788,6 +11048,10 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'adminsetactive') { adminSetActive(el.getAttribute('data-uid'), el.getAttribute('data-active') === '1'); return; }
   if (act === 'adminsetteam') { adminSetTeam(el.getAttribute('data-uid'), el.getAttribute('data-team')); return; }
   if (act === 'adminchangepw') { adminChangePwFromSheet(); return; }
+  if (act === 'adminresetpw') { adminResetPwOpen(el.getAttribute('data-uid')); return; }
+  if (act === 'adminresetpwcancel') { adminResetPwCancel(); return; }
+  if (act === 'adminresetpwapply') { adminResetPwApply(el.getAttribute('data-uid')); return; }
+  if (act === 'admindeluser') { adminDeleteUserFromSheet(el.getAttribute('data-uid')); return; }
   if (act === 'adminrevokedevice') { adminRevokeDevice(el.getAttribute('data-uid'), el.getAttribute('data-device-id')); return; }
   if (act === 'openbackup') { openBackupSheet(); return; }
   if (act === 'togglelarge') { largeTextToggleFromSheet(); return; }
