@@ -1,0 +1,8 @@
+{
+  "appId": "com.donggu.wastepickup",
+  "appName": "동구 대형폐기물 수거",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,84 @@
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커
+ *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
+ *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
+ *  - 카카오 로컬 API·구글지도 등 외부(다른 origin) 요청은 그대로 통과
+ *  - 버전을 올릴 때 CACHE 이름의 v1 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ */
+var CACHE = 'donggu-waste-pickup-v1';
+var PRECACHE = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-512-maskable.png',
+  './icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      return cache.addAll(PRECACHE);
+    }).then(function () {
+      return self.skipWaiting();
+    })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) {
+        return k.indexOf('donggu-waste-pickup-') === 0 && k !== CACHE;
+      }).map(function (k) {
+        return caches.delete(k);
+      }));
+    }).then(function () {
+      return self.clients.claim();
+    })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+
+  var url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return; /* 외부 API·지도 임베드는 캐시하지 않음 */
+
+  var accept = (req.headers && req.headers.get && req.headers.get('accept')) || '';
+  var isNavigate = req.mode === 'navigate' || accept.indexOf('text/html') >= 0;
+
+  if (isNavigate) {
+    /* index.html: network-first */
+    event.respondWith(
+      fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put('./index.html', copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match('./index.html').then(function (hit) {
+          return hit || caches.match('./');
+        });
+      })
+    );
+    return;
+  }
+
+  /* 정적 자산: cache-first, 뒤에서 최신본으로 갱신 */
+  event.respondWith(
+    caches.match(req).then(function (hit) {
+      var net = fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+        }
+        return res;
+      }).catch(function () { return hit; });
+      return hit || net;
+    })
+  );
+});

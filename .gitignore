@@ -1,0 +1,10 @@
+# 로컬 빌드 산출물 (CI 에서 매번 새로 만듦)
+node_modules/
+www/
+android/
+_site/
+*.apk
+.DS_Store
+
+__pycache__/
+*.pyc

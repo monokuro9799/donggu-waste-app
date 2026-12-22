@@ -1,0 +1,18 @@
+{
+  "name": "donggu-waste-pickup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "부산 동구 대형폐기물 수거 단독 앱 (PWA + Android APK)",
+  "scripts": {
+    "cap:sync": "cap sync android",
+    "cap:copy": "cap copy android",
+    "apk:debug": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
