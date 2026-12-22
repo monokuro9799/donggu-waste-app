@@ -12,6 +12,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/scripts/patch_android_manifest.py'
+      - '.github/scripts/patch_android_gradle.py'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -49,11 +50,30 @@ jobs:
       - name: Patch AndroidManifest (INTERNET + tel/https queries)
         run: python3 .github/scripts/patch_android_manifest.py
 
-      - name: Build debug APK
+      - name: Patch Android version + fixed signing config
+        run: python3 .github/scripts/patch_android_gradle.py
+
+      - name: Decode fixed signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/donggu-fixed.p12
+          test -s android/app/donggu-fixed.p12
+
+      - name: Build debug APK (fixed signing key)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f android/app/donggu-fixed.p12
 
       - name: Rename APK artifact file
         run: cp android/app/build/outputs/apk/debug/app-debug.apk donggu-waste-pickup.apk

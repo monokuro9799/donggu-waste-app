@@ -26,8 +26,9 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android`) |
 | `.github/workflows/pages.yml` | `main` push 시 GitHub Pages 자동 배포 |
-| `.github/workflows/build-apk.yml` | `main` push / 수동 실행 시 debug APK 빌드 → 아티팩트 `donggu-waste-pickup.apk` (90일 보관) |
+| `.github/workflows/build-apk.yml` | `main` push / 수동 실행 시 **고정 서명키**로 서명된 debug APK 빌드(`versionCode` = 100 + 실행 번호 자동 증가, `versionName` = `version.json`) → 아티팩트 `donggu-waste-pickup.apk` (90일 보관) |
 | `.github/scripts/patch_android_manifest.py` | 빌드 중 `AndroidManifest.xml` 에 `INTERNET` · `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한 + `tel:`/`https:`/`nmap:` queries 추가, `MainActivity.java` 에 첫 실행 위치 권한 요청 추가 |
+| `.github/scripts/patch_android_gradle.py` | 빌드 중 `android/app/build.gradle` 의 `versionCode`·`versionName` 패치 + 고정 서명키(`signingConfigs.fixed`, `donggu-fixed.p12` · 비밀번호는 GitHub Secrets 환경 변수로만 전달)를 `debug` buildType 에 연결 |
 
 ---
 
@@ -70,8 +71,8 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
    (아티팩트는 zip 으로 받아지며, 90일 뒤 자동 삭제됩니다. 다시 받으면 됩니다.)
 3. zip 을 풀면 `donggu-waste-pickup.apk` 이 나오고, 폰에서 열어 설치합니다.
    - **출처를 알 수 없는 앱 설치 허용**을 한 번 켜야 할 수 있습니다.
-   - 빌드할 때마다 debug 서명 키가 새로 만들어질 수 있어, 기존 설치 위에 덮어쓰기 설치가 거부되면
-     먼저 기존 앱을 지우고 다시 설치하면 됩니다. (데이터는 미리 **내보내기** 해 두고, 새로 설치한 뒤 **가져오기** 로 복원)
+   - **고정 서명키(덮어쓰기 업데이트)** — 빌드는 매번 같은 고정 키스토어(RSA 2048 · 10000일, GitHub Secrets `ANDROID_KEYSTORE_BASE64` · `ANDROID_KEYSTORE_PASSWORD` · `ANDROID_KEY_ALIAS` · `ANDROID_KEY_PASSWORD`)로 서명되고 `versionCode` 가 `100 + 실행 번호` 로 자동 증가합니다.
+   - 이전 랜덤 debug 서명으로 설치된 앱은 서명이 달라 덮어쓰기가 거부되므로 **이번 1회만** 기존 앱을 삭제(미리 **내보내기**)하고 새로 설치(**가져오기** 로 복원)하면 되고, 그 뒤 `v26` 부터는 앱 삭제 없이 덮어쓰기 업데이트가 됩니다.
    - 앱 안에서 전화(`tel:`)·네이버지도·구글지도(`https:` · `nmap:`) 링크가 열리도록 `AndroidManifest.xml` 에 권한과 queries 가 추가돼 있습니다.
    - **v24 위치 권한** — 첫 실행 때 안드로이드 위치 권한(정확한 위치 · 대략적인 위치) 허용 창이 한 번 뜹니다(이미 허용돼 있거나 이미 한 번 물었으면 다시 묻지 않고, 거부해도 앱은 그대로 사용). 앱 안 `내 위치` 버튼을 누를 때도 필요하면 다시 요청합니다.
 
