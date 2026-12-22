@@ -13,6 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
+<meta name="app-version" content="v14">
+<!-- v14: PC·폴드 펼침(720px 이상) 2단 레이아웃 — 왼쪽 고정 큰 지도 · 오른쪽 탭/목록/정산 -->
 <style>
   *{box-sizing:border-box;}
   :root{
@@ -874,6 +876,41 @@
     .head{flex-wrap:wrap;}
     .headacts{flex:1 1 100%;justify-content:flex-end;}
   }
+
+  /* v14: PC·폴드 펼침 2단 레이아웃 (720px 이상) — 왼쪽 고정 큰 지도 · 오른쪽 탭/목록/정산.
+     720px 미만(폴드 접음·일반 폰)은 이 블록이 적용되지 않아 v13 과 완전히 같은 1단 그대로입니다. */
+  @media (min-width:720px){
+    .wrap{--v14-cw:min(100vw, 1760px); --v14-pad:18px; --v14-gap:16px; --v14-mapr:0.5;
+      max-width:1760px; margin:0 auto;
+      padding:12px var(--v14-pad) 0 calc(var(--v14-pad) + (var(--v14-cw) - 2 * var(--v14-pad)) * var(--v14-mapr) + var(--v14-gap));}
+    #pickupView{display:contents;}
+    #mapCard{position:fixed; top:12px; left:calc((100vw - var(--v14-cw)) / 2 + var(--v14-pad)); z-index:3;
+      width:calc((var(--v14-cw) - 2 * var(--v14-pad)) * var(--v14-mapr)); height:calc(100vh - 24px); height:calc(100dvh - 24px);
+      margin-top:0; display:flex; flex-direction:column; overflow:hidden;}
+    #mapCard > *{flex:none;}
+    #mapCard #mapOverview{flex:1 1 auto; min-height:140px; display:flex; flex-direction:column;}
+    #mapCard #pinMapWrap{flex:1 1 auto; min-height:0;}
+    #mapCard #pinMap{height:100%;}
+    #mapCard #mapDetailBox{flex:1 1 auto; min-height:0; display:flex; flex-direction:column;}
+    #mapCard #mapFrame{flex:1 1 auto; height:auto; min-height:200px;}
+    #mapCard .ovhint{display:none;}
+    #mapCard .mapinfo{padding-top:10px;}
+    #mapCard .dirrow{margin-top:8px;}
+    /* 접수·정산 탭에서도 왼쪽 지도는 그대로 두고 수거 탭의 나머지 내용만 숨긴다 */
+    body.mode-intake #pickupView[hidden], body.mode-settle #pickupView[hidden]{display:contents !important;}
+    body.mode-intake #pickupView > *:not(#mapCard), body.mode-settle #pickupView > *:not(#mapCard){display:none !important;}
+    /* 전체 날짜 검색 중에는 결과에 집중할 수 있게 가운데 정렬 1단(최대 860px) */
+    body.searching .wrap{max-width:860px; padding-left:var(--v14-pad); padding-right:var(--v14-pad);}
+  }
+  /* PC 넓은 화면(1200px 이상)은 지도 58.5% / 패널 41.5% 로 지도를 더 넓게 */
+  @media (min-width:1200px){
+    .wrap{--v14-mapr:0.585; --v14-gap:20px;}
+  }
+  /* 720~980px: 오른쪽 패널이 좁아 헤더 버튼이 넘치지 않게 줄바꿈 */
+  @media (min-width:720px) and (max-width:980px){
+    .head{flex-wrap:wrap;}
+    .headacts{flex:1 1 100%;justify-content:flex-end;}
+  }
 </style>
 </head>
 <body>
@@ -1136,7 +1173,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구
+   대형폐기물 수거 — 부산 동구 · v14 (PC·폴드 펼침 2단 레이아웃)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -3736,6 +3773,13 @@ function locateMe(kind) {
     }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
   } catch (e) { toast('내 위치를 가져오지 못했어요'); }
 }
+/* v14: 2단 레이아웃 전환·창 크기 변경 시 실시간 카카오맵 크기 재계산 */
+function relayoutKakaoMaps() {
+  ['inline', 'full'].forEach(function (kind) {
+    var m = KAKAO_LIVE.maps && KAKAO_LIVE.maps[kind];
+    if (m && typeof m.relayout === 'function') { try { m.relayout(); } catch (e) {} }
+  });
+}
 function initKakaoLive() {
   ['pinKakao', 'fsKakao'].forEach(function (id) {
     var el = $(id); if (!el || typeof el.addEventListener !== 'function') return;
@@ -3751,6 +3795,12 @@ function initKakaoLive() {
     if (typeof window !== 'undefined' && window && typeof window.addEventListener === 'function') {
       window.addEventListener('online', function () {
         if (KAKAO_LIVE.failed && kakaoJsKey() && !mapOfflineChosen()) { KAKAO_LIVE.failed = false; KAKAO_LIVE.sdkKey = ''; kakaoLiveSync(); }
+      });
+      /* v14: 창 크기·접기/펼치기로 1단↔2단 레이아웃이 바뀌면 카카오맵을 새 컨테이너 크기에 맞춘다 */
+      window.addEventListener('resize', function () {
+        if (typeof setTimeout !== 'function') { relayoutKakaoMaps(); return; }
+        if (typeof clearTimeout === 'function' && initKakaoLive._rt) clearTimeout(initKakaoLive._rt);
+        initKakaoLive._rt = setTimeout(function () { relayoutKakaoMaps(); }, 120);
       });
     }
   } catch (e) {}
@@ -4061,6 +4111,18 @@ function renderMapMeta(v, keepForAptPins) {
     else tl.hidden = true;
   }
 }
+/* v14: 2단 레이아웃(720px 이상) 판별 — 왼쪽 지도가 화면에 고정되므로 목록에서 골라도 지도로 스크롤하지 않고,
+   지도 핀을 누르면 오른쪽 목록의 해당 줄을 보여 준다. (720px 미만 모바일은 기존 v13 동작 그대로) */
+function wideTwoCol() {
+  try { if (typeof window !== 'undefined' && window && typeof window.matchMedia === 'function') return !!window.matchMedia('(min-width: 720px)').matches; } catch (e) {}
+  try { if (typeof window !== 'undefined' && window && window.innerWidth) return window.innerWidth >= 720; } catch (e) {}
+  return false;
+}
+function scrollRowIntoView(id) {
+  if (!wideTwoCol()) return;
+  var row = $('row-' + id);
+  if (row && row.scrollIntoView) { try { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+}
 function syncFrame(v) {
   if (ui.mapView !== 'detail' || !v) return;
   var frame = $('mapFrame'), nomap = $('mapNomap');
@@ -4081,6 +4143,7 @@ function selectPin(id) {
   ui.aptPinSel = null;
   renderDay({ skipMap: true });
   syncFrame(v);
+  scrollRowIntoView(id);
 }
 
 /* ---------------- storage writers (only on user action) ---------------- */
@@ -4367,8 +4430,11 @@ function applyModeUI() {
   if (iv) iv.hidden = (mode !== 'intake');
   if (sv) sv.hidden = (mode !== 'settle');
   if (document.body && document.body.classList) {
-    if (mode === 'intake') document.body.classList.add('intake-mode');
-    else document.body.classList.remove('intake-mode');
+    var bcl = document.body.classList;
+    if (mode === 'intake') bcl.add('intake-mode'); else bcl.remove('intake-mode');
+    /* v14: 720px 이상 2단 레이아웃에서 현재 탭에 따라 왼쪽 지도만 남기고 오른쪽 패널을 바꾸기 위한 body 클래스 */
+    bcl.remove('mode-pickup'); bcl.remove('mode-intake'); bcl.remove('mode-settle');
+    bcl.add(mode === 'intake' ? 'mode-intake' : (mode === 'settle' ? 'mode-settle' : 'mode-pickup'));
   }
   renderModeBar();
   var hs = $('headSub'); if (hs) hs.textContent = ((mode === 'intake') ? '월~금 접수 공책' : (mode === 'settle' ? '금~목 주간 정산' : '수거 노트')) + ' · ' + teamLabel(activeTeam());
@@ -7021,6 +7087,7 @@ function selectMap(id) {
     ui.aptPinSel = st.aptKey; ui.selectedId = st.id;
     renderDay({ skipMap: true });
     syncFrame(st);
+    if (wideTwoCol()) { scrollRowIntoView(st.id); return; }
     var cardA = $('mapCard');
     if (cardA && cardA.scrollIntoView) { try { cardA.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
     return;
@@ -7030,6 +7097,7 @@ function selectMap(id) {
   ui.aptPinSel = null;
   renderDay({ skipMap: true });
   syncFrame(v);
+  if (wideTwoCol()) { scrollRowIntoView(id); return; }
   var card = $('mapCard');
   if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
 }

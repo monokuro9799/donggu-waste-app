@@ -1,11 +1,11 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v13)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v14)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
  *  - Supabase(클라우드 동기화: *.supabase.co 의 Auth·REST 요청)는 절대 캐시하지 않고 그대로 통과
- *  - 버전을 올릴 때 CACHE 이름의 v13 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - 버전을 올릴 때 CACHE 이름의 v14 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v13';
+var CACHE = 'donggu-waste-pickup-v14';
 var PRECACHE = [
   './',
   './index.html',
