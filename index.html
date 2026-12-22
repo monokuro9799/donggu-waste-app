@@ -3783,12 +3783,15 @@ function locateMe(kind) {
     }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
   } catch (e) { toast('내 위치를 가져오지 못했어요'); }
 }
-/* v14: 2단 레이아웃 전환·창 크기 변경 시 실시간 카카오맵 크기 재계산 */
+/* v14: 2단 레이아웃 전환·창 크기 변경 시 실시간 카카오맵 크기 재계산 + 새 크기에 맞춰 핀 범위 다시 맞춤 */
 function relayoutKakaoMaps() {
+  var hasLive = false;
   ['inline', 'full'].forEach(function (kind) {
     var m = KAKAO_LIVE.maps && KAKAO_LIVE.maps[kind];
-    if (m && typeof m.relayout === 'function') { try { m.relayout(); } catch (e) {} }
+    if (m && typeof m.relayout === 'function') { try { m.relayout(); hasLive = true; } catch (e) {} }
+    KAKAO_LIVE.fitSig[kind] = '';
   });
+  if (hasLive) { try { kakaoLiveSync(); } catch (e) {} }
 }
 function initKakaoLive() {
   ['pinKakao', 'fsKakao'].forEach(function (id) {
