@@ -471,6 +471,8 @@
   .intakedaycard{margin-top:10px;padding:14px 16px;}
   .idaytitle{margin:0 0 6px;font-size:17px;font-weight:800;line-height:1.3;letter-spacing:-0.01em;color:var(--text);}
   .idaysub{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--quiet);}
+  .idaysub .paysubtxt.paycash{color:#15803D;font-weight:800;}
+  .idaysub .paysubtxt.paytransfer{color:#1D4ED8;font-weight:800;}
   .ibanner{margin:8px 0 0;padding:10px 12px;border-radius:14px;font-size:12.5px;line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
   .closedbanner,.weekendbanner,.warnbanner{background:var(--st-missing-bg);color:var(--amber);}
   .fullbanner{background:rgb(200 55 75 / .14);color:var(--red);}
@@ -482,8 +484,8 @@
   .irow{background:var(--card);border-radius:20px;padding:14px 16px;min-width:0;}
   .irowtop{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;}
   .badge.idaybadge{background:var(--key);color:var(--on-key);}
-  .badge.paycash{background:rgb(22 163 74 / .14);color:var(--green);}
-  .badge.paytransfer{background:rgb(37 99 235 / .14);color:var(--blue);}
+  .badge.paycash,.badge.paycard{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .badge.paytransfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
   .badge.closedbadge{background:rgb(200 55 75 / .14);color:var(--red);}
   .badge.weekendbadge{background:var(--st-missing-bg);color:var(--amber);}
   .iaddr{display:flex;align-items:center;min-height:44px;width:100%;border:0;background:transparent;padding:0;margin:0;color:var(--text);font:inherit;font-size:15.5px;font-weight:700;line-height:1.35;text-align:left;letter-spacing:-0.01em;cursor:pointer;}
@@ -599,10 +601,25 @@
   .chnbtn:active{transform:scale(.97);}
   .payseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;}
   .paybtn{min-height:44px;min-width:0;padding:0 6px;border:0;border-radius:12px;background:var(--fill);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
-  .paybtn[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
   .paybtn:active{transform:scale(.97);}
   .aaddform .paybtn{background:var(--card);}
-  .aaddform .paybtn[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .paybtn.paycash,.paybtn.paycard{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1.5px #86EFAC;}
+  .paybtn.paycash[aria-pressed="true"],.paybtn.paycard[aria-pressed="true"]{background:#16A34A;color:#FFFFFF;box-shadow:none;}
+  .paybtn.paytransfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1.5px #93C5FD;}
+  .paybtn.paytransfer[aria-pressed="true"]{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+  .aaddform .paybtn.paycash,.aaddform .paybtn.paycard{background:#E8F8EE;box-shadow:inset 0 0 0 1.5px #86EFAC;}
+  .aaddform .paybtn.paytransfer{background:#EBF3FF;box-shadow:inset 0 0 0 1.5px #93C5FD;}
+  .aaddform .paybtn.paycash[aria-pressed="true"],.aaddform .paybtn.paycard[aria-pressed="true"]{background:#16A34A;color:#FFFFFF;box-shadow:none;}
+  .aaddform .paybtn.paytransfer[aria-pressed="true"]{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+  .tagopt.full.payopt{box-shadow:inset 0 0 0 1.5px transparent;}
+  .payopt.paycash,.payopt.paycard{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1.5px #86EFAC;}
+  .payopt.paycash .dot,.payopt.paycard .dot{background:#16A34A;}
+  .payopt.paytransfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1.5px #93C5FD;}
+  .payopt.paytransfer .dot{background:#2563EB;}
+  .payopt.paycash[aria-pressed="true"],.payopt.paycard[aria-pressed="true"]{background:#16A34A;color:#FFFFFF;box-shadow:none;}
+  .payopt.paytransfer[aria-pressed="true"]{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+  .payopt[aria-pressed="true"] .dot{background:#FFFFFF;}
+  .payopt[aria-pressed="true"] .tick{color:#FFFFFF;}
   .badge.chncall{background:rgb(37 99 235 / .14);color:var(--blue);}
   .badge.chnsms{background:rgb(124 58 237 / .16);color:#7C3AED;}
   /* 아파트 구분 바 · 아파트 페이지 */
@@ -656,12 +673,34 @@
   /* 가격 · 결제 방법 합계 */
   .pricesum{margin:10px 0 2px;padding:10px 14px;}
   .psumline{margin:0;font-size:13px;font-weight:800;line-height:1.5;color:var(--text);}
+  .psumline .psumpay{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-weight:800;}
+  .psumline .psumpay.paycash,.psumline .psumpay.paycard{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .psumline .psumpay.paytransfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
+  .psumline .psumtot{font-weight:800;color:var(--text);}
+  .psumline .psumsep{color:var(--faint);}
   .pricepill{font-weight:800;}
-  .pricepill.has{background:rgb(31 122 77 / .14);color:var(--green);}
+  .pricepill.has{background:var(--fill);color:var(--text);}
+  .pricepill.paycash,.pricepill.paycard{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .pricepill.paytransfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
   .paysel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;}
   .zitem .pricepill{flex:none;font-size:12.5px;padding:0 10px;}
   .irowmid .pricepill{flex:none;font-size:12.5px;}
   .payhint{margin:0 0 6px;font-size:12px;color:var(--quiet);}
+  /* 접수 탭 결제 수단·미수거 필터 칩 */
+  .payfiltercard{margin:10px 0 2px;padding:10px 12px;}
+  .payfilterchips{display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+  .payfilterchip{min-height:40px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
+  .payfilterchip .n{font-size:11px;font-weight:800;line-height:1.5;padding:0 6px;border-radius:999px;background:rgb(17 18 20 / .08);}
+  .payfilterchip:active{transform:scale(.97);}
+  .payfilterchip.pf-all{background:#EEF1F6;color:#14181F;box-shadow:inset 0 0 0 1px #CBD2DC;}
+  .payfilterchip.pf-all[aria-pressed="true"]{background:#14181F;color:#FFFFFF;box-shadow:none;}
+  .payfilterchip.pf-cash,.payfilterchip.pf-card{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .payfilterchip.pf-cash[aria-pressed="true"],.payfilterchip.pf-card[aria-pressed="true"]{background:#16A34A;color:#FFFFFF;box-shadow:none;}
+  .payfilterchip.pf-transfer{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
+  .payfilterchip.pf-transfer[aria-pressed="true"]{background:#2563EB;color:#FFFFFF;box-shadow:none;}
+  .payfilterchip.pf-todo{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
+  .payfilterchip.pf-todo[aria-pressed="true"]{background:#D97706;color:#FFFFFF;box-shadow:none;}
+  .payfilterchip[aria-pressed="true"] .n{background:rgb(255 255 255 / .24);}
   /* 수거 목록에 합쳐진 아파트 정류장 행 (1곳 = 1정류장) */
   .aptrow{align-items:flex-start;}
   .aptlead{flex:none;width:44px;height:44px;margin-top:-10px;display:flex;align-items:center;justify-content:center;pointer-events:none;}
@@ -906,6 +945,9 @@
       <p class="intakehint">전화 순서: 주소 → 버릴 물건 → 수거 날짜 → 현금/카드 또는 송금 → 전화번호(통화 후 입력 가능)</p>
     </section>
     <section class="card intakedaycard" id="intakeDayCard" aria-label="선택한 날짜 접수 현황"></section>
+    <section class="card payfiltercard" id="intakePayFilterCard" aria-label="접수 결제 수단·미수거 필터">
+      <div class="payfilterchips" id="intakePayFilter" role="group" aria-label="접수 결제 수단 및 미수거 필터"></div>
+    </section>
     <div class="ilist" id="intakeList" aria-live="polite"></div>
     <div id="zenithView" hidden>
       <section class="card zheadcard" id="zenithHeadCard" aria-label="제니스 접수 현황"></section>
@@ -1550,22 +1592,24 @@ function renderSearch() {
     return (a.__searchIdx || 0) - (b.__searchIdx || 0);
   });
   if (document.body && document.body.classList) document.body.classList.add('searching');
-  var listHtml;
-  if (!hits.length) {
-    listHtml = '<p class="searchempty">"' + esc(String(q).trim()) + '"에 맞는 수거지가 없어요.<br>주소·전화번호·이름·품목·메모·태그로 찾아볼 수 있어요.</p>';
-  } else {
-    listHtml = hits.map(function (v) {
+  function searchListHtml(list) {
+    if (!list.length) return '<p class="searchempty">"' + esc(String(q).trim()) + '"에 맞는 수거지가 없어요.<br>주소·전화번호·이름·품목·메모·태그로 찾아볼 수 있어요.</p>';
+    return list.map(function (v) {
       if (v.__zenith) return zenithSearchRowHtml(v);
       if (v.__apt) return aptSearchRowHtml(v);
       return searchRowHtml(v);
     }).join('');
   }
-  searchTargets().forEach(function (t, ti) {
+  searchTargets().forEach(function (t) {
+    /* 접수 탭 검색 결과에는 접수 필터(현금·카드·송금·미수거)를 AND로 적용 */
+    var panelHits = (t.input === 'intakeSearchInput')
+      ? hits.filter(function (v) { return intakeFilterMatches(v, ui.intakePayFilter); })
+      : hits;
     var panel = $(t.panel); if (panel) panel.hidden = false;
     var clr = $(t.clear); if (clr) clr.hidden = false;
-    var cnt = $(t.count); if (cnt) cnt.textContent = '검색 결과 ' + hits.length + '건';
+    var cnt = $(t.count); if (cnt) cnt.textContent = '검색 결과 ' + panelHits.length + '건';
     var lst = $(t.list);
-    if (lst) lst.innerHTML = listHtml;
+    if (lst) lst.innerHTML = searchListHtml(panelHits);
   });
 }
 function closeSearchResults() {
@@ -4003,6 +4047,53 @@ function intakeStats(dayKey) {
   });
   return st;
 }
+/* 접수 필터(전체·현금·카드·송금·미수거): 결제 수단은 가격의 payMethod → 없으면 payType(송금 / 현금·카드) 순으로 판단.
+   '현금/카드'로만 지정된 항목은 현금·카드 두 필터 모두에 보여 어느 쪽이든 빠지지 않게 한다. */
+function intakePayKind(v) {
+  if (!v) return '';
+  var m = unitPayMethod(v.payMethod);
+  if (m) return m;
+  if (v.payType === 'transfer') return 'transfer';
+  if (v.payType === 'cash_card') return 'cash_card';
+  return '';
+}
+function intakeFilterMatches(v, f) {
+  f = f || ui.intakePayFilter || 'all';
+  if (f === 'all') return true;
+  if (f === 'todo') return !(v && v.done);
+  var k = intakePayKind(v);
+  if (f === 'cash' || f === 'card') return k === f || k === 'cash_card';
+  if (f === 'transfer') return k === 'transfer';
+  return true;
+}
+function intakePayFilterLabel(f) {
+  return f === 'cash' ? '현금' : f === 'card' ? '카드' : f === 'transfer' ? '송금' : f === 'todo' ? '미수거' : '전체';
+}
+/* 지금 접수 화면에 보이는 목록(일반 · 제니스 · 아파트 세대)을 필터 기준 목록으로 삼는다 */
+function intakeFilterSourceList() {
+  var k = ui.intakeDay;
+  var onApt = activeAptTab();
+  if (onApt) return aptUnits(onApt.id);
+  if (isZenithDay(k) && ui.zenithTab === 'zenith' && !onApt) return zenithEntries(k);
+  return intakeEntries(k);
+}
+function renderIntakePayFilter() {
+  var box = $('intakePayFilter'); if (!box) return;
+  var list = intakeFilterSourceList();
+  var c = { all: list.length, cash: 0, card: 0, transfer: 0, todo: 0 };
+  list.forEach(function (v) {
+    if (!v.done) c.todo++;
+    var k = intakePayKind(v);
+    if (k === 'cash' || k === 'cash_card') c.cash++;
+    if (k === 'card' || k === 'cash_card') c.card++;
+    if (k === 'transfer') c.transfer++;
+  });
+  var cur = ui.intakePayFilter || 'all';
+  var opts = [['all', '전체', 'pf-all'], ['cash', '현금', 'pf-cash'], ['card', '카드', 'pf-card'], ['transfer', '송금', 'pf-transfer'], ['todo', '미수거', 'pf-todo']];
+  box.innerHTML = opts.map(function (o) {
+    return '<button type="button" class="payfilterchip ' + o[2] + '" data-payfilter="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + ' <span class="n">' + c[o[0]] + '</span></button>';
+  }).join('');
+}
 function nextOpenWeekday(fromKey) {
   var k = fromKey;
   for (var i = 0; i < 60; i++) {
@@ -4061,6 +4152,7 @@ function initIntake() {
   ui.ieDay = null;
   ui.iePay = 'cash_card';
   ui.iePayTouched = false;
+  ui.intakePayFilter = 'all';
   ui.zenithTab = 'general';
   ui.zenithDong = 101;
   ui.zenithDelId = null;
@@ -4181,7 +4273,7 @@ function renderIntakeDayCard() {
       + '</div>';
   }
   html += '<div id="intakeDayBody"' + (anySub ? ' hidden' : '') + '>';
-  html += '<p class="idaysub">' + (k === tk ? '<span class="badge added">오늘</span> ' : '') + '참고 40~50건 · 현금·카드 ' + st.cash + ' · 송금 ' + st.transfer + ' · 번호 미입력 ' + st.noPhone + '</p>';
+  html += '<p class="idaysub">' + (k === tk ? '<span class="badge added">오늘</span> ' : '') + '참고 40~50건 · <span class="paysubtxt paycash">현금·카드 ' + st.cash + '</span> · <span class="paysubtxt paytransfer">송금 ' + st.transfer + '</span> · 번호 미입력 ' + st.noPhone + '</p>';
   if (!isWeekdayKey(k)) {
     var nm = nextMondayOf(k);
     html += '<div class="ibanner weekendbanner" id="intakeWeekendBanner"><span>주말 날짜예요 · 평일(월~금)로 옮길까요?</span>'
@@ -4218,7 +4310,7 @@ function intakeRowHtml(v) {
     : '<button type="button" class="pill iphone missingphone" data-intake-phone="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 전화번호 입력">번호 미입력</button>';
   var ipriceLabel = fmtPriceLabel(v.price, v.payMethod);
   var priceBtn = ipriceLabel
-    ? '<button type="button" class="pill pricepill has" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(ipriceLabel) + '">' + esc(ipriceLabel) + '</button>'
+    ? '<button type="button" class="pill pricepill has' + priceMethodClass(v.payMethod) + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(ipriceLabel) + '">' + esc(ipriceLabel) + '</button>'
     : '';
   return '<article class="irow" id="irow-' + esc(v.id) + '" data-intake-row="' + esc(v.id) + '" data-id="' + esc(v.id) + '">'
     + '<div class="irowtop">' + flags + '</div>'
@@ -4233,10 +4325,15 @@ function intakeRowHtml(v) {
 }
 function renderIntakeList() {
   var k = ui.intakeDay;
-  var entries = intakeEntries(k);
+  var all = intakeEntries(k);
   var box = $('intakeList'); if (!box) return;
-  if (!entries.length) {
+  if (!all.length) {
     box.innerHTML = '<p class="empty">' + esc(fullDayLabel(k)) + '에 접수된 항목이 없어요. 위의 "+ 새 접수"로 전화 접수를 적어 보세요.</p>';
+    return;
+  }
+  var entries = all.filter(function (v) { return intakeFilterMatches(v, ui.intakePayFilter); });
+  if (!entries.length) {
+    box.innerHTML = '<p class="empty">' + esc(intakePayFilterLabel(ui.intakePayFilter)) + ' 필터에 맞는 접수가 없어요. 위의 필터를 바꿔 보세요.</p>';
     return;
   }
   box.innerHTML = entries.map(intakeRowHtml).join('');
@@ -4247,6 +4344,7 @@ function renderIntake() {
   renderTally();
   renderIntakeChips();
   renderIntakeDayCard();
+  renderIntakePayFilter();
   renderIntakeList();
   renderZenith();
   renderApt();
@@ -4315,8 +4413,8 @@ function gotoPickupForDay(dayKey) {
   toast(fullDayLabel(dayKey) + ' 수거 목록으로 왔어요');
 }
 function payOptsHtml(prefix, cur) {
-  return '<button type="button" class="tagopt full payopt" data-sheet="' + prefix + 'payset" data-pay="cash_card" aria-pressed="' + (cur === 'cash_card') + '"><i class="dot" style="background:#1F7A4D"></i>직접 현금/카드' + (cur === 'cash_card' ? '<span class="tick">당일 전화</span>' : '') + '</button>'
-    + '<button type="button" class="tagopt full payopt" data-sheet="' + prefix + 'payset" data-pay="transfer" aria-pressed="' + (cur === 'transfer') + '"><i class="dot" style="background:#2563EB"></i>집에 없음 · 송금' + (cur === 'transfer' ? '<span class="tick">송금</span>' : '') + '</button>';
+  return '<button type="button" class="tagopt full payopt paycash" data-sheet="' + prefix + 'payset" data-pay="cash_card" aria-pressed="' + (cur === 'cash_card') + '"><i class="dot"></i>직접 현금/카드' + (cur === 'cash_card' ? '<span class="tick">당일 전화</span>' : '') + '</button>'
+    + '<button type="button" class="tagopt full payopt paytransfer" data-sheet="' + prefix + 'payset" data-pay="transfer" aria-pressed="' + (cur === 'transfer') + '"><i class="dot"></i>집에 없음 · 송금' + (cur === 'transfer' ? '<span class="tick">송금</span>' : '') + '</button>';
 }
 function chnOptsHtml(prefix, cur) {
   var c = cur === 'sms' ? 'sms' : 'call';
@@ -4799,7 +4897,7 @@ function zenithRowHtml(z) {
   return '<article class="zitem' + (z.done ? ' zdoneitem' : '') + '" id="zrow-' + esc(z.id) + '" data-zenith-row="' + esc(z.id) + '" data-id="' + esc(z.id) + '" data-dong="' + z.dong + '">'
     + '<div class="zunit">'
     + '<button type="button" class="zhobtn" data-zenith-edit="' + esc(z.id) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 수정') + '">' + esc(z.ho) + '호</button>'
-    + '<button type="button" class="pill pricepill' + (z.price ? ' has' : '') + '" data-zenith-price="' + esc(z.id) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 가격 ' + (fmtPriceLabel(z.price, z.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(z.price, z.payMethod) || '금액 입력') + '</button>'
+    + '<button type="button" class="pill pricepill' + (z.price ? ' has' + priceMethodClass(z.payMethod) : '') + '" data-zenith-price="' + esc(z.id) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 가격 ' + (fmtPriceLabel(z.price, z.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(z.price, z.payMethod) || '금액 입력') + '</button>'
     + (z.payType ? payBadgeHtml(z) : '')
     + unitChnTagHtml(z.channel)
     + (z.done ? '<span class="badge zdoneb">수거</span>' : '')
@@ -4866,9 +4964,14 @@ function openZenithAdd() {
 function renderZenithList() {
   var k = ui.intakeDay;
   var box = $('zenithList'); if (!box) return;
-  var entries = zenithEntries(k);
-  if (!entries.length) {
+  var allEntries = zenithEntries(k);
+  if (!allEntries.length) {
     box.innerHTML = '<p class="empty zempty">' + esc(fullDayLabel(k)) + ' 제니스 접수가 아직 없어요. 위 <b>+ 새 접수</b> 버튼으로 추가해 보세요.</p>';
+    return;
+  }
+  var entries = allEntries.filter(function (z) { return intakeFilterMatches(z, ui.intakePayFilter); });
+  if (!entries.length) {
+    box.innerHTML = '<p class="empty zempty">' + esc(intakePayFilterLabel(ui.intakePayFilter)) + ' 필터에 맞는 제니스 접수가 없어요. 위의 필터를 바꿔 보세요.</p>';
     return;
   }
   var html = '';
@@ -5119,6 +5222,10 @@ function fmtPriceLabel(price, method) {
   var l = priceMethodLabel(method);
   return l ? l + ' ' + p : p;
 }
+function priceMethodClass(method) {
+  var m = unitPayMethod(method);
+  return m === 'transfer' ? ' paytransfer' : (m === 'cash' ? ' paycash' : (m === 'card' ? ' paycard' : ''));
+}
 function itemPrice(id) { return normPrice(sGet(K.price(id))) || ''; }
 function setItemPrice(id, val) {
   var d = normPrice(val);
@@ -5136,7 +5243,7 @@ function setItemPayMethod(id, m) {
 function priceMethodBtnsHtml(cur) {
   var c = unitPayMethod(cur);
   function btn(kind, label) {
-    return '<button type="button" class="paybtn psel' + (c === kind ? ' on' : '') + '" data-sheet="priceset" data-method="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
+    return '<button type="button" class="paybtn psel' + (c === kind ? ' on' : '') + priceMethodClass(kind) + '" data-sheet="priceset" data-method="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
   }
   return btn('cash', '현금') + btn('card', '카드') + btn('transfer', '송금');
 }
@@ -5162,17 +5269,27 @@ function priceSummaryText(t) {
   parts.push('통합 합계 ' + won(t.total));
   return parts.join(' · ');
 }
+function priceSummaryHtml(t) {
+  var parts = [
+    '<span class="psumpay paycash">현금 ' + won(t.cash) + '</span>',
+    '<span class="psumpay paycard">카드 ' + won(t.card) + '</span>',
+    '<span class="psumpay paytransfer">송금 ' + won(t.transfer) + '</span>'
+  ];
+  if (t.other > 0) parts.push('<span class="psumpay pother">미분류 ' + won(t.other) + '</span>');
+  parts.push('<span class="psumtot">통합 합계 ' + won(t.total) + '</span>');
+  return parts.join('<span class="psumsep"> · </span>');
+}
 function renderPriceSummaries() {
   var pb = $('priceSummary');
   if (pb) {
     var tp = ui.day ? priceTotalsFor(ui.day) : { count: 0 };
-    if (tp.count > 0) { pb.hidden = false; pb.innerHTML = '<p class="psumline" id="priceSummaryText">' + esc(priceSummaryText(tp)) + '</p>'; }
+    if (tp.count > 0) { pb.hidden = false; pb.innerHTML = '<p class="psumline" id="priceSummaryText">' + priceSummaryHtml(tp) + '</p>'; }
     else { pb.hidden = true; pb.innerHTML = ''; }
   }
   var ib = $('intakePriceSummary');
   if (ib) {
     var ti = ui.intakeDay ? priceTotalsFor(ui.intakeDay) : { count: 0 };
-    if (ti.count > 0) { ib.hidden = false; ib.innerHTML = '<p class="psumline" id="intakePriceSummaryText">' + esc(priceSummaryText(ti)) + '</p>'; }
+    if (ti.count > 0) { ib.hidden = false; ib.innerHTML = '<p class="psumline" id="intakePriceSummaryText">' + priceSummaryHtml(ti) + '</p>'; }
     else { ib.hidden = true; ib.innerHTML = ''; }
   }
 }
@@ -5431,8 +5548,9 @@ function unitChannel(v) { return (v === 'call' || v === 'sms') ? v : ''; }
 function unitPayBtnsHtml(attr, cur, sheetPrefix) {
   var c = cur === 'cash_card' ? 'cash_card' : 'transfer';
   function btn(kind, label) {
-    if (sheetPrefix) return '<button type="button" class="paybtn" data-sheet="' + sheetPrefix + 'payset" data-pay="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
-    return '<button type="button" class="paybtn" ' + attr + '="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
+    var cls = 'paybtn' + (kind === 'transfer' ? ' paytransfer' : ' paycash');
+    if (sheetPrefix) return '<button type="button" class="' + cls + '" data-sheet="' + sheetPrefix + 'payset" data-pay="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
+    return '<button type="button" class="' + cls + '" ' + attr + '="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
   }
   return btn('transfer', '집에 없음 · 송금') + btn('cash_card', '직접 현금/카드');
 }
@@ -5861,7 +5979,7 @@ function aptUnitRowHtml(a, u) {
   return '<article class="zitem aunit' + (u.done ? ' zdoneitem' : '') + '" id="arow-' + esc(u.id) + '" data-apt-unit-row="' + esc(u.id) + '" data-id="' + esc(u.id) + '" data-dong="' + u.dong + '">'
     + '<div class="zunit">'
     + '<button type="button" class="zhobtn" data-apt-unit-edit="' + esc(u.id) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 수정') + '">' + esc(u.ho) + '호</button>'
-    + '<button type="button" class="pill pricepill' + (u.price ? ' has' : '') + '" data-apt-unit-price="' + esc(u.id) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 가격 ' + (fmtPriceLabel(u.price, u.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(u.price, u.payMethod) || '금액 입력') + '</button>'
+    + '<button type="button" class="pill pricepill' + (u.price ? ' has' + priceMethodClass(u.payMethod) : '') + '" data-apt-unit-price="' + esc(u.id) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 가격 ' + (fmtPriceLabel(u.price, u.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(u.price, u.payMethod) || '금액 입력') + '</button>'
     + (u.payType ? payBadgeHtml(u) : '')
     + unitChnTagHtml(u.channel)
     + (u.done ? '<span class="badge zdoneb">수거</span>' : '')
@@ -5930,13 +6048,16 @@ function aptUnitAddSheetHtml(a, dong) {
 }
 function renderAptList(a) {
   var box = $('aptList'); if (!box) return;
-  var units = aptUnits(a.id);
-  var blds = aptBuildingList(a, units);
+  var allUnits = aptUnits(a.id);
+  var blds = aptBuildingList(a, allUnits);
+  var units = allUnits.filter(function (u) { return intakeFilterMatches(u, ui.intakePayFilter); });
   var byD = {}; blds.forEach(function (d) { byD[d] = []; });
   units.forEach(function (u) { if (!byD[u.dong]) byD[u.dong] = []; byD[u.dong].push(u); });
-  var html = '';
+  var html = '', shown = 0;
   blds.forEach(function (d) {
     var list = byD[d] || [];
+    if (ui.intakePayFilter !== 'all' && !list.length) return;
+    shown++;
     var doneN = 0; list.forEach(function (u) { if (u.done) doneN++; });
     html += '<section class="agroup" data-apt-group="' + d + '">'
       + '<h4 class="zghead aghead">' + d + '동 <span class="agcount" id="agcount-' + d + '">(' + list.length + '건)</span>' + (doneN ? '<span class="zgdone">수거 ' + doneN + '</span>' : '') + '</h4>'
@@ -5947,6 +6068,7 @@ function renderAptList(a) {
       + '</section>';
   });
   if (!blds.length) html = '<p class="empty aemptyall">' + esc(a.name) + '에 표시할 동이 없어요. 설정에서 동 범위를 바꿔 보세요.</p>';
+  else if (!shown) html = '<p class="empty aemptyall">' + esc(a.name) + ' · ' + esc(intakePayFilterLabel(ui.intakePayFilter)) + ' 필터에 맞는 세대가 없어요.</p>';
   box.innerHTML = html;
 }
 function renderApt() {
@@ -6429,7 +6551,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   var memo = v.memo ? '<p class="memo"><span class="ml">현장 메모</span>' + esc(v.memo) + '</p>' : '';
   var acts = '';
   var priceLabel = fmtPriceLabel(v.price, v.payMethod);
-  acts += '<button type="button" class="pill pricepill' + (v.price ? ' has' : '') + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(priceLabel || '입력') + '">' + (priceLabel ? esc(priceLabel) : '금액 입력') + '</button>';
+  acts += '<button type="button" class="pill pricepill' + (v.price ? ' has' + priceMethodClass(v.payMethod) : '') + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(priceLabel || '입력') + '">' + (priceLabel ? esc(priceLabel) : '금액 입력') + '</button>';
   acts += '<button type="button" class="pill stpill" data-act="status" data-id="' + esc(v.id) + '" aria-label="수거 상태 변경 (지금: ' + statusLabel(st) + ')"><i class="dot" style="background:' + statusDot(st) + '"></i>' + statusLabel(st) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   acts += '<button type="button" class="pill tagpill" data-act="tag" data-id="' + esc(v.id) + '" aria-label="폴더 태그 변경"><i class="dot" style="background:' + dot + '"></i>' + esc(v.tag) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   acts += '<button type="button" class="pill" data-act="map" data-id="' + esc(v.id) + '">지도</button>';
@@ -7995,6 +8117,15 @@ document.addEventListener('click', function (e) {
 
   el = t.closest('[data-ac-pick]');
   if (el) { acPickAttr(el); return; }
+
+  el = t.closest('[data-payfilter]');
+  if (el) {
+    var pfv = el.getAttribute('data-payfilter');
+    ui.intakePayFilter = (pfv === 'cash' || pfv === 'card' || pfv === 'transfer' || pfv === 'todo') ? pfv : 'all';
+    renderIntake();
+    if (ui.searchQuery) renderSearch();
+    return;
+  }
 
   el = t.closest('[data-status]');
   if (el) { ui.status = el.getAttribute('data-status'); renderDay({ skipMap: true }); return; }

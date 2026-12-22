@@ -16,7 +16,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v5) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
+| `sw.js` | 서비스 워커(v6) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
@@ -180,9 +180,11 @@ GitHub Pages 주소를 Chrome(Android) 또는 Safari(iPhone)로 열고:
 
 1. **한글 이름 로그인 + 선택형 클라우드 동기화 (Supabase)** — 5-2번. 이메일 없이 `이름 + 비밀번호` 로 로그인/회원가입, 로그인 시 양방향 병합, 변경 시 800ms 디바운스 자동 저장, 상단 `동기화` 버튼·상태 배지(`오프라인`/`로그인 필요`/`동기화 중`/`동기화됨`). 로그인하지 않아도 로컬 전용으로 100% 동작합니다.
 2. **헤더 왼쪽 상단 팀 버튼 `범일팀 ▾` → 드롭다운으로 `범일팀` / `초량팀` 전환** — 5-3번. 가로 팀 세그먼트 바를 없애고 현재 팀 버튼 + 드롭다운으로 바꿨습니다. 범일팀은 기존 `w.*`, 초량팀은 `t2.*` 로 데이터를 완전 분리(공통 설정 `w.cfg.*` 는 공유).
-3. **서비스 워커 v5** — `CACHE_NAME` `donggu-waste-pickup-v4` → `v5`, `*.supabase.co` 요청은 캐시하지 않고 통과.
+3. **서비스 워커 v6** — `CACHE_NAME` `donggu-waste-pickup-v5` → `v6`, `*.supabase.co` 요청은 캐시하지 않고 통과.
    - **Supabase URL 오리진 정규화** — `/rest/v1` 등 경로가 붙은 Project URL 을 붙여넣어도 `https://<ref>.supabase.co` 오리진만 저장·사용.
    - **시작 로그인 게이트 선택 팀 칩 대비 수정** — 선택된 칩(`aria-pressed="true"` · `.on`)을 진한 네이비(`#14181F`) 배경 + 흰 글씨(`#FFFFFF`, `font-weight:700`)로 표시.
+   - **결제 수단 색상 통일** — `현금`·`카드`는 초록 계열(`#E8F8EE` 배경 · `#15803D` 글씨 · `#86EFAC` 테두리, 선택 시 `#16A34A` + 흰 글씨), `송금`은 파랑 계열(`#EBF3FF` 배경 · `#1D4ED8` 글씨 · `#93C5FD` 테두리, 선택 시 `#2563EB` + 흰 글씨)로 배지·선택 버튼·가격 필·결제 수단별 합계 줄 전체에 적용.
+   - **접수 탭 결제·미수거 필터** — `전체 | 현금 | 카드 | 송금 | 미수거` 칩 바(개수 표시)로 일반 접수·제니스·아파트 세대 목록을 필터링. `미수거`는 `!done`만, 결제 수단 필터는 가격의 결제 방법(없으면 접수 방식 `송금`/`현금·카드`) 기준이며 검색어와 AND로 적용.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,
