@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v17">
+<meta name="app-version" content="v18">
+<!-- v18: 정산 미입력·금액 확인 칩 + 정산 복사 · 큰 글씨 모드(기기별 w.cfg.largeText) · 새 버전 있음 배너 · 수거 날짜 탭=접수 날짜 탭 통일 -->
 <!-- v17: 데이터 백업·복원 팀별 범위 선택(전체 통합 | 범일팀만 | 초량팀만) · 헤더 백업 버튼은 2차 비번 없이 바로 백업 시트 · 키 설정은 🔒 관리자 설정 · 백업 탭에 그대로 -->
 <style>
   *{box-sizing:border-box;}
@@ -928,10 +929,191 @@
     #mapCard .mapinfo{padding-top:6px;}
     #mapCard .maplinks{margin-top:6px;}
   }
+
+  /* v18: 정산 미입력 · 금액 확인 필요 칩 + 정산 복사 버튼 */
+  .settlealerts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;min-width:0;}
+  .settlealert{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border:0;border-radius:999px;font:inherit;font-size:12.5px;font-weight:800;line-height:1.25;white-space:nowrap;}
+  .settlealert b{font-weight:800;}
+  .settlealert.missing{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;cursor:pointer;}
+  .settlealert.suspect{background:#FEF2F2;color:#DC2626;box-shadow:inset 0 0 0 1px #FCA5A5;cursor:pointer;}
+  .settlealert.ok{background:var(--fill);color:var(--green);box-shadow:inset 0 0 0 1px rgb(31 122 77 / .35);}
+  .settlealert:active{transform:scale(.97);}
+  .settleacts{display:flex;margin:10px 0 0;}
+  .settlecopybtn{flex:1 1 auto;min-height:44px;font-size:13.5px;font-weight:800;}
+  @media (prefers-color-scheme: dark){
+    .settlealert.missing{background:rgb(217 119 6 / .2);color:#FCD34D;}
+    .settlealert.suspect{background:rgb(220 38 38 / .2);color:#FCA5A5;}
+    .settlealert.ok{color:#4ADE80;}
+  }
+  /* v18: 설정 — 큰 글씨 모드 토글 스위치 */
+  .switchrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 12px;border:0;border-radius:16px;background:var(--fill);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .12s ease-out;}
+  .switchrow:active{transform:scale(.985);}
+  .switchlab{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:800;line-height:1.3;}
+  .switchsub{flex:none;font-size:11.5px;font-weight:700;color:var(--quiet);white-space:nowrap;}
+  .switchtrack{flex:none;position:relative;width:52px;height:30px;border-radius:999px;background:var(--faint);transition:background .15s ease-out;}
+  .switchknob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 4px rgb(0 0 0 / .25);transition:transform .15s ease-out;}
+  .switchrow.on .switchtrack{background:#16A34A;}
+  .switchrow.on .switchknob{transform:translateX(22px);}
+  /* v18: 새 버전 있음 배너 */
+  .updatebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 10px 8px 14px;border-radius:14px;background:#14181F;color:#FFFFFF;font-size:13px;font-weight:800;line-height:1.3;}
+  .updatebtn{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:#FFFFFF;color:#111214;font:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out;}
+  .updatebtn:active{transform:scale(.96);}
+  @media (prefers-color-scheme: dark){
+    .updatebar{background:#F4F5F7;color:#111214;}
+    .updatebtn{background:#111214;color:#FFFFFF;}
+  }
+  .pickupweek,#intakeWeek{min-width:0;max-width:100%;}
+  /* v18: 큰 글씨 모드 (html.large-text · 기기별 w.cfg.largeText) — 글씨·주요 터치 타깃 약 1.25배.
+     가로 스크롤이 생기지 않도록 고정폭 항목은 flex-basis만 조금 넓히고 나머지는 줄바꿈·min-width:0 에 맡긴다. */
+  html.large-text .head h1{font-size:26px;}
+  html.large-text .head .sub{font-size:15.5px;}
+  html.large-text .headbtn{font-size:15.5px;min-height:48px;padding:0 12px;}
+  html.large-text .teamswitch{font-size:16px;min-height:44px;}
+  html.large-text .syncbadge{font-size:13px;}
+  html.large-text .syncnotice,html.large-text .readonlybar{font-size:14px;}
+  html.large-text .modebtn{font-size:17.5px;min-height:52px;}
+  html.large-text .modebtn.settlemode{flex:0 0 88px;font-size:16px;}
+  html.large-text .iweekbar{gap:4px;}
+  html.large-text .iweeklab,html.large-text .settlenav .iweeklab{font-size:15px;}
+  html.large-text .iweeknav,html.large-text .settlenav .iweeknav{font-size:14.5px;min-height:46px;padding:0 8px;}
+  html.large-text .idaystrip{gap:5px;}
+  html.large-text .iday{min-height:86px;}
+  html.large-text .iday .iwd{font-size:16px;}
+  html.large-text .iday .idt{font-size:14.5px;}
+  html.large-text .iday .icnt{font-size:13px;}
+  html.large-text .iday .izcnt{font-size:11px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-align:center;}
+  html.large-text .iday .iclosed{font-size:11.5px;}
+  html.large-text .hero .lab{font-size:16px;}
+  html.large-text .hero .fig{font-size:42px;}
+  html.large-text .misscount{font-size:15.5px;}
+  html.large-text .misscount b{font-size:19px;}
+  html.large-text .splitline{font-size:15.5px;}
+  html.large-text .btn-add,html.large-text .btn-note{font-size:18px;min-height:52px;}
+  html.large-text .hint{font-size:15px;}
+  html.large-text .pill{font-size:16px;min-height:48px;padding:0 13px;}
+  html.large-text .seg button{font-size:17px;min-height:50px;}
+  html.large-text .seg.statusseg button{font-size:15.5px;}
+  html.large-text .segsm button{font-size:16px;}
+  html.large-text .tagchip{font-size:16px;min-height:48px;}
+  html.large-text .tagchip .n{font-size:14px;}
+  html.large-text .sortrow .lbl,html.large-text .listcount,html.large-text .routehint,html.large-text .myorderbar{font-size:14.5px;}
+  html.large-text .searchbox{min-height:56px;}
+  html.large-text .searchbox input{font-size:18px;}
+  html.large-text .searchhint{font-size:14px;}
+  html.large-text .searchcount{font-size:15px;}
+  html.large-text .srow .saddr,html.large-text .saddr{font-size:18.5px;}
+  html.large-text .smeta{font-size:16px;}
+  html.large-text .srowmemo{font-size:15px;}
+  html.large-text .badge{font-size:14px;min-height:26px;}
+  html.large-text .daybadge{font-size:14px;min-height:26px;}
+  html.large-text .srowgo{font-size:13.5px;}
+  html.large-text .addr{font-size:19px;}
+  html.large-text .meta{font-size:16px;}
+  html.large-text .meta.hasimg .goods{font-size:15px;}
+  html.large-text .gpruned{font-size:13.5px;}
+  html.large-text .memo{font-size:15.5px;}
+  html.large-text .memo .ml{font-size:13.5px;}
+  html.large-text .acts .pill{font-size:14.5px;}
+  html.large-text .empty{font-size:15.5px;}
+  html.large-text .more summary{font-size:16px;min-height:56px;}
+  html.large-text .hrow .hmain{font-size:16.5px;}
+  html.large-text .hrow .hsub{font-size:14px;}
+  html.large-text .cancelled li{font-size:15.5px;}
+  html.large-text .cancelled .cnote{font-size:14px;}
+  html.large-text .mapaddr{font-size:18px;}
+  html.large-text .mapgoods{font-size:15.5px;}
+  html.large-text .mapnote{font-size:14px;}
+  html.large-text .maptagrow{font-size:14.5px;}
+  html.large-text .pinreq .pill{font-size:15.5px;}
+  html.large-text .pinreqnote{font-size:13.5px;}
+  html.large-text .dirhead{font-size:14.5px;}
+  html.large-text .dirhead .dirsub{font-size:13.5px;}
+  html.large-text .dirnote{font-size:13.5px;}
+  html.large-text .roadtoggle,html.large-text .locbtn,html.large-text .fsbtn{font-size:15px;}
+  html.large-text .seglive button{font-size:13.5px;}
+  html.large-text .fsbar .pill{font-size:15px;}
+  html.large-text .fsinfo .fsaddr{font-size:19px;}
+  html.large-text .fsinfo .fsgoodsm{font-size:15.5px;}
+  html.large-text .tallydate{font-size:14.5px;}
+  html.large-text .tallylab{font-size:17px;}
+  html.large-text .tallytotal{font-size:30px;}
+  html.large-text .tallyunit,html.large-text .tallysub,html.large-text .tallyinq{font-size:13.5px;}
+  html.large-text .tallypplab{font-size:17px;}
+  html.large-text .tallyppnum{font-size:23px;}
+  html.large-text .btn-intake-add{font-size:19px;min-height:56px;}
+  html.large-text .intakehint{font-size:14.5px;}
+  html.large-text .idaytitle,html.large-text .ztitle{font-size:21px;}
+  html.large-text .idaysub,html.large-text .zsub{font-size:15.5px;}
+  html.large-text .zaddr{font-size:14.5px;}
+  html.large-text .ibanner{font-size:15.5px;}
+  html.large-text .ibanner .pill{font-size:14.5px;}
+  html.large-text .iaddr{font-size:19px;min-height:48px;}
+  html.large-text .imeta{font-size:16px;}
+  html.large-text .irow .stel.iphone,html.large-text .zitem .stel.iphone{font-size:16px;}
+  html.large-text .pricepill,html.large-text .zitem .pricepill,html.large-text .irowmid .pricepill{font-size:14.5px;}
+  html.large-text .pill.iphone.missingphone,html.large-text .zitem .pill.iphone.missingphone{font-size:14px;}
+  html.large-text .iacts .pill{font-size:14.5px;}
+  html.large-text .payfilterchip{font-size:15.5px;min-height:44px;}
+  html.large-text .payfilterchip .n{font-size:13px;}
+  html.large-text .datebox{font-size:15px;}
+  html.large-text .datebox .datefull{font-size:16.5px;}
+  html.large-text .datebox .daterange,html.large-text .datebox .datecnt{font-size:14px;}
+  html.large-text .datenote{font-size:14.5px;}
+  html.large-text .ztab{font-size:15px;min-height:48px;}
+  html.large-text .aptaddbtn{font-size:15px;}
+  html.large-text .zdong{font-size:16px;}
+  html.large-text .zinput{font-size:20px;min-height:48px;}
+  html.large-text .zaddbtn{font-size:17px;}
+  html.large-text .zhobtn{font-size:21px;}
+  html.large-text .zmemo{font-size:14.5px;}
+  html.large-text .zgchip{font-size:13px;min-height:36px;}
+  html.large-text .zgroup .zghead,html.large-text .aghead{font-size:15.5px;}
+  html.large-text .agcount{font-size:14px;}
+  html.large-text .aaddbtn{font-size:15.5px;}
+  html.large-text .achip{font-size:14.5px;}
+  html.large-text .ahint{font-size:14.5px;}
+  html.large-text .settlelab{font-size:15.5px;}
+  html.large-text .settletotal{font-size:42px;}
+  html.large-text .settlecnt{font-size:16px;}
+  html.large-text .settlechip{font-size:15.5px;min-height:36px;}
+  html.large-text .settlealert{font-size:15.5px;min-height:42px;}
+  html.large-text .settlenote,html.large-text .settleempty{font-size:15px;}
+  html.large-text .settleweekhint{font-size:14px;}
+  html.large-text .settleweekbtn{font-size:14.5px;min-height:42px;}
+  html.large-text .settlecopybtn{font-size:15.5px;min-height:50px;}
+  html.large-text .settlerow{min-height:54px;}
+  html.large-text .settlerow .sdate{font-size:17.5px;}
+  html.large-text .settlerow .scnt{font-size:15.5px;}
+  html.large-text .settlerow .stot{font-size:17.5px;}
+  html.large-text .settlerow .spay{font-size:14.5px;}
+  html.large-text .sheet h2{font-size:19px;}
+  html.large-text .field label{font-size:14.5px;}
+  html.large-text .field input,html.large-text .field textarea{font-size:20px;min-height:48px;}
+  html.large-text .field textarea#importText{font-size:15px;}
+  html.large-text .tagopt{font-size:15.5px;}
+  html.large-text .tagopt.full{font-size:18px;}
+  html.large-text .sbtn{font-size:18px;min-height:52px;}
+  html.large-text .sethead{font-size:18px;}
+  html.large-text .footnote,html.large-text .notesrc{font-size:15px;}
+  html.large-text .scopelabel{font-size:14.5px;}
+  html.large-text .scopebtn{font-size:15px;min-height:46px;}
+  html.large-text .switchrow{min-height:62px;}
+  html.large-text .switchlab{font-size:17px;}
+  html.large-text .switchsub{font-size:13.5px;}
+  html.large-text .toast{font-size:15.5px;}
+  html.large-text .authbrand h2{font-size:22px;}
+  html.large-text .authbrand p,html.large-text .authmsg{font-size:14.5px;}
+  html.large-text .authcheck{font-size:15.5px;}
+  html.large-text .authlink{font-size:14.5px;}
+  html.large-text .teamchip{font-size:15.5px;min-height:46px;}
+  html.large-text .updatebar{font-size:15.5px;}
+  html.large-text .updatebtn{font-size:14.5px;min-height:40px;}
+  html.large-text .adminuname,html.large-text .adminumeta{font-size:15px;}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="updatebar" id="updateBanner" role="status" hidden><span id="updateBannerText">새 버전이 있어요</span><button type="button" class="updatebtn" id="updateReloadBtn" data-version-reload="1">지금 새로고침</button></div>
   <header class="head">
     <div class="headleft">
       <button type="button" class="teamswitch" id="teamBtn" data-teamtoggle="1" aria-haspopup="menu" aria-expanded="false" aria-controls="teamDrop" aria-label="팀 변경 (현재 범일팀)"><span id="teamBtnLabel">범일팀</span><span class="caret" aria-hidden="true">▾</span></button>
@@ -978,7 +1160,7 @@
 
   <section class="card pricesum" id="priceSummary" aria-label="선택한 날짜 가격 합계" hidden></section>
 
-  <nav class="days" id="dayChips" aria-label="날짜 선택"></nav>
+  <nav class="pickupweek" id="dayChips" aria-label="월~금 수거 날짜"></nav>
 
   <section class="searchsec" aria-label="전체 날짜 검색">
     <div class="searchbox">
@@ -1190,7 +1372,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v17 (팀별 백업·업로드 · 백업 버튼 비번 없이 열기)
+   대형폐기물 수거 — 부산 동구 · v18 (정산 미입력·금액 확인 칩 + 정산 복사 · 큰 글씨 모드 · 새 버전 배너 · 수거 날짜 탭 통일)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1282,6 +1464,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
+var APP_VERSION = 'v18'; /* v18: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '내 장소', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil' };
 
@@ -1297,6 +1480,7 @@ var CFG_ACTIVE_TEAM = 'w.cfg.activeTeam';
 var SYNC_SESSION_KEY = 'w.sync.session'; /* 공통 고정 키 — 팀 라우팅·클라우드 업로드·백업 제외 */
 var SYNC_META_KEY = 'w.sync.meta';
 var CFG_AUTO_LOGIN = 'w.cfg.autoLogin'; /* 'true' | 'false' — 시작 로그인 게이트의 자동 로그인 (기본 true) */
+var CFG_LARGE_TEXT = 'w.cfg.largeText'; /* v18: '1' | '0' — 큰 글씨 모드 (기기별 로컬 전용 · w.cfg.* → 클라우드 동기화·백업 제외) */
 var AUTH_SKIP_KEY = 'w.auth.skip'; /* sessionStorage 전용 — 이번 탭에서 '오프라인으로 계속' 선택 */
 function teamLabel(t) { return t === 'choryang' ? '초량팀' : '범일팀'; }
 function activeTeam() {
@@ -4462,51 +4646,82 @@ function applyModeUI() {
   var hs = $('headSub'); if (hs) hs.textContent = ((mode === 'intake') ? '월~금 접수 공책' : (mode === 'settle' ? '금~목 주간 정산' : '수거 노트')) + ' · ' + teamLabel(activeTeam());
 }
 function setMode(mode) {
-  ui.mode = (mode === 'intake') ? 'intake' : (mode === 'settle' ? 'settle' : 'pickup');
+  var nextMode = (mode === 'intake') ? 'intake' : (mode === 'settle' ? 'settle' : 'pickup');
+  var prevMode = ui.mode;
+  ui.mode = nextMode;
   ssSet('w.mode', ui.mode);
+  /* v18: 수거 ↔ 접수 탭 전환 시 선택한 날짜를 서로 이어 준다 (같은 주간 날짜 탭 공유) */
+  if (nextMode === 'intake' && prevMode === 'pickup' && parseDayKey(ui.day) && ui.intakeDay !== ui.day) {
+    ui.intakeDay = ui.day; ui.weekStart = mondayOf(ui.day);
+    ui.zenithDelId = null; ui.zenithDup = null;
+    if (!isZenithDay(ui.day)) ui.zenithTab = 'general';
+    resetAptSubState();
+  } else if (nextMode === 'pickup' && prevMode === 'intake' && parseDayKey(ui.intakeDay) && ui.day !== ui.intakeDay) {
+    ui.day = ui.intakeDay; ui.selectedId = null; ui.aptPinSel = null; ssSet('w.day', ui.day);
+  }
   applyModeUI();
   searchTargets().forEach(function (t) { var e = $(t.input); if (e) e.value = ui.searchQuery || ''; });
   if (ui.mode === 'intake') renderIntake();
   else if (ui.mode === 'settle') renderSettle();
   else renderDay({ skipMap: true });
 }
-function renderIntakeChips() {
-  var ws = ui.weekStart || mondayOf(ui.intakeDay || todayKey());
-  ui.weekStart = ws;
-  var html = '<div class="iweekbar">'
-    + '<button type="button" class="pill iweeknav" data-intake-week="-1" aria-label="이전 주">‹ 이전 주</button>'
-    + '<span class="iweeklab" id="intakeWeekLabel">' + esc(weekRangeLabel(ws)) + '</span>'
-    + '<button type="button" class="pill iweeknav" data-intake-week="1" aria-label="다음 주">다음 주 ›</button>'
-    + '</div><div class="idaystrip" role="group" aria-label="월~금 접수 날짜">';
+/* v18: 공용 주간 날짜 탭 컴포넌트 — 접수 탭의 가로 날짜 칩(이전/다음 주 · 월~금 5일)을 수거 탭에서도 똑같이 쓴다 */
+function weekStripHtml(cfg) {
+  var ws = cfg.weekStart;
   var tk = todayKey();
+  var isPickup = cfg.kind === 'pickup';
+  var navAttr = isPickup ? 'data-pickup-week' : 'data-intake-week';
+  var dayAttr = isPickup ? 'data-pickup-day' : 'data-intake-day';
+  var labId = isPickup ? 'pickupWeekLabel' : 'intakeWeekLabel';
+  var html = '<div class="iweekbar">'
+    + '<button type="button" class="pill iweeknav" ' + navAttr + '="-1" aria-label="이전 주">‹ 이전 주</button>'
+    + '<span class="iweeklab" id="' + labId + '">' + esc(weekRangeLabel(ws)) + '</span>'
+    + '<button type="button" class="pill iweeknav" ' + navAttr + '="1" aria-label="다음 주">다음 주 ›</button>'
+    + '</div><div class="idaystrip" role="group" aria-label="' + esc(cfg.groupLabel) + '">';
   for (var i = 0; i < 5; i++) {
     var k = addDays(ws, i);
-    var n = intakeEntries(k).length;
-    var closed = dayClosed(k);
-    var isWed = isZenithDay(k);
-    var zn = isWed ? zenithEntries(k).length : 0;
-    var aps = aptMetasForDay(k);
-    var aptTotal = 0;
-    aps.forEach(function (a) { aptTotal += aptUnits(a.id).length; });
-    var hintBits = [];
-    if (isWed && zn > 0) hintBits.push('제니스 ' + zn);
-    if (aps.length > 0) hintBits.push('아파트 ' + aptTotal);
-    var cls = 'iday' + (k === ui.intakeDay ? ' sel' : '') + (k === tk ? ' today' : '');
-    var cntCls = 'icnt' + (n >= INTAKE_FULL_HINT ? ' full' : (n >= INTAKE_SOFT_CAP ? ' warn' : ''));
+    var info = cfg.dayInfo(k);
+    var cls = 'iday' + (k === cfg.selDay ? ' sel' : '') + (k === tk ? ' today' : '');
     var p = k.split('-');
-    var alabel = fullDayLabel(k) + ' ' + n + '건' + (closed ? ' 마감' : '')
-      + (isWed && zn > 0 ? ' · 제니스 ' + zn + '건' : '')
-      + (aps.length > 0 ? ' · 아파트 ' + aptTotal + '건' : '');
-    html += '<button type="button" class="' + cls + '" data-intake-day="' + esc(k) + '" aria-pressed="' + (k === ui.intakeDay) + '" aria-label="' + esc(alabel) + '">'
+    var alabel = fullDayLabel(k) + ' ' + info.count + '건' + (info.ariaExtra || '');
+    html += '<button type="button" class="' + cls + '" ' + dayAttr + '="' + esc(k) + '" aria-pressed="' + (k === cfg.selDay) + '" aria-label="' + esc(alabel) + '">'
       + '<span class="iwd">' + WD_LABEL[dayOfWeek(k)] + '</span>'
       + '<span class="idt">' + p[1] + '/' + p[2] + '</span>'
-      + '<span class="' + cntCls + '">' + n + '/40건</span>'
-      + (hintBits.length ? '<span class="izcnt">일반 ' + n + ' · ' + hintBits.join(' · ') + '</span>' : '')
-      + (closed ? '<span class="iclosed">마감</span>' : '')
+      + '<span class="' + info.cntCls + '">' + info.cntText + '</span>'
+      + (info.hint ? '<span class="izcnt">' + esc(info.hint) + '</span>' : '')
+      + (info.closed ? '<span class="iclosed">마감</span>' : '')
       + '</button>';
   }
   html += '</div>';
-  $('intakeWeek').innerHTML = html;
+  return html;
+}
+function intakeDayStripInfo(k) {
+  var n = intakeEntries(k).length;
+  var closed = dayClosed(k);
+  var isWed = isZenithDay(k);
+  var zn = isWed ? zenithEntries(k).length : 0;
+  var aps = aptMetasForDay(k);
+  var aptTotal = 0;
+  aps.forEach(function (a) { aptTotal += aptUnits(a.id).length; });
+  var hintBits = [];
+  if (isWed && zn > 0) hintBits.push('제니스 ' + zn);
+  if (aps.length > 0) hintBits.push('아파트 ' + aptTotal);
+  return {
+    count: n,
+    cntCls: 'icnt' + (n >= INTAKE_FULL_HINT ? ' full' : (n >= INTAKE_SOFT_CAP ? ' warn' : '')),
+    cntText: n + '/40건',
+    closed: closed,
+    hint: hintBits.length ? ('일반 ' + n + ' · ' + hintBits.join(' · ')) : '',
+    ariaExtra: (closed ? ' 마감' : '') + (isWed && zn > 0 ? ' · 제니스 ' + zn + '건' : '') + (aps.length > 0 ? ' · 아파트 ' + aptTotal + '건' : '')
+  };
+}
+function renderIntakeChips() {
+  var ws = ui.weekStart || mondayOf(ui.intakeDay || todayKey());
+  ui.weekStart = ws;
+  $('intakeWeek').innerHTML = weekStripHtml({
+    kind: 'intake', weekStart: ws, selDay: ui.intakeDay,
+    groupLabel: '월~금 접수 날짜', dayInfo: intakeDayStripInfo
+  });
 }
 function renderIntakeDayCard() {
   var k = ui.intakeDay;
@@ -4638,6 +4853,8 @@ function switchIntakeDay(dayKey) {
   ui.zenithDelId = null; ui.zenithDup = null;
   if (!isZenithDay(dayKey)) ui.zenithTab = 'general';
   resetAptSubState();
+  /* v18: 수거 탭과 선택 날짜 동기화 */
+  if (ui.day !== dayKey) { ui.day = dayKey; ui.selectedId = null; ui.aptPinSel = null; ssSet('w.day', dayKey); }
   renderIntake();
 }
 function changeIntakeWeek(dir) {
@@ -4649,6 +4866,8 @@ function changeIntakeWeek(dir) {
   ui.zenithDelId = null; ui.zenithDup = null;
   if (!isZenithDay(ui.intakeDay)) ui.zenithTab = 'general';
   resetAptSubState();
+  /* v18: 수거 탭과 선택 날짜 동기화 */
+  if (ui.day !== ui.intakeDay) { ui.day = ui.intakeDay; ui.selectedId = null; ui.aptPinSel = null; ssSet('w.day', ui.day); }
   renderIntake();
 }
 function toggleIntakeClosed(dayKey) {
@@ -5613,6 +5832,82 @@ function settleWeekTotals(startKey) {
   }
   return t;
 }
+/* v18: 정산 실수 방지 점검 — 집계 기준은 settleDayTotals 와 완전히 동일(일반+제니스+아파트 세대 전부)
+   · 미입력: price 가 비었거나 0 이하 (noPrice 와 같은 기준)
+   · 오타 의심(금액 확인 필요): 보수적·설명 가능한 두 기준만 — ① 100,000원 이상(자릿수 오타 의심) ② 끝자리 1~9원(원 단위 오타) */
+function settlePriceSuspect(n) {
+  if (!(n > 0)) return false;
+  if (n >= 100000) return true;
+  if (n % 10 !== 0) return true;
+  return false;
+}
+function settleDayAudit(dayKey) {
+  var a = { day: dayKey, missing: 0, suspect: 0 };
+  function add(v) {
+    var n = parseInt(normPrice(v.price), 10) || 0;
+    if (!(n > 0)) { a.missing++; return; }
+    if (settlePriceSuspect(n)) a.suspect++;
+  }
+  intakeEntries(dayKey).forEach(add);
+  zenithEntries(dayKey).forEach(add);
+  aptMetasForDay(dayKey).forEach(function (m) { aptUnits(m.id).forEach(add); });
+  return a;
+}
+function settleWeekAudit(startKey) {
+  var start = settleWeekStartOf(startKey || todayKey());
+  var out = { start: start, end: settleWeekEndOf(start), missing: 0, suspect: 0, missingDay: '', suspectDay: '', days: [] };
+  for (var i = 0; i < 7; i++) {
+    var d = addDays(start, i);
+    var a = settleDayAudit(d);
+    out.days.push(a);
+    out.missing += a.missing;
+    out.suspect += a.suspect;
+    if (a.missing > 0 && !out.missingDay) out.missingDay = d;
+    if (a.suspect > 0 && !out.suspectDay) out.suspectDay = d;
+  }
+  return out;
+}
+function settleRangeCopyText(startKey) {
+  var start = settleWeekStartOf(startKey || todayKey());
+  var end = settleWeekEndOf(start);
+  var s = String(start).split('-'), e = String(end).split('-');
+  return s[0] + '-' + s[1] + '-' + s[2] + '(' + WD_LABEL[dayOfWeek(start)] + ') ~ ' + e[0] + '-' + e[1] + '-' + e[2] + '(' + WD_LABEL[dayOfWeek(end)] + ')';
+}
+/* 금~목 주간 정산 카톡 보고용 텍스트 (팀 자동 반영 · 0건 날은 간결하게 '0건') */
+function settleCopyNum(n) { return commaNum(String(Math.max(0, Math.floor(Number(n) || 0)))); }
+function settleCopyText(startKey) {
+  var t = settleWeekTotals(startKey);
+  var lines = [];
+  lines.push('[' + teamLabel(activeTeam()) + ' 주간 정산] ' + settleRangeCopyText(t.start));
+  t.days.forEach(function (d) {
+    var p = String(d.day).split('-');
+    var lab = String(parseInt(p[1], 10)) + '/' + String(parseInt(p[2], 10)) + '(' + WD_LABEL[dayOfWeek(d.day)] + ')';
+    if (d.count === 0) { lines.push('· ' + lab + ': 0건'); return; }
+    var pay = '현금 ' + settleCopyNum(d.cash) + ' / 카드 ' + settleCopyNum(d.card) + ' / 송금 ' + settleCopyNum(d.transfer);
+    if (d.other > 0) pay += ' / 미분류 ' + settleCopyNum(d.other);
+    lines.push('· ' + lab + ': ' + d.count + '건 · ' + won(d.total) + ' (' + pay + ')');
+  });
+  var tpay = '현금 ' + settleCopyNum(t.cash) + ' / 카드 ' + settleCopyNum(t.card) + ' / 송금 ' + settleCopyNum(t.transfer);
+  if (t.other > 0) tpay += ' / 미분류 ' + settleCopyNum(t.other);
+  lines.push('총합계: ' + t.count + '건 · ' + won(t.total));
+  lines.push('(' + tpay + ')');
+  lines.push('미입력: ' + t.noPrice + '건');
+  return lines.join('\n');
+}
+function settleCopyReport() {
+  var txt = settleCopyText(ui.settleStart || settleWeekStartOf(todayKey()));
+  var okMsg = '주간 정산을 복사했어요 · 카톡에 붙여넣기하세요';
+  var failMsg = '복사가 막혔어요 · 다시 눌러 주세요';
+  try {
+    if (typeof navigator !== 'undefined' && navigator && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast(okMsg); }, function () {
+        toast(legacyCopyText(txt) ? okMsg : failMsg);
+      });
+      return;
+    }
+  } catch (e) {}
+  toast(legacyCopyText(txt) ? okMsg : failMsg);
+}
 function settleDaysHtml(t) {
   var tk = todayKey();
   var html = '<div class="settledaylist">';
@@ -5654,17 +5949,29 @@ function renderSettle() {
       + '<button type="button" class="pill settleweekbtn" id="settleThisWeek" data-settle-week="0" aria-pressed="' + cur + '">이번 주</button></div>';
   }
   var t = settleWeekTotals(start);
+  var audit = settleWeekAudit(start);
   var sum = $('settleSummary');
   if (sum) {
     var chips = '<span class="settlechip paycash">현금 <b>' + won(t.cash) + '</b></span>'
       + '<span class="settlechip paycard">카드 <b>' + won(t.card) + '</b></span>'
       + '<span class="settlechip paytransfer">송금 <b>' + won(t.transfer) + '</b></span>';
     if (t.other > 0) chips += '<span class="settlechip pother">미분류 <b>' + won(t.other) + '</b></span>';
+    var alerts = '';
+    if (audit.missing > 0) {
+      alerts += '<button type="button" class="settlealert missing" id="settleMissingChip" data-settle-goto="missing" data-goto-day="' + esc(audit.missingDay) + '" aria-label="미입력 ' + audit.missing + '건 · ' + esc(audit.missingDay) + ' 접수 탭으로 이동">미입력 <b>' + audit.missing + '건</b> ›</button>';
+    } else {
+      alerts += '<span class="settlealert ok" id="settleMissingChip">미입력 0건 ✓</span>';
+    }
+    if (audit.suspect > 0) {
+      alerts += '<button type="button" class="settlealert suspect" id="settleSuspectChip" data-settle-goto="suspect" data-goto-day="' + esc(audit.suspectDay) + '" aria-label="금액 확인 필요 ' + audit.suspect + '건 · ' + esc(audit.suspectDay) + ' 접수 탭으로 이동">금액 확인 필요 <b>' + audit.suspect + '건</b> ›</button>';
+    }
     sum.innerHTML = '<p class="settlelab" id="settleRangeLab">주간 정산 합계 · ' + esc(settleWeekRangeText(start)) + (cur ? ' · 이번 주' : '') + '</p>'
       + '<div class="settletotalline"><p class="settletotal" id="settleTotalNum">' + commaNum(String(t.total)) + '<span class="u">원</span></p>'
       + '<p class="settlecnt" id="settleCount">총 <b>' + t.count + '건</b></p></div>'
+      + '<div class="settlealerts" id="settleAlerts">' + alerts + '</div>'
       + '<div class="settlechips" id="settleChips">' + chips + '</div>'
-      + '<p class="settlenote" id="settleNote">가격 미입력 ' + t.noPrice + '건 · 미수거 ' + t.undone + '건</p>';
+      + '<p class="settlenote" id="settleNote">가격 미입력 ' + t.noPrice + '건 · 미수거 ' + t.undone + '건</p>'
+      + '<div class="settleacts"><button type="button" class="pill settlecopybtn" id="settleCopyBtn" data-settle-copy="1" aria-label="주간 정산 카톡 복사용 텍스트 복사">정산 복사</button></div>';
   }
   var days = $('settleDays');
   if (days) {
@@ -6848,18 +7155,46 @@ function gotoAptSummary(key, day) {
 }
 
 /* ---------------- rendering ---------------- */
+/* v18: 수거 탭 날짜 탭 — 접수 탭과 같은 주간 날짜 탭 컴포넌트(weekStripHtml)를 그대로 쓴다 */
+function pickupDayStripInfo(k) {
+  var active = dayStops(k).filter(function (v) { return !v.hidden; });
+  var n = active.length;
+  var aptN = active.filter(function (v) { return v.isAptStop; }).length;
+  var genN = n - aptN;
+  return {
+    count: n,
+    cntCls: 'icnt',
+    cntText: n + '건',
+    closed: false,
+    hint: aptN > 0 ? ('일반 ' + genN + ' · 아파트 ' + aptN) : '',
+    ariaExtra: aptN > 0 ? (' · 일반 ' + genN + ' · 아파트 ' + aptN) : ''
+  };
+}
+function pickupWeekStart() {
+  var d = parseDayKey(ui.day) ? ui.day : todayKey();
+  return mondayOf(d);
+}
 function renderDayChips() {
-  var dayKeys = pickupDayKeys();
-  if (!dayKeys.length) dayKeys = [ui.day || todayKey()];
-  var days = dayKeys.map(function (dk) { return { day: dk }; });
-  $('dayChips').innerHTML = days.map(function (d) {
-    var active = dayStops(d.day).filter(function (v) { return !v.hidden; });
-    var n = active.length;
-    var aptN = active.filter(function (v) { return v.isAptStop; }).length;
-    var genN = n - aptN;
-    var label = dayLabel(d.day) + ' · ' + (aptN > 0 ? ('일반 ' + genN + ' · 아파트 ' + aptN) : (n + '건'));
-    return '<button type="button" data-day="' + esc(d.day) + '" aria-pressed="' + (d.day === ui.day) + '" title="' + esc(d.day) + '">' + esc(label) + '</button>';
-  }).join('');
+  $('dayChips').innerHTML = weekStripHtml({
+    kind: 'pickup', weekStart: pickupWeekStart(), selDay: ui.day,
+    groupLabel: '월~금 수거 날짜', dayInfo: pickupDayStripInfo
+  });
+}
+function changePickupWeek(dir) {
+  var base = parseDayKey(ui.day) ? ui.day : todayKey();
+  var ws = mondayOf(base);
+  var w = dayOfWeek(base);
+  var idx = (w >= 1 && w <= 5) ? (w - 1) : 0;
+  var nd = addDays(addDays(ws, dir * 7), idx);
+  if (!parseDayKey(nd) || nd === ui.day) return;
+  ui.day = nd; ui.selectedId = null; ui.aptPinSel = null;
+  ssSet('w.day', nd);
+  /* 접수 탭과 선택 날짜 동기화 */
+  ui.intakeDay = nd; ui.weekStart = mondayOf(nd);
+  ui.zenithDelId = null; ui.zenithDup = null;
+  if (!isZenithDay(nd)) ui.zenithTab = 'general';
+  resetAptSubState();
+  renderDay();
 }
 function renderSummary(active) {
   var doneN = 0, missingN = 0, aptN = 0;
@@ -7134,10 +7469,18 @@ function selectMap(id) {
 }
 
 function switchDay(dayKey) {
-  if (dayKey === ui.day) return;
+  if (!parseDayKey(dayKey)) return;
+  var changed = dayKey !== ui.day;
   ui.day = dayKey; ui.selectedId = null; ui.aptPinSel = null;
   ssSet('w.day', dayKey);
-  renderDay();
+  /* v18: 접수 탭과 선택 날짜 동기화 */
+  if (ui.intakeDay !== dayKey) {
+    ui.intakeDay = dayKey; ui.weekStart = mondayOf(dayKey);
+    ui.zenithDelId = null; ui.zenithDup = null;
+    if (!isZenithDay(dayKey)) ui.zenithTab = 'general';
+    resetAptSubState();
+  }
+  if (changed) renderDay();
 }
 
 function openSheet(mode, id) {
@@ -9533,6 +9876,50 @@ function backupSectionHtml() {
     + '<div class="setbtns"><button type="button" class="sbtn" data-sheet="importpreview">내용 확인</button><button type="button" class="sbtn primary" data-sheet="importapply">가져오기 적용</button></div>'
     + '</section>';
 }
+/* ---------------- v18: 큰 글씨 모드 (기기별 w.cfg.largeText · 클라우드 동기화·백업 제외) ----------------
+   1) '1' 이면 html.large-text 클래스 + data-large-text="1" → CSS 가 글씨·터치 타깃을 약 1.25배로 키운다
+   2) 2차 비밀번호 없이 일반 설정 모달의 토글 스위치로 켜고 끈다 (이 기기에만 적용) */
+function largeTextOn() {
+  var v = sGet(CFG_LARGE_TEXT);
+  return v === '1' || v === 'true';
+}
+function applyLargeText() {
+  var on = largeTextOn();
+  var de = (typeof document !== 'undefined' && document && document.documentElement) ? document.documentElement : null;
+  if (de) {
+    if (de.classList) { if (on) de.classList.add('large-text'); else de.classList.remove('large-text'); }
+    if (de.setAttribute) de.setAttribute('data-large-text', on ? '1' : '0');
+  }
+  return on;
+}
+function setLargeText(on) {
+  sSet(CFG_LARGE_TEXT, on ? '1' : '0');
+  applyLargeText();
+  return largeTextOn();
+}
+function largeTextToggleFromSheet() {
+  var next = !largeTextOn();
+  setLargeText(next);
+  var sw = $('btnLargeText');
+  if (sw) {
+    sw.setAttribute('aria-checked', next ? 'true' : 'false');
+    if (sw.classList) { if (next) sw.classList.add('on'); else sw.classList.remove('on'); }
+    var sub = $('largeTextState'); if (sub) sub.textContent = next ? '켜짐 · 이 기기에서만' : '꺼짐 · 이 기기에서만';
+  }
+  toast(next ? '큰 글씨 모드를 켰어요 · 이 기기에만 적용돼요' : '큰 글씨 모드를 껐어요');
+}
+function largeTextSectionHtml() {
+  var on = largeTextOn();
+  return '<section class="setsec" id="setLargeText">'
+    + '<h3 class="sethead">큰 글씨 모드</h3>'
+    + '<button type="button" class="switchrow' + (on ? ' on' : '') + '" id="btnLargeText" data-sheet="togglelarge" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="큰 글씨 모드">'
+    + '<span class="switchlab">큰 글씨 모드</span>'
+    + '<span class="switchsub" id="largeTextState">' + (on ? '켜짐 · 이 기기에서만' : '꺼짐 · 이 기기에서만') + '</span>'
+    + '<span class="switchtrack" aria-hidden="true"><span class="switchknob"></span></span>'
+    + '</button>'
+    + '<p class="footnote">켜면 글씨와 버튼이 약 1.25배 커져요. 이 기기에만 저장되고 다른 폰·클라우드·백업에는 영향이 없어요.</p>'
+    + '</section>';
+}
 function adminSettingsHtml() {
   /* v15: 🔒 관리자 모달 → '설정 · 백업' 탭 (기존 설정 시트의 서버·카카오 키·데이터 백업 UI 를 그대로 이동) */
   return '<section class="setsec" id="adminSettings">'
@@ -9551,6 +9938,7 @@ function renderSettingsSheet() {
     + '<div id="syncAcctBox">' + syncAcctHtml() + '</div>'
     + '<div class="setbtns"><button type="button" class="sbtn" data-sheet="openbackup">📦 데이터 백업 · 복원</button></div>'
     + '</section>'
+    + largeTextSectionHtml()
     + adminEntryHtml();
   $('sheetBody').innerHTML = html;
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
@@ -9604,10 +9992,91 @@ function saveKakaoJsKeyFromSheet(clear) {
   renderDay();
   toast(v ? '카카오맵 JavaScript 키를 저장했어요' : '기본 내장 JavaScript 키로 되돌렸어요');
 }
+/* ---------------- v18: 새 버전 있음 알림 배너 ----------------
+   · Service Worker 업데이트 감지: registration.waiting · updatefound → statechange('installed') · controllerchange
+   · 원격 버전 체크: version.json 을 cache:'no-store' 로 조용히 확인 (실패·오프라인은 완전 무음)
+   · 배너의 [지금 새로고침] → 대기 중 SW 에 SKIP_WAITING 후 location.reload() */
+var SW_WAITING = null;
+function versionNum(v) {
+  var m = /^v?(\d+)$/i.exec(String(v == null ? '' : v).trim());
+  return m ? parseInt(m[1], 10) : 0;
+}
+function isNewerVersion(remote, cur) {
+  var r = versionNum(remote), c = versionNum(cur);
+  return r > 0 && c > 0 && r > c;
+}
+function showUpdateBanner(text) {
+  var el = $('updateBanner'); if (!el) return;
+  if (text) { var tx = $('updateBannerText'); if (tx) tx.textContent = text; }
+  el.hidden = false;
+  if (el.setAttribute) el.setAttribute('aria-hidden', 'false');
+}
+function hideUpdateBanner() {
+  var el = $('updateBanner'); if (!el) return;
+  el.hidden = true;
+  if (el.setAttribute) el.setAttribute('aria-hidden', 'true');
+}
+function promptSwUpdate(reg) {
+  var w = reg && reg.waiting;
+  if (w) SW_WAITING = w;
+  showUpdateBanner('새 버전이 있어요');
+}
+function applyUpdateNow() {
+  var w = SW_WAITING;
+  if (w && w.postMessage) { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+  try { if (typeof location !== 'undefined' && location && typeof location.reload === 'function') location.reload(); } catch (e) {}
+}
+function parseSwVersion(text) {
+  var m = /CACHE\s*=\s*['"]donggu-waste-pickup-v(\d+)['"]/i.exec(String(text || ''));
+  return m ? ('v' + m[1]) : '';
+}
+function checkRemoteVersion() {
+  try {
+    if (typeof fetch !== 'function') return;
+    if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) return;
+    fetch('./version.json', { cache: 'no-store' }).then(function (res) {
+      if (!res || !res.ok) return null;
+      return res.json ? res.json() : null;
+    }).then(function (j) {
+      if (!(j && j.version)) return 'fallback';
+      if (isNewerVersion(j.version, APP_VERSION)) showUpdateBanner('새 버전이 있어요 (' + String(j.version) + ')');
+      return 'done';
+    }).catch(function () { return 'fallback'; }).then(function (r) {
+      if (r !== 'fallback') return null;
+      /* version.json 이 배포되지 않았거나 실패하면 배포된 sw.js 의 CACHE 버전을 확인 (둘 다 cache: 'no-store' · 실패는 무음) */
+      return fetch('./sw.js', { cache: 'no-store' }).then(function (res) {
+        if (!res || !res.ok || !res.text) return '';
+        return res.text();
+      }).then(function (txt) {
+        var rv = parseSwVersion(txt);
+        if (rv && isNewerVersion(rv, APP_VERSION)) showUpdateBanner('새 버전이 있어요 (' + rv + ')');
+      }).catch(function () {});
+    });
+  } catch (e) {}
+}
 function initStandalone() {
   try {
     if (typeof navigator !== 'undefined' && navigator && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        if (!reg) return;
+        if (reg.waiting) promptSwUpdate(reg);
+        if (reg.addEventListener) {
+          reg.addEventListener('updatefound', function () {
+            var nw = reg.installing;
+            if (!nw || !nw.addEventListener) return;
+            nw.addEventListener('statechange', function () {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                if (reg.waiting) promptSwUpdate(reg);
+                else { SW_WAITING = nw; showUpdateBanner('새 버전이 있어요'); }
+              }
+            });
+          });
+        }
+      }).catch(function () {});
+      if (hadController && navigator.serviceWorker.addEventListener) {
+        navigator.serviceWorker.addEventListener('controllerchange', function () { showUpdateBanner('새 버전이 있어요'); });
+      }
     }
   } catch (e) {}
 }
@@ -9718,6 +10187,27 @@ document.addEventListener('click', function (e) {
     switchDay(el.getAttribute('data-day'));
     return;
   }
+
+  /* v18: 수거 탭 주간 날짜 탭 (접수 탭과 같은 컴포넌트) */
+  el = t.closest('[data-pickup-week]');
+  if (el) { changePickupWeek(parseInt(el.getAttribute('data-pickup-week'), 10) || 0); return; }
+
+  el = t.closest('[data-pickup-day]');
+  if (el) {
+    if (ui.searchQuery) clearSearchInput();
+    switchDay(el.getAttribute('data-pickup-day'));
+    return;
+  }
+
+  /* v18: 새 버전 있음 배너 — 지금 새로고침 */
+  el = t.closest('[data-version-reload]');
+  if (el) { applyUpdateNow(); return; }
+
+  el = t.closest('[data-settle-goto]');
+  if (el) { settleGotoIntake(el.getAttribute('data-goto-day')); return; }
+
+  el = t.closest('[data-settle-copy]');
+  if (el) { settleCopyReport(); return; }
 
   el = t.closest('[data-settle-week]');
   if (el) { settleShiftWeek(parseInt(el.getAttribute('data-settle-week'), 10) || 0); return; }
@@ -10036,6 +10526,7 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'adminchangepw') { adminChangePwFromSheet(); return; }
   if (act === 'adminrevokedevice') { adminRevokeDevice(el.getAttribute('data-uid'), el.getAttribute('data-device-id')); return; }
   if (act === 'openbackup') { openBackupSheet(); return; }
+  if (act === 'togglelarge') { largeTextToggleFromSheet(); return; }
   if (act === 'exportscope') { ui.exportScope = backupScopeNorm(el.getAttribute('data-scope')); refreshBackupScopeUI(); return; }
   if (act === 'importscope') { ui.importScope = backupScopeNorm(el.getAttribute('data-scope')); refreshBackupScopeUI(); return; }
   if (act === 'exportfile') { doExportFile(); return; }
@@ -10237,9 +10728,11 @@ function initDay() {
   ui.status = 'all'; ui.tag = 'all'; ui.selectedId = null; ui.aptPinSel = null;
 }
 function boot() {
+  applyLargeText();
   initDay();
   initIntake();
   initStandalone();
+  checkRemoteVersion();
   renderTeamBar();
   var mf = $('mapFull');
   if (mf) mf.hidden = true;

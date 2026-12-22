@@ -1,11 +1,12 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v17)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v18)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
  *  - Supabase(클라우드 동기화: *.supabase.co 의 Auth·REST 요청)는 절대 캐시하지 않고 그대로 통과
- *  - 버전을 올릴 때 CACHE 이름의 v17 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - version.json(새 버전 확인용)은 캐시하지 않고 네트워크로 그대로 통과
+ *  - 버전을 올릴 때 CACHE 이름의 v18 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v17';
+var CACHE = 'donggu-waste-pickup-v18';
 var PRECACHE = [
   './',
   './index.html',
@@ -24,6 +25,13 @@ self.addEventListener('install', function (event) {
       return self.skipWaiting();
     })
   );
+});
+
+/* v18: 배너의 [지금 새로고침] → 새 SW 에게 즉시 활성화 요청 */
+self.addEventListener('message', function (event) {
+  if (event && event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', function (event) {
@@ -49,6 +57,8 @@ self.addEventListener('fetch', function (event) {
   /* Supabase 클라우드 동기화(*.supabase.co) 요청은 캐시하지 않고 네트워크로 그대로 통과 */
   if (/(^|\.)supabase\.co$/i.test(url.hostname)) return;
   if (url.origin !== self.location.origin) return; /* 외부 API·지도 임베드는 캐시하지 않음 */
+  /* v18: version.json 은 항상 최신 원격 버전을 확인해야 하므로 캐시하지 않고 그대로 통과 */
+  if (/(^|\/)version\.json$/i.test(url.pathname)) return;
 
   var accept = (req.headers && req.headers.get && req.headers.get('accept')) || '';
   var isNavigate = req.mode === 'navigate' || accept.indexOf('text/html') >= 0;
