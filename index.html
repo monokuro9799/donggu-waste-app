@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v22">
+<meta name="app-version" content="v23">
+<!-- v23: 전화번호 7자리→051 자동 부착(8자리→010 유지·칩 없음) · version.json GitHub Pages 배포 포함 -->
 <!-- v22: 공식 수수료표 119품목(별표 3) 내장 · 헤더/설정/로그인 게이트 요금표 검색 모달(읽기 전용 · localStorage 쓰기 0) -->
 <!-- v21: 내 계정 비밀번호 변경(일반 설정 → 내 계정 · Supabase PUT /auth/v1/user) · 🔒 관리자 가입자 카드 비번 초기화/삭제(admin_user_mgmt_setup.sql) -->
 <!-- v20: 송금 대조 — 금액 입력된 송금 건만 표시·집계(입금 확인 찍은 건 포함) · 수거 전(!done) 건은 줄에 '수거 전' 배지 · 금액 미입력 송금 건은 입금 대기 칩 숨김 + 대조 제외(하단 안내) -->
@@ -1282,7 +1283,7 @@
       <button type="button" class="btn-note" id="btnBackupHero" data-open-settings="backup">가져오기·백업</button>
     </div>
   </section>
-  <p class="hint">전화번호 앞자리 010 자동 부착</p>
+  <p class="hint">전화번호 8자리→010 · 7자리→051 자동 부착</p>
 
   <section class="card pricesum" id="priceSummary" aria-label="선택한 날짜 가격 합계" hidden></section>
 
@@ -1500,7 +1501,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v22 (공식 수수료표 119품목 내장 · 요금표 검색 모달)
+   대형폐기물 수거 — 부산 동구 · v23 (전화번호 7자리→051 자동 부착 · version.json Pages 배포 포함)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1600,7 +1601,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v22'; /* v22: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v23'; /* v23: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -2903,6 +2904,7 @@ function mapSrc(v) { return 'https://maps.google.com/maps?q=' + Number(v.lat).to
 function digitsOf(s) { return String(s || '').replace(/[^0-9]/g, ''); }
 function fmtPhone(raw) {
   var d = digitsOf(raw); if (!d) return '';
+  if (d.length === 7) d = '051' + d; /* v23: 부산 지역번호 051 자동 부착 → 051-XXX-XXXX */
   if (d.length === 8) d = '010' + d;
   if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
   if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
@@ -8019,7 +8021,7 @@ function openEditSheet(id) {
   $('sheetBody').innerHTML = src
     + '<div class="field"><label for="efAddress">주소</label><input id="efAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(v.address) + '" placeholder="부산 동구 …"><div class="aclist" id="acList-efAddress" role="listbox" aria-label="주소 자동완성" hidden></div></div>'
     + '<div class="field"><label for="efGoods">품목</label><input id="efGoods" type="text" value="' + esc(v.goods) + '" placeholder="예: 가구, 침대, PP"></div>'
-    + '<div class="field"><label for="efPhone">전화번호</label><input id="efPhone" type="tel" inputmode="tel" value="' + esc(v.phone) + '" placeholder="앞자리 010 자동 부착"></div>'
+    + '<div class="field"><label for="efPhone">전화번호</label><input id="efPhone" type="tel" inputmode="tel" value="' + esc(v.phone) + '" placeholder="8자리→010 · 7자리→051 자동"></div>'
     + '<div class="field"><label>폴더 태그</label><div class="tagopts" id="formTags">' + formTagChipsHtml(v.tag) + '</div></div>'
     + '<div class="field"><label for="efMemo">현장 메모</label><textarea id="efMemo" placeholder="예: 문 앞에 둠, 2층">' + esc(v.memo) + '</textarea></div>'
     + '<p class="fielderr" id="formErr" hidden>주소를 입력해 주세요.</p>'
@@ -8062,7 +8064,7 @@ function openAddSheet() {
   $('sheetBody').innerHTML = ''
     + '<div class="field"><label for="afAddress">주소 *</label><input id="afAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(addrAcHint('long')) + '"><div class="aclist" id="acList-afAddress" role="listbox" aria-label="주소 자동완성" hidden></div></div>'
     + '<div class="field"><label for="afGoods">품목</label><input id="afGoods" type="text" placeholder="예: 가구, 침대, PP 1"></div>'
-    + '<div class="field"><label for="afPhone">전화번호</label><input id="afPhone" type="tel" inputmode="tel" placeholder="앞자리 010 자동 부착"></div>'
+    + '<div class="field"><label for="afPhone">전화번호</label><input id="afPhone" type="tel" inputmode="tel" placeholder="8자리→010 · 7자리→051 자동"></div>'
     + '<div class="field"><label>폴더 태그</label><div class="tagopts" id="formTags">' + formTagChipsHtml(ui.formTag) + '</div></div>'
     + '<div class="field"><label for="afMemo">현장 메모</label><textarea id="afMemo" placeholder="예: 오후에만 사람 있음"></textarea></div>'
     + '<p class="fielderr" id="formErr" hidden>주소를 입력해 주세요.</p>';

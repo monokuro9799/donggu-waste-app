@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v22) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v22", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v23) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v23", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -318,6 +318,15 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-14. 전화번호 7자리 → 051 자동 부착 · version.json 배포 포함 (v23)
+
+- **전화번호 자동 포맷** — `fmtPhone()` 이 7자리 숫자를 받으면 부산 지역번호 `051` 을 자동으로 붙여 `051-XXX-XXXX` 로 저장합니다(예: `1234567` → `051-123-4567`). 8자리는 기존대로 `010` 을 붙여 `010-XXXX-XXXX`, 10자리는 `3-3-4`(`051-XXX-XXXX`), 11자리는 `3-4-4`(`010-XXXX-XXXX` · `051-XXXX-XXXX`)로 유지합니다. 별도 `[051]` 칩 버튼은 추가하지 않았습니다.
+- **안내 문구** — 수거 화면 상단 도움말 `전화번호 8자리→010 · 7자리→051 자동 부착`, 수정/직접 추가 시트 placeholder `8자리→010 · 7자리→051 자동`.
+- **version.json 배포 수정** — `Deploy PWA to GitHub Pages` 워크플로(`.github/workflows/pages.yml`)의 트리거 경로와 `_site` 복사 목록에 `version.json` 을 추가해 라이브 `https://monokuro9799.github.io/donggu-waste-app/version.json` 이 200 으로 내려가도록 했습니다. 이전(v22)에는 복사 목록에서 빠져 404 였습니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v23` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -372,6 +381,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 10. **v20 송금 대조 표시 조건 (금액 있는 송금 건만 · 수거 전 배지)** — 5-11번. `송금 대조` 노출·집계와 `입금 대기` 칩은 `송금 건 && 금액 > 0`(또는 이미 `transferPaid === '1'`)인 건만 보여 줍니다. 수거 전(`!done`)이어도 금액이 있으면 포함하고 `송금 대조` 줄에 작은 회색 `수거 전` 배지를 붙입니다. 금액 미입력(`!price`)이면서 입금 확인 전인 송금 건은 `입금 대기` 칩을 숨기고 `송금 대조` 집계·목록에서 제외하며 하단에 `※ 금액 미입력 송금 N건 제외` 안내만 표시합니다. `transferPaid` 키 구조는 그대로입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v19` → `v20`.
 11. **v21 내 계정 비밀번호 변경 · 관리자 가입자 비번 초기화/삭제** — 5-12번. 일반 `설정` 모달의 내 계정 카드에 로그인 상태에서만 보이는 `내 계정 비밀번호 변경` 접이식 입력칸(새 비밀번호 · 확인 · 6자 이상 · 일치 확인 · 보기/숨기기)을 추가하고 `PUT /auth/v1/user` 로 본인 비밀번호를 바꿉니다(성공 시 입력 비움·접기·안내 메시지, 세션·자동 로그인·다른 데이터 키는 그대로). `🔒 관리자` → 가입자 카드에 `비번 초기화` · `삭제`(본인 계정 차단)를 추가하고 `supabase/admin_user_mgmt_setup.sql`(`--` 주석 0개 · `admin_reset_user_password` · `admin_delete_user`, `team_state` 미변경)을 새로 마련했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v20` → `v21`.
 12. **v22 공식 수수료표 119품목 · 요금표 검색** — 5-13번. 부산 동구청 공식 별표 3 수수료표 119품목(가전제품 19 · 가구류 29 · 사무용품 10 · 주방용품 11 · 기타 50)을 `FEE_TABLE` 상수로 `index.html` 에 내장하고, 헤더 `요금표` · `설정` 최상단 · 로그인 게이트 `수수료표 보기` 로 여는 검색 모달을 추가했습니다. 공백·기호 무시 검색과 `소파`↔`쇼파` · `티비`→`TV` 별칭, 분류 칩, 총액 크게 표시, 빈 결과 안내를 지원하며 읽기 전용이라 `localStorage` 쓰기 0건입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v21` → `v22`.
+13. **v23 전화번호 7자리→051 자동 부착 · version.json 배포 포함** — 5-14번. `fmtPhone()` 에서 7자리 번호는 `051` 을 붙여 `051-XXX-XXXX` 로, 8자리는 기존대로 `010-XXXX-XXXX` 로 저장합니다(별도 칩 없음). 안내 문구를 `8자리→010 · 7자리→051 자동` 으로 맞췄고, GitHub Pages 워크플로 복사 목록·트리거 경로에 `version.json` 을 추가해 라이브 `version.json` 404 를 고쳤습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v22` → `v23`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,
