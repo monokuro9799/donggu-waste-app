@@ -16,8 +16,9 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v11) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
+| `sw.js` | 서비스 워커(v12) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` 요청은 캐시하지 않고 통과 |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
+| `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android`) |
@@ -203,7 +204,9 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 1. **한글 이름 로그인 + 선택형 클라우드 동기화 (Supabase)** — 5-2번. 이메일 없이 `이름 + 비밀번호` 로 로그인/회원가입, 로그인 시 양방향 병합, 변경 시 800ms 디바운스 자동 저장, 상단 `동기화` 버튼·상태 배지(`오프라인`/`로그인 필요`/`동기화 중`/`동기화됨`). 로그인하지 않아도 로컬 전용으로 100% 동작합니다.
 2. **헤더 왼쪽 상단 팀 버튼 `범일팀 ▾` → 드롭다운으로 `범일팀` / `초량팀` 전환** — 5-3번. 가로 팀 세그먼트 바를 없애고 현재 팀 버튼 + 드롭다운으로 바꿨습니다. 범일팀은 기존 `w.*`, 초량팀은 `t2.*` 로 데이터를 완전 분리(공통 설정 `w.cfg.*` 는 공유).
-3. **서비스 워커 v11** — `CACHE_NAME` `donggu-waste-pickup-v10` → `v11`.
+3. **서비스 워커 v12** — `CACHE_NAME` `donggu-waste-pickup-v11` → `v12`.
+   - **관리자(2차 비밀번호) 시트** — 로그인된 상태에서 `설정` 시트 맨 아래에 작은 `🔒 관리자` 버튼이 나타납니다(오프라인 모드 숨김). 누르면 **로그인 비밀번호와 다른 관리자 전용 2차 비밀번호**를 항상 새로 묻고, Supabase DB 안의 `SECURITY DEFINER` RPC(`admin_list_users` = pgcrypto `crypt` 검증)로 확인되면 **`가입자` | `접속 기기`** 2개 탭이 열립니다. `가입자` 탭에는 이름 · `범일팀`/`초량팀` 배지 · `활성`/`차단` · 가입일과 **팀 변경(`범일팀 ↔ 초량팀`) · 차단/해제** 버튼, `접속 기기` 탭에는 이름 · 기기 라벨(`Android · Chrome`, `iPhone · Safari` 등) · 마지막 접속 · `이 기기` 배지 · `해제됨`/`활성`과 **`강제 로그아웃`** 버튼이 있습니다. 비밀번호는 메모리에만 잠깐 두고 시트를 닫으면 즉시 파기하며 `localStorage`·`sessionStorage`·백업·클라우드 어디에도 저장하지 않습니다. 관리자 비번·해시는 앱/GitHub 코드에 0건입니다. SQL 미실행(404/undefined function)이면 `먼저 Supabase SQL Editor에서 admin_setup.sql을 실행해 주세요.` 안내를 띄웁니다. `admin_verify`·`admin_set_user_active`·`admin_set_user_team`·`admin_change_password` RPC와 시트 안 `관리자 비밀번호 변경`도 함께 들어 있습니다.
+   - **접속 기기 · 강제 로그아웃** — 기기마다 랜덤 `w.cfg.deviceId`(이 기기 `localStorage`에만 · `w.cfg.*` 라 클라우드·백업 제외)와 `userAgent` 기반 라벨(`Android · Chrome`, `iPhone · Safari` 등)을 자동 생성하고, 로그인 성공·동기화 때마다 `register_device` RPC 로 `app_devices`에 등록합니다(SQL 미실행 404는 조용히 무시). 관리자가 `강제 로그아웃`한 기기는 다음 동기화 때 `register_device`가 `false`를 반환하면 즉시 로컬 세션(`w.sync.session`)을 지우고 `#authGate` 로그인 화면으로 돌아가며 `"관리자에 의해 로그아웃된 기기예요."` 를 안내합니다.
    - **도메인 잠금 Kakao JavaScript 키 + services 검색 전환** — SDK URL 에 `&libraries=services` 를 붙이고, `w.cfg.kakaoRestKey` 가 비어 있으면(새 폰 포함) `kakao.maps.services.Geocoder.addressSearch` + `kakao.maps.services.Places.keywordSearch` 로 실시간 주소·장소 검색·자동완성·핀 좌표 변환을 자동 수행합니다. `kakaoRestKey` 를 직접 넣어 둔 경우엔 기존 REST 호출을 우선 사용하고, 실패·오프라인이면 내장 동구 사전 449곳으로 폴백합니다. 설정 시트 문구도 "JavaScript 키 하나로 실시간 지도 + 주소·장소 검색이 기본 작동해요 (REST API 키는 선택 사항)" 로 정리했습니다.
    - (v10) `*.supabase.co` 요청은 캐시하지 않고 통과.
    - **카카오맵 JavaScript 키 기본 내장** — 도메인 잠금(`https://monokuro9799.github.io` · `https://localhost`)이 완료된 `DEFAULT_KAKAO_JS_KEY` 를 내장해 새 기기·빈 `localStorage` 에서도 링크만 열면 바로 실시간 카카오맵을 시도합니다. `w.cfg.kakaoJsKey` 에 직접 저장한 값이 있으면 그 값을 우선 사용하고, **JavaScript 키 삭제**는 기본 내장 키로 되돌립니다. REST API 키는 도메인 잠금이 없어 내장하지 않습니다.

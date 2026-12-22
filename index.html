@@ -804,6 +804,37 @@
   .syncacct .syncwho{font-size:14.5px;font-weight:700;color:var(--text);}
   .syncacct .syncwhen{font-size:12px;color:var(--quiet);}
   .syncacct .field input{background:var(--card);}
+  /* 관리자 (2차 비밀번호) 시트 */
+  .adminbtn{background:#14181F;color:#FFFFFF;font-weight:800;}
+  .adminlock .field input{background:var(--card);}
+  .adminulist{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px;}
+  .adminuser{background:var(--fill);border-radius:14px;padding:10px 12px;}
+  .adminuser.off{opacity:.62;}
+  .adminutop{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+  .adminuname{font-size:14px;font-weight:800;color:var(--text);overflow-wrap:anywhere;}
+  .adminme{font-size:11px;font-weight:700;color:var(--quiet);}
+  .adminuser .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;line-height:1.5;}
+  .adminuser .badge.team-beomil{background:#E8F8EE;color:#15803D;}
+  .adminuser .badge.team-choryang{background:#EBF3FF;color:#1D4ED8;}
+  .adminuser .badge.adminact.on{background:rgb(31 122 77 / .14);color:var(--green);}
+  .adminuser .badge.adminact.off{background:#FEF2F2;color:#DC2626;}
+  .adminumeta{margin:5px 0 0;font-size:11.5px;color:var(--quiet);}
+  .adminubtns{display:flex;gap:6px;margin-top:8px;}
+  .sbtn.tiny{flex:1 1 0;min-height:38px;padding:0 10px;font-size:12.5px;border-radius:12px;background:var(--card);}
+  .sbtn.tiny.primary{background:var(--key);color:var(--on-key);}
+  .sbtn.tiny.danger{color:#DC2626;}
+  .adminnote{margin-top:6px;}
+  .adminpwbox{margin:10px 0 2px;padding:8px 12px;border-radius:14px;background:var(--fill);}
+  .adminpwbox summary{font-size:13px;font-weight:700;color:var(--text);cursor:pointer;min-height:32px;display:flex;align-items:center;}
+  .adminpwbox .field input{background:var(--card);}
+  .admintabs{display:flex;gap:6px;margin:2px 0 10px;}
+  .admintab{flex:1;min-height:38px;padding:0 10px;border:0;border-radius:12px;background:var(--fill);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s ease-out;}
+  .admintab[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .admintab:active{transform:scale(.97);}
+  .adminuser .badge.team-dev{background:#F1F5F9;color:#334155;}
+  .adminuser .badge.devme{background:#EDE9FE;color:#6D28D9;}
+  .adminuser .badge.devok{background:rgb(31 122 77 / .14);color:var(--green);}
+  .adminuser .badge.devrev{background:#FEF2F2;color:#DC2626;}
   .teamchips{display:flex;gap:6px;margin:0 0 10px;}
   .teamchip{flex:1;min-height:42px;padding:0 10px;border:0;border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s ease-out;}
   .teamchip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
@@ -6971,6 +7002,8 @@ function openSheet(mode, id) {
 function closeSheet() {
   if (ui.sheetMode === 'zenithAdd') { ui.zenithDup = null; }
   if (ui.sheetMode === 'aptUnitAdd') { ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; }
+  /* 관리자 시트를 닫으면 메모리의 관리자 비밀번호도 즉시 파기 */
+  if (ui.sheetMode === 'adminlock' || ui.sheetMode === 'admin') adminWipeMemory();
   ui.sheetMode = null; ui.sheetId = null;
   $('scrim').hidden = true; $('sheet').hidden = true;
   if (document.body && document.body.classList && !ui.mapFull) document.body.classList.remove('lock');
@@ -7952,6 +7985,7 @@ function syncAfterLogin() {
     toast('동기화됐어요 · ' + ((sess && sess.name) || '') + ' (' + teamLabel(activeTeam()) + ')');
     return r;
   }, function (err) {
+    if (err && err.kind === 'revoked') throw err;
     var e2 = syncErr('로그인은 됐지만 동기화에 실패했어요 · ' + ((err && err.message) || ''), 'afterlogin');
     e2.__afterLogin = true;
     throw e2;
@@ -8025,6 +8059,11 @@ function syncPullMergePush() {
   if (SYNC.syncing) return Promise.resolve({ applied: 0, pushed: false, busy: true });
   SYNC.syncing = true; updateSyncBadge();
   return syncEnsureSession().then(function (sess) {
+    return registerDeviceForSession(sess).then(function (allowed) {
+      if (!allowed) throw syncErr('관리자에 의해 로그아웃된 기기예요.', 'revoked');
+      return sess;
+    });
+  }).then(function (sess) {
     return cloudRestGet(sess).then(function (row) {
       var localVals = cloudLocalValues();
       var serverVals = (row && row.data && typeof row.data === 'object') ? row.data : {};
@@ -8047,6 +8086,7 @@ function syncPullMergePush() {
     if (r.applied > 0) { try { refreshAfterImport(); } catch (e) {} }
     return r;
   }, function (err) {
+    if (err && err.kind === 'revoked') { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); throw err; }
     cloudFinishErr(err);
     throw err;
   });
@@ -8056,8 +8096,12 @@ function cloudPush() {
   if (SYNC.syncing) return Promise.resolve(false);
   SYNC.syncing = true; updateSyncBadge();
   return syncEnsureSession().then(function (sess) {
-    return cloudRestUpsert(sess, cloudLocalValues());
-  }).then(function () {
+    return registerDeviceForSession(sess).then(function (allowed) {
+      if (!allowed) return false;
+      return cloudRestUpsert(sess, cloudLocalValues()).then(function () { return true; });
+    });
+  }).then(function (ok) {
+    if (ok === false) { SYNC.syncing = false; SYNC.lastError = ''; updateSyncBadge(); return false; }
     cloudFinishOk();
     return true;
   }, function (err) {
@@ -8071,6 +8115,7 @@ function cloudLogout() {
   var p = (sess && sess.access_token) ? syncHttp('POST', '/auth/v1/logout', sess.access_token).then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
   return p.then(function () {
     clearSyncSession();
+    adminWipeMemory();
     ssDel(AUTH_SKIP_KEY);
     SYNC.syncing = false; SYNC.lastError = '';
     var m = syncMeta(); delete m.lastLocalChangeAt; saveSyncMeta(m);
@@ -8213,6 +8258,412 @@ function syncNowFromSheet() {
 }
 function syncLogoutFromSheet() { cloudLogout(); }
 
+/* ---- 이 기기 식별 (관리자 '접속 기기' · 강제 로그아웃) ----
+   · w.cfg.deviceId — 이 기기에서만 만드는 랜덤 ID (공통 설정 w.cfg.* → 클라우드 동기화·백업 제외)
+   · label 은 userAgent 로 자동 생성 (예: Android · Chrome, iPhone · Safari)
+   · register_device RPC 로 로그인·동기화 때마다 이 기기를 등록하고, false 가 오면 강제 로그아웃된 기기 → 세션 정리 후 #authGate */
+var CFG_DEVICE_ID = 'w.cfg.deviceId';
+var DEVICE_ID_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+function genDeviceId() {
+  var out = '', i;
+  try {
+    if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
+      var arr = new Uint8Array(18); crypto.getRandomValues(arr);
+      for (i = 0; i < arr.length; i++) out += DEVICE_ID_CHARS.charAt(arr[i] % DEVICE_ID_CHARS.length);
+      return 'd' + out;
+    }
+  } catch (e) {}
+  for (i = 0; i < 20; i++) out += DEVICE_ID_CHARS.charAt(Math.floor(Math.random() * DEVICE_ID_CHARS.length));
+  return 'd' + out + Date.now().toString(36);
+}
+function deviceId() {
+  var id = String(sGet(CFG_DEVICE_ID) || '').trim();
+  if (id && /^[A-Za-z0-9_-]{8,64}$/.test(id)) return id;
+  id = genDeviceId();
+  sSet(CFG_DEVICE_ID, id);
+  return id;
+}
+function deviceLabel() {
+  var ua = '';
+  try { ua = String((typeof navigator !== 'undefined' && navigator && navigator.userAgent) || ''); } catch (e) {}
+  var os = '기기';
+  if (/iPhone/i.test(ua)) os = 'iPhone';
+  else if (/iPad/i.test(ua)) os = 'iPad';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = 'Mac';
+  else if (/CrOS/i.test(ua)) os = 'ChromeOS';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+  var br = '';
+  if (/Edg\//i.test(ua)) br = 'Edge';
+  else if (/OPR\/|Opera/i.test(ua)) br = 'Opera';
+  else if (/SamsungBrowser/i.test(ua)) br = 'Samsung Internet';
+  else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) br = 'Chrome';
+  else if (/Firefox\//i.test(ua)) br = 'Firefox';
+  else if (/Safari\//i.test(ua) && /Version\//i.test(ua)) br = 'Safari';
+  if (!br) br = (os === 'iPhone' || os === 'iPad') ? 'Safari' : '브라우저';
+  return os + ' · ' + br;
+}
+function handleDeviceRevoked() {
+  clearSyncPushTimer();
+  clearSyncSession();
+  ssDel(AUTH_SKIP_KEY);
+  SYNC.syncing = false; SYNC.lastError = '';
+  adminWipeMemory();
+  updateSyncBadge(); rerenderSyncAcctBox();
+  try { if (ui.sheetMode) closeSheet(); } catch (e) {}
+  if (supabaseConfigured()) {
+    showAuthGate();
+    gateMsg('관리자에 의해 로그아웃된 기기예요.');
+  } else { hideAuthGate(); }
+  toast('관리자에 의해 로그아웃된 기기예요.');
+}
+function registerDeviceForSession(sess) {
+  if (!sess || !sess.access_token) return Promise.resolve(true);
+  return syncHttp('POST', '/rest/v1/rpc/register_device', sess.access_token, { p_device_id: deviceId(), p_label: deviceLabel() }).then(function (res) {
+    if (!res || !res.ok) return true; /* SQL 미실행(404/스키마 캐시 없음) 등 → 조용히 무시하고 앱은 그대로 */
+    if (res.data === false || res.data === 'false') { handleDeviceRevoked(); return false; }
+    return true;
+  }, function () { return true; /* 네트워크 오류 → 앱은 그대로 */ });
+}
+function registerDevice() {
+  var sess = syncSession();
+  if (!sess || !supabaseConfigured()) return Promise.resolve(true);
+  return registerDeviceForSession(sess);
+}
+
+/* ---- 관리자 (2차 비밀번호) — 로그인 비밀번호와 별개의 관리자 비밀번호로 가입자 관리 ----
+   · 검증은 Supabase DB 안의 SECURITY DEFINER RPC(pgcrypto crypt)로만 수행 (코드에 비번·해시 없음)
+   · 관리자 비밀번호는 메모리(ADMIN.pw)에만 잠깐 보관하고 시트를 닫으면 즉시 파기
+   · localStorage · sessionStorage · 백업 · 클라우드 어디에도 저장하지 않음 */
+var ADMIN = { pw: '', users: null, devices: null, tab: 'users', busy: false, err: '', devErr: '' };
+function adminWipeMemory() {
+  if (typeof ADMIN !== 'undefined' && ADMIN) { ADMIN.pw = ''; ADMIN.users = null; ADMIN.devices = null; ADMIN.tab = 'users'; ADMIN.busy = false; ADMIN.err = ''; ADMIN.devErr = ''; }
+  try {
+    if (typeof $ === 'function') {
+      var el = $('adminPwInput'); if (el) el.value = '';
+      var a1 = $('adminNewPw'); if (a1) a1.value = '';
+      var a2 = $('adminNewPw2'); if (a2) a2.value = '';
+    }
+  } catch (e) {}
+}
+function adminEntryHtml() {
+  /* 로그인된 상태(Supabase 세션 보유)에서만 표시 — 오프라인 모드에서는 숨김 */
+  if (!supabaseConfigured() || !syncSession()) return '';
+  return '<section class="setsec" id="setAdmin">'
+    + '<h3 class="sethead">관리자</h3>'
+    + '<p class="footnote">가입자 목록 · 팀 변경 · 차단은 <b>로그인 비밀번호와 다른 2차 관리자 비밀번호</b>를 한 번 더 입력해야 열려요. 비밀번호는 DB에 암호화 해시로만 보관하고 이 기기에는 저장하지 않아요.</p>'
+    + '<div class="setbtns"><button type="button" class="sbtn adminbtn" id="btnAdminOpen" data-sheet="adminopen">🔒 관리자</button></div>'
+    + '</section>';
+}
+function adminFmtDate(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function adminRpcCall(fn, args) {
+  return syncEnsureSession().then(function (sess) {
+    return syncHttp('POST', '/rest/v1/rpc/' + fn, sess.access_token, args);
+  });
+}
+function adminErrorText(res, err) {
+  if (err && err.kind === 'network') return '네트워크에 연결하지 못했어요';
+  if (err && err.kind === 'login') return '로그인이 만료됐어요 · 다시 로그인해 주세요';
+  var d = (res && res.data) || {};
+  var m = String(d.message || d.error_description || d.msg || d.error || (err && err.message) || '');
+  var code = String(d.code || '');
+  if ((res && res.status === 404) || code === 'PGRST202' || code === '42883' || /could not find the function|function .*admin_.* does not exist/i.test(m)) {
+    return '먼저 Supabase SQL Editor에서 admin_setup.sql을 실행해 주세요.';
+  }
+  if (/관리자 비밀번호가 맞지 않아요|관리자 비밀번호가 아직 설정되지 않았어요|플레이스홀더/.test(m)) return m;
+  if (res && (res.status === 401 || res.status === 403)) return '권한이 없어요 · 다시 로그인해 주세요';
+  if (/rate limit|too many/i.test(m)) return '잠시 후 다시 시도해 주세요';
+  return m ? ('관리자 요청을 처리하지 못했어요 · ' + m) : '관리자 요청을 처리하지 못했어요';
+}
+function adminLockHtml(msg) {
+  return '<section class="setsec adminlock" id="adminLock">'
+    + '<p class="footnote">가입자 관리 화면을 열려면 <b>관리자 전용 2차 비밀번호</b>를 입력해 주세요. 로그인 비밀번호와는 다른 별도 비밀번호예요.</p>'
+    + '<div class="field"><label for="adminPwInput">관리자 비밀번호</label><input id="adminPwInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="2차 관리자 비밀번호"></div>'
+    + '<p class="authmsg" id="adminMsg" role="alert"' + (msg ? '' : ' hidden') + '>' + esc(msg || '') + '</p>'
+    + '<p class="footnote">이 창을 닫으면 비밀번호는 메모리에서 즉시 지워지고, <b>localStorage에는 절대 저장되지 않아요.</b></p>'
+    + '<div class="setbtns"><button type="button" class="sbtn primary" id="adminSubmitBtn" data-sheet="adminsubmit">확인</button><button type="button" class="sbtn" data-sheet="close">취소</button></div>'
+    + '</section>';
+}
+function renderAdminLock(msg) {
+  var body = $('sheetBody');
+  if (body) body.innerHTML = adminLockHtml(msg || '');
+  var foot = $('sheetFoot');
+  if (foot) foot.innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
+  var inp = $('adminPwInput');
+  if (inp && inp.focus) { try { inp.focus(); } catch (e) {} }
+}
+function openAdminLock() {
+  if (!supabaseConfigured() || !syncSession()) { toast('먼저 이름과 비밀번호로 로그인해 주세요'); return; }
+  adminWipeMemory();
+  openSheet('adminlock', null);
+  $('sheetTitle').textContent = '🔒 관리자';
+  renderAdminLock('');
+}
+function adminSubmitPw() {
+  if (ADMIN.busy) return;
+  var el = $('adminPwInput');
+  var pw = el ? String(el.value || '') : '';
+  if (!pw) { renderAdminLock('관리자 비밀번호를 입력해 주세요'); return; }
+  ADMIN.pw = ''; ADMIN.users = null;
+  adminFetchList(pw, true);
+}
+function adminFetchList(pw, fromLock) {
+  if (ADMIN.busy) return;
+  ADMIN.busy = true;
+  if (fromLock) renderAdminLock('확인 중…');
+  adminRpcCall('admin_list_users', { p_pw: pw }).then(function (res) {
+    ADMIN.busy = false;
+    if (!res || !res.ok) {
+      var msg = adminErrorText(res, null);
+      ADMIN.pw = ''; ADMIN.users = null;
+      if (fromLock) { var el = $('adminPwInput'); if (el) el.value = ''; renderAdminLock(msg); }
+      else toast(msg);
+      return;
+    }
+    var list = res.data;
+    if (typeof list === 'string') { try { list = JSON.parse(list); } catch (e) { list = null; } }
+    if (list && !Array.isArray(list) && Array.isArray(list.users)) list = list.users;
+    if (!Array.isArray(list)) list = [];
+    ADMIN.pw = pw; /* 메모리에만 보관 (localStorage 저장 금지) */
+    ADMIN.users = list;
+    ADMIN.err = '';
+    renderAdminList();
+  }, function (err) {
+    ADMIN.busy = false;
+    var msg2 = adminErrorText(null, err);
+    ADMIN.pw = ''; ADMIN.users = null;
+    if (fromLock) { var el2 = $('adminPwInput'); if (el2) el2.value = ''; renderAdminLock(msg2); }
+    else toast(msg2);
+  });
+}
+function adminUserCardHtml(u) {
+  var uid = String((u && u.id) || '');
+  var name = (u && u.name) ? syncNameKey(u.name) : '';
+  if (!name) name = fakeEmailToName(u && u.email) || '';
+  if (!name) name = '이름 없음';
+  var team = (u && u.team === 'choryang') ? 'choryang' : 'beomil';
+  var active = !(u && u.active === false);
+  var nextTeam = (team === 'beomil') ? 'choryang' : 'beomil';
+  var nextActive = !active;
+  var created = adminFmtDate(u && u.created_at);
+  var sess = syncSession();
+  var isMe = !!(sess && sess.user_id && String(sess.user_id) === uid);
+  var last = adminFmtDate(u && u.last_sign_in_at);
+  return '<article class="adminuser' + (active ? '' : ' off') + '" data-admin-uid="' + esc(uid) + '">'
+    + '<div class="adminutop"><span class="adminuname">' + esc(name) + '</span>'
+    + (isMe ? '<span class="adminme">(나)</span>' : '')
+    + '<span class="badge team-' + team + '">' + teamLabel(team) + '</span>'
+    + '<span class="badge adminact ' + (active ? 'on' : 'off') + '">' + (active ? '활성' : '차단') + '</span></div>'
+    + '<p class="adminumeta">가입일 ' + esc(created || '-') + (last ? ' · 최근 로그인 ' + esc(last) : '') + '</p>'
+    + '<div class="adminubtns">'
+    + '<button type="button" class="sbtn tiny" data-sheet="adminsetteam" data-uid="' + esc(uid) + '" data-team="' + nextTeam + '">팀 변경 → ' + teamLabel(nextTeam) + '</button>'
+    + '<button type="button" class="sbtn tiny ' + (active ? 'danger' : 'primary') + '" data-sheet="adminsetactive" data-uid="' + esc(uid) + '" data-active="' + (nextActive ? '1' : '0') + '">' + (active ? '차단' : '차단 해제') + '</button>'
+    + '</div>'
+    + '</article>';
+}
+function adminChangePwHtml() {
+  return '<details class="adminpwbox" id="adminPwBox">'
+    + '<summary>관리자 비밀번호 변경</summary>'
+    + '<div class="field"><label for="adminNewPw">새 관리자 비밀번호</label><input id="adminNewPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="6자 이상"></div>'
+    + '<div class="field"><label for="adminNewPw2">새 관리자 비밀번호 확인</label><input id="adminNewPw2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="한 번 더 입력"></div>'
+    + '<div class="setbtns"><button type="button" class="sbtn" data-sheet="adminchangepw">비밀번호 변경</button></div>'
+    + '</details>';
+}
+function adminListHtml() {
+  var list = Array.isArray(ADMIN.users) ? ADMIN.users : [];
+  var activeN = 0;
+  list.forEach(function (u) { if (u && u.active !== false) activeN++; });
+  var cards = list.length ? list.map(adminUserCardHtml).join('') : '<p class="empty">가입자가 없어요.</p>';
+  return '<section class="setsec" id="adminList">'
+    + '<p class="notesrc">가입자 <b>' + list.length + '명</b> · 활성 ' + activeN + '명 · 차단 ' + (list.length - activeN) + '명</p>'
+    + '<div class="adminulist" id="adminUsers">' + cards + '</div>'
+    + '<p class="footnote adminnote">비밀번호 초기화·계정 완전 삭제는 Supabase 대시보드 → Authentication → Users에서 처리</p>'
+    + adminChangePwHtml()
+    + '</section>';
+}
+function adminTabsHtml() {
+  var tab = (ADMIN.tab === 'devices') ? 'devices' : 'users';
+  return '<div class="admintabs" role="tablist" aria-label="관리자 화면">'
+    + '<button type="button" class="admintab" role="tab" data-sheet="admintab" data-tab="users" aria-pressed="' + (tab === 'users') + '">가입자</button>'
+    + '<button type="button" class="admintab" role="tab" data-sheet="admintab" data-tab="devices" aria-pressed="' + (tab === 'devices') + '">접속 기기</button>'
+    + '</div>';
+}
+function adminFmtDateTime(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function adminDeviceCardHtml(d) {
+  var uid = String((d && d.user_id) || '');
+  var devId = String((d && d.device_id) || '');
+  var name = (d && d.name) ? syncNameKey(d.name) : '';
+  if (!name) name = fakeEmailToName(d && d.email) || '';
+  if (!name) name = '이름 없음';
+  var revoked = !!(d && d.revoked === true);
+  var isThis = !!(devId && devId === deviceId());
+  var seen = adminFmtDateTime(d && d.last_seen);
+  return '<article class="adminuser admindevice' + (revoked ? ' off' : '') + '" data-admin-device="' + esc(devId) + '" data-admin-uid="' + esc(uid) + '">'
+    + '<div class="adminutop"><span class="adminuname">' + esc(name) + '</span>'
+    + '<span class="badge team-dev">' + esc((d && d.label) || '기기') + '</span>'
+    + (isThis ? '<span class="badge devme">이 기기</span>' : '')
+    + '<span class="badge ' + (revoked ? 'devrev' : 'devok') + '">' + (revoked ? '해제됨' : '활성') + '</span></div>'
+    + '<p class="adminumeta">마지막 접속 ' + esc(seen || '-') + '</p>'
+    + (revoked ? '' : '<div class="adminubtns"><button type="button" class="sbtn tiny danger" data-sheet="adminrevokedevice" data-uid="' + esc(uid) + '" data-device-id="' + esc(devId) + '">강제 로그아웃</button></div>')
+    + '</article>';
+}
+function adminDevicesHtml() {
+  var list = Array.isArray(ADMIN.devices) ? ADMIN.devices : [];
+  var activeN = 0;
+  list.forEach(function (d) { if (!(d && d.revoked === true)) activeN++; });
+  var cards = list.length ? list.map(adminDeviceCardHtml).join('') : '<p class="empty">등록된 접속 기기가 없어요.</p>';
+  return '<section class="setsec" id="adminDevices">'
+    + '<p class="notesrc">접속 기기 <b>' + list.length + '대</b> · 활성 ' + activeN + '대 · 해제됨 ' + (list.length - activeN) + '대</p>'
+    + '<div class="adminulist" id="adminDeviceList">' + cards + '</div>'
+    + '<p class="footnote adminnote">강제 로그아웃한 기기는 다음 동기화 때 자동으로 로그아웃돼요. · 비밀번호 초기화·계정 완전 삭제는 Supabase 대시보드 → Authentication → Users에서 처리</p>'
+    + '</section>';
+}
+function renderAdminPanel(msg) {
+  if (ui.sheetMode) ui.sheetMode = 'admin';
+  var tab = (ADMIN.tab === 'devices') ? 'devices' : 'users';
+  $('sheetTitle').textContent = (tab === 'devices') ? '🔒 관리자 · 접속 기기' : '🔒 관리자 · 가입자 관리';
+  var content;
+  if (tab === 'devices') {
+    if (msg) content = '<section class="setsec" id="adminDevices"><p class="empty">' + esc(msg) + '</p></section>';
+    else if (ADMIN.devErr) content = '<section class="setsec" id="adminDevices"><p class="authmsg" role="alert">' + esc(ADMIN.devErr) + '</p></section>';
+    else content = adminDevicesHtml();
+  } else {
+    content = msg ? ('<section class="setsec" id="adminList"><p class="empty">' + esc(msg) + '</p></section>') : adminListHtml();
+  }
+  var body = $('sheetBody');
+  if (body) body.innerHTML = adminTabsHtml() + content;
+  var foot = $('sheetFoot');
+  if (foot) foot.innerHTML = '<button type="button" class="sbtn" data-sheet="adminrefresh">새로고침</button><button type="button" class="sbtn" data-sheet="adminrelock">다시 잠금</button><button type="button" class="sbtn" data-sheet="close">닫기</button>';
+}
+function renderAdminList() {
+  ADMIN.tab = 'users';
+  renderAdminPanel();
+}
+function adminFetchDevices(pw, showLoading) {
+  if (ADMIN.busy) return;
+  ADMIN.busy = true;
+  ADMIN.tab = 'devices';
+  ADMIN.devErr = '';
+  if (showLoading) { ADMIN.devices = null; renderAdminPanel('기기 목록을 불러오는 중…'); }
+  adminRpcCall('admin_list_devices', { p_pw: pw }).then(function (res) {
+    ADMIN.busy = false;
+    if (!res || !res.ok) {
+      var msg = adminErrorText(res, null);
+      if (/비밀번호가 맞지|비밀번호가 아직 설정/.test(msg)) { adminHandleOpError(res, null); return; }
+      ADMIN.devices = null;
+      ADMIN.devErr = msg;
+      renderAdminPanel();
+      return;
+    }
+    var list = res.data;
+    if (typeof list === 'string') { try { list = JSON.parse(list); } catch (e) { list = null; } }
+    if (!Array.isArray(list)) list = [];
+    ADMIN.devices = list;
+    ADMIN.devErr = '';
+    ADMIN.tab = 'devices';
+    renderAdminPanel();
+  }, function (err) {
+    ADMIN.busy = false;
+    var msg2 = adminErrorText(null, err);
+    if (/비밀번호가 맞지|비밀번호가 아직 설정/.test(msg2)) { adminHandleOpError(null, err); return; }
+    ADMIN.devices = null;
+    ADMIN.devErr = msg2;
+    renderAdminPanel();
+  });
+}
+function adminRevokeDevice(uid, devId) {
+  if (!ADMIN.pw || !uid || !devId || ADMIN.busy) return;
+  ADMIN.busy = true;
+  adminRpcCall('admin_revoke_device', { p_pw: ADMIN.pw, p_user_id: uid, p_device_id: devId }).then(function (res) {
+    ADMIN.busy = false;
+    if (!res || !res.ok) { adminHandleOpError(res, null); return; }
+    toast('강제 로그아웃했어요 · 다음 동기화 때 그 기기가 로그아웃돼요');
+    if (ADMIN.pw) adminFetchDevices(ADMIN.pw, false);
+  }, function (err) {
+    ADMIN.busy = false;
+    adminHandleOpError(null, err);
+  });
+}
+function adminRefresh() {
+  if (!ADMIN.pw) { adminRelock(); return; }
+  if (ADMIN.tab === 'devices') adminFetchDevices(ADMIN.pw, true);
+  else adminFetchList(ADMIN.pw, false);
+}
+function adminRelock() {
+  adminWipeMemory();
+  openSheet('adminlock', null);
+  $('sheetTitle').textContent = '🔒 관리자';
+  renderAdminLock('');
+}
+function adminHandleOpError(res, err) {
+  var msg = adminErrorText(res, err);
+  if (/비밀번호가 맞지|비밀번호가 아직 설정/.test(msg)) {
+    adminWipeMemory();
+    openSheet('adminlock', null);
+    $('sheetTitle').textContent = '🔒 관리자';
+    renderAdminLock(msg);
+    return;
+  }
+  toast(msg);
+}
+function adminSetActive(uid, active) {
+  if (!ADMIN.pw || !uid || ADMIN.busy) return;
+  ADMIN.busy = true;
+  adminRpcCall('admin_set_user_active', { p_pw: ADMIN.pw, p_user_id: uid, p_active: !!active }).then(function (res) {
+    ADMIN.busy = false;
+    if (!res || !res.ok) { adminHandleOpError(res, null); return; }
+    toast(active ? '차단을 해제했어요' : '차단으로 표시했어요');
+    if (ADMIN.pw) adminFetchList(ADMIN.pw, false);
+  }, function (err) {
+    ADMIN.busy = false;
+    adminHandleOpError(null, err);
+  });
+}
+function adminSetTeam(uid, team) {
+  if (!ADMIN.pw || !uid || ADMIN.busy) return;
+  var t = (team === 'choryang') ? 'choryang' : 'beomil';
+  ADMIN.busy = true;
+  adminRpcCall('admin_set_user_team', { p_pw: ADMIN.pw, p_user_id: uid, p_team: t }).then(function (res) {
+    ADMIN.busy = false;
+    if (!res || !res.ok) { adminHandleOpError(res, null); return; }
+    toast(teamLabel(t) + '으로 변경했어요');
+    if (ADMIN.pw) adminFetchList(ADMIN.pw, false);
+  }, function (err) {
+    ADMIN.busy = false;
+    adminHandleOpError(null, err);
+  });
+}
+function adminChangePwFromSheet() {
+  if (!ADMIN.pw || ADMIN.busy) return;
+  var p1 = $('adminNewPw') ? String($('adminNewPw').value || '') : '';
+  var p2 = $('adminNewPw2') ? String($('adminNewPw2').value || '') : '';
+  if (p1.length < 6) { toast('새 관리자 비밀번호는 6자 이상으로 정해 주세요'); return; }
+  if (p1 !== p2) { toast('새 관리자 비밀번호가 서로 달라요'); return; }
+  ADMIN.busy = true;
+  adminRpcCall('admin_change_password', { p_old_pw: ADMIN.pw, p_new_pw: p1 }).then(function (res) {
+    ADMIN.busy = false;
+    if (!res || !res.ok) { adminHandleOpError(res, null); return; }
+    ADMIN.pw = p1; /* 메모리에만 보관 */
+    var a1 = $('adminNewPw'); if (a1) a1.value = '';
+    var a2 = $('adminNewPw2'); if (a2) a2.value = '';
+    toast('관리자 비밀번호를 변경했어요');
+  }, function (err) {
+    ADMIN.busy = false;
+    adminHandleOpError(null, err);
+  });
+}
+
 /* ---- 시작 로그인 게이트 (#authGate) + 자동 로그인 ----
    - Supabase URL/Anon Key 가 설정되고 현재 세션이 없을 때 앱을 열면 전체 화면 로그인 카드 표시
    - 미설정(로컬 전용)이거나 '오프라인으로 계속'(sessionStorage skip)이면 게이트를 띄우지 않고 바로 앱
@@ -8353,7 +8804,8 @@ function renderSettingsSheet() {
     + '<div class="field"><label for="importText">가져오기 · JSON 붙여넣기</label><textarea id="importText" autocomplete="off" spellcheck="false" placeholder="백업 JSON 파일 내용이나 붙여넣은 JSON을 여기에 붙여넣어 주세요"></textarea></div>'
     + '<div class="importprev" id="importPreview" hidden></div>'
     + '<div class="setbtns"><button type="button" class="sbtn" data-sheet="importpreview">내용 확인</button><button type="button" class="sbtn primary" data-sheet="importapply">가져오기 적용</button></div>'
-    + '</section>';
+    + '</section>'
+    + adminEntryHtml();
   $('sheetBody').innerHTML = html;
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
   ui.importValues = null;
@@ -8796,6 +9248,21 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'syncsignup') { syncSheetAction('signup'); return; }
   if (act === 'syncnow') { syncNowFromSheet(); return; }
   if (act === 'synclogout') { syncLogoutFromSheet(); return; }
+  if (act === 'adminopen') { openAdminLock(); return; }
+  if (act === 'adminsubmit') { adminSubmitPw(); return; }
+  if (act === 'adminrefresh') { adminRefresh(); return; }
+  if (act === 'adminrelock') { adminRelock(); return; }
+  if (act === 'admintab') {
+    var atb = el.getAttribute('data-tab') === 'devices' ? 'devices' : 'users';
+    if (ADMIN.busy) return;
+    if (atb === 'devices') { if (ADMIN.pw) adminFetchDevices(ADMIN.pw, true); else adminRelock(); }
+    else { if (ADMIN.pw) adminFetchList(ADMIN.pw, false); else adminRelock(); }
+    return;
+  }
+  if (act === 'adminsetactive') { adminSetActive(el.getAttribute('data-uid'), el.getAttribute('data-active') === '1'); return; }
+  if (act === 'adminsetteam') { adminSetTeam(el.getAttribute('data-uid'), el.getAttribute('data-team')); return; }
+  if (act === 'adminchangepw') { adminChangePwFromSheet(); return; }
+  if (act === 'adminrevokedevice') { adminRevokeDevice(el.getAttribute('data-uid'), el.getAttribute('data-device-id')); return; }
   if (act === 'exportfile') { doExportFile(); return; }
   if (act === 'exportcopy') { doExportCopy(); return; }
   if (act === 'importpreview') { updateImportPreview(); toast('가져올 내용을 확인했어요'); return; }
@@ -8923,6 +9390,11 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && t && (t.id === 'gateName' || t.id === 'gatePw')) {
     var gateNow = $('authGate');
     if (gateNow && !gateNow.hidden) { if (e.preventDefault) e.preventDefault(); gateSubmit('login'); return; }
+  }
+  if (e.key === 'Enter' && t && t.id === 'adminPwInput' && ui.sheetMode === 'adminlock') {
+    if (e.preventDefault) e.preventDefault();
+    adminSubmitPw();
+    return;
   }
   if (e.key === 'Enter' && t && t.id === 'priceInput' && ui.sheetMode === 'price') {
     if (e.preventDefault) e.preventDefault();
