@@ -16,12 +16,13 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v29) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v29", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v30) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v30", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
 | `supabase/admin_user_mgmt_setup.sql` | (선택 · v21) **관리자 가입자 비번 초기화·계정 삭제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등(`create or replace function`). `admin_reset_user_password(p_pw, p_user_id, p_new_pw)`(`auth.users.encrypted_password` bcrypt 갱신) · `admin_delete_user(p_pw, p_user_id)`(본인 계정 차단 · `app_devices`·`admin_accounts`·`waste_state` 정리 후 `auth.users` 삭제 · `team_state` 미변경) |
+| `supabase/board_setup.sql` | (선택 · v30) **두 팀 공용 게시판(공지·일반글·댓글·계정별 읽음)** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등. `public.board_posts`·`board_comments`·`board_reads` + 관리자 허용표 `board_admins`(실행 시 `admin_accounts` 의 가장 먼저 가입한 활성 계정 1명 자동 등록) · RLS 승인제(공지 작성 · 타인 글/댓글 삭제는 `board_is_admin()`) · `board_is_admin()` RPC · 기존 `team_state`·`admin_user_mgmt_setup.sql` 테이블/정책 미변경 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android`) |
@@ -140,6 +141,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
    - `public.waste_state` 테이블과 **RLS(본인 행 `auth.uid() = user_id` 만 SELECT/INSERT/UPDATE/DELETE)** 정책이 만들어집니다.
    - 이어서 [`supabase/admin_setup.sql`](supabase/admin_setup.sql)(또는 주석 없는 [`supabase/admin_setup_min.sql`](supabase/admin_setup_min.sql))을 실행해 관리자 2차 비번·가입자 관리를 준비합니다.
    - **v13 팀 공용 DB·승인제**를 쓰려면 [`supabase/team_share_setup.sql`](supabase/team_share_setup.sql)을 한 번 더 실행합니다(관리자 SQL 다음). 기존 `waste_state` 최신 데이터가 `team_state`의 `beomil`·`choryang` 행으로 자동 이관되고, 기존 계정은 `active = true`로 자동 승인되며, 앞으로 새로 가입한 계정은 관리자가 `승인 / 해제`를 누르기 전까지 `team_state`를 읽거나 쓸 수 없습니다.
+   - **v30 게시판(공지·일반글·댓글·읽음 배지)**을 쓰려면 [`supabase/board_setup.sql`](supabase/board_setup.sql)을 한 번 더 실행합니다(`team_share_setup.sql` 다음 · 기존 테이블/정책은 건드리지 않음). 실행하면 가장 먼저 가입한 활성 계정 1명이 공지 관리자(`board_admins`)로 등록됩니다.
 3. 왼쪽 **Authentication** → **Sign In / Providers** (또는 **Providers**) → **Email** → **Confirm email 을 반드시 끄기(OFF)** → Save.
    - 앱이 받을 수 없는 `@donggu-waste.local` 가상 이메일을 쓰기 때문에 이 설정이 **필수**입니다. 켜져 있으면 회원가입 후 바로 로그인되지 않습니다.
 4. 왼쪽 **Project Settings → API** (또는 **Data API**) 에서 **Project URL** 과 **`anon` public** 키(또는 Publishable key)를 복사합니다.
@@ -404,6 +406,19 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-21. 게시판 — 공지·일반글·댓글·계정별 읽음 `N` 배지 (v30)
+
+- **헤더 `게시판` 버튼** — 상단 헤더 **`설정` 바로 왼쪽**에 `게시판` 버튼을 추가했습니다(`범일팀` / `요금표` / `동기화` / `백업` / `게시판` / `설정`). 좁은 화면에서는 줄바꿈·버튼 간격으로 겹치지 않게 하고, 안 읽은 글이 1건 이상이면 버튼 우상단에 빨간 **`N`** 개수 배지를 표시합니다(99개 초과 시 `99+`).
+- **계정별 읽음** — 읽음은 Supabase `public.board_reads` 에 **로그인 계정(`user_id`)별로 완전히 독립**해 저장합니다. **글 상세를 열었을 때만** 이 계정의 읽음을 서버에 기록하고, 로컬 캐시(`w.cfg.boardReads.<uid>` · `w.cfg.boardUnread.<uid>`)로 `N` 배지를 즉시 갱신합니다. 다른 계정으로 로그인하면 그 계정의 읽음 상태만 보입니다. 앱 로그인 · 초기 로드 · 포그라운드 복귀 때 가볍게(GET 2회) 안 읽은 글 개수를 다시 확인합니다.
+- **목록 · 정렬** — **공지사항(`is_notice`)** 은 목록 상단 고정(그 안에서도 최신순 · `공지` 배지 · 은은한 강조 배경), **일반글**은 그 아래 **최신순**으로 제목 · 작성자 이름 · 팀 · 시각(오늘은 `HH:MM`, 다른 날은 `M/D HH:MM`) · 댓글 수(`💬 N`) · 안 읽음 빨간 점을 표시합니다.
+- **글쓰기 · 수정 · 삭제** — 제목(필수) · 내용(필수). 관리자(`board_is_admin() === true` — SQL 실행 시 가장 먼저 가입한 활성 계정, 서버 확인 전에는 기존 `ADMIN.pw` 잠금 해제 기준)는 **`공지사항으로 고정`** 체크박스와 공지 선택 시 **`댓글 허용`** 토글(기본 ON/OFF 선택 가능)을 봅니다. 일반 사용자는 일반글만 작성할 수 있고(체크박스 숨김 + DB RLS 도 차단), 작성자 이름은 로그인 계정의 한글 이름 + 팀명(`범일팀`/`초량팀`)이 자동 기록됩니다. 수정 · 삭제는 작성자 본인 또는 관리자만(삭제는 확인 창 후).
+- **댓글** — 일반글은 항상 댓글 작성 · 보기 · 삭제(본인 또는 관리자). 공지사항은 `allow_comments === true` 일 때만 입력칸이 보이고, `false`면 입력칸을 숨기고 `댓글이 꺼진 공지입니다`만 작게 표시합니다(이미 있던 댓글은 읽기 전용으로 그대로 보임).
+- **보안 · 잠금** — 모든 제목 · 내용 · 작성자명 · 댓글은 기존 `esc()` 로 이스케이프하고 줄바꿈은 `white-space:pre-wrap` 으로 표시합니다. **72시간 오프라인 잠금** 상태에서는 게시판 열기 · 작성이 차단되고, **보기 전용(다른 팀)** 상태에서도 게시판은 두 팀 공용 공간이라 승인된 본인 계정으로 글·댓글을 쓸 수 있습니다.
+- **SQL 미설치 시** — `public.board_posts` 가 없으면(404 / `PGRST205` / `42P01`) 오류 토스트를 띄우지 않고 게시판 안에만 `DB 설정 필요 (board_setup.sql 1회 실행)` 안내를 보여 줍니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v30` 으로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -465,6 +480,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 17. **v27 Android 런처 아이콘 웹앱과 통일** — 5-18번. 빌드 워크플로에 `Patch Android launcher icons` 단계(`.github/scripts/patch_android_icons.py`, Pillow)를 추가해 Capacitor 기본 런처 아이콘을 웹앱 아이콘으로 교체했습니다. `ic_launcher.png` ← `icon-512.png`, `ic_launcher_foreground.png` ← `icon-512-maskable.png`(108dp 캔버스 중앙 72dp 마스크 뷰포트 · 66dp 안전 영역 유지 · 바깥 18dp 가장자리 확장), `ic_launcher_round.png` ← `icon-512-maskable.png` 원형, `ic_launcher_background` 색 → `#152845`. 앱 기능·데이터·고정 서명키·`versionCode` 자동 증가 로직은 그대로입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v26` → `v27`.
 18. **v28 지도 전체화면에서 수거 체크 · 가격 입력** — 5-19번. 수거 탭 지도 전체화면의 핀 선택 카드(`#fsInfo`) 안에 수거 체크 토글과 금액 입력(`inputmode="numeric"`) + 저장 버튼, 결제 방법 칩을 추가했습니다. 아파트 묶음 핀(제니스·추가 아파트)은 세대 목록에서 세대별로 체크·가격 입력을 합니다. 기존 저장 경로(`setDone`·`setItemPrice`·제니스/아파트 세대 저장)를 그대로 타서 v26 3-way 병합과 팀 라우팅·클라우드 동기화, 보기 전용/72시간 잠금 가드가 그대로 적용됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v27` → `v28`.
 19. **v29 지도 전체화면 카드에 신청인 이름 작게 표시** — 5-20번. 전체화면 핀 선택 카드(`#fsInfo`)의 태그 줄에 이름 있는 집만 신청인 이름(노트 이름 `note`, 없으면 입금자 이름 `payer`)을 작고 연한 회색 글씨(`.fsname`)로 작게 표시합니다. 아파트 묶음 핀(제니스·추가 아파트) 세대 목록 줄에도 이름(`payer`)이 있을 때만 작게 같이 붙입니다. 이름이 없으면 아무것도 그리지 않고 공간도 차지하지 않으며, 이름은 기존 `esc()` 로 이스케이프합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v28` → `v29`.
+20. **v30 공지·게시판·댓글·계정별 읽음 N 배지** — 5-21번. 헤더 `설정` 왼쪽에 `게시판` 버튼을 추가하고, 두 팀 공용 게시판(공지 상단 고정 · 일반글 최신순 · 댓글 · 공지 댓글 허용 토글 · 작성자/관리자 수정·삭제 · 계정별 독립 읽음 `N` 배지)을 Supabase `board_posts`·`board_comments`·`board_reads`(+관리자 허용표 `board_admins`)로 구현했습니다. 읽음은 글 상세를 열 때만 서버에 기록하고 로컬 캐시로 즉시 `N` 을 갱신하며, 로그인 · 초기 로드 · 포그라운드 복귀 때 가볍게 다시 확인합니다. `supabase/board_setup.sql`(`--` 주석 0개 · 멱등)을 한 번 실행하면 열리고, 미설치 시에는 게시판 안에 `DB 설정 필요 (board_setup.sql 1회 실행)` 만 조용히 안내합니다. 72시간 오프라인 잠금에서는 열기·작성 차단, 보기 전용(다른 팀)에서도 승인된 본인 계정으로 작성 가능합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v29` → `v30`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,

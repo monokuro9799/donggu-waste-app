@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v29)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v30)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -8,9 +8,10 @@
  *  - v27: Android APK 런처 아이콘을 웹앱 아이콘과 통일(빌드 스크립트 .github/scripts/patch_android_icons.py) — 앱 화면·캐시 정책 변경 없이 CACHE 이름만 v27 로 올림
  *  - v28: 수거 탭 지도 전체화면 카드에서 수거 체크 · 가격 입력(아파트 묶음 핀은 세대별) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v28 로 올림
  *  - v29: 지도 전체화면 핀 선택 카드(#fsInfo)에 신청인 이름 작게 표시(아파트 세대 목록 줄에도) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v29 로 올림
- *  - 버전을 올릴 때 CACHE 이름의 v29 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - v30: 헤더 게시판 버튼(설정 왼쪽) · 두 팀 공용 공지·게시판·댓글·계정별 읽음 N 배지(Supabase board_posts/board_comments/board_reads) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v30 로 올림
+ *  - 버전을 올릴 때 CACHE 이름의 v30 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v29';
+var CACHE = 'donggu-waste-pickup-v30';
 var PRECACHE = [
   './',
   './index.html',
