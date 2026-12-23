@@ -415,6 +415,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **댓글** — 일반글은 항상 댓글 작성 · 보기 · 삭제(본인 또는 관리자). 공지사항은 `allow_comments === true` 일 때만 입력칸이 보이고, `false`면 입력칸을 숨기고 `댓글이 꺼진 공지입니다`만 작게 표시합니다(이미 있던 댓글은 읽기 전용으로 그대로 보임).
 - **보안 · 잠금** — 모든 제목 · 내용 · 작성자명 · 댓글은 기존 `esc()` 로 이스케이프하고 줄바꿈은 `white-space:pre-wrap` 으로 표시합니다. **72시간 오프라인 잠금** 상태에서는 게시판 열기 · 작성이 차단되고, **보기 전용(다른 팀)** 상태에서도 게시판은 두 팀 공용 공간이라 승인된 본인 계정으로 글·댓글을 쓸 수 있습니다.
 - **SQL 미설치 시** — `public.board_posts` 가 없으면(404 / `PGRST205` / `42P01`) 오류 토스트를 띄우지 않고 게시판 안에만 `DB 설정 필요 (board_setup.sql 1회 실행)` 안내를 보여 줍니다.
+- **공지 관리자(`board_admins`) 바꾸기** — `board_setup.sql` 실행 시 `admin_accounts` 의 가장 먼저 가입한 활성 계정 1명이 공지 관리자(`board_admins`)로 자동 등록됩니다. 다른 계정을 공지 관리자로 지정하려면 Supabase SQL Editor 에서 `delete from public.board_admins;` 후 `insert into public.board_admins (user_id) select user_id from public.admin_accounts where name = '이름';` 을 실행합니다(승인된 활성 계정만).
 - 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v30` 으로 올라갑니다.
 
 ---
