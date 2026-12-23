@@ -16,13 +16,14 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v30) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v30", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v31) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v31", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
 | `supabase/admin_user_mgmt_setup.sql` | (선택 · v21) **관리자 가입자 비번 초기화·계정 삭제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등(`create or replace function`). `admin_reset_user_password(p_pw, p_user_id, p_new_pw)`(`auth.users.encrypted_password` bcrypt 갱신) · `admin_delete_user(p_pw, p_user_id)`(본인 계정 차단 · `app_devices`·`admin_accounts`·`waste_state` 정리 후 `auth.users` 삭제 · `team_state` 미변경) |
 | `supabase/board_setup.sql` | (선택 · v30) **두 팀 공용 게시판(공지·일반글·댓글·계정별 읽음)** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등. `public.board_posts`·`board_comments`·`board_reads` + 관리자 허용표 `board_admins`(실행 시 `admin_accounts` 의 가장 먼저 가입한 활성 계정 1명 자동 등록) · RLS 승인제(공지 작성 · 타인 글/댓글 삭제는 `board_is_admin()`) · `board_is_admin()` RPC · 기존 `team_state`·`admin_user_mgmt_setup.sql` 테이블/정책 미변경 |
+| `supabase/register_device_fix.sql` | (선택 · v31) **강제 로그아웃된 기기 재로그인 수정** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등. `register_device(p_device_id, p_label, p_force_relogin default false)` 로 교체 — 이름+비밀번호로 직접 로그인 성공 직후(`p_force_relogin = true`)의 첫 호출에서만 활성 계정의 `revoked` 를 `false` 로 풀고, 일반 동기화(`false`)에서는 강제 로그아웃 효력을 그대로 유지 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android`) |
@@ -142,18 +143,19 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
    - 이어서 [`supabase/admin_setup.sql`](supabase/admin_setup.sql)(또는 주석 없는 [`supabase/admin_setup_min.sql`](supabase/admin_setup_min.sql))을 실행해 관리자 2차 비번·가입자 관리를 준비합니다.
    - **v13 팀 공용 DB·승인제**를 쓰려면 [`supabase/team_share_setup.sql`](supabase/team_share_setup.sql)을 한 번 더 실행합니다(관리자 SQL 다음). 기존 `waste_state` 최신 데이터가 `team_state`의 `beomil`·`choryang` 행으로 자동 이관되고, 기존 계정은 `active = true`로 자동 승인되며, 앞으로 새로 가입한 계정은 관리자가 `승인 / 해제`를 누르기 전까지 `team_state`를 읽거나 쓸 수 없습니다.
    - **v30 게시판(공지·일반글·댓글·읽음 배지)**을 쓰려면 [`supabase/board_setup.sql`](supabase/board_setup.sql)을 한 번 더 실행합니다(`team_share_setup.sql` 다음 · 기존 테이블/정책은 건드리지 않음). 실행하면 가장 먼저 가입한 활성 계정 1명이 공지 관리자(`board_admins`)로 등록됩니다.
+   - **v31 강제 로그아웃된 기기 재로그인 수정**을 적용하려면 [`supabase/register_device_fix.sql`](supabase/register_device_fix.sql)을 한 번 더 실행합니다(`admin_setup.sql` 다음 · 예전 2인자 `register_device` 를 지우고 `p_force_relogin` 을 받는 함수로 교체 · 이미 있는 `app_devices` 행은 건드리지 않음).
 3. 왼쪽 **Authentication** → **Sign In / Providers** (또는 **Providers**) → **Email** → **Confirm email 을 반드시 끄기(OFF)** → Save.
    - 앱이 받을 수 없는 `@donggu-waste.local` 가상 이메일을 쓰기 때문에 이 설정이 **필수**입니다. 켜져 있으면 회원가입 후 바로 로그인되지 않습니다.
 4. 왼쪽 **Project Settings → API** (또는 **Data API**) 에서 **Project URL** 과 **`anon` public** 키(또는 Publishable key)를 복사합니다.
    - `service_role` · secret 비밀 키는 절대 넣지 마세요.
-5. 앱 상단 **동기화** 버튼(또는 **설정 → 클라우드 동기화**) → **Supabase Project URL** 과 **Supabase Publishable Key** 칸에 붙여넣고 **Supabase 설정 저장**.
+5. 앱의 **🔒 관리자 → 설정 · 백업** 탭(v31: 서버 설정은 여기에만 있고 로그인 화면에서는 숨김) → **Supabase Project URL** 과 **Supabase Publishable Key** 칸에 붙여넣고 **Supabase 설정 저장**.
    - 두 값은 이 기기의 `localStorage` `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 에만 저장되며, **클라우드·백업에는 들어가지 않습니다.** 직접 저장한 값이 없으면 내장된 기본 공개 설정을 사용합니다.
    - **삭제** 버튼을 누르면 저장한 값이 지워지고 기본 내장 공개 설정으로 돌아갑니다(로그인 세션도 정리).
    - **Project URL 은 오리진만 자동으로 남깁니다.** Data API 화면의 Copy 버튼이 주는 `https://<ref>.supabase.co/rest/v1` 처럼 경로·공백·끝 슬래시가 붙어 있어도 저장할 때와 요청할 때 모두 `https://<ref>.supabase.co` 로 정리하므로 그대로 붙여넣어도 됩니다(`Invalid path specified in request URL` 방지).
 6. 설정을 저장하면 앱 첫 화면에 **시작 로그인 게이트(`#authGate`)** 가 뜹니다. **이름(한글 가능)** 과 **비밀번호(6자 이상)** 를 넣고 **범일팀 / 초량팀** 칩을 고른 뒤 **회원가입** → 바로 로그인·동기화됩니다.
    - 고른 팀은 계정 정보(`user_metadata.team`)에 저장되고, 다른 기기에서 로그인하면 그 팀으로 자동 전환됩니다.
    - **자동 로그인** 체크(기본 켜짐): 앱을 껐다 열어도 로그인 화면 없이 바로 내 팀으로 진입·자동 동기화(`localStorage` `w.sync.session`). 체크를 끄면 `sessionStorage` 에만 세션을 저장해 브라우저/앱을 닫으면 다시 로그인 화면이 뜹니다.
-   - **오프라인으로 계속**: 이번 탭에서는 로그인 없이 로컬 데이터만 사용(`sessionStorage` skip 플래그). **동기화 서버 설정**: 설정 시트의 클라우드 동기화 칸 열기.
+   - **오프라인으로 계속**: 이번 탭에서는 로그인 없이 로컬 데이터만 사용(`sessionStorage` skip 플래그). **v31**: 로그인 화면(`#authGate`)에는 서버 설정 링크(`동기화 서버 설정`)가 없고, 비로그인 상태에서 헤더 `동기화` 버튼을 누르면 제목이 `로그인`인 시트에 **이름 + 비밀번호로 로그인** 폼만 열립니다(클라우드 동기화·Supabase URL/Key·저장/삭제 칸 없음).
 
 ### 동기화 동작
 
@@ -420,6 +422,18 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-22. 로그인 화면 정리 · 강제 로그아웃된 기기도 새로 로그인하면 풀림 (v31)
+
+- **로그인 화면에서 서버 설정 숨김** — `동기화` 시트(비로그인 상태, 예전 `동기화 서버 설정`)에서 `클라우드 동기화 (선택)` · `Supabase Project URL` · `Supabase Publishable Key` · `Supabase 설정 저장 / 삭제` 블록을 **완전히 숨기고** **`이름 + 비밀번호로 로그인`** 폼만 표시합니다. 시트 제목은 `로그인`, 시트 모드 `login`. 로그인 게이트(`#authGate`) 맨 아래의 `동기화 서버 설정` 링크도 제거했습니다(오프라인으로 계속 · 수수료표 보기만 남음).
+- **기본 내장 Supabase 설정 · 저장된 사용자 값 그대로 동작** — `DEFAULT_SUPABASE_URL` · `DEFAULT_SUPABASE_KEY` 내장값과 `localStorage` 의 `w.cfg.supabaseUrl` · `w.cfg.supabaseAnonKey` 를 우선 사용하는 동작은 그대로입니다. 서버 설정 입력칸은 **🔒 관리자 → 설정 · 백업** 탭에만 그대로 있습니다.
+- **강제 로그아웃(revoked)된 기기 재로그인 수정** — 관리자 `접속 기기` 탭의 `강제 로그아웃`은 `app_devices.revoked = true` 를 남기고, 예전 `register_device` 는 그 기기가 다시 로그인해도 계속 `false` 를 돌려주어 앱이 바로 `remoteWipe()` 로 쫓아내는 **재로그인 불가 루프**(`계정 권한이 해제되어 이 기기에 저장된 업무 데이터를 안전하게 삭제했어요…` 문구가 계속 남음)가 있었습니다.
+  - 새 `register_device(p_device_id, p_label, p_force_relogin default false)` 는 **이름+비밀번호로 직접 로그인 성공 직후의 첫 호출**(`p_force_relogin = true`)에서만, 그리고 계정이 활성(승인) 상태일 때만 `revoked = false` 로 풀고 `last_seen`·`label` 을 갱신합니다. 일반 동기화·하트비트(`false`)에서는 `revoked = true` 기기에 계속 `false` 를 돌려주어 **강제 로그아웃 효력은 그대로**입니다. 승인 해제(차단)된 계정은 풀리지 않습니다.
+  - 앱은 `cloudLogin` 직후 첫 동기화(`syncAfterLogin → syncPullMergePush`)에서만 `p_force_relogin: true` 를 보냅니다. `supabase/register_device_fix.sql` 을 아직 실행하지 않은 DB 에서는 예전 2인자 함수가 계속 `false` 를 주므로, 새로 비밀번호로 로그인한 세션에 한해 와이프하지 않고 로그인을 이어 가며(`sess.legacyRelogin`), SQL 이 적용되는 다음 동기화에서 자동으로 `revoked = false` 로 풀립니다.
+  - SQL 미적용 상태에서 바로 풀려면 Supabase SQL Editor 에서 `update public.app_devices set revoked = false where revoked = true;` 1줄을 실행해도 됩니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v31` 으로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -482,6 +496,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 18. **v28 지도 전체화면에서 수거 체크 · 가격 입력** — 5-19번. 수거 탭 지도 전체화면의 핀 선택 카드(`#fsInfo`) 안에 수거 체크 토글과 금액 입력(`inputmode="numeric"`) + 저장 버튼, 결제 방법 칩을 추가했습니다. 아파트 묶음 핀(제니스·추가 아파트)은 세대 목록에서 세대별로 체크·가격 입력을 합니다. 기존 저장 경로(`setDone`·`setItemPrice`·제니스/아파트 세대 저장)를 그대로 타서 v26 3-way 병합과 팀 라우팅·클라우드 동기화, 보기 전용/72시간 잠금 가드가 그대로 적용됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v27` → `v28`.
 19. **v29 지도 전체화면 카드에 신청인 이름 작게 표시** — 5-20번. 전체화면 핀 선택 카드(`#fsInfo`)의 태그 줄에 이름 있는 집만 신청인 이름(노트 이름 `note`, 없으면 입금자 이름 `payer`)을 작고 연한 회색 글씨(`.fsname`)로 작게 표시합니다. 아파트 묶음 핀(제니스·추가 아파트) 세대 목록 줄에도 이름(`payer`)이 있을 때만 작게 같이 붙입니다. 이름이 없으면 아무것도 그리지 않고 공간도 차지하지 않으며, 이름은 기존 `esc()` 로 이스케이프합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v28` → `v29`.
 20. **v30 공지·게시판·댓글·계정별 읽음 N 배지** — 5-21번. 헤더 `설정` 왼쪽에 `게시판` 버튼을 추가하고, 두 팀 공용 게시판(공지 상단 고정 · 일반글 최신순 · 댓글 · 공지 댓글 허용 토글 · 작성자/관리자 수정·삭제 · 계정별 독립 읽음 `N` 배지)을 Supabase `board_posts`·`board_comments`·`board_reads`(+관리자 허용표 `board_admins`)로 구현했습니다. 읽음은 글 상세를 열 때만 서버에 기록하고 로컬 캐시로 즉시 `N` 을 갱신하며, 로그인 · 초기 로드 · 포그라운드 복귀 때 가볍게 다시 확인합니다. `supabase/board_setup.sql`(`--` 주석 0개 · 멱등)을 한 번 실행하면 열리고, 미설치 시에는 게시판 안에 `DB 설정 필요 (board_setup.sql 1회 실행)` 만 조용히 안내합니다. 72시간 오프라인 잠금에서는 열기·작성 차단, 보기 전용(다른 팀)에서도 승인된 본인 계정으로 작성 가능합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v29` → `v30`.
+21. **v31 로그인 화면 정리 · 강제 로그아웃된 기기 재로그인 수정** — 5-22번. 로그인 화면(`로그인` 시트 · `#authGate`)에서 `클라우드 동기화 (선택)` · `Supabase Project URL` · `Supabase Publishable Key` · `저장/삭제` · `동기화 서버 설정` 링크를 모두 숨기고 `이름 + 비밀번호로 로그인` 폼만 보여 줍니다(서버 설정은 🔒 관리자 → 설정 · 백업 탭에만). 관리자 `강제 로그아웃`(revoked) 후 같은 기기에서 비밀번호로 새로 로그인하면 예전에는 `register_device` 가 계속 `false` 를 돌려주어 원격 와이프가 반복되며 로그인이 막혔는데, `p_force_relogin` 을 받는 `register_device` + `supabase/register_device_fix.sql`(`--` 주석 0개 · 멱등)로 **직접 비밀번호 로그인 직후 1회만** `revoked` 를 풀도록 고쳤습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v30` → `v31`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,

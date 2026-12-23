@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v30">
+<meta name="app-version" content="v31">
+<!-- v31: 로그인 화면에서 클라우드 동기화(서버 설정 · Supabase URL/Key · 저장/삭제) 숨김 — 로그인 폼만 · 서버 설정은 🔒 관리자 → 설정 · 백업 탭에만 · 강제 로그아웃(revoked)된 기기도 비밀번호로 새로 로그인하면 풀림(register_device p_force_relogin · supabase/register_device_fix.sql 1회 실행) -->
 <!-- v30: 헤더 [게시판] 버튼(설정 왼쪽) · 두 팀 공용 게시판(공지 상단고정 · 일반글 최신순 · 댓글 · 계정별 읽음 N 배지 · supabase/board_setup.sql 1회 실행) -->
 <!-- v29: 지도 전체화면 핀 선택 카드(#fsInfo)에 신청인 이름 작게 표시(노트 이름 note, 없으면 입금자 이름 payer · 아파트 세대 목록 줄에도 이름) -->
 <!-- v28: 수거 탭 지도 전체화면에서 핀 선택 카드에 수거 체크 토글 · 가격 입력(현금/카드/송금) · 아파트 묶음 핀은 세대별 체크/가격 입력(세대 선택) · 키보드 대응(max-height/overflow-y/visualViewport) -->
@@ -1583,7 +1584,6 @@
     <div class="authlinks">
       <button type="button" class="authlink" id="gateSkip" data-gateact="skip">오프라인으로 계속</button>
       <button type="button" class="authlink" id="gateFee" data-gateact="fee">수수료표 보기</button>
-      <button type="button" class="authlink" id="gateServerCfg" data-gateact="serversettings">동기화 서버 설정</button>
     </div>
   </div>
 </div>
@@ -1621,7 +1621,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v30 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v31 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1721,7 +1721,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v30'; /* v30: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v31'; /* v31: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -9246,7 +9246,7 @@ var DEFAULT_SUPABASE_KEY = 'sb_publishable_VCK3WJl9NlsecsLtp9zmPg_Okx8Std4';
 var SYNC_FAKE_MAIL_DOMAIN = 'donggu-waste.local';
 var SYNC_PUSH_DEBOUNCE_MS = 800;
 
-var SYNC = { syncing: false, applying: false, pushTimer: null, lastError: '', lastSyncAt: '', focusBound: false, lastFocusSyncAt: 0, pending: false, approved: null, myTeam: '', mode: '', dirty: {}, baseValues: null }; /* v26: baseValues[team] = 마지막으로 서버와 동기화된 팀별 스냅샷(기준선) */
+var SYNC = { syncing: false, applying: false, pushTimer: null, lastError: '', lastSyncAt: '', focusBound: false, lastFocusSyncAt: 0, pending: false, approved: null, myTeam: '', mode: '', dirty: {}, baseValues: null, reloginForce: false }; /* v26: baseValues[team] = 마지막으로 서버와 동기화된 팀별 스냅샷(기준선) · v31: reloginForce = 방금 이름+비밀번호로 직접 로그인 성공 → 첫 동기화에서만 register_device(p_force_relogin=true) */
 var SYNC_PENDING_MSG = '관리자 승인 대기 중이에요 · 승인 후 팀 데이터가 동기화돼요.';
 
 /* Supabase Data API 화면의 Copy 버튼은 https://<ref>.supabase.co/rest/v1 처럼 경로가 붙은 URL을 복사한다.
@@ -9584,6 +9584,7 @@ function syncAfterLogin() {
   ssDel(AUTH_SKIP_KEY);
   updateSyncBadge();
   showLoginLoading('sync'); /* v26: 승인/차단 체크 · 기기 등록 · 초기 목록 동기화 단계 */
+  SYNC.reloginForce = true; /* v31: 방금 이름+비밀번호로 직접 로그인 성공 → 첫 register_device 호출에 p_force_relogin=true (이전에 강제 로그아웃된 기기도 비밀번호로 새로 로그인하면 풀림) */
   return syncPullMergePush().then(function (r) {
     rerenderSyncAcctBox();
     var sess = syncSession();
@@ -10023,7 +10024,7 @@ function applyEditableTeam(team, prevSessionTeam) {
   else { renderTeamBar(); updateSyncNotice(); }
 }
 function resetSyncAccessState() {
-  SYNC.pending = false; SYNC.approved = null; SYNC.myTeam = ''; SYNC.mode = ''; SYNC.dirty = {};
+  SYNC.pending = false; SYNC.approved = null; SYNC.myTeam = ''; SYNC.mode = ''; SYNC.dirty = {}; SYNC.reloginForce = false;
 }
 function cloudFinishOk() {
   SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = false; SYNC.approved = true; SYNC.lastSyncAt = new Date().toISOString();
@@ -10160,7 +10161,7 @@ function syncPullMergePush(opt) {
   if (SYNC.syncing) return Promise.resolve({ applied: 0, pushed: false, busy: true });
   SYNC.syncing = true; updateSyncBadge();
   return syncEnsureSession().then(function (sess) {
-    return registerDeviceForSession(sess).then(function (allowed) {
+    return registerDeviceForSession(sess, takeReloginForce()).then(function (allowed) {
       if (!allowed) throw syncErr(WIPE_MSG, 'wiped');
       return sess;
     });
@@ -10401,7 +10402,7 @@ function syncAcctHtml() {
     + '</div>';
 }
 function syncServerFieldsHtml() {
-  /* v15: 서버 설정 입력칸은 관리자 '설정 · 백업' 탭과 비로그인 서버 설정 시트가 함께 쓴다 */
+  /* v15: 서버 설정 입력칸은 관리자 '설정 · 백업' 탭 전용 — v31: 로그인 화면(게이트 · 비로그인 동기화 시트)에는 내보내지 않는다 */
   var url = supabaseUrl(), key = supabaseAnonKey();
   return '<h3 class="sethead">클라우드 동기화 (선택)</h3>'
     + '<p class="footnote">Supabase 무료 프로젝트를 연결하면 같은 이름·비밀번호로 다른 기기에서도 <b>범일팀·초량팀</b> 데이터를 이어 쓸 수 있어요. <b>로그인하지 않아도 이 기기 로컬 저장만으로 앱은 100% 그대로 작동해요.</b></p>'
@@ -10413,8 +10414,9 @@ function syncServerFieldsHtml() {
     + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="savesupabase">Supabase 설정 저장</button><button type="button" class="sbtn" data-sheet="clearsupabase">Supabase 설정 삭제</button></div>';
 }
 function syncSectionHtml() {
-  return '<section class="setsec" id="setSync">'
-    + syncServerFieldsHtml()
+  /* v31: 로그인 화면용 동기화 시트 — 클라우드 동기화(선택) · Supabase URL/Key · 저장/삭제 블록을 숨기고 '이름 + 비밀번호로 로그인' 폼만 보여 준다.
+     서버 설정(syncServerFieldsHtml)은 🔒 관리자 → 설정 · 백업 탭에만 있다. 내장 기본값·저장된 값 동작은 그대로(supabaseUrl() · supabaseAnonKey()). */
+  return '<section class="setsec" id="setLogin">'
     + '<div id="syncAcctBox">' + syncAcctHtml() + '</div>'
     + '</section>';
 }
@@ -10629,14 +10631,52 @@ function handleDeviceRevoked() {
   /* v25: 관리자가 이 기기를 강제 로그아웃(revoked) → 계정 권한 해제 안내와 함께 업무 데이터까지 즉시 삭제(원격 와이프) */
   remoteWipe();
 }
-function registerDeviceForSession(sess) {
+function takeReloginForce() {
+  /* v31: 로그인 직후 첫 동기화에서만 p_force_relogin=true 를 보낸다(1회 소비) */
+  var f = !!SYNC.reloginForce;
+  SYNC.reloginForce = false;
+  return f;
+}
+function syncRpcMissingFunction(res) {
+  /* v31: PostgREST 가 함수(시그니처)를 찾지 못함 — register_device_fix.sql 실행 전(예전 2인자 함수)이거나 SQL 미실행 */
+  if (!res) return false;
+  if (res.status === 404) return true;
+  var d = (res.data && typeof res.data === 'object') ? res.data : {};
+  var code = String(d.code || '');
+  if (code === 'PGRST202' || code === '42883') return true;
+  var m = String(d.message || d.msg || d.error || '');
+  return /could not find the function|function .*register_device.* does not exist/i.test(m);
+}
+function registerDeviceOldSql(sess) {
+  /* v31: register_device_fix.sql 실행 전(예전 2인자 함수)에서 강제 로그아웃(revoked)된 기기는 계속 false 를 준다.
+     방금 이름+비밀번호로 직접 로그인한 세션이면(forceRelogin · sess.legacyRelogin) 와이프하지 않고 로그인을 이어 가고,
+     sess.legacyRelogin=true 를 남겨 두어 SQL 이 적용된 다음 동기화에서 자동으로 revoked=false 로 풀리게 한다. */
+  return syncHttp('POST', '/rest/v1/rpc/register_device', sess.access_token, { p_device_id: deviceId(), p_label: deviceLabel() }).then(function (res2) {
+    if (!res2 || !res2.ok) {
+      if (res2 && syncRejectIsExplicitWipe(res2)) { remoteWipe(); return false; }
+      return true; /* SQL 미실행(404) · 5xx · 429 등 → 조용히 무시하고 앱은 그대로 */
+    }
+    if (res2.data === false || res2.data === 'false') {
+      if (!sess.legacyRelogin) { sess.legacyRelogin = true; saveSyncSession(sess); }
+      return true; /* v31: 직접 비밀번호로 새로 로그인한 세션 → 강제 로그아웃 신호로 와이프하지 않는다 */
+    }
+    if (sess.legacyRelogin) { delete sess.legacyRelogin; saveSyncSession(sess); }
+    return true;
+  }, function () { return true; });
+}
+function registerDeviceForSession(sess, forceRelogin) {
   if (!sess || !sess.access_token) return Promise.resolve(true);
-  return syncHttp('POST', '/rest/v1/rpc/register_device', sess.access_token, { p_device_id: deviceId(), p_label: deviceLabel() }).then(function (res) {
+  var force = !!forceRelogin || !!sess.legacyRelogin; /* v31: 직접 로그인 직후(1회) 또는 예전 SQL 로 강제 로그아웃이 남아 있는 세션의 재시도 */
+  var body = { p_device_id: deviceId(), p_label: deviceLabel() };
+  if (force) body.p_force_relogin = true; /* v31: 새 SQL 에서만 있는 선택 인자 — 예전 SQL 은 위에서 감지해 registerDeviceOldSql 로 넘어간다 */
+  return syncHttp('POST', '/rest/v1/rpc/register_device', sess.access_token, body).then(function (res) {
     if (!res || !res.ok) {
       if (res && syncRejectIsExplicitWipe(res)) { remoteWipe(); return false; } /* v25: user_banned·user_not_found 등 명시적 거절만 */
+      if (force && syncRpcMissingFunction(res)) return registerDeviceOldSql(sess); /* v31: 새 SQL 미적용 → 예전 2인자 함수로 확인 */
       return true; /* SQL 미실행(404/스키마 캐시 없음) · 5xx · 429 등 → 조용히 무시하고 앱은 그대로 */
     }
     if (res.data === false || res.data === 'false') { handleDeviceRevoked(); return false; }
+    if (sess.legacyRelogin) { delete sess.legacyRelogin; saveSyncSession(sess); } /* v31: 새 SQL 이 적용되어 강제 로그아웃이 풀렸다 */
     return true;
   }, function () { return true; /* 네트워크 오류 → 앱은 그대로 */ });
 }
@@ -10718,7 +10758,7 @@ function wipeLocalBusinessData() {
   clearSyncSession();
   ssDel(AUTH_SKIP_KEY);
   clearSyncBase(); /* v26: 기준선 스냅샷(w.sync.base)도 함께 삭제 */
-  SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = false; SYNC.approved = null; SYNC.myTeam = ''; SYNC.mode = ''; SYNC.dirty = {}; SYNC.lastSyncAt = ''; SYNC.lastFocusSyncAt = 0;
+  SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = false; SYNC.approved = null; SYNC.myTeam = ''; SYNC.mode = ''; SYNC.dirty = {}; SYNC.reloginForce = false; SYNC.lastSyncAt = ''; SYNC.lastFocusSyncAt = 0;
   OFFLINE_LOCK.locked = false; OFFLINE_LOCK.busy = false; OFFLINE_LOCK.lastVerifiedAt = 0;
   try { adminWipeMemory(); } catch (e) {}
   try { if (ui.sheetMode) closeSheet(); } catch (e2) {}
@@ -11455,7 +11495,6 @@ function onAuthGateClick(e) {
   if (act === 'signup') { gateSubmit('signup'); return; }
   if (act === 'skip') { gateSkip(); return; }
   if (act === 'fee') { openFeeSheet(); return; }
-  if (act === 'serversettings') { openSettings('sync'); return; }
 }
 
 function kakaoSectionHtml() {
@@ -11589,9 +11628,9 @@ function renderSettingsSheet() {
   ui.importValues = null;
 }
 function openServerSettingsSheet() {
-  /* #authGate '동기화 서버 설정' 링크 · 비로그인 상태에서만 여는 서버 설정 전용 시트 */
-  openSheet('serversettings', null);
-  $('sheetTitle').textContent = '동기화 서버 설정';
+  /* v31: 비로그인 상태(헤더 '동기화' 등)에서 여는 시트 — 서버 설정 없이 로그인 폼만 · 제목은 '로그인' */
+  openSheet('login', null);
+  $('sheetTitle').textContent = '로그인';
   $('sheetBody').innerHTML = syncSectionHtml();
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
   ui.importValues = null;
@@ -12371,7 +12410,7 @@ function openSettings(focusSec) {
   var sec = focusSec || 'kakao';
   /* v17: 헤더 '백업' · 가져오기·백업 버튼 → 비번 없이 데이터 백업 · 복원 시트 바로 열기 (키 설정은 🔒 관리자 → 설정 · 백업 탭) */
   if (sec === 'backup') { openBackupSheet(); return; }
-  /* 비로그인 상태의 '동기화 서버 설정'(#authGate 링크)은 서버 설정 전용 시트로 */
+  /* v31: 비로그인 상태의 '동기화'(헤더 버튼)는 서버 설정 없이 로그인 전용 시트로 */
   if (sec === 'sync' && !syncSession() && supabaseConfigured()) { openServerSettingsSheet(); return; }
   openSheet('settings', null);
   ui.settingsFocus = sec;

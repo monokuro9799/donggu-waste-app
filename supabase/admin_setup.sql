@@ -289,8 +289,12 @@ $$;
 -- 4-6) (일반 사용자용) 현재 기기 등록/하트비트 → boolean
 --      · auth.uid() 기준으로 자기 기기만 upsert, last_seen = now()
 --      · 이미 revoked = true 인 기기면 false 를 반환(강제 로그아웃 신호) · last_seen/label 은 그대로 둔다
+--      · v31: p_force_relogin = true (이름+비밀번호로 직접 로그인 성공 직후의 첫 호출에만 앱이 보낸다)
+--        → 활성(승인) 계정이면 revoked = false 로 풀고 last_seen/label 을 갱신해 true 반환 · 승인 안 된 계정은 그대로 false
+--        → 기본값(false) 인 일반 동기화/하트비트에서는 강제 로그아웃 효력 100% 유지
 -- ----------------------------------------------------------------------------
-create or replace function public.register_device(p_device_id text, p_label text)
+drop function if exists public.register_device(text, text);
+create or replace function public.register_device(p_device_id text, p_label text, p_force_relogin boolean default false)
 returns boolean
 language plpgsql
 security definer
@@ -300,6 +304,8 @@ declare
   v_uid uuid := auth.uid();
   v_did text := left(nullif(trim(coalesce(p_device_id, '')), ''), 80);
   v_label text := left(nullif(trim(coalesce(p_label, '')), ''), 80);
+  v_force boolean := coalesce(p_force_relogin, false);
+  v_unrevoke boolean := false;
   v_ok boolean;
 begin
   if v_uid is null then
@@ -309,11 +315,21 @@ begin
     return false;
   end if;
 
+  if v_force then
+    select exists (
+      select 1
+        from public.admin_accounts a
+       where a.user_id = v_uid
+         and a.active = true
+    ) into v_unrevoke;
+  end if;
+
   insert into public.app_devices as d (user_id, device_id, label, last_seen, revoked)
   values (v_uid, v_did, v_label, now(), false)
   on conflict (user_id, device_id) do update
-    set label     = case when d.revoked then d.label else coalesce(excluded.label, d.label) end,
-        last_seen = case when d.revoked then d.last_seen else now() end
+    set label     = case when d.revoked and not v_unrevoke then d.label else coalesce(excluded.label, d.label) end,
+        last_seen = case when d.revoked and not v_unrevoke then d.last_seen else now() end,
+        revoked   = case when v_unrevoke then false else d.revoked end
   returning (not d.revoked) into v_ok;
 
   return coalesce(v_ok, false);
@@ -391,7 +407,7 @@ revoke all on function public.admin_list_users(text) from public, anon, authenti
 revoke all on function public.admin_set_user_active(text, uuid, boolean) from public, anon, authenticated;
 revoke all on function public.admin_set_user_team(text, uuid, text) from public, anon, authenticated;
 revoke all on function public.admin_change_password(text, text) from public, anon, authenticated;
-revoke all on function public.register_device(text, text) from public, anon, authenticated;
+revoke all on function public.register_device(text, text, boolean) from public, anon, authenticated;
 revoke all on function public.admin_list_devices(text) from public, anon, authenticated;
 revoke all on function public.admin_revoke_device(text, uuid, text) from public, anon, authenticated;
 
@@ -400,7 +416,7 @@ grant execute on function public.admin_list_users(text) to authenticated;
 grant execute on function public.admin_set_user_active(text, uuid, boolean) to authenticated;
 grant execute on function public.admin_set_user_team(text, uuid, text) to authenticated;
 grant execute on function public.admin_change_password(text, text) to authenticated;
-grant execute on function public.register_device(text, text) to authenticated;
+grant execute on function public.register_device(text, text, boolean) to authenticated;
 grant execute on function public.admin_list_devices(text) to authenticated;
 grant execute on function public.admin_revoke_device(text, uuid, text) to authenticated;
 
