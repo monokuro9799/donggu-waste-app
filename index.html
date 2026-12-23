@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v39">
+<meta name="app-version" content="v40">
+<!-- v40: 네이버지도 앱 바로 열기 — Android(PWA·APK)에서 [네이버지도 열기] 클릭 시 intent:// 로 네이버지도 앱(com.nhn.android.nmap)을 먼저 열고, 앱이 없으면 S.browser_fallback_url(https://map.naver.com/...)로 폴백. PC·iOS는 기존 https 웹 URL 그대로. APK MainActivity 는 intent://·nmap:// 를 네이티브 앱으로 넘기고, AndroidManifest <queries> 에 com.nhn.android.nmap 패키지 추가 -->
 <!-- v39: 금액 입력·저장 시 자동 수거 완료 — applyPriceCommand(수거 탭·지도 전체화면 가격 시트·아파트 세대 금액 저장)에서 유효한 금액(> 0)을 저장했는데 아직 done 이 아니면 자동으로 done=true + doneAt 기록(이미 완료된 건의 doneAt 은 유지 · 0원/빈칸 저장은 자동 완료 안 함 · pp 무상 건 제외 · 접수 탭 수정 저장은 제외) -->
 <!-- v38: 지도 배율 유지한 채 핀 중심 이동 — 접수·수거 탭에서 카드/핀을 눌러도 이미 확대해 둔 배율(zoom)은 그대로 두고 중심만 그 핀으로 이동(오프라인 centerMapOn · 실시간 카카오 panTo 만 호출 · setLevel 제거) -->
 <!-- v37: PC·폴드 펼침(>=720px) 사용성 개선 — 접수 탭 ↔ 왼쪽 지도 연동(접수 날짜 핀 · 카드 클릭 → 핀 이동·강조·말풍선) · 접수 카드 수정 버튼 큼직하게(수정 버튼만 모달) · 정산 탭 왼쪽 지도 숨김 + 2단 레이아웃(요약·송금·합산·신고서) · 버튼 눌림 애니메이션(순수 CSS · prefers-reduced-motion 존중) · 배출신고서 규격 7종 류 통일(나무류·폐기물류·가전류·고철류·매트류·유리류·돌류) -->
@@ -1871,7 +1872,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v39 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v40 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1974,7 +1975,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v39'; /* v39: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v40'; /* v40: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -3308,7 +3309,7 @@ function fmtPhone(raw) {
 function telHref(phone) { var d = digitsOf(phone); return d ? 'tel:' + d : ''; }
 /* v18: 네이버지도 링크 — view 객체면 유효한 mapsUrl(https://map.naver.com/...)을 우선 사용,
    문자열이면 괄호(...) 내용 · 끝 호수(303호/303)를 정리하고 '부산 동구' 접두사를 붙여 빈 검색 결과를 막는다 */
-function naverHref(target) {
+function naverQueryOf(target) {
   var raw = '', mu = '';
   if (target && typeof target === 'object') {
     raw = String(target.naverQuery || target.address || '');
@@ -3316,7 +3317,14 @@ function naverHref(target) {
   } else {
     raw = String(target == null ? '' : target);
   }
-  if (/^https:\/\/map\.naver\.com\//i.test(mu)) return mu;
+  /* v40: mapsUrl 이 검색 URL(https://map.naver.com/p/search/<encoded>)이면 그 검색어를 디코딩해 사용 */
+  var sm = /^https:\/\/map\.naver\.com\/(?:p\/)?search\/([^?#]+)/i.exec(mu);
+  if (sm) {
+    var dec = sm[1];
+    try { dec = decodeURIComponent(dec); } catch (e) { dec = sm[1]; }
+    dec = dec.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (dec) return dec;
+  }
   var q = raw.replace(/\s+/g, ' ').trim();
   q = q.replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
   q = q.replace(/\s*\d{1,4}(?:-\d{1,4})?\s*호\s*$/g, '').replace(/[\s,·]+$/g, '').trim(); /* 303호 · 303-1호 */
@@ -3328,8 +3336,58 @@ function naverHref(target) {
   if (/^부산\s*동구(?:\s|$)/.test(q)) { /* 이미 부산 동구 */ }
   else if (/^부산(?:\s|$)/.test(q)) { /* 다른 구 주소는 그대로 */ }
   else q = '부산 동구 ' + q.replace(/^동구\s+/, '');
-  q = q.replace(/\s+/g, ' ').trim() || '부산 동구';
-  return 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+  return q.replace(/\s+/g, ' ').trim() || '부산 동구';
+}
+function naverHref(target) {
+  var mu = (target && typeof target === 'object') ? String(target.mapsUrl || '').trim() : '';
+  if (/^https:\/\/map\.naver\.com\//i.test(mu)) return mu;
+  return 'https://map.naver.com/p/search/' + encodeURIComponent(naverQueryOf(target));
+}
+/* v40: Android 인지 판별 — UA 에 Windows/Macintosh 가 없고 Android 가 있으면 Android(폰·태블릿).
+   테스트에서는 두 번째 인자로 UA 를 넘길 수 있고, 생략하면 navigator.userAgent 를 쓴다. */
+function isAndroidUA(ua) {
+  var s = (ua === undefined || ua === null)
+    ? (typeof navigator !== 'undefined' && navigator ? String(navigator.userAgent || '') : '')
+    : String(ua);
+  return !/Windows|Macintosh/i.test(s) && /Android/i.test(s);
+}
+/* v40: 플랫폼별 네이버지도 열기 주소.
+   - iOS/PC/기타: 기존 웹 URL(https://map.naver.com/...)
+   - Android 검색: intent://search?query=<encodedQuery>&appname=donggu-waste-app#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=<encodedWebUrl>;end
+   - Android 고유 장소/기타 map.naver.com URL: intent://<host+path+query>#Intent;scheme=https;package=com.nhn.android.nmap;S.browser_fallback_url=<encodedWebUrl>;end */
+function naverAppUrl(target, ua) {
+  var web = naverHref(target);
+  if (!isAndroidUA(ua)) return web;
+  var fb = encodeURIComponent(web);
+  var sm = /^https:\/\/map\.naver\.com\/(?:p\/)?search\/([^?#]+)/i.exec(web);
+  if (sm) {
+    var q = sm[1];
+    try { q = decodeURIComponent(q); } catch (e) { q = sm[1]; }
+    return 'intent://search?query=' + encodeURIComponent(q)
+      + '&appname=donggu-waste-app#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=' + fb + ';end';
+  }
+  var rest = web.replace(/^https:\/\//i, '').replace(/["<>\s]/g, function (ch) { return encodeURIComponent(ch); });
+  var hi = rest.indexOf('#');
+  if (hi >= 0) rest = rest.slice(0, hi);
+  return 'intent://' + rest + '#Intent;scheme=https;package=com.nhn.android.nmap;S.browser_fallback_url=' + fb + ';end';
+}
+/* v40: <a> 태그에 넣을 속성 문자열. Android 는 target 없이 intent:// (빈 탭 방지),
+   iOS/PC 는 기존처럼 새 탭 + noopener */
+function naverLinkHtml(target, ua) {
+  if (isAndroidUA(ua)) return 'href="' + esc(naverAppUrl(target, ua)) + '"';
+  return 'href="' + esc(naverHref(target)) + '" target="_blank" rel="noopener"';
+}
+/* v40: 이미 있는 <a> 요소(#linkNaver · #fsNaver)의 href·target·rel 을 플랫폼에 맞게 설정 */
+function setNaverLink(el, target) {
+  if (!el) return;
+  if (isAndroidUA()) {
+    el.setAttribute('href', naverAppUrl(target));
+    if (el.removeAttribute) { el.removeAttribute('target'); el.removeAttribute('rel'); }
+  } else {
+    el.setAttribute('href', naverHref(target));
+    el.setAttribute('target', '_blank');
+    el.setAttribute('rel', 'noopener');
+  }
 }
 function googleHref(v) { var mu = String(v.mapsUrl || ''); if (/^https:\/\/(www\.)?google\./.test(mu)) return mu; return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.address); }
 
@@ -5059,7 +5117,7 @@ function renderFullMapInfo(v) {
     addr.textContent = v.aptName;
     if (goods) goods.textContent = aptStopMetaLine(v);
     if (tag) tag.innerHTML = '<i class="tagdot" style="background:#7C3AED"></i>아파트' + (v.done ? '<span class="badge aptdone">완료</span>' : '');
-    if (nv) { nv.setAttribute('href', naverHref(v)); nv.hidden = false; }
+    if (nv) { setNaverLink(nv, v); nv.hidden = false; }
     if (cp) { cp.hidden = false; if (cp.setAttribute) cp.setAttribute('data-copy', v.id); }
     if (tl) tl.hidden = true;
     renderFsActions(v);
@@ -5072,7 +5130,7 @@ function renderFullMapInfo(v) {
     tag.innerHTML = '<i class="tagdot" style="background:' + tagColorOf(v.tag) + '"></i>' + esc(v.tag) + statusTagHtml(v)
       + (fsNm ? '<span class="fsname">' + esc(fsNm) + '</span>' : ''); /* v29: 이름 있는 집만 작게 표시 */
   }
-  if (nv) { nv.setAttribute('href', naverHref(v)); nv.hidden = false; }
+  if (nv) { setNaverLink(nv, v); nv.hidden = false; }
   if (cp) { cp.hidden = false; if (cp.setAttribute) cp.setAttribute('data-copy', v.id); }
   if (tl) {
     if (v.phone) { tl.setAttribute('href', telHref(v.phone)); tl.hidden = false; }
@@ -5334,7 +5392,7 @@ function renderMapMeta(v, keepForAptPins) {
     $('mapGoods').textContent = aptStopMetaLine(v);
     $('mapTag').innerHTML = '<i class="tagdot" style="background:#7C3AED"></i>아파트' + (v.done ? '<span class="badge aptdone">완료</span>' : '');
     $('mapNote').hidden = true;
-    if (nv) { nv.setAttribute('href', naverHref(v)); nv.hidden = false; }
+    if (nv) { setNaverLink(nv, v); nv.hidden = false; }
     if (lgo) lgo.setAttribute('href', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.address));
     if (cp && cp.setAttribute) cp.setAttribute('data-copy', v.id);
     if (tl) tl.hidden = true;
@@ -5345,7 +5403,7 @@ function renderMapMeta(v, keepForAptPins) {
   $('mapTag').innerHTML = '<i class="tagdot" style="background:' + tagColorOf(v.tag) + '"></i>' + esc(v.tag) + statusTagHtml(v);
   var ok = hasCoords(v);
   $('mapNote').hidden = !(v.addressChanged && ok);
-  if (nv) { nv.setAttribute('href', naverHref(v)); nv.hidden = false; }
+  if (nv) { setNaverLink(nv, v); nv.hidden = false; }
   if (lgo) lgo.setAttribute('href', googleHref(v));
   if (cp && cp.setAttribute) cp.setAttribute('data-copy', v.id);
   if (tl) {
@@ -5936,7 +5994,7 @@ function intakeRowHtml(v) {
     + '<div class="irowmid">' + phoneHtml + priceBtn + transferChipForView(v) + '</div>'
     + '<div class="iacts">'
     + '<button type="button" class="pill editbtn" data-intake-edit="' + esc(v.id) + '"><span class="editico" aria-hidden="true">✎</span>수정</button>'
-    + '<a class="pill" href="' + esc(naverHref(v)) + '" target="_blank" rel="noopener">네이버지도</a>'
+    + '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>'
     + '</div>'
     + '</article>';
 }
@@ -6820,7 +6878,7 @@ function renderZenithHead() {
   if (closed) {
     html += '<div class="ibanner closedbanner" id="zenithClosedBanner"><span>이 날짜 제니스 접수는 마감됐어요</span></div>';
   }
-  html += '<div class="zlinks"><a class="pill" href="' + esc(naverHref(ZENITH_ADDR + ' ' + ZENITH_APTN)) + '">네이버지도</a></div>'
+  html += '<div class="zlinks"><a class="pill" ' + naverLinkHtml(ZENITH_ADDR + ' ' + ZENITH_APTN) + '>네이버지도</a></div>'
     + '<div class="idayactions"><button type="button" class="pill primary zclosebtn" id="btnZenithClose" data-zenith-close="' + esc(k) + '" aria-pressed="' + (closed ? 'true' : 'false') + '">' + (closed ? '제니스 마감됨 · 다시 열기' : '제니스 마감하기') + '</button></div>';
   box.innerHTML = html;
 }
@@ -10033,7 +10091,7 @@ function aptStopRowHtml(v, seqNo) {
     + '<p class="aptstat">' + esc(metaTxt) + (v.done ? ' <span class="badge aptdone">완료</span>' : '') + '</p>'
     + (v.dongText ? '<p class="aptdongs">' + esc(v.dongText) + '</p>' : '')
     + '<div class="acts">'
-    + '<a class="pill" href="' + esc(naverHref(v)) + '" target="_blank" rel="noopener">네이버지도</a>'
+    + '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>'
     + '<button type="button" class="pill primary aptsumjump" data-aptsum-open="' + esc(v.aptKey) + '" data-apt-day="' + esc(v.day) + '" aria-label="' + esc(v.aptName + ' ' + metaTxt + ' 호수 목록 보기') + '">호수 목록 보기 →</button>'
     + '</div></div>'
     + '<button type="button" class="draghandle" data-drag="' + esc(v.id) + '" aria-label="' + esc(v.aptName) + ' 순서 옮기기" title="꾹 눌러서 순서 옮기기">≡</button>'
@@ -10190,7 +10248,6 @@ function statusTagHtml(v) {
 }
 function rowHtml(v, dup, missHint, seqNo) {
   var dot = tagColorOf(v.tag);
-  var naver = naverHref(v);
   var tel = telHref(v.phone);
   var baseItem = findBase(v.id);
   var isBase = !!(baseItem && !baseItem.added);
@@ -10224,7 +10281,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   acts += '<button type="button" class="pill stpill" data-act="status" data-id="' + esc(v.id) + '" aria-label="수거 상태 변경 (지금: ' + statusLabel(st) + ')"><i class="dot" style="background:' + statusDot(st) + '"></i>' + statusLabel(st) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   acts += '<button type="button" class="pill tagpill" data-act="tag" data-id="' + esc(v.id) + '" aria-label="폴더 태그 변경"><i class="dot" style="background:' + dot + '"></i>' + esc(v.tag) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   acts += '<button type="button" class="pill" data-act="map" data-id="' + esc(v.id) + '">지도</button>';
-  acts += '<a class="pill" href="' + esc(naver) + '" target="_blank" rel="noopener">네이버지도</a>';
+  acts += '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>';
   acts += '<button type="button" class="pill" data-copy="' + esc(v.id) + '">주소 복사</button>';
   if (tel) acts += '<a class="pill" href="' + esc(tel) + '">전화</a>';
   acts += '<button type="button" class="pill" data-act="memo" data-id="' + esc(v.id) + '">메모</button>';

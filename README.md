@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v39) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v39", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v40) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v40", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -29,7 +29,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android` · v35 `filesystem` · `share` — APK 에서 .hwpx 저장/공유) |
 | `.github/workflows/pages.yml` | `main` push 시 GitHub Pages 자동 배포 |
 | `.github/workflows/build-apk.yml` | `main` push / 수동 실행 시 **고정 서명키**로 서명된 debug APK 빌드(`versionCode` = 100 + 실행 번호 자동 증가, `versionName` = `version.json`) → 아티팩트 `donggu-waste-pickup.apk` (90일 보관) — 빌드 중 런처 아이콘을 웹앱 아이콘으로 교체 |
-| `.github/scripts/patch_android_manifest.py` | 빌드 중 `AndroidManifest.xml` 에 `INTERNET` · `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한 + `tel:`/`https:`/`nmap:` queries 추가, `MainActivity.java` 에 첫 실행 위치 권한 요청 추가 |
+| `.github/scripts/patch_android_manifest.py` | 빌드 중 `AndroidManifest.xml` 에 `INTERNET` · `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한 + `tel:`/`https:`/`nmap:` queries · 네이버지도 패키지(`<package android:name="com.nhn.android.nmap" />`) 추가, `MainActivity.java` 에 첫 실행 위치 권한 요청 + v40 `intent://`·`nmap://` → 네이버지도 앱 연결 및 `browser_fallback_url` 웹 폴백 추가 |
 | `.github/scripts/patch_android_gradle.py` | 빌드 중 `android/app/build.gradle` 의 `versionCode`·`versionName` 패치 + 고정 서명키(`signingConfigs.fixed`, `donggu-fixed.p12` · 비밀번호는 GitHub Secrets 환경 변수로만 전달)를 `debug` buildType 에 연결 |
 | `.github/scripts/patch_android_icons.py` | (v27) 빌드 중 Capacitor 기본 런처 아이콘(`mipmap-*`)을 웹앱 아이콘(`icons/`)으로 교체 — `ic_launcher.png` ← `icon-512.png`, `ic_launcher_foreground.png` ← `icon-512-maskable.png`(108dp 캔버스 중앙 72dp 마스크 뷰포트, 안전 영역 유지), `ic_launcher_round.png` ← `icon-512-maskable.png` 원형, `values/ic_launcher_background.xml` 색 ← 아이콘 배경색(`#152845`) |
 
@@ -563,6 +563,19 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-31. 네이버지도 앱 바로 열기 (v40)
+
+- **[네이버지도 열기] 버튼을 누르면 웹앱 속이 아니라 네이버지도 앱이 바로 열립니다** — Android PWA(설치형·Chrome·삼성 인터넷)와 Android APK(Capacitor WebView) 둘 다 적용됩니다. 기존에는 `https://map.naver.com/p/search/...` 링크라 인앱 웹/브라우저로 열렸습니다.
+- **Android 검색 링크(`naverAppUrl`)** — `intent://search?query=<검색어>&appname=donggu-waste-app#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=<encodedWebUrl>;end` 로 만들어 네이버지도 앱(`com.nhn.android.nmap`)을 먼저 엽니다. 검색어는 `v.mapsUrl` 이 `https://map.naver.com/p/search/<encoded>` 이면 그 부분을 디코딩해 쓰고, 아니면 기존 `naverHref` 와 같은 정리 규칙(`부산 동구` 접두사 · 괄호/호수 제거)을 씁니다.
+- **고유 장소 URL(`mapsUrl` 이 `entry/place/...` 등 검색 URL 이 아닌 경우)** — `intent://<host+path+query>#Intent;scheme=https;package=com.nhn.android.nmap;S.browser_fallback_url=<encodedWebUrl>;end` 로 감싸 네이버지도 앱으로 열고, 앱이 없으면 웹 URL 로 폴백합니다.
+- **폴백** — 네이버지도 앱이 없거나 PC·iOS·기타 환경에서는 기존 `https://map.naver.com/...` 웹 URL 을 그대로 씁니다(iOS/PC 는 새 탭 `target="_blank" rel="noopener"`, Android 는 빈 탭이 뜨지 않게 `target` 없이 `intent://`).
+- **적용 위치** — 지도 상세 카드 `#linkNaver` · 지도 전체화면 `#fsNaver`(`setNaverLink`), 수거 목록(`rowHtml`) · 접수 목록(`renderIntakeList`) · 아파트 요약 행(`aptStopRowHtml`) · 제니스 헤더(`renderZenithHead`) 의 `네이버지도` 링크(`naverLinkHtml`). 주소·검색어는 전부 `esc()` 로 이스케이프합니다.
+- **Android APK(Capacitor) 네이티브 처리** — 빌드 스크립트 `.github/scripts/patch_android_manifest.py` 가 `AndroidManifest.xml` `<queries>` 에 `<package android:name="com.nhn.android.nmap" />` 를 추가하고, `MainActivity.java` 에 `BridgeWebViewClient` 확장(`shouldOverrideUrlLoading`)을 넣어 `intent://`·`nmap://` 링크를 `Intent.parseUri` → `startActivity` 로 네이버지도 앱에 넘깁니다. 앱이 없으면(`ActivityNotFoundException`) `S.browser_fallback_url` 의 `https://map.naver.com/...` 주소를 기본 브라우저로 열고, 브라우저도 없으면 WebView 로 엽니다. 고정 서명키 설정은 그대로입니다.
+- **고정 서명키·기존 기능** — 고정 서명키(`patch_android_gradle.py`)는 건드리지 않았고, 위치 권한·전화(`tel:`)·지도·정산·배출신고서 등 기존 기능은 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v40` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -645,3 +658,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 27. **v37 PC·폴드 펼침 사용성 개선 · 버튼 눌림 애니메이션 · 배출신고서 규격 류 통일** — 5-28번. `>= 720px`(폴드 펼침·PC) 접수 탭에서 왼쪽 지도가 선택한 접수 날짜(`ui.intakeDay`)의 핀(일반+제니스+추가 아파트)을 실시간으로 보여 주고, 접수 카드의 주소줄·호수·여백을 누르면 그 핀으로 지도가 확대·이동하며 강조·말풍선이 뜹니다(수정·삭제·수거·금액·전화 버튼은 제외). 카드 전체 클릭으로 수정 시트가 열리던 동작을 없애고 **`수정` 버튼을 눌렀을 때만** 수정 모달이 열리며, `수정` 버튼은 42px 높이의 `.pill.editbtn` 으로 커졌습니다(일반·제니스·아파트 공통). 정산 탭에서는 왼쪽 지도를 숨기고 `#settleView` 2열 그리드로 `요약`(주간 합계 | 일별 합계) · `송금`(넓은 카드) · `합산`(왼쪽 일별 표 | 오른쪽 입력·영수증) · `신고서`(가운데 정렬 920px)를 배치했고, `< 720px` 폰은 기존 1단 그대로입니다. 버튼·칩·탭 전반에 순수 CSS 눌림 애니메이션(`:active:not(:disabled)` scale .96 · opacity .88 · `prefers-reduced-motion` 존중)을 넣었고, 배출신고서 규격 7종을 `나무류·폐기물류·가전류·고철류·매트류·유리류·돌류` 로 통일했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v36` → `v37`.
 28. **v38 지도 배율 유지한 채 핀 중심 이동** — 5-29번. 접수·수거 탭 2단 화면에서 지도를 확대해 둔 상태로 카드나 핀을 누르면, 배율(`zoom`·카카오맵 `level`)은 그대로 두고 그 핀이 정중앙에 오도록 중심만 옮깁니다. 오프라인 지도는 새 `centerMapOn` 으로 `cx·cy`만 바꾸고(경계 clamp), 실시간 카카오맵은 `setLevel(4)` 을 없애고 `panTo` 만 호출합니다. `focusInlineMapPin` 을 접수·수거 탭의 카드/핀 선택 경로가 모두 함께 씁니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v37` → `v38`. 배출신고서 `.hwpx` 하단 합계표의 `현금`·`카드`·`계좌이체`·`합계` 숫자 4칸도 모두 같은 글자 크기(`charPrIDRef="11"` · 13pt · `REPORT_TOTAL_CHARPR`)로 통일했습니다.
 29. **v39 금액 입력 시 자동 수거 완료** — 5-30번. 수거 탭 인라인 금액·지도 전체화면 카드(`#fsActions`)·가격 시트에서 유효한 금액(`> 0`)을 저장했는데 아직 수거 체크가 안 된 건은 자동으로 `done=true` + `doneAt` 을 기록합니다. 이미 완료된 건의 `doneAt` 은 유지하고, `0`·빈칸 저장은 자동 완료하지 않으며, `pp` 무상 건과 접수 탭의 예정 금액 저장(`ieSave` 등)은 그대로입니다. 제니스(`w.zenithItem.*`)·추가 아파트(`w.aptUnit.*`) 세대도 같은 `applyPriceCommand` 경로에서 자동 완료됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v38` → `v39`.
+30. **v40 네이버지도 앱 바로 열기** — 5-31번. Android PWA·APK 에서 [네이버지도 열기] 클릭 시 `intent://search?query=...&appname=donggu-waste-app#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=<encodedWebUrl>;end` 로 네이버지도 앱(`com.nhn.android.nmap`)을 먼저 열고, 앱이 없으면 웹 URL(`https://map.naver.com/...`)로 폴백합니다. 고유 장소 `map.naver.com` URL 은 `intent://<host+path+query>#Intent;scheme=https;package=com.nhn.android.nmap;S.browser_fallback_url=...;end` 로 감싸고, iOS/PC 는 기존 웹 URL 을 그대로 씁니다. APK 빌드 스크립트가 `AndroidManifest.xml` `<queries>` 에 `com.nhn.android.nmap` 패키지를 추가하고 `MainActivity.java` 에 `intent://`·`nmap://` → `Intent.parseUri` → `startActivity` 처리와 브라우저 폴백을 넣습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v39` → `v40`.

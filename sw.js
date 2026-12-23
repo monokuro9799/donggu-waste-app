@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v39)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v40)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -18,9 +18,10 @@
  *  - v37: PC·폴드 펼침(>=720px) 사용성 개선 — 접수 탭 ↔ 왼쪽 지도 연동(접수 날짜 핀 · 카드 클릭 → 핀 이동·강조·말풍선 · 카드 전체 클릭 수정 제거) · 접수 수정 버튼 큼직하게(수정 버튼만 모달) · 정산 탭 왼쪽 지도 숨김 + 2단 레이아웃(요약·송금·합산·신고서) · 버튼 눌림 애니메이션(순수 CSS · prefers-reduced-motion 존중) · 배출신고서 규격 7종 류 통일 — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v37 로 올림
  *  - v38: 지도 배율 유지한 채 핀 중심 이동 — 접수·수거 탭 카드/핀 클릭 시 확대해 둔 배율(zoom)은 그대로 두고 중심만 그 핀으로 이동(오프라인 centerMapOn · 실시간 카카오 panTo 만 호출 · setLevel 제거) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v38 로 올림
  *  - v39: 금액 입력·저장 시 자동 수거 완료 — applyPriceCommand 에서 유효한 금액(> 0)을 저장했는데 아직 done 이 아니면 자동으로 done=true + doneAt 기록(이미 완료된 건의 doneAt 유지 · 0원/빈칸 저장은 자동 완료 안 함 · pp 무상 건·접수 탭 저장 제외) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v39 로 올림
- *  - 버전을 올릴 때 CACHE 이름의 v39 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - v40: 네이버지도 앱 바로 열기 — Android(PWA·APK)에서 [네이버지도 열기] 클릭 시 intent:// 로 네이버지도 앱(com.nhn.android.nmap)을 먼저 열고 앱이 없으면 S.browser_fallback_url(https://map.naver.com/...)로 폴백(iOS/PC는 기존 웹 URL 그대로) · APK AndroidManifest <queries> com.nhn.android.nmap 패키지 + MainActivity intent://·nmap:// 처리 — index.html·빌드 스크립트 변경, 캐시 정책 변경 없이 CACHE 이름만 v40 으로 올림
+ *  - 버전을 올릴 때 CACHE 이름의 v40 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v39';
+var CACHE = 'donggu-waste-pickup-v40';
 var PRECACHE = [
   './',
   './index.html',
