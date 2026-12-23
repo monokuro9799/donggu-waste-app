@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v38">
+<meta name="app-version" content="v39">
+<!-- v39: 금액 입력·저장 시 자동 수거 완료 — applyPriceCommand(수거 탭·지도 전체화면 가격 시트·아파트 세대 금액 저장)에서 유효한 금액(> 0)을 저장했는데 아직 done 이 아니면 자동으로 done=true + doneAt 기록(이미 완료된 건의 doneAt 은 유지 · 0원/빈칸 저장은 자동 완료 안 함 · pp 무상 건 제외 · 접수 탭 수정 저장은 제외) -->
 <!-- v38: 지도 배율 유지한 채 핀 중심 이동 — 접수·수거 탭에서 카드/핀을 눌러도 이미 확대해 둔 배율(zoom)은 그대로 두고 중심만 그 핀으로 이동(오프라인 centerMapOn · 실시간 카카오 panTo 만 호출 · setLevel 제거) -->
 <!-- v37: PC·폴드 펼침(>=720px) 사용성 개선 — 접수 탭 ↔ 왼쪽 지도 연동(접수 날짜 핀 · 카드 클릭 → 핀 이동·강조·말풍선) · 접수 카드 수정 버튼 큼직하게(수정 버튼만 모달) · 정산 탭 왼쪽 지도 숨김 + 2단 레이아웃(요약·송금·합산·신고서) · 버튼 눌림 애니메이션(순수 CSS · prefers-reduced-motion 존중) · 배출신고서 규격 7종 류 통일(나무류·폐기물류·가전류·고철류·매트류·유리류·돌류) -->
 <!-- v36: 팀별 연차·반차·조퇴·기타 표시(오버부킹 방지) — 팀 공유 저장 w.teamLeave.<날짜> (초량팀 t2.teamLeave.<날짜> 자동 분리 · 3-way 병합·백업 자동 포함) · 날짜 선택 · 가입자 선택 칩(관리자 목록 캐시 있을 때만)+직접 입력 · 구분 칩(연차/반차/조퇴(시간)/기타) · 그날 접수 상한 capOverride(비우면 기존 40건 기준 그대로 · 설정 시 N/25건·마감 임박·초과 경고) · 요일 칩 짧은 배지 1개 · 본문 맨 위 1줄 ⚠ 배너(누르면 수정/삭제 시트) · 보기 전용/72시간 잠금 차단 · 정산 탭 서브 탭 4개(요약·송금·합산·신고서 — ui.settleSubTab · 기존 카드 hidden 전환만) -->
@@ -1870,7 +1871,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v38 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v39 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1973,7 +1974,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v38'; /* v38: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v39'; /* v39: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -4926,14 +4927,24 @@ function renderFsActions(v) {
     + fsPriceControlsHtml('item', v.id, v.price, FS_PRICE.method, v.payType, editable)
     + hint;
 }
+/* v39: 금액(> 0)을 저장하면 "수거하고 돈을 받았으니 이미 수거 완료" — 아직 done 이 아닐 때만 자동으로 수거 완료 + doneAt 기록.
+   - 이미 완료(done)인 건의 doneAt 은 건드리지 않는다.
+   - 0원·빈칸 저장은 자동 완료하지 않는다(금액만 비움).
+   - pp 무상 건은 가격 입력 UI 가 없고, 혹시 불려도 자동 완료하지 않는다(수거 체크로만 완료).
+   - 접수 탭 저장(ieSave·iaSave 등 setItemPrice 직접 호출)은 이 함수를 타지 않아 자동 완료되지 않는다. */
 function applyPriceCommand(kind, id, raw, method) {
   kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : (kind === 'item' ? 'item' : ''));
   if (!kind || !id) return null;
   var price = normPrice(raw);
   method = unitPayMethod(method);
+  var autoDone = !!price && Number(price) > 0;
   if (kind === 'item') {
     setItemPrice(id, price);
     setItemPayMethod(id, price ? method : '');
+    if (autoDone) {
+      var iv = viewById(id);
+      if (!isPpView(iv) && currentStatus(id) !== 'done') setStatus(id, 'done'); /* v39: done=1 + doneAt(nowStamp) · 이미 완료면 건드리지 않음 */
+    }
     return price;
   }
   if (kind === 'zenith') {
@@ -4946,6 +4957,7 @@ function applyPriceCommand(kind, id, raw, method) {
     if (z.payType === 'transfer') oz.payer = z.payer || '';
     if (z.channel) oz.channel = z.channel;
     oz.done = !!z.done; oz.createdAt = oz.createdAt || z.createdAt || '';
+    if (autoDone && !oz.done) { oz.done = true; oz.doneAt = nowStamp(); } /* v39: 금액 저장 시 자동 수거 완료(doneAt 기록) */
     if (price) { oz.price = price; if (method) oz.payMethod = method; else delete oz.payMethod; }
     else { delete oz.price; delete oz.payMethod; }
     sSet(K.zenithItem(id), JSON.stringify(oz));
@@ -4961,6 +4973,7 @@ function applyPriceCommand(kind, id, raw, method) {
   if (found.unit.payType === 'transfer') o.payer = found.unit.payer || '';
   if (found.unit.channel) o.channel = found.unit.channel;
   o.done = !!found.unit.done; o.createdAt = o.createdAt || found.unit.createdAt || '';
+  if (autoDone && !o.done) { o.done = true; o.doneAt = nowStamp(); } /* v39: 금액 저장 시 자동 수거 완료(doneAt 기록) */
   if (price) { o.price = price; if (method) o.payMethod = method; else delete o.payMethod; }
   else { delete o.price; delete o.payMethod; }
   sSet(K.aptUnit(id), JSON.stringify(o));
