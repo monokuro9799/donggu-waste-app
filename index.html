@@ -13,7 +13,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v31">
+<meta name="app-version" content="v32">
+<!-- v32: PP(무상) — pp 태그 건 가격·결제 입력 숨김(수거 목록·접수 목록·전체화면 카드·접수 수정 시트) · 미정 대신 무상 필터/카운트 · 합계·가격 미입력·오타 감사·송금 대조에서 제외 · 수거 체크만으로 완료 -->
+<!-- v32: 제니스 아파트 101~108동 칩 버튼 — 누르면 그 동만 보기(다시 누르면 전체) · 결제 필터와 AND 조합 · 날짜/탭 전환 시 해제 · 0건 동 안내 · 접수 탭 주간 요일 칸 서브텍스트 제거 -->
 <!-- v31: 로그인 화면에서 클라우드 동기화(서버 설정 · Supabase URL/Key · 저장/삭제) 숨김 — 로그인 폼만 · 서버 설정은 🔒 관리자 → 설정 · 백업 탭에만 · 강제 로그아웃(revoked)된 기기도 비밀번호로 새로 로그인하면 풀림(register_device p_force_relogin · supabase/register_device_fix.sql 1회 실행) -->
 <!-- v30: 헤더 [게시판] 버튼(설정 왼쪽) · 두 팀 공용 게시판(공지 상단고정 · 일반글 최신순 · 댓글 · 계정별 읽음 N 배지 · supabase/board_setup.sql 1회 실행) -->
 <!-- v29: 지도 전체화면 핀 선택 카드(#fsInfo)에 신청인 이름 작게 표시(노트 이름 note, 없으면 입금자 이름 payer · 아파트 세대 목록 줄에도 이름) -->
@@ -629,8 +631,12 @@
   .zerr{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--red);}
   .zlist{margin-top:14px;}
   .zgchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0;}
-  .zgchip{min-width:0;min-height:32px;display:flex;align-items:center;justify-content:center;padding:4px 2px;border-radius:10px;background:var(--card);color:var(--quiet);font-size:11.5px;font-weight:700;white-space:nowrap;}
+  .zgchip{min-width:0;min-height:32px;display:flex;align-items:center;justify-content:center;padding:4px 2px;border:0;border-radius:10px;background:var(--card);color:var(--quiet);font-family:inherit;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
   .zgchip.has{color:var(--text);box-shadow:inset 0 0 0 1px var(--faint);}
+  /* v32: 동 칩을 누르면 그 동만 보기 — 선택 칩은 진한 배경 + 흰 글씨, 0건 동은 흐리게 */
+  .zgchip.on,.zaddcard .zgchip.on{background:var(--key);color:var(--on-key);box-shadow:none;}
+  .zgchip.zero{opacity:.5;cursor:default;}
+  .zgchip:not(.zero):active{transform:scale(.97);}
   .zgroup{background:var(--card);border-radius:20px;padding:12px 14px;min-width:0;}
   .zghead{margin:0 0 4px;font-size:13.5px;font-weight:800;color:var(--text);letter-spacing:-0.01em;}
   .zrows{display:flex;flex-direction:column;min-width:0;}
@@ -788,6 +794,10 @@
   .payfilterchip.pf-pending[aria-pressed="true"]{background:#7C3AED;color:#FFFFFF;box-shadow:none;}
   .payfilterchip.pf-todo{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
   .payfilterchip.pf-todo[aria-pressed="true"]{background:#D97706;color:#FFFFFF;box-shadow:none;}
+  /* v32: PP(무상) 칩 · 무상 배지 — pp 는 무상 수거라 결제 수단 없이 따로 센다 */
+  .payfilterchip.pf-free{background:#FFF1E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FDBA74;}
+  .payfilterchip.pf-free[aria-pressed="true"]{background:#EA580C;color:#FFFFFF;box-shadow:none;}
+  .badge.ppfree{background:rgb(234 88 12 / .14);color:#C2410C;}
   .payfilterchip[aria-pressed="true"] .n{background:rgb(255 255 255 / .24);}
   /* 수거 목록에 합쳐진 아파트 정류장 행 (1곳 = 1정류장) */
   .aptrow{align-items:flex-start;}
@@ -1621,7 +1631,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v31 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v32 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1673,6 +1683,8 @@ function normTag(name) {
   var s = String(name == null ? '' : name).trim();
   return (s === 'pp') ? 'pp' : '일반';
 }
+/* v32: pp 태그 = 무상 수거 — 가격 입력·결제 칸 없음 · 합계/미정/미입력 경고에서 제외 (태그는 일반 항목에만 있다) */
+function isPpView(v) { return !!v && normTag(v.tag) === 'pp'; }
 /* 수거 탭 분류 — 아파트(isAptStop: 제니스 등)도 일반으로 센다 → 일반 + pp === 전체 */
 function stopTagOf(v) {
   if (v && v.isAptStop) return '일반';
@@ -1721,7 +1733,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v31'; /* v31: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v32'; /* v32: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -1861,7 +1873,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -2248,6 +2260,7 @@ function searchTokens(q) {
 function isPhoneToken(t) { return /^[0-9()+\-]+$/.test(t); }
 function payBadgeText(v) {
   if (!v || !v.payType) return '';
+  if (isPpView(v)) return ''; /* v32: PP는 무상 — 결제 배지 없음 */
   if (v.payType === 'cash_card') return '당일 전화 · 현금/카드';
   if (v.payType === 'transfer') return '송금' + (v.payer ? ' · ' + v.payer : ' · 입금자 미입력');
   return '';
@@ -2422,7 +2435,7 @@ function gotoIntakeGeneralResult(day, id, target) {
   ui.intakeDay = day; ui.weekStart = mondayOf(day);
   ui.aptTab = null; ui.zenithTab = 'general';
   ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
-  ui.zenithDelId = null; ui.zenithDup = null;
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
   applyModeUI();
   renderIntake();
   if (target && !target.hidden) {
@@ -4640,6 +4653,12 @@ function renderFsActions(v) {
   } else if (FS_PRICE.stored !== storedM2) {
     FS_PRICE.stored = storedM2; FS_PRICE.method = storedM2;
   }
+  if (isPpView(v)) { /* v32: PP는 무상 — 수거 체크만, 가격·결제 칸 숨김 */
+    box.innerHTML = fsDoneBtnHtml('item', v.id, !!v.done, editable)
+      + '<p class="fscur fsfree" id="fsPriceFree">pp · 무상 수거예요 · 가격 입력이 없어요</p>'
+      + hint;
+    return;
+  }
   box.innerHTML = fsDoneBtnHtml('item', v.id, !!v.done, editable)
     + fsPriceControlsHtml('item', v.id, v.price, FS_PRICE.method, v.payType, editable)
     + hint;
@@ -5220,8 +5239,10 @@ function intakeStats(dayKey) {
   var entries = intakeEntries(dayKey);
   var st = { total: entries.length, cash: 0, transfer: 0, noPhone: 0, closed: dayClosed(dayKey) };
   entries.forEach(function (v) {
-    if (v.payType === 'cash_card') st.cash++;
-    else if (v.payType === 'transfer') st.transfer++;
+    if (!isPpView(v)) { /* v32: PP는 무상 — 현금/송금 건수에서 제외 */
+      if (v.payType === 'cash_card') st.cash++;
+      else if (v.payType === 'transfer') st.transfer++;
+    }
     if (!v.phone) st.noPhone++;
   });
   return st;
@@ -5232,6 +5253,7 @@ function intakeStats(dayKey) {
    → 현금 + 카드 + 송금 + 미정 === 전체 (항상 일치). 미수거(!done)는 독립 필터. */
 function intakePayKind(v) {
   if (!v) return '';
+  if (isPpView(v)) return 'free'; /* v32: PP는 무상 — 현금/카드/송금/미정 어디에도 넣지 않는다 */
   var m = unitPayMethod(v.payMethod);
   if (m) return m;
   if (v.payType === 'transfer') return 'transfer';
@@ -5239,11 +5261,13 @@ function intakePayKind(v) {
   if (v.payType === 'cash') return 'cash_card';
   return '';
 }
-function isPayPendingKind(k) { return k !== 'cash' && k !== 'card' && k !== 'transfer'; }
+function isPayPendingKind(k) { return k !== 'cash' && k !== 'card' && k !== 'transfer' && k !== 'free'; }
 function intakeFilterMatches(v, f) {
   f = f || ui.intakePayFilter || 'all';
   if (f === 'all') return true;
   if (f === 'todo') return !(v && v.done);
+  if (f === 'free') return isPpView(v); /* v32: 무상(PP)만 */
+  if (isPpView(v)) return false; /* v32: PP는 현금/카드/송금/미정 필터에 안 걸림 */
   var k = intakePayKind(v);
   if (f === 'cash') return k === 'cash';
   if (f === 'card') return k === 'card';
@@ -5252,7 +5276,7 @@ function intakeFilterMatches(v, f) {
   return true;
 }
 function intakePayFilterLabel(f) {
-  return f === 'cash' ? '현금' : f === 'card' ? '카드' : f === 'transfer' ? '송금' : f === 'pending' ? '미정' : f === 'todo' ? '미수거' : '전체';
+  return f === 'cash' ? '현금' : f === 'card' ? '카드' : f === 'transfer' ? '송금' : f === 'pending' ? '미정' : f === 'free' ? '무상' : f === 'todo' ? '미수거' : '전체';
 }
 /* 지금 접수 화면에 보이는 목록(일반 · 제니스 · 아파트 세대)을 필터 기준 목록으로 삼는다 */
 function intakeFilterSourceList() {
@@ -5265,17 +5289,18 @@ function intakeFilterSourceList() {
 function renderIntakePayFilter() {
   var box = $('intakePayFilter'); if (!box) return;
   var list = intakeFilterSourceList();
-  var c = { all: list.length, cash: 0, card: 0, transfer: 0, pending: 0, todo: 0 };
+  var c = { all: list.length, cash: 0, card: 0, transfer: 0, pending: 0, free: 0, todo: 0 };
   list.forEach(function (v) {
     if (!v.done) c.todo++;
     var k = intakePayKind(v);
     if (k === 'cash') c.cash++;
     else if (k === 'card') c.card++;
     else if (k === 'transfer') c.transfer++;
+    else if (k === 'free') c.free++; /* v32: PP(무상) — 미정 대신 무상으로 센다 */
     else c.pending++;
   });
   var cur = ui.intakePayFilter || 'all';
-  var opts = [['all', '전체', 'pf-all'], ['cash', '현금', 'pf-cash'], ['card', '카드', 'pf-card'], ['transfer', '송금', 'pf-transfer'], ['pending', '미정', 'pf-pending'], ['todo', '미수거', 'pf-todo']];
+  var opts = [['all', '전체', 'pf-all'], ['cash', '현금', 'pf-cash'], ['card', '카드', 'pf-card'], ['transfer', '송금', 'pf-transfer'], ['pending', '미정', 'pf-pending'], ['free', '무상', 'pf-free'], ['todo', '미수거', 'pf-todo']];
   box.innerHTML = opts.map(function (o) {
     return '<button type="button" class="payfilterchip ' + o[2] + '" data-payfilter="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + ' <span class="n">' + c[o[0]] + '</span></button>';
   }).join('');
@@ -5319,7 +5344,7 @@ function setActiveTeam(team, quiet) {
   closeTeamDrop();
   renderTeamBar();
   ui.selectedId = null; ui.aptPinSel = null; ui.searchQuery = '';
-  ui.intakeEditId = null; ui.zenithTab = 'general'; ui.zenithDelId = null; ui.zenithDup = null;
+  ui.intakeEditId = null; ui.zenithTab = 'general'; ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
   ui.transferFilter = 'all';
   ui.ieDay = null; ui.zeDay = null;
   var si = $('searchInput'); if (si) si.value = '';
@@ -5345,6 +5370,7 @@ function initIntake() {
   ui.intakePayFilter = 'all';
   ui.zenithTab = 'general';
   ui.zenithDong = 101;
+  ui.zenithDongFilter = null;
   ui.zenithDelId = null;
   ui.zenithDup = null;
   ui.zeDong = 101;
@@ -5392,11 +5418,12 @@ function setMode(mode) {
   var nextMode = (mode === 'intake') ? 'intake' : (mode === 'settle' ? 'settle' : 'pickup');
   var prevMode = ui.mode;
   ui.mode = nextMode;
+  if (nextMode === 'intake' && prevMode !== 'intake') ui.zenithDongFilter = null; /* v32: 다른 탭에서 접수 탭으로 들어오면 동 필터 초기화 */
   ssSet('w.mode', ui.mode);
   /* v18: 수거 ↔ 접수 탭 전환 시 선택한 날짜를 서로 이어 준다 (같은 주간 날짜 탭 공유) */
   if (nextMode === 'intake' && prevMode === 'pickup' && parseDayKey(ui.day) && ui.intakeDay !== ui.day) {
     ui.intakeDay = ui.day; ui.weekStart = mondayOf(ui.day);
-    ui.zenithDelId = null; ui.zenithDup = null;
+    ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
     if (!isZenithDay(ui.day)) ui.zenithTab = 'general';
     resetAptSubState();
   } else if (nextMode === 'pickup' && prevMode === 'intake' && parseDayKey(ui.intakeDay) && ui.day !== ui.intakeDay) {
@@ -5446,15 +5473,13 @@ function intakeDayStripInfo(k) {
   var aps = aptMetasForDay(k);
   var aptTotal = 0;
   aps.forEach(function (a) { aptTotal += aptUnits(a.id).length; });
-  var hintBits = [];
-  if (isWed && zn > 0) hintBits.push('제니스 ' + zn);
-  if (aps.length > 0) hintBits.push('아파트 ' + aptTotal);
   return {
     count: n,
     cntCls: 'icnt' + (n >= INTAKE_FULL_HINT ? ' full' : (n >= INTAKE_SOFT_CAP ? ' warn' : '')),
     cntText: n + '/40건',
     closed: closed,
-    hint: hintBits.length ? ('일반 ' + n + ' · ' + hintBits.join(' · ')) : '',
+    /* v32: 좁은 5등분 요일 칸에는 '수 / 12/23 / 16/40건'만 — '일반 16 · 제니스 14 · 아파트 3' 서브텍스트가 칸 밖으로 넘쳐 잘리던 것 제거(건수는 바로 아래 제목·탭에 크게 표시 · aria-label 에는 유지) */
+    hint: '',
     ariaExtra: (closed ? ' 마감' : '') + (isWed && zn > 0 ? ' · 제니스 ' + zn + '건' : '') + (aps.length > 0 ? ' · 아파트 ' + aptTotal + '건' : '')
   };
 }
@@ -5524,6 +5549,7 @@ function renderIntakeDayCard() {
 }
 function intakeRowHtml(v) {
   var flags = '<span class="badge idaybadge">' + esc(fullDayLabel(v.day)) + '</span>' + payBadgeHtml(v);
+  if (isPpView(v)) flags += '<span class="badge ppfree">무상</span>'; /* v32: PP 무상 */
   if (v.status === 'done') flags += '<span class="badge sdone">완료</span>';
   else if (v.status === 'missing') flags += '<span class="badge smissing">물건없음</span>';
   if (v.channel === 'sms') flags += '<span class="badge chnsms">문자 접수</span>';
@@ -5536,9 +5562,9 @@ function intakeRowHtml(v) {
     ? '<a class="stel iphone" href="' + esc(telHref(v.phone)) + '">' + esc(v.phone) + '</a>'
     : '<button type="button" class="pill iphone missingphone" data-intake-phone="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 전화번호 입력">번호 미입력</button>';
   var ipriceLabel = fmtPriceLabel(v.price, v.payMethod);
-  var priceBtn = ipriceLabel
+  var priceBtn = (!isPpView(v) && ipriceLabel)
     ? '<button type="button" class="pill pricepill has' + priceMethodClass(v.payMethod) + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(ipriceLabel) + '">' + esc(ipriceLabel) + '</button>'
-    : '';
+    : ''; /* v32: PP는 무상 — 가격 버튼 없음(예전에 들어간 가격도 숨김) */
   return '<article class="irow" id="irow-' + esc(v.id) + '" data-intake-row="' + esc(v.id) + '" data-id="' + esc(v.id) + '">'
     + '<div class="irowtop">' + flags + '</div>'
     + '<button type="button" class="iaddr" data-intake-edit="' + esc(v.id) + '">' + esc(v.address) + '</button>'
@@ -5593,7 +5619,7 @@ function switchIntakeDay(dayKey) {
   if (!parseDayKey(dayKey)) return;
   ui.intakeDay = dayKey;
   ui.weekStart = mondayOf(dayKey);
-  ui.zenithDelId = null; ui.zenithDup = null;
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
   if (!isZenithDay(dayKey)) ui.zenithTab = 'general';
   resetAptSubState();
   /* v18: 수거 탭과 선택 날짜 동기화 */
@@ -5606,7 +5632,7 @@ function changeIntakeWeek(dir) {
   var idx = (w >= 1 && w <= 5) ? (w - 1) : 0;
   ui.weekStart = ws;
   ui.intakeDay = addDays(ws, idx);
-  ui.zenithDelId = null; ui.zenithDup = null;
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
   if (!isZenithDay(ui.intakeDay)) ui.zenithTab = 'general';
   resetAptSubState();
   /* v18: 수거 탭과 선택 날짜 동기화 */
@@ -5623,6 +5649,8 @@ function jumpNextOpenDay() {
   var no = nextOpenWeekday(ui.intakeDay);
   ui.intakeDay = no;
   ui.weekStart = mondayOf(no);
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
+  if (!isZenithDay(no)) ui.zenithTab = 'general';
   renderIntake();
   toast('다음 열린 요일 ' + fullDayLabel(no) + '로 이동했어요');
 }
@@ -5630,6 +5658,8 @@ function snapIntakeDayMonday(dayKey) {
   var nm = nextMondayOf(dayKey || ui.intakeDay);
   ui.intakeDay = nm;
   ui.weekStart = mondayOf(nm);
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
+  if (!isZenithDay(nm)) ui.zenithTab = 'general';
   renderIntake();
   toast(fullDayLabel(nm) + '로 옮겼어요');
 }
@@ -5768,6 +5798,7 @@ function saveIntakeFromSheet() {
   closeSheet();
   ui.intakeDay = day;
   ui.weekStart = mondayOf(day);
+  if (ui.zenithDongFilter != null) ui.zenithDongFilter = null;
   renderIntake();
   toast(fullDayLabel(day) + ' 접수에 저장했어요');
 }
@@ -5781,14 +5812,19 @@ function openIntakeEdit(id) {
   ui.ieChannel = v.channel === 'sms' ? 'sms' : 'call';
   ui.ieChannelTouched = false;
   var isAdded = !!v.added;
+  var ieIsPp = isPpView(v); /* v32: PP는 무상 — 가격·결제 방식 칸 숨김 */
   $('sheetTitle').textContent = (isAdded ? '접수 수정 · ' : '수정 · ') + fullDayLabel(v.day);
   var html = '<div class="field"><label for="ieAddress">주소 *</label><input id="ieAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(v.address) + '" placeholder="' + esc(addrAcHint('short')) + '"><div class="aclist" id="acList-ieAddress" role="listbox" aria-label="주소 자동완성" hidden></div></div>'
     + '<div class="field"><label for="ieGoods">버릴 물건 *</label><input id="ieGoods" type="text" value="' + esc(v.goods) + '" placeholder="예: 냉장고, 책장2"></div>'
-    + '<div class="field"><label for="iePrice">가격 (원, 선택)</label><input id="iePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" value="' + esc(v.price || '') + '" placeholder="예: 15000"></div>'
+    + (ieIsPp
+      ? '<p class="footnote" id="iePpFree">pp는 무상 수거예요 · 가격 입력과 결제 방식 칸이 없어요.</p>'
+      : '<div class="field"><label for="iePrice">가격 (원, 선택)</label><input id="iePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" value="' + esc(v.price || '') + '" placeholder="예: 15000"></div>')
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="ieChnOpts">' + chnOptsHtml('ie', ui.ieChannel) + '</div></div>'
     + '<div class="field"><label for="ieDate">수거 날짜</label><input id="ieDate" type="date" data-ie-date="1" value="' + esc(v.day) + '"><div id="ieDateInfo"></div></div>'
-    + '<div class="field"><label>결제 방식</label><div class="taglist" id="iePayOpts">' + payOptsHtml('ie', ui.iePay) + '</div></div>'
-    + '<div class="field" id="iePayerField"' + (ui.iePay === 'transfer' ? '' : ' hidden') + '><label for="iePayer">입금자 이름</label><input id="iePayer" type="text" value="' + esc(v.payer || '') + '" placeholder="입금자 이름 (나중에 입력 가능)"></div>'
+    + (ieIsPp
+      ? ''
+      : '<div class="field"><label>결제 방식</label><div class="taglist" id="iePayOpts">' + payOptsHtml('ie', ui.iePay) + '</div></div>'
+        + '<div class="field" id="iePayerField"' + (ui.iePay === 'transfer' ? '' : ' hidden') + '><label for="iePayer">입금자 이름</label><input id="iePayer" type="text" value="' + esc(v.payer || '') + '" placeholder="입금자 이름 (나중에 입력 가능)"></div>')
     + '<div class="field"><label for="iePhone">전화번호</label><input id="iePhone" type="tel" inputmode="tel" data-phone-input="1" value="' + esc(v.phone) + '" placeholder="통화 후 입력 가능 (010-...)"></div>'
     + '<div class="field"><label for="ieMemo">메모 (선택)</label><input id="ieMemo" type="text" value="' + esc(v.memo) + '" placeholder="예: 문 앞에 둠, 2층"></div>'
     + '<p class="fielderr" id="ieErr" hidden></p>'
@@ -5800,7 +5836,7 @@ function openIntakeEdit(id) {
   var iePEl = $('iePrice'); if (iePEl) iePEl.value = v.price || '';
   renderIntakeDateInfo('ie');
   syncIntakeChannelUI('ie');
-  syncIntakeEditPayUI();
+  if (!ieIsPp) syncIntakeEditPayUI();
 }
 function updateAddedItem(id, fields) {
   var o = addedItem(id); if (!o) return null;
@@ -5897,13 +5933,14 @@ function saveIntakeEditFromSheet() {
     return;
   }
   if (err) err.hidden = true;
+  var iePp = isPpView(v); /* v32: PP는 무상 — 저장해도 가격·결제 값은 건드리지 않는다 */
   var payType = ui.iePay === 'transfer' ? 'transfer' : (ui.iePay === 'cash_card' ? 'cash_card' : '');
   var payer = $('iePayer') ? String($('iePayer').value || '').trim() : '';
-  var payApply = ui.iePayTouched || !!v.payType;
+  var payApply = !iePp && (ui.iePayTouched || !!v.payType);
   var phone = $('iePhone') ? $('iePhone').value : '';
   var memo = $('ieMemo') ? $('ieMemo').value : '';
   var iePriceEl = $('iePrice');
-  var iePrice = normPrice(iePriceEl ? iePriceEl.value : (v.price || ''));
+  var iePrice = iePp ? null : normPrice(iePriceEl ? iePriceEl.value : (v.price || ''));
   var hadChannel = (v.channel === 'call' || v.channel === 'sms');
   var channelApply = hadChannel || ui.ieChannelTouched;
   var channel = channelApply ? (ui.ieChannel === 'sms' ? 'sms' : 'call') : '';
@@ -5921,21 +5958,19 @@ function saveIntakeEditFromSheet() {
       day: day, payApply: payApply, payType: payType, payer: payType === 'transfer' ? payer : '',
       channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null
     });
-    setItemPrice(id, iePrice);
-    if (!iePrice) setItemPayMethod(id, '');
+    if (!iePp) { setItemPrice(id, iePrice); if (!iePrice) setItemPayMethod(id, ''); }
   } else {
     if (day !== oldDay) {
       var movedIt = moveBaseItemToDay(v, day, fields);
-      if (movedIt) { setItemPrice(movedIt.id, iePrice); if (!iePrice) setItemPayMethod(movedIt.id, ''); }
+      if (movedIt && !iePp) { setItemPrice(movedIt.id, iePrice); if (!iePrice) setItemPayMethod(movedIt.id, ''); }
     } else {
       saveEdit(id, { address: address, goods: goods, phone: phone, tag: v.tag, memo: memo, channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null });
       if (payApply) setBasePayOverride(id, payType, payer);
-      setItemPrice(id, iePrice);
-      if (!iePrice) setItemPayMethod(id, '');
+      if (!iePp) { setItemPrice(id, iePrice); if (!iePrice) setItemPayMethod(id, ''); }
     }
   }
   closeSheet();
-  if (day !== oldDay) { ui.intakeDay = day; ui.weekStart = mondayOf(day); }
+  if (day !== oldDay) { ui.intakeDay = day; ui.weekStart = mondayOf(day); ui.zenithDongFilter = null; }
   renderIntake();
   if (day !== oldDay) toast(fullDayLabel(day) + '로 옮겼어요');
   else toast('접수 내용을 저장했어요');
@@ -6155,9 +6190,31 @@ function renderZenithGroupChips() {
   var counts = {};
   ZENITH_DONGS.forEach(function (d) { counts[d] = 0; });
   entries.forEach(function (z) { if (counts[z.dong] != null) counts[z.dong]++; });
+  /* v32: 동 칩 = 누르는 버튼 — 누르면 그 동만 보기(다시 누르면 전체) · 0건 동은 흐리게 + 안내 토스트 */
+  if (ui.zenithDongFilter != null && !counts[ui.zenithDongFilter]) ui.zenithDongFilter = null;
   box.innerHTML = ZENITH_DONGS.map(function (d) {
-    return '<span class="zgchip' + (counts[d] ? ' has' : '') + '" data-zenith-chip="' + d + '">' + d + '동 (' + counts[d] + ')</span>';
+    var on = ui.zenithDongFilter === d;
+    var zero = !counts[d];
+    return '<button type="button" class="zgchip' + (counts[d] ? ' has' : '') + (on ? ' on' : '') + (zero ? ' zero' : '') + '"'
+      + ' data-zenith-chip="' + d + '" aria-pressed="' + (on ? 'true' : 'false') + '"'
+      + (zero ? ' aria-disabled="true"' : '') + '>'
+      + d + '동 (' + counts[d] + ')</button>';
   }).join('');
+}
+function toggleZenithDongFilter(d) {
+  if (ZENITH_DONGS.indexOf(d) < 0) return;
+  var k = ui.intakeDay;
+  var has = zenithEntries(k).some(function (z) { return z.dong === d; });
+  if (!has) { toast(d + '동은 접수가 없어요'); return; }
+  /* v32: 같은 동을 다시 누르면 해제(전체 보기) · 다른 동을 누르면 그 동만 보기 */
+  ui.zenithDongFilter = (ui.zenithDongFilter === d) ? null : d;
+  ui.zenithDelId = null;
+  renderZenithGroupChips();
+  renderZenithList();
+  if (ui.zenithDongFilter != null) {
+    var lb = $('zenithList');
+    if (lb && lb.scrollIntoView) { try { lb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
+  }
 }
 function zenithAddSheetHtml() {
   var k = ui.intakeDay;
@@ -6198,16 +6255,28 @@ function renderZenithList() {
   var box = $('zenithList'); if (!box) return;
   var allEntries = zenithEntries(k);
   if (!allEntries.length) {
+    if (ui.zenithDongFilter != null) { ui.zenithDongFilter = null; renderZenithGroupChips(); }
     box.innerHTML = '<p class="empty zempty">' + esc(fullDayLabel(k)) + ' 제니스 접수가 아직 없어요. 위 <b>+ 새 접수</b> 버튼으로 추가해 보세요.</p>';
     return;
   }
-  var entries = allEntries.filter(function (z) { return intakeFilterMatches(z, ui.intakePayFilter); });
+  /* v32: 선택한 동에 접수가 하나도 없으면(삭제·동 변경 등) 자동으로 필터 해제 */
+  var fd = ui.zenithDongFilter;
+  if (fd != null && !allEntries.some(function (z) { return z.dong === fd; })) {
+    ui.zenithDongFilter = null; fd = null; renderZenithGroupChips();
+  }
+  var entries = allEntries.filter(function (z) {
+    if (fd != null && z.dong !== fd) return false;
+    return intakeFilterMatches(z, ui.intakePayFilter);
+  });
   if (!entries.length) {
-    box.innerHTML = '<p class="empty zempty">' + esc(intakePayFilterLabel(ui.intakePayFilter)) + ' 필터에 맞는 제니스 접수가 없어요. 위의 필터를 바꿔 보세요.</p>';
+    box.innerHTML = fd != null
+      ? '<p class="empty zempty">' + esc(fd + '동에 해당 필터 접수가 없어요') + ' (' + esc(intakePayFilterLabel(ui.intakePayFilter)) + '). 위의 결제 필터를 바꿔 보거나 <b>' + esc(fd + '동') + '</b> 칩을 다시 눌러 전체를 보세요.</p>'
+      : '<p class="empty zempty">' + esc(intakePayFilterLabel(ui.intakePayFilter)) + ' 필터에 맞는 제니스 접수가 없어요. 위의 필터를 바꿔 보세요.</p>';
     return;
   }
   var html = '';
   ZENITH_DONGS.forEach(function (d) {
+    if (fd != null && d !== fd) return;
     var list = entries.filter(function (z) { return z.dong === d; });
     if (!list.length) return;
     html += '<section class="zgroup" data-zenith-group="' + d + '"><h4 class="zghead">' + d + '동 (' + list.length + ')</h4><div class="zrows">' + list.map(zenithRowHtml).join('') + '</div></section>';
@@ -6416,6 +6485,7 @@ function saveZenithEditFromSheet() {
   closeSheet();
   ui.intakeDay = day; ui.weekStart = mondayOf(day); ui.zenithTab = 'zenith';
   ui.zenithDelId = null; ui.zenithDup = null;
+  if (day !== oldDay) ui.zenithDongFilter = null;
   renderIntake();
   toast((day !== oldDay) ? ('제니스 ' + fullDayLabel(day) + '로 옮겼어요') : '제니스를 수정했어요');
 }
@@ -6425,7 +6495,7 @@ function gotoZenithResult(day, id) {
   if (!parseDayKey(day)) return;
   clearSearchInput();
   ui.intakeDay = day; ui.weekStart = mondayOf(day); ui.zenithTab = 'zenith';
-  ui.zenithDelId = null; ui.zenithDup = null;
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
   ui.mode = 'intake'; ssSet('w.mode', 'intake');
   applyModeUI();
   renderIntake();
@@ -6492,7 +6562,7 @@ function priceTotalsFor(day) {
     else if (method === 'transfer') t.transfer += n;
     else t.other += n;
   }
-  intakeEntries(day).forEach(function (v) { add(v.price, v.payMethod); });
+  intakeEntries(day).forEach(function (v) { if (isPpView(v)) return; add(v.price, v.payMethod); }); /* v32: PP 무상 — 합계 제외 */
   zenithEntries(day).forEach(function (z) { add(z.price, z.payMethod); });
   aptMetasForDay(day).forEach(function (a) { aptUnits(a.id).forEach(function (u) { add(u.price, u.payMethod); }); });
   return t;
@@ -6543,6 +6613,7 @@ function settleWeekRangeText(startKey) {
   return s[0] + '-' + s[1] + '-' + s[2] + ' (금) ~ ' + e[0] + '-' + e[1] + '-' + e[2] + ' (목)';
 }
 function settlePayKind(v) {
+  if (isPpView(v)) return 'free'; /* v32: PP는 무상 — 송금/현금/카드 어디에도 넣지 않는다 */
   var m = unitPayMethod(v && v.payMethod);
   if (m) return m;
   if (v && v.payType === 'transfer') return 'transfer';
@@ -6553,6 +6624,7 @@ function settleDayTotals(dayKey) {
   function add(v) {
     t.count++;
     if (!v.done) t.undone++;
+    if (isPpView(v)) return; /* v32: PP는 무상 — 합계·미입력(noPrice) 제외 (예전에 들어간 가격도 무시) */
     var n = parseInt(normPrice(v.price), 10) || 0;
     if (!(n > 0)) { t.noPrice++; return; }
     t.total += n;
@@ -6590,6 +6662,7 @@ function settlePriceSuspect(n) {
 function settleDayAudit(dayKey) {
   var a = { day: dayKey, missing: 0, suspect: 0 };
   function add(v) {
+    if (isPpView(v)) return; /* v32: PP는 무상 — 가격 미입력·금액 확인 필요 경고에서 제외 */
     var n = parseInt(normPrice(v.price), 10) || 0;
     if (!(n > 0)) { a.missing++; return; }
     if (settlePriceSuspect(n)) a.suspect++;
@@ -6625,7 +6698,7 @@ function transferPaid(id) { return !!id && sGet(K.transferPaid(id)) === '1'; }
    수거 전(!done)이어도 금액이 있으면 포함하고, 송금 대조 줄에는 '수거 전' 배지로 구분한다. */
 function transferHasPrice(v) { return (parseInt(normPrice(v && v.price), 10) || 0) > 0; }
 function transferCheckTarget(v) {
-  if (!v || settlePayKind(v) !== 'transfer') return false;
+  if (!v || isPpView(v) || settlePayKind(v) !== 'transfer') return false; /* v32: PP는 무상 — 송금 대조·입금 칩 제외 */
   return transferPaid(v.id) || transferHasPrice(v);
 }
 function transferChipHtml(id, label) {
@@ -6872,7 +6945,7 @@ function settleGotoIntake(dayKey) {
   ui.mode = 'intake'; ssSet('w.mode', 'intake');
   ui.intakeDay = dayKey; ui.weekStart = mondayOf(dayKey);
   ui.intakePayFilter = 'all';
-  ui.zenithDelId = null; ui.zenithDup = null;
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
   if (!isZenithDay(dayKey)) ui.zenithTab = 'general';
   ui.aptTab = null; ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
   applyModeUI();
@@ -6886,6 +6959,7 @@ function openPriceSheet(kind, id) {
     var target = null;
     allSearchViews().forEach(function (x) { if (!target && x.id === id) target = x; });
     if (!target) { try { target = viewById(id); } catch (e) {} }
+    if (isPpView(target)) { toast('pp는 무상 수거라 가격이 없어요'); return; } /* v32: PP 무상 가드 */
     curPrice = target ? (target.price || '') : itemPrice(id);
     curMethod = target ? (target.payMethod || '') : itemPayMethodOf(id);
     payType = target ? (target.payType || '') : '';
@@ -7461,7 +7535,7 @@ function saveAptAddFromSheet() {
   var list = aptListIds(day); list.push(meta.id); sSet(K.aptList(day), JSON.stringify(list));
   closeSheet();
   ui.intakeDay = day; ui.weekStart = mondayOf(day);
-  ui.aptTab = meta.id; ui.zenithTab = 'general';
+  ui.aptTab = meta.id; ui.zenithTab = 'general'; ui.zenithDongFilter = null;
   ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
   renderIntake();
   toast(name + ' 아파트 추가했어요 · ' + fullDayLabel(day));
@@ -7849,7 +7923,7 @@ function gotoAptResult(day, aptId, unitId) {
   day = a.day;
   clearSearchInput();
   ui.intakeDay = day; ui.weekStart = mondayOf(day);
-  ui.aptTab = a.id; ui.zenithTab = 'general';
+  ui.aptTab = a.id; ui.zenithTab = 'general'; ui.zenithDongFilter = null;
   ui.aptDelId = null; ui.aptUnitDelId = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptAddDong = null;
   ui.mode = 'intake'; ssSet('w.mode', 'intake');
   applyModeUI();
@@ -7992,8 +8066,8 @@ function gotoAptSummary(key, day) {
     if (!isZenithDay(dk)) { toast('제니스는 수요일만 접수해요'); return; }
     clearSearchInput();
     ui.intakeDay = dk; ui.weekStart = mondayOf(dk);
-    ui.zenithTab = 'zenith'; ui.aptTab = null;
-    ui.zenithDelId = null; ui.zenithDup = null;
+    ui.zenithTab = 'zenith'; ui.aptTab = null; ui.zenithDongFilter = null;
+    ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
     ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
     ui.mode = 'intake'; ssSet('w.mode', 'intake');
     applyModeUI();
@@ -8047,7 +8121,7 @@ function changePickupWeek(dir) {
   ssSet('w.day', nd);
   /* 접수 탭과 선택 날짜 동기화 */
   ui.intakeDay = nd; ui.weekStart = mondayOf(nd);
-  ui.zenithDelId = null; ui.zenithDup = null;
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
   if (!isZenithDay(nd)) ui.zenithTab = 'general';
   resetAptSubState();
   renderDay();
@@ -8134,6 +8208,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   if (v.added) flags += '<span class="badge added">당일 추가</span>';
   if (v.edited) flags += '<span class="badge edited">수정됨</span>';
   flags += payBadgeHtml(v);
+  if (isPpView(v)) flags += '<span class="badge ppfree">무상</span>'; /* v32: PP 무상 — 가격·결제 배지 없이 무상 배지만 */
   flags += transferChipForView(v);
   var gimg = '';
   if (v.goodsImg) {
@@ -8145,7 +8220,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   var memo = v.memo ? '<p class="memo"><span class="ml">현장 메모</span>' + esc(v.memo) + '</p>' : '';
   var acts = '';
   var priceLabel = fmtPriceLabel(v.price, v.payMethod);
-  acts += '<button type="button" class="pill pricepill' + (v.price ? ' has' + priceMethodClass(v.payMethod) : '') + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(priceLabel || '입력') + '">' + (priceLabel ? esc(priceLabel) : '금액 입력') + '</button>';
+  if (!isPpView(v)) acts += '<button type="button" class="pill pricepill' + (v.price ? ' has' + priceMethodClass(v.payMethod) : '') + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(priceLabel || '입력') + '">' + (priceLabel ? esc(priceLabel) : '금액 입력') + '</button>'; /* v32: PP는 무상 — 가격 버튼 없음 */
   acts += '<button type="button" class="pill stpill" data-act="status" data-id="' + esc(v.id) + '" aria-label="수거 상태 변경 (지금: ' + statusLabel(st) + ')"><i class="dot" style="background:' + statusDot(st) + '"></i>' + statusLabel(st) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   acts += '<button type="button" class="pill tagpill" data-act="tag" data-id="' + esc(v.id) + '" aria-label="폴더 태그 변경"><i class="dot" style="background:' + dot + '"></i>' + esc(v.tag) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   acts += '<button type="button" class="pill" data-act="map" data-id="' + esc(v.id) + '">지도</button>';
@@ -8334,7 +8409,7 @@ function switchDay(dayKey) {
   /* v18: 접수 탭과 선택 날짜 동기화 */
   if (ui.intakeDay !== dayKey) {
     ui.intakeDay = dayKey; ui.weekStart = mondayOf(dayKey);
-    ui.zenithDelId = null; ui.zenithDup = null;
+    ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
     if (!isZenithDay(dayKey)) ui.zenithTab = 'general';
     resetAptSubState();
   }
@@ -8424,6 +8499,7 @@ function openEditSheet(id) {
     + '<div class="field"><label for="efGoods">품목</label><input id="efGoods" type="text" value="' + esc(v.goods) + '" placeholder="예: 가구, 침대, PP"></div>'
     + '<div class="field"><label for="efPhone">전화번호</label><input id="efPhone" type="tel" inputmode="tel" value="' + esc(v.phone) + '" placeholder="8자리→010 · 7자리→051 자동"></div>'
     + '<div class="field"><label>폴더 태그</label><div class="tagopts" id="formTags">' + formTagChipsHtml(v.tag) + '</div></div>'
+    + '<p class="footnote" id="formPpNote"' + (ui.formTag === 'pp' ? '' : ' hidden') + '>pp는 무상 수거예요 · 가격 입력과 결제 칸이 없어져요.</p>'
     + '<div class="field"><label for="efMemo">현장 메모</label><textarea id="efMemo" placeholder="예: 문 앞에 둠, 2층">' + esc(v.memo) + '</textarea></div>'
     + '<p class="fielderr" id="formErr" hidden>주소를 입력해 주세요.</p>'
     + '<p class="footnote">삭제를 누르면 이 항목이 목록에서 빠져요. 노트 원본(기본) 항목은 숨김으로 처리되어 목록 아래 "숨긴 항목"에서 복원할 수 있어요.</p>';
@@ -8467,6 +8543,7 @@ function openAddSheet() {
     + '<div class="field"><label for="afGoods">품목</label><input id="afGoods" type="text" placeholder="예: 가구, 침대, PP 1"></div>'
     + '<div class="field"><label for="afPhone">전화번호</label><input id="afPhone" type="tel" inputmode="tel" placeholder="8자리→010 · 7자리→051 자동"></div>'
     + '<div class="field"><label>폴더 태그</label><div class="tagopts" id="formTags">' + formTagChipsHtml(ui.formTag) + '</div></div>'
+    + '<p class="footnote" id="formPpNote"' + (ui.formTag === 'pp' ? '' : ' hidden') + '>pp는 무상 수거예요 · 가격 입력과 결제 칸이 없어져요.</p>'
     + '<div class="field"><label for="afMemo">현장 메모</label><textarea id="afMemo" placeholder="예: 오후에만 사람 있음"></textarea></div>'
     + '<p class="fielderr" id="formErr" hidden>주소를 입력해 주세요.</p>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn primary" data-sheet="saveadd">추가</button>';
@@ -12631,7 +12708,7 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-payfilter]');
   if (el) {
     var pfv = el.getAttribute('data-payfilter');
-    ui.intakePayFilter = (pfv === 'cash' || pfv === 'card' || pfv === 'transfer' || pfv === 'pending' || pfv === 'todo') ? pfv : 'all';
+    ui.intakePayFilter = (pfv === 'cash' || pfv === 'card' || pfv === 'transfer' || pfv === 'pending' || pfv === 'free' || pfv === 'todo') ? pfv : 'all';
     renderIntake();
     if (ui.searchQuery) renderSearch();
     return;
@@ -12706,9 +12783,12 @@ document.addEventListener('click', function (e) {
     var ztab = el.getAttribute('data-zenith-tab') === 'zenith' ? 'zenith' : 'general';
     var zchanged = (ui.zenithTab !== ztab) || !!ui.aptTab;
     ui.aptTab = null;
-    if (zchanged) { ui.zenithTab = ztab; ui.zenithDelId = null; ui.zenithDup = null; ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; renderIntake(); }
+    if (zchanged) { ui.zenithTab = ztab; ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null; ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; renderIntake(); }
     return;
   }
+
+  el = t.closest('[data-zenith-chip]');
+  if (el) { toggleZenithDongFilter(parseInt(el.getAttribute('data-zenith-chip'), 10)); return; }
 
   el = t.closest('[data-zenith-dong]');
   if (el) {
@@ -12764,6 +12844,7 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-apt-tab]');
   if (el) {
     var atv = el.getAttribute('data-apt-tab');
+    ui.zenithDongFilter = null; ui.zenithDelId = null; ui.zenithDup = null;
     ui.aptDelId = null; ui.aptUnitDelId = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptAddDong = null;
     if (atv === 'general') { ui.aptTab = null; ui.zenithTab = 'general'; }
     else { var amv = aptMeta(atv); if (amv && amv.day === ui.intakeDay) { ui.aptTab = atv; ui.zenithTab = 'general'; } }
@@ -13087,6 +13168,7 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'formtag') {
     ui.formTag = el.getAttribute('data-tag');
     var ft = $('formTags'); if (ft) ft.innerHTML = formTagChipsHtml(ui.formTag);
+    var fpn = $('formPpNote'); if (fpn) fpn.hidden = (normTag(ui.formTag) !== 'pp'); /* v32: pp 무상 안내 */
     return;
   }
   if (act === 'copyexec') { copyFromSheet(); return; }
