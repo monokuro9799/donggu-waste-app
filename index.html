@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v27">
+<meta name="app-version" content="v28">
+<!-- v28: 수거 탭 지도 전체화면에서 핀 선택 카드에 수거 체크 토글 · 가격 입력(현금/카드/송금) · 아파트 묶음 핀은 세대별 체크/가격 입력(세대 선택) · 키보드 대응(max-height/overflow-y/visualViewport) -->
 <!-- v27: Android APK 런처 아이콘을 웹앱 아이콘과 통일(빌드 스크립트 .github/scripts/patch_android_icons.py) · 수거 주간 요일 칸 서브텍스트 제거 · 헤더 상단 안전 여백(상태 표시줄 겸침 방지) -->
 <!-- v26: 동시 수정 안전 병합(건별 3-way merge — 올리기 직전 서버 최신본을 받아 내가 바꾼 키만 덮어쓰기 · LWW 덮어쓰기 방지) · 로그인 로딩 오버레이(로그인 중… → 목록을 불러오는 중…) · 로그인 이름 예시 홍길동 -->
 <!-- v25: 원격 와이프(계정 차단·삭제·기기 해제 감지 시 업무 데이터 즉시 삭제 + 로그인 화면) · 72시간(3일) 오프라인 잠금(서버 재확인 전까지 잠금 오버레이 · 데이터 유지) -->
@@ -448,9 +449,32 @@
   .kaptwrap.done{opacity:.45;}
   .kloc{width:16px;height:16px;border-radius:50%;background:#2563EB;border:3px solid #fff;box-shadow:0 0 0 6px rgb(37 99 235 / .24),0 1px 5px rgb(0 0 0 / .3);}
   .fszoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;z-index:2;}
-  .fsinfo{flex:none;background:var(--card);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 rgb(17 18 20 / .08);}
+  .fsinfo{flex:none;background:var(--card);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 rgb(17 18 20 / .08);max-height:66%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
   .fsinfo .fsaddr{margin:0;font-size:16px;font-weight:700;line-height:1.35;}
   .fsinfo .fsgoodsm{margin:2px 0 0;font-size:13px;color:var(--quiet);}
+  /* v28: 전체화면 지도 카드 안 수거 체크 · 가격 입력 (한 손 조작용 큰 칸) */
+  .fsacts{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .fstoprow{display:flex;align-items:center;gap:8px;}
+  .fsdonebtn{flex:1;min-height:50px;justify-content:center;font-size:15.5px;font-weight:800;background:var(--fill);color:var(--text);}
+  .fsdonebtn.on{background:var(--green);color:#fff;}
+  .fsprice{display:flex;gap:6px;align-items:stretch;}
+  .fspriceinput{flex:1;min-width:0;height:52px;padding:0 12px;border:1.5px solid var(--faint);border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:21px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;}
+  .fspriceinput:focus{outline:none;border-color:var(--key);box-shadow:0 0 0 3px rgb(20 24 31 / .12);}
+  .fspriceinput:disabled{opacity:.55;}
+  .fssavebtn{min-height:52px;min-width:64px;padding:0 14px;font-size:15px;font-weight:800;justify-content:center;}
+  .fscur{margin:0;font-size:12px;line-height:1.4;color:var(--quiet);}
+  .fslocked{color:var(--amber);font-weight:700;}
+  .fsunits{display:flex;flex-direction:column;gap:6px;max-height:32vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  .fsu{display:flex;gap:6px;align-items:stretch;}
+  .fsupick{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border:1.5px solid var(--faint);border-radius:12px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;}
+  .fsupick[aria-pressed="true"]{border-color:var(--key);background:var(--fill);}
+  .fsuh{font-size:14.5px;font-weight:800;}
+  .fsumeta{font-size:11.5px;color:var(--quiet);}
+  .fsrunitdone{min-height:46px;min-width:66px;padding:0 8px;border-radius:12px;font-size:12.5px;font-weight:800;background:var(--fill);justify-content:center;}
+  .fsrunitdone.on{background:var(--green);color:#fff;}
+  .fsselhead{margin:2px 0 0;font-size:13px;font-weight:700;color:var(--text);}
+  body.fs-kb-open .mapfs{top:var(--fs-vvt,0px);bottom:auto;height:var(--fs-vvh,100%);}
+  body.fs-kb-open .fsinfo{max-height:78%;padding-bottom:12px;}
   body.mapfs-open{overflow:hidden;}
   body.mapfs-open .scrim{z-index:46;}
 
@@ -1155,6 +1179,10 @@
   html.large-text .fsbar .pill{font-size:15px;}
   html.large-text .fsinfo .fsaddr{font-size:19px;}
   html.large-text .fsinfo .fsgoodsm{font-size:15.5px;}
+  html.large-text .fspriceinput{font-size:25px;}
+  html.large-text .fsdonebtn,html.large-text .fssavebtn{font-size:17.5px;}
+  html.large-text .fsuh{font-size:16.5px;}
+  html.large-text .fsumeta,html.large-text .fscur{font-size:14px;}
   html.large-text .tallydate{font-size:14.5px;}
   html.large-text .tallylab{font-size:17px;}
   html.large-text .tallytotal{font-size:30px;}
@@ -1485,6 +1513,7 @@
       <button type="button" class="pill" id="fsCopy" data-copy="" hidden>주소 복사</button>
       <a id="fsTel" class="pill" href="#" hidden>전화</a>
     </div>
+    <div class="fsacts" id="fsActions"></div>
   </div>
 </section>
 
@@ -1542,7 +1571,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v27 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v28 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1642,7 +1671,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v27'; /* v27: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v28'; /* v28: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -1782,7 +1811,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '' };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, transferFilter: 'all', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -3572,6 +3601,8 @@ function fmt2(n) { return String(Math.round(n * 100) / 100); }
 function newMapViewState() { return { zoom: 1, cx: 180, cy: 180, W: 360, H: 360, ready: false }; }
 var MAP_STATE = { inline: newMapViewState(), full: newMapViewState() };
 var MAP_MODEL = { views: [], ordered: [], sel: null, L: null, selId: null };
+/* v28: 전체화면 지도 카드 안 수거 체크·가격 입력 상태 (선택한 항목/선택한 아파트 세대별 1개) */
+var FS_PRICE = { key: '', kind: '', id: '', method: '', stored: '' };
 var MGEST = { inline: null, full: null };
 var MAP_SUPPRESS = { inline: 0, full: 0 };
 function mapSvgEl(kind) { return $(kind === 'full' ? 'fsMap' : 'pinMap'); }
@@ -4444,6 +4475,218 @@ function initKakaoLive() {
   } catch (e) {}
 }
 
+/* ---------------- v28: 전체화면 지도 카드 안 수거 체크 · 가격 입력 ----------------
+   - 핀을 눌러 열린 #fsInfo 카드의 #fsActions 에 바로 조작 UI 를 그린다(전체화면 유지).
+   - 수거 체크는 기존 setDone/setStatus(onToggleDone) · toggleZenithDone · toggleAptUnitDone 그대로,
+     가격은 기존 setItemPrice/setItemPayMethod · zenith/apt 저장 경로(applyPriceCommand) 그대로 탄다 →
+     sSet/sDel 을 거치므로 클라우드 동기화(v26 3-way 병합) · 팀 라우팅 · 보기 전용 가드가 자동 적용.
+   - 보기 전용(다른 팀) · 72시간 오프라인 잠금에서는 버튼을 비활성화하고 클릭 핸들러도 막는다. */
+function fsLockedNow() {
+  if (typeof OFFLINE_LOCK !== 'undefined' && OFFLINE_LOCK && OFFLINE_LOCK.locked) return true;
+  if (typeof offlineLockDue === 'function' && offlineLockDue()) return true;
+  return false;
+}
+function fsCanWrite() {
+  if (fsLockedNow()) return false;
+  if (typeof readOnlyBlockedTeam === 'function' && readOnlyBlockedTeam(physKey('w.price.x'))) return false;
+  return true;
+}
+function fsCheckWrite(pk) {
+  if (fsLockedNow()) { try { checkOfflineLock(); } catch (e) {} toast(typeof LOCK_MSG === 'string' ? LOCK_MSG : '잠금 상태라 수정할 수 없어요'); return false; }
+  if (typeof blockReadOnlyWrite === 'function' && blockReadOnlyWrite(pk)) return false;
+  return true;
+}
+function fsMethodBtnsHtml(cur) {
+  var c = unitPayMethod(cur);
+  function btn(kind, label) {
+    return '<button type="button" class="paybtn psel' + (c === kind ? ' on' : '') + priceMethodClass(kind) + '" data-fs-pay="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
+  }
+  return btn('cash', '현금') + btn('card', '카드') + btn('transfer', '송금');
+}
+function syncFsPriceOpts() {
+  var box = $('fsPriceOpts');
+  if (box) box.innerHTML = fsMethodBtnsHtml(FS_PRICE.method);
+}
+function fsDoneBtnHtml(kind, id, done, editable) {
+  var dis = editable ? '' : ' disabled';
+  return '<div class="fstoprow">'
+    + '<button type="button" class="pill fsdonebtn' + (done ? ' on' : '') + '" id="fsDoneBtn" data-fs-done-id="' + esc(id) + '" data-fs-done-kind="' + esc(kind) + '" aria-pressed="' + (!!done) + '"' + dis + '>'
+    + (done ? '수거 완료 ✓ · 취소' : '수거 체크') + '</button>'
+    + '</div>';
+}
+function fsPriceControlsHtml(kind, id, price, method, payType, editable) {
+  var cur = normPrice(price);
+  var m = unitPayMethod(method);
+  var lbl = fmtPriceLabel(cur, m) || (cur ? fmtPrice(cur) : '');
+  var dis = editable ? '' : ' disabled';
+  return '<div class="fsprice">'
+    + '<input id="fsPriceInput" class="fspriceinput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" value="' + esc(cur) + '" placeholder="금액 (원)" aria-label="가격 (원)"' + dis + '>'
+    + '<button type="button" class="pill primary fssavebtn" id="fsPriceSave" data-fs-price-save="' + esc(id) + '" data-fs-price-kind="' + esc(kind) + '"' + dis + '>저장</button>'
+    + '</div>'
+    + '<div class="paysel fspriceopts" id="fsPriceOpts" role="group" aria-label="결제 방법">' + fsMethodBtnsHtml(m) + '</div>'
+    + '<p class="fscur" id="fsPriceCur">' + (cur ? ('현재 ' + esc(lbl)) : '금액 미입력') + ' · 빈칸이나 0으로 저장하면 미입력으로 비워요</p>';
+}
+function fsAptUnitsFor(v) {
+  if (!v || !v.isAptStop) return [];
+  if (v.aptKind === 'zenith') return zenithEntries(v.day);
+  return aptUnits(v.aptId);
+}
+function fsAptUnitKind(v) { return (v && v.aptKind === 'zenith') ? 'zenith' : 'apt'; }
+function fsUnitMetaLabel(u) {
+  var pm = unitPayMethod(u.payMethod) || (u.payType === 'transfer' ? 'transfer' : '');
+  var pl = fmtPriceLabel(u.price, pm);
+  return (u.done ? '완료' : '미수거') + ' · ' + (pl || '금액 미입력');
+}
+function renderFsActions(v) {
+  var box = $('fsActions'); if (!box) return;
+  if (!v) { box.innerHTML = ''; FS_PRICE.key = ''; return; }
+  var editable = fsCanWrite();
+  var hint = '';
+  if (!editable) hint = '<p class="fscur fslocked" id="fsLockHint">' + (fsLockedNow() ? '72시간 오프라인 잠금 상태예요 · 잠금을 풀면 수정할 수 있어요' : '보기 전용 (다른 팀)이에요 · 수정은 내 팀에서만 할 수 있어요') + '</p>';
+  if (v.isAptStop) {
+    var units = fsAptUnitsFor(v);
+    if (!units.length) { box.innerHTML = '<p class="fscur">등록된 세대가 없어요. 접수 탭에서 세대를 추가해 주세요.</p>' + hint; return; }
+    var kind = fsAptUnitKind(v);
+    var selId = ui.fsUnitSel, found = false;
+    units.forEach(function (u) { if (u.id === selId) found = true; });
+    if (!found) {
+      var firstTodo = null;
+      units.forEach(function (u) { if (!firstTodo && !u.done) firstTodo = u.id; });
+      selId = firstTodo || units[0].id;
+      ui.fsUnitSel = selId;
+    }
+    var selUnit = null, dis = editable ? '' : ' disabled';
+    var rows = units.map(function (u) {
+      if (u.id === selId) selUnit = u;
+      return '<div class="fsu">'
+        + '<button type="button" class="fsupick" data-fs-unit-pick="' + esc(u.id) + '" aria-pressed="' + (u.id === selId) + '">'
+        + '<span class="fsuh">' + esc(u.dong + '동 ' + u.ho + '호') + '</span>'
+        + '<span class="fsumeta">' + esc(fsUnitMetaLabel(u)) + '</span></button>'
+        + '<button type="button" class="pill fsrunitdone' + (u.done ? ' on' : '') + '" data-fs-done-id="' + esc(u.id) + '" data-fs-done-kind="' + kind + '" aria-pressed="' + (!!u.done) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 ' + (u.done ? '수거 완료 취소' : '수거 체크')) + '"' + dis + '>' + (u.done ? '완료 ✓' : '수거') + '</button>'
+        + '</div>';
+    }).join('');
+    if (!selUnit) selUnit = units[0];
+    var pkey = kind + '|' + selUnit.id;
+    var storedM = unitPayMethod(selUnit.payMethod) || (selUnit.payType === 'transfer' ? 'transfer' : '');
+    if (FS_PRICE.key !== pkey) {
+      FS_PRICE.key = pkey; FS_PRICE.kind = kind; FS_PRICE.id = selUnit.id;
+      FS_PRICE.method = storedM; FS_PRICE.stored = storedM;
+    } else if (FS_PRICE.stored !== storedM) {
+      /* 저장된 결제 방법이 바뀌면(가격 시트·동기화 반영) 선택 칩도 맞춘다 — 사용자가 아직 저장 전 바꾼 칩은 유지 */
+      FS_PRICE.stored = storedM; FS_PRICE.method = storedM;
+    }
+    box.innerHTML = '<div class="fsunits" id="fsUnits">' + rows + '</div>'
+      + '<p class="fsselhead" id="fsSelHead">' + esc(selUnit.dong + '동 ' + selUnit.ho + '호' + (selUnit.goods ? ' · ' + selUnit.goods : '')) + '</p>'
+      + fsDoneBtnHtml(kind, selUnit.id, selUnit.done, editable)
+      + fsPriceControlsHtml(kind, selUnit.id, selUnit.price, FS_PRICE.method, selUnit.payType, editable)
+      + hint;
+    return;
+  }
+  var pkey2 = 'item|' + v.id;
+  var storedM2 = unitPayMethod(v.payMethod) || (v.payType === 'transfer' ? 'transfer' : '');
+  if (FS_PRICE.key !== pkey2) {
+    FS_PRICE.key = pkey2; FS_PRICE.kind = 'item'; FS_PRICE.id = v.id;
+    FS_PRICE.method = storedM2; FS_PRICE.stored = storedM2;
+  } else if (FS_PRICE.stored !== storedM2) {
+    FS_PRICE.stored = storedM2; FS_PRICE.method = storedM2;
+  }
+  box.innerHTML = fsDoneBtnHtml('item', v.id, !!v.done, editable)
+    + fsPriceControlsHtml('item', v.id, v.price, FS_PRICE.method, v.payType, editable)
+    + hint;
+}
+function applyPriceCommand(kind, id, raw, method) {
+  kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : (kind === 'item' ? 'item' : ''));
+  if (!kind || !id) return null;
+  var price = normPrice(raw);
+  method = unitPayMethod(method);
+  if (kind === 'item') {
+    setItemPrice(id, price);
+    setItemPayMethod(id, price ? method : '');
+    return price;
+  }
+  if (kind === 'zenith') {
+    var z = zenithViewById(id); if (!z) return null;
+    var oz = zenithItem(id) || {};
+    oz.id = id; oz.day = z.day; oz.dong = z.dong; oz.ho = z.ho; oz.memo = z.memo;
+    if (z.goods) oz.goods = z.goods;
+    if (z.phone) oz.phone = z.phone;
+    if (z.payType) oz.payType = z.payType;
+    if (z.payType === 'transfer') oz.payer = z.payer || '';
+    if (z.channel) oz.channel = z.channel;
+    oz.done = !!z.done; oz.createdAt = oz.createdAt || z.createdAt || '';
+    if (price) { oz.price = price; if (method) oz.payMethod = method; else delete oz.payMethod; }
+    else { delete oz.price; delete oz.payMethod; }
+    sSet(K.zenithItem(id), JSON.stringify(oz));
+    return price;
+  }
+  var found = aptViewById(id); if (!found) return null;
+  var o = aptUnitItem(id) || {};
+  o.id = id; o.aptId = found.apt.id; o.day = found.apt.day; o.dong = found.unit.dong; o.ho = found.unit.ho;
+  o.memo = found.unit.memo;
+  if (found.unit.goods) o.goods = found.unit.goods;
+  if (found.unit.phone) o.phone = found.unit.phone;
+  if (found.unit.payType) o.payType = found.unit.payType;
+  if (found.unit.payType === 'transfer') o.payer = found.unit.payer || '';
+  if (found.unit.channel) o.channel = found.unit.channel;
+  o.done = !!found.unit.done; o.createdAt = o.createdAt || found.unit.createdAt || '';
+  if (price) { o.price = price; if (method) o.payMethod = method; else delete o.payMethod; }
+  else { delete o.price; delete o.payMethod; }
+  sSet(K.aptUnit(id), JSON.stringify(o));
+  return price;
+}
+function fsToggleDone(kind, id) {
+  if (!id) return;
+  kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : 'item');
+  var logical = kind === 'zenith' ? K.zenithItem(id) : (kind === 'apt' ? K.aptUnit(id) : K.done(id));
+  if (!fsCheckWrite(physKey(logical))) return;
+  if (kind === 'zenith') { toggleZenithDone(id); return; }
+  if (kind === 'apt') { toggleAptUnitDone(id); return; }
+  var v = viewById(id); if (!v) return;
+  onToggleDone(id, !v.done);
+}
+function saveFsPrice(kind, id) {
+  if (!id) return;
+  kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : 'item');
+  var raw = $('fsPriceInput') ? $('fsPriceInput').value : '';
+  var price = normPrice(raw);
+  var method = unitPayMethod(FS_PRICE.method);
+  var logical = kind === 'zenith' ? K.zenithItem(id) : (kind === 'apt' ? K.aptUnit(id) : K.price(id));
+  if (!fsCheckWrite(physKey(logical))) return;
+  var saved = applyPriceCommand(kind, id, raw, method);
+  if (saved === null) { toast('항목을 찾지 못했어요'); return; }
+  FS_PRICE.method = price ? method : '';
+  renderDay({ skipMap: true });
+  if (ui.mode === 'intake') renderIntake();
+  toast(price ? ('가격 ' + fmtPrice(price) + (method ? ' · ' + priceMethodLabel(method) : '') + ' 저장했어요') : '가격을 비웠어요');
+  return saved;
+}
+function syncFsKeyboardViewport() {
+  try {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    var vv = window.visualViewport;
+    var root = document.documentElement;
+    var ih = Number(window.innerHeight) || 0;
+    var vh = Number(vv.height) || ih;
+    var kb = Math.max(0, ih - vh - (Number(vv.offsetTop) || 0));
+    var open = !!(ui.mapFull && kb > 120);
+    if (document.body && document.body.classList) { if (open) document.body.classList.add('fs-kb-open'); else document.body.classList.remove('fs-kb-open'); }
+    if (root && root.style) {
+      var vvh = Math.round(vh) + 'px', vvt = Math.round(Number(vv.offsetTop) || 0) + 'px';
+      if (typeof root.style.setProperty === 'function') { root.style.setProperty('--fs-vvh', vvh); root.style.setProperty('--fs-vvt', vvt); }
+      else { root.style['--fs-vvh'] = vvh; root.style['--fs-vvt'] = vvt; }
+    }
+  } catch (e) {}
+}
+function initFsKeyboardViewport() {
+  try {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    var vv = window.visualViewport;
+    if (typeof vv.addEventListener === 'function') {
+      vv.addEventListener('resize', syncFsKeyboardViewport);
+      vv.addEventListener('scroll', syncFsKeyboardViewport);
+    }
+  } catch (e) {}
+}
 /* ---------------- fullscreen map overlay ---------------- */
 function renderFullMapInfo(v) {
   var addr = $('fsAddr'), goods = $('fsGoods'), tag = $('fsTag');
@@ -4456,6 +4699,7 @@ function renderFullMapInfo(v) {
     if (nv) nv.hidden = true;
     if (tl) tl.hidden = true;
     if (cp) cp.hidden = true;
+    renderFsActions(null);
     return;
   }
   if (v.isAptStop) {
@@ -4465,6 +4709,7 @@ function renderFullMapInfo(v) {
     if (nv) { nv.setAttribute('href', naverHref(v)); nv.hidden = false; }
     if (cp) { cp.hidden = false; if (cp.setAttribute) cp.setAttribute('data-copy', v.id); }
     if (tl) tl.hidden = true;
+    renderFsActions(v);
     return;
   }
   addr.textContent = v.address;
@@ -4476,6 +4721,7 @@ function renderFullMapInfo(v) {
     if (v.phone) { tl.setAttribute('href', telHref(v.phone)); tl.hidden = false; }
     else tl.hidden = true;
   }
+  renderFsActions(v);
 }
 function openMapFull() {
   if (ui.mapFull || ui.mapView !== 'pins' || !MAP_MODEL.L) return;
@@ -4494,6 +4740,7 @@ function closeMapFull() {
   MGEST.full = null;
   if (document.body && document.body.classList) {
     document.body.classList.remove('mapfs-open');
+    document.body.classList.remove('fs-kb-open'); /* v28: 키보드 대응 레이아웃 해제 */
     if (!ui.sheetMode) document.body.classList.remove('lock');
   }
 }
@@ -5992,6 +6239,7 @@ function toggleZenithDone(id) {
   var ids = zenithIds(z.day);
   if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.zenithIds(z.day), JSON.stringify(ids)); }
   if (ui.intakeDay === z.day) { renderZenithHead(); renderZenithList(); }
+  if (ui.mapFull) renderDay({ skipMap: true }); /* v28: 전체화면 지도에서도 핀·카드·숫자 즉시 갱신 */
   toast(z.dong + '동 ' + z.ho + '호 ' + (o.done ? '수거 완료로 표시했어요' : '수거 전으로 되돌렸어요'));
 }
 function deleteZenithItemById(id) {
@@ -6611,39 +6859,9 @@ function syncPriceSheetUI() {
 function savePriceFromSheet() {
   var id = ui.priceId; if (!id) return;
   var raw = $('priceInput') ? $('priceInput').value : '';
-  var price = normPrice(raw);
   var method = unitPayMethod(ui.priceMethod);
-  if (ui.priceKind === 'item') {
-    setItemPrice(id, price);
-    setItemPayMethod(id, price ? method : '');
-  } else if (ui.priceKind === 'zenith') {
-    var z = zenithViewById(id); if (!z) return;
-    var oz = zenithItem(id) || {};
-    oz.id = id; oz.day = z.day; oz.dong = z.dong; oz.ho = z.ho; oz.memo = z.memo;
-    if (z.goods) oz.goods = z.goods;
-    if (z.phone) oz.phone = z.phone;
-    if (z.payType) oz.payType = z.payType;
-    if (z.payType === 'transfer') oz.payer = z.payer || '';
-    if (z.channel) oz.channel = z.channel;
-    oz.done = !!z.done; oz.createdAt = oz.createdAt || z.createdAt || '';
-    if (price) { oz.price = price; if (method) oz.payMethod = method; else delete oz.payMethod; }
-    else { delete oz.price; delete oz.payMethod; }
-    sSet(K.zenithItem(id), JSON.stringify(oz));
-  } else {
-    var found = aptViewById(id); if (!found) return;
-    var o = aptUnitItem(id) || {};
-    o.id = id; o.aptId = found.apt.id; o.day = found.apt.day; o.dong = found.unit.dong; o.ho = found.unit.ho;
-    o.memo = found.unit.memo;
-    if (found.unit.goods) o.goods = found.unit.goods;
-    if (found.unit.phone) o.phone = found.unit.phone;
-    if (found.unit.payType) o.payType = found.unit.payType;
-    if (found.unit.payType === 'transfer') o.payer = found.unit.payer || '';
-    if (found.unit.channel) o.channel = found.unit.channel;
-    o.done = !!found.unit.done; o.createdAt = o.createdAt || found.unit.createdAt || '';
-    if (price) { o.price = price; if (method) o.payMethod = method; else delete o.payMethod; }
-    else { delete o.price; delete o.payMethod; }
-    sSet(K.aptUnit(id), JSON.stringify(o));
-  }
+  var price = applyPriceCommand(ui.priceKind, id, raw, method); /* v28: 저장 로직을 전체화면 카드와 공유 */
+  if (price === null) return;
   closeSheet();
   if (ui.mode === 'intake') renderIntake(); else renderDay({ skipMap: true });
   toast(price ? ('가격 ' + fmtPrice(price) + (method ? ' · ' + priceMethodLabel(method) : '') + ' 저장했어요') : '가격을 비웠어요');
@@ -7443,6 +7661,7 @@ function toggleAptUnitDone(id) {
   sSet(K.aptUnit(id), JSON.stringify(o));
   var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
   if (ui.intakeDay === a.day) renderIntake();
+  if (ui.mapFull) renderDay({ skipMap: true }); /* v28: 전체화면 지도에서도 핀·카드·숫자 즉시 갱신 */
   toast(u.dong + '동 ' + u.ho + '호 ' + (o.done ? '수거 완료로 표시했어요' : '수거 전으로 되돌렸어요'));
 }
 function deleteAptUnitById(id) {
@@ -10461,6 +10680,8 @@ function showLockOverlay(msg) {
   el.hidden = false;
   try { if (document.body && document.body.classList) document.body.classList.add('lock-open'); } catch (e) {}
   try { if (ui.sheetMode) closeSheet(); } catch (e2) {}
+  /* v28: 전체화면 지도(z 45)는 잠금 오버레이(z 40)보다 위라 잠금이 가려지므로 전체화면을 닫아 잠금 화면을 보여 준다 */
+  try { if (typeof ui !== 'undefined' && ui && ui.mapFull && typeof closeMapFull === 'function') closeMapFull(); } catch (e3) {}
 }
 function hideLockOverlay() {
   var el = $('lockOverlay'); if (!el) return;
@@ -11583,7 +11804,7 @@ document.addEventListener('input', function (e) {
     if (ahv !== t.value) t.value = ahv;
     return;
   }
-  if (t.id === 'zenithPrice' || t.id === 'aptPriceInput' || t.id === 'zePrice' || t.id === 'auePrice' || t.id === 'iePrice' || t.id === 'priceInput') {
+  if (t.id === 'zenithPrice' || t.id === 'aptPriceInput' || t.id === 'zePrice' || t.id === 'auePrice' || t.id === 'iePrice' || t.id === 'priceInput' || t.id === 'fsPriceInput') {
     var pv = String(t.value || '').replace(/[^0-9]/g, '');
     if (pv !== t.value) t.value = pv;
     return;
@@ -11610,6 +11831,18 @@ document.addEventListener('focusin', function (e) {
   var t = e.target; if (!t || !t.id || !t.getAttribute || !t.getAttribute('data-ac')) return;
   if (t.__acPick && String(t.__acPick.value || '').trim() === String(t.value || '').trim()) return;
   acShow(t, String(t.value || '').trim());
+});
+/* v28: 전체화면 지도 카드의 가격 입력이 키보드에 가려지지 않게 — 보이는 영역으로 스크롤 + visualViewport 반영 */
+document.addEventListener('focusin', function (e) {
+  var t = e.target; if (!t || t.id !== 'fsPriceInput') return;
+  if (typeof setTimeout === 'function') setTimeout(function () {
+    try { if (t.scrollIntoView) t.scrollIntoView({ block: 'center' }); } catch (er) {}
+    syncFsKeyboardViewport();
+  }, 250);
+});
+document.addEventListener('focusout', function (e) {
+  var t = e.target; if (!t || t.id !== 'fsPriceInput') return;
+  if (typeof setTimeout === 'function') setTimeout(syncFsKeyboardViewport, 80);
 });
 
 document.addEventListener('click', function (e) {
@@ -11847,6 +12080,23 @@ document.addEventListener('click', function (e) {
 
   el = t.closest('[data-apt-del]');
   if (el) { ui.aptDelId = el.getAttribute('data-apt-del'); renderIntake(); return; }
+
+  /* v28: 전체화면 지도 카드 — 수거 체크 · 가격 저장 · 결제 방법 · 아파트 세대 선택 */
+  el = t.closest('[data-fs-done-id]');
+  if (el) { fsToggleDone(el.getAttribute('data-fs-done-kind'), el.getAttribute('data-fs-done-id')); return; }
+
+  el = t.closest('[data-fs-price-save]');
+  if (el) { saveFsPrice(el.getAttribute('data-fs-price-kind'), el.getAttribute('data-fs-price-save')); return; }
+
+  el = t.closest('[data-fs-pay]');
+  if (el) { FS_PRICE.method = unitPayMethod(el.getAttribute('data-fs-pay')); syncFsPriceOpts(); return; }
+
+  el = t.closest('[data-fs-unit-pick]');
+  if (el) {
+    var fsuId = el.getAttribute('data-fs-unit-pick');
+    if (fsuId && ui.fsUnitSel !== fsuId) { ui.fsUnitSel = fsuId; FS_PRICE.key = ''; renderDay({ skipMap: true }); }
+    return;
+  }
 
   el = t.closest('[data-price-edit]');
   if (el) { openPriceSheet('item', el.getAttribute('data-price-edit')); return; }
@@ -12180,6 +12430,11 @@ document.addEventListener('keydown', function (e) {
     savePriceFromSheet();
     return;
   }
+  if (e.key === 'Enter' && t && t.id === 'fsPriceInput') {
+    if (e.preventDefault) e.preventDefault();
+    saveFsPrice(FS_PRICE.kind, FS_PRICE.id);
+    return;
+  }
   if (e.key === 'Enter' && t && t.id === 'seqMoveInput' && ui.sheetMode === 'seqmove') {
     if (e.preventDefault) e.preventDefault();
     applySeqFromInput();
@@ -12251,6 +12506,7 @@ function boot() {
   if (mf) mf.hidden = true;
   initMapGestures();
   initKakaoLive();
+  initFsKeyboardViewport(); /* v28: 전체화면 지도 카드 키보드 대응 */
   var si = $('searchInput');
   if (si && si.addEventListener) { si.addEventListener('input', onSearchInput); si.addEventListener('search', onSearchInput); }
   var si2 = $('intakeSearchInput');

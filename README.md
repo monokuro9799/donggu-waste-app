@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v27) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v27", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v28) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v28", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -383,6 +383,18 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-19. 수거 탭 지도 전체화면에서 수거 체크 · 가격 입력 (v28)
+
+- **전체화면 지도 핀 선택 카드(`#fsInfo`) 안에 바로 조작 버튼** — 핀을 눌러 뜨는 하단 카드의 `#fsActions` 에 **[수거 체크]** 토글(미수거 → 수거 완료, 완료 → 취소)과 **[금액(원)] 입력칸 + [저장]** 버튼(큼직한 `inputmode="numeric"`), 결제 방법 칩(`현금 | 카드 | 송금`)을 둡니다. 전체화면은 그대로 유지되고, 완료하면 핀 상태·카드 배지(`수거 완료` · 완료 시각)·상단 진행 숫자(`N / M 완료`)가 즉시 갱신됩니다.
+- **기존 저장 경로 그대로** — 수거 체크는 리스트의 체크박스와 같은 `setDone/setStatus`(완료 시각 `w.doneAt.<id>` 기록), 가격은 기존 가격 시트와 같은 `setItemPrice`·`setItemPayMethod` 및 제니스/아파트 세대 저장 경로를 공유(`applyPriceCommand`)합니다. 금액은 숫자만 파싱(`normPrice`)하고 빈칸이나 `0`으로 저장하면 미입력으로 비웁니다. `sSet` 을 거치므로 v26 3-way 병합 · 팀 라우팅(`t2.*`) · 클라우드 자동 동기화가 그대로 적용됩니다.
+- **아파트 묶음 핀(제니스 · 추가 아파트)** — 카드 안에 세대 목록(`101동 3402호 · 미수거 · 송금 12,000원`)을 보여 주고, 각 세대 옆 **[수거]/[완료 ✓]** 버튼 + 세대를 탭하면 아래에 선택한 세대의 수거 체크 · 금액 입력 · 결제 방법이 열립니다(기본 선택: 아직 안 한 첫 세대).
+- **송금 건(v20 규칙)** — 송금 접수로 저장된 건(`payType === 'transfer'`)은 기본 결제 방법이 `송금`으로 잡혀 금액을 저장하면 기존 `송금 대조`(금액 > 0인 송금 건)에 그대로 나타납니다.
+- **권한 · 잠금** — 보기 전용(다른 팀) 계정이거나 72시간 오프라인 잠금 상태면 버튼을 비활성화하고 클릭해도 저장하지 않습니다(기존 `blockReadOnlyWrite` · `OFFLINE_LOCK` 가드). 잠금이 걸리면 전체화면 지도가 자동으로 닫혀 잠금 화면이 보입니다.
+- **키보드 대응** — `.fsinfo` 에 `max-height:66%` · `overflow-y:auto`(세대 목록은 `max-height:32vh` 스크롤)를 두고, `visualViewport` 로 키보드가 올라오면 `body.fs-kb-open` 으로 `.mapfs` 높이를 보이는 영역에 맞춥니다. 입력칸을 누르면 카드 안에서 보이도록 스크롤합니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v28` 으로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -442,6 +454,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 15. **v25 원격 와이프 · 72시간 오프라인 잠금** — 5-16번. 계정 차단·삭제·기기 해제가 서버 거절(토큰 갱신 401/403 · `invalid_grant` · `user_not_found` · `user_banned`, 이전에 승인됐던 계정의 `check_my_approval() === false`, `register_device() === false`)로 명시적으로 확인된 경우에만 양 팀 업무 데이터(`w.*` · `t2.*`)와 세션·`w.cfg.lastVerifiedAt` 을 즉시 삭제하고 *"계정 권한이 해제되어 이 기기에 저장된 업무 데이터를 안전하게 삭제했어요. 다시 이용하려면 관리자에게 문의해 주세요."* 안내와 함께 로그인 화면으로 이동합니다(네트워크 오류·오프라인·`5xx`·`429`·로컬 전용 모드에서는 절대 지우지 않음). 서버 확인 성공 시마다 `w.cfg.lastVerifiedAt` 을 기록하고, 마지막 확인 후 **72시간(3일)** 이 지나면 데이터는 유지한 채 잠금 오버레이(`#lockOverlay` — [지금 다시 확인] · [로그아웃])를 표시하며, 성공 시 즉시 잠금 해제 / 권한 해제 확인 시 원격 와이프합니다. 관리자 `설정 · 백업` 탭에 `72시간(3일)` 안내 1줄을 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v24` → `v25`.
 16. **v26 동시 수정 안전 병합(건별 3-way merge) · 로그인 로딩 오버레이** — 5-17번. 올리기 직전에 서버 최신 `team_state` 를 GET(`cloudTeamFetch`)해 기준선(`SYNC.baseValues[team]` · `w.sync.base`) 대비 내가 바꾼 키만 덮어쓰고 내가 삭제한 키만 지워, 내가 건드리지 않은 키는 서버 최신본 그대로 유지합니다. 같은 키를 둘 다 고친 경우에만 나중 업로드가 이깁니다. 업로드 성공 시 병합 결과를 로컬과 기준선에 즉시 반영하고 `refreshAfterImport()` 로 바로 화면에 보여 주며, `cloudPull()` 성공 시에도 기준선을 최신 서버 스냅샷으로 갱신합니다. 로그인 버튼을 누르면 `#loginOverlay`(회전 스피너 + **`로그인 중…`** → **`목록을 불러오는 중…`**)가 표시되고 성공 시 자동 숨김·실패 시 즉시 닫고 기존 오류 메시지를 보여 줍니다. 시작 로그인 게이트 이름 칸 placeholder 는 `예: 홍길동`. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v25` → `v26`.
 17. **v27 Android 런처 아이콘 웹앱과 통일** — 5-18번. 빌드 워크플로에 `Patch Android launcher icons` 단계(`.github/scripts/patch_android_icons.py`, Pillow)를 추가해 Capacitor 기본 런처 아이콘을 웹앱 아이콘으로 교체했습니다. `ic_launcher.png` ← `icon-512.png`, `ic_launcher_foreground.png` ← `icon-512-maskable.png`(108dp 캔버스 중앙 72dp 마스크 뷰포트 · 66dp 안전 영역 유지 · 바깥 18dp 가장자리 확장), `ic_launcher_round.png` ← `icon-512-maskable.png` 원형, `ic_launcher_background` 색 → `#152845`. 앱 기능·데이터·고정 서명키·`versionCode` 자동 증가 로직은 그대로입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v26` → `v27`.
+18. **v28 지도 전체화면에서 수거 체크 · 가격 입력** — 5-19번. 수거 탭 지도 전체화면의 핀 선택 카드(`#fsInfo`) 안에 수거 체크 토글과 금액 입력(`inputmode="numeric"`) + 저장 버튼, 결제 방법 칩을 추가했습니다. 아파트 묶음 핀(제니스·추가 아파트)은 세대 목록에서 세대별로 체크·가격 입력을 합니다. 기존 저장 경로(`setDone`·`setItemPrice`·제니스/아파트 세대 저장)를 그대로 타서 v26 3-way 병합과 팀 라우팅·클라우드 동기화, 보기 전용/72시간 잠금 가드가 그대로 적용됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v27` → `v28`.
 4. **정적 링크 제한 제거** — 미니앱 전용 링크 뱅크(`#linkBank` · 100개 링크 제한 · 핀 요청 버튼)를 없애고
    모든 **네이버지도 / 전화** 버튼을 일반 동적 `<a href>` 로 렌더합니다. 기존 항목이든 방금 추가한 항목이든 즉시 작동합니다.
 5. **주소 자동완성 + 자유 입력** — 주소 입력란에서 앞글자만 쳐도 내장 동구 사전 목록이 뜨고,
