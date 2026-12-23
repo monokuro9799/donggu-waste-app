@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v34) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v34", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v35) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v35", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -26,7 +26,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 | `supabase/register_device_fix.sql` | (선택 · v31) **강제 로그아웃된 기기 재로그인 수정** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등. `register_device(p_device_id, p_label, p_force_relogin default false)` 로 교체 — 이름+비밀번호로 직접 로그인 성공 직후(`p_force_relogin = true`)의 첫 호출에서만 활성 계정의 `revoked` 를 `false` 로 풀고, 일반 동기화(`false`)에서는 강제 로그아웃 효력을 그대로 유지 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
-| `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android`) |
+| `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android` · v35 `filesystem` · `share` — APK 에서 .hwpx 저장/공유) |
 | `.github/workflows/pages.yml` | `main` push 시 GitHub Pages 자동 배포 |
 | `.github/workflows/build-apk.yml` | `main` push / 수동 실행 시 **고정 서명키**로 서명된 debug APK 빌드(`versionCode` = 100 + 실행 번호 자동 증가, `versionName` = `version.json`) → 아티팩트 `donggu-waste-pickup.apk` (90일 보관) — 빌드 중 런처 아이콘을 웹앱 아이콘으로 교체 |
 | `.github/scripts/patch_android_manifest.py` | 빌드 중 `AndroidManifest.xml` 에 `INTERNET` · `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한 + `tel:`/`https:`/`nmap:` queries 추가, `MainActivity.java` 에 첫 실행 위치 권한 요청 추가 |
@@ -480,6 +480,28 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-26. 배출신고서 검수·수정 미리보기 · `.hwpx` 내보내기 (v35)
+
+- **정산 탭 `배출신고서 (.hwpx)` 카드(`#settleReport`)** — 정산 탭의 `송금 대조` 아래에 `대형폐기물 배출신고서 (.hwpx)` 버튼을 추가했습니다. 기본 날짜는 현재 선택된 날짜(합산 정산의 선택 날짜 → 없으면 오늘)이고, 버튼을 누르면 바로 파일로 떨어지지 않고 **`배출신고서 검수 · 수정 미리보기` 모달**이 열립니다.
+- **모달 상단** — `2026 년 12 월 23 일 수 요일` 날짜 라벨 + `‹`/`›` 날짜 전환, 차량번호 **`2452`** 고정 기본값(수정 가능), 주행거리 `전일 (㎞)` / `현재 (㎞)` / `당일 (㎞)`.
+  - `전일` 은 **직전 저장된 날짜의 `현재` 주행거리를 자동 이월**하고, `당일` 은 `현재 − 전일` 실시간 자동 계산. 날짜별 로컬 키 **`reportMileage.<YYYY-MM-DD>`**(`{"prev":"69690","cur":"69730"}`) 로 저장해 `w.*`/`t2.*`/클라우드 동기화·백업과 완전히 분리(`reportMileage.` 는 `w.`/`t2.` 로 시작하지 않아 팀 데이터·백업·동기화에 실리지 않음).
+- **모달 본문 — 장별 `1장 · 2장 · …` 10건씩 미리보기 + 인라인 수정** — 각 행에서 `주소` · `성명` · `품명` · `규격`(선택: `나무` / `폐기물` / `가전` / `고철` / `매트` / `유리류` / `돌류`) · `금액 (원)` · `비고`(`계좌` / `현금` / `카드`, 미정은 `미정`)를 바로 고칠 수 있고, 각 장 하단에 `현금 / 카드 / 계좌이체 / 합계` 실시간 검산표가 붙습니다. 수정하면 그 장 합계와 전체 합계가 즉시 다시 계산됩니다. `자동 추출로 되돌리기` 버튼으로 언제든 자동 추출 결과로 되돌립니다.
+- **자동 추출 규칙 (확정)**
+  - 대상: 해당 날짜의 일반(추가 항목 포함 · 숨김 제외) + 제니스 + 추가 아파트 세대 — **`pp` 무상 제외**.
+  - 정렬: **`계좌` 먼저 → `현금` → `카드`** (금액 미입력·결제 미정은 맨 뒤로 보내고 상단에 `⚠ 금액 미입력 N건 · 결제 미정 N건` 경고).
+  - 1장 정확히 **10건** 자동 분할(11건 이상이면 장을 복제, 마지막 장 빈 행은 공란).
+  - 주소 통일: 아파트·빌라·단지명(`제니스`, `뉴타운`, `삼정`, `포세이돈`, `오션브릿지`, `동일타워`, `영동리원`, `아름빌`, `범일센트럴스타` 등)은 도로명 빼고 **`단지명 + 몇동 몇호`**(예: `제니스 101동 3402호`, `아름빌 106동 701호`, `영동리원 1301호`, `포세이돈2 아파트`, `동일타워`), 일반 주택은 도로명 그대로(`부산 동구` 생략).
+  - 성명: `payer` 우선, 없으면 `note`(메모) 이름, 현금 등 이름 정보가 없으면 빈칸.
+  - 품명: 대표 1개 추출 · 아파트 경비실 통합(품목 비어 있음)은 `5천원 이상 물건 + 외` 기본 제안(`장롱 외`/`서랍 외` + `나무`, 검수 화면에서 바로 변경). 공식 수수료표(`FEE_TABLE`) 단독가보다 청구 금액이 비싸면 **` 외` 자동 부착**(`싱크` → `싱크대` 정규화 · 중복 `외 외` 방지), **`매트` 10,000원 이하**는 ` 외` 없이 `매트` 단독.
+  - 규격 자동 분류: 목재 가구(`장롱`·`침대틀`·`프레임`·`서랍`·`상`·`옷장`·`장식장`·`다이`·`수납장` 등) → `나무` · `소파`·`스툴`·`보행기`·`전기장판`·`토퍼`·`카페트`·`매트`·가죽·천 → `폐기물` · `매트리스` → `매트` · 가전 → `가전` · `블라인드`·`싱크대`·3,000원 단독 의자 등 금속류 → `고철` · `유리`·`거울` → `유리류` · `돌식탁`·`화분`·`장독` → `돌류` · 그 외 2,000원 품목 → `나무`(재질 규칙 우선). 수량은 빈칸, 비고는 `송금` 대신 `계좌`.
+- **`한글(.hwpx) 내보내기` — 순수 클라이언트 JS · 0원 · 서버/API 0건 · 외부 CDN 0건** — 원본 빈 양식(`부산환경산업_대형폐기물배출신고서_원본양식_빈양식.hwpx`)을 **store ZIP 템플릿 base64 로 index.html 에 내장**하고, 브라우저에서 `Contents/section0.xml` 문자열을 직접 조립해 ZIP(store · CRC32)으로 다시 씁니다.
+  - 표1(주행거리): 차량번호 `2452` · `전일 : 69,690 (㎞)` / `현재 : 69,730 (㎞)` 칸은 원본 정렬 그대로, **`당일 주행거리` 칸(`40 (㎞)`)만 가운데 정렬(CENTER)** · 표3(합계) `현금 / 카드 / 계좌이체 / 합계` 금액 4칸 가운데 정렬(CENTER) · 점검결과 6칸은 빈칸(수기).
+  - 2장 이상 복제 시 모든 장의 점검 1번 항목이 리터럴 `1.`부터 표시(원본 자동번호 paraPr 20 → 1) · 문단·표 id 재번호 · 바뀐 셀의 줄배치 캐시 제거.
+- **저장/공유** — 브라우저(웹앱): `<a download="대형폐기물_배출신고서_YYYY-MM-DD.hwpx">` Blob 다운로드. Android APK(Capacitor): `@capacitor/filesystem`(`CACHE`) + `@capacitor/share` 네이티브 공유 → 없으면 `navigator.share({ files })` → 그래도 안 되면 브라우저 다운로드 폴백 + 안내 토스트.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v35` 로 올라갑니다. (`v20` 송금 대조 · `v31` 로그인 정리 · `v32` 제니스 동 필터·PP 무상 · `v34` 합산 정산 일별 표는 그대로입니다.)
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -556,3 +578,5 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
    `pickle://`·미니앱 안내 문구 제거, 상세 지도는 일반 구글지도 임베드로 교체.
 8. **개인정보 0건** — 초기 데이터는 빈 상태이며, 고객 이름·전화번호·손글씨 이미지는 저장소에 포함되지 않습니다. 코드에 들어 있는 값은 RLS 로 보호되는 공개 Project URL·Publishable key 와 도메인 잠금이 걸린 카카오 JavaScript 키뿐이며, 비밀 키(secret key · `service_role`)·카카오 REST API 키·비밀 값은 0건입니다.
 9. **시작 로그인 게이트 · 자동 로그인** — Supabase 설정(내장 기본값 또는 저장값)이 있고 로그인 세션이 없으면 앱 첫 화면에 `#authGate`(팀 선택 칩 · 이름 · 비밀번호 · `자동 로그인` 체크박스 · `오프라인으로 계속` · `동기화 서버 설정`)를 띄웁니다. `자동 로그인` ON(기본)이면 `localStorage`의 `w.sync.session`에 저장해 다시 열어도 바로 진입+자동 동기화, OFF면 `sessionStorage`에만 저장해 닫으면 로그인 화면이 다시 뜹니다. 로그아웃하면 두 저장소의 세션을 지우고 로그인 화면으로 돌아갑니다. `오프라인으로 계속` 을 고르면 이번 탭에서는 로그인 없이 로컬 데이터만 사용합니다.
+
+25. **v35 배출신고서 검수·수정 미리보기 · `.hwpx` 내보내기** — 5-26번. 정산 탭에 `배출신고서 (.hwpx)` 카드를 추가하고, 누르면 바로 파일로 떨어지지 않고 `배출신고서 검수 · 수정 미리보기` 모달이 열립니다. 모달 상단에서 날짜 전환 · 차량번호(`2452`) · 주행거리(`전일` 자동 이월 · `현재` · `당일 = 현재 − 전일`, 날짜별 로컬 키 `reportMileage.<YYYY-MM-DD>`)를 다루고, 본문에서는 일반 + 제니스 + 추가 아파트의 유료 건(`숨김`·`pp` 무상 제외)을 `계좌 → 현금 → 카드` 순(금액 미입력·결제 미정은 맨 뒤 + 경고)으로 1장 10건씩 나눠 바로 수정(`주소`·`성명`·`품명`·`규격`·`금액`·`비고`)하고 장별 `현금 / 카드 / 계좌이체 / 합계`를 실시간으로 검산합니다. `한글(.hwpx) 내보내기`는 원본 빈 양식을 앱에 내장해 브라우저 JS 만으로 조립(0원 · 서버/API 0건)하며, 표1 `당일 주행거리` 칸과 표3 합계 금액 4칸은 가운데 정렬, 2장부터는 점검 1번 항목을 리터럴 `1.`로 표시합니다. 웹앱은 Blob 다운로드, Android APK는 Filesystem(CACHE)+Share 네이티브 공유 → `navigator.share` → 다운로드 폴백 순으로 저장합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v34` → `v35`.
