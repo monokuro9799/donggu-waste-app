@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v28">
+<meta name="app-version" content="v29">
+<!-- v29: 지도 전체화면 핀 선택 카드(#fsInfo)에 신청인 이름 작게 표시(노트 이름 note, 없으면 입금자 이름 payer · 아파트 세대 목록 줄에도 이름) -->
 <!-- v28: 수거 탭 지도 전체화면에서 핀 선택 카드에 수거 체크 토글 · 가격 입력(현금/카드/송금) · 아파트 묶음 핀은 세대별 체크/가격 입력(세대 선택) · 키보드 대응(max-height/overflow-y/visualViewport) -->
 <!-- v27: Android APK 런처 아이콘을 웹앱 아이콘과 통일(빌드 스크립트 .github/scripts/patch_android_icons.py) · 수거 주간 요일 칸 서브텍스트 제거 · 헤더 상단 안전 여백(상태 표시줄 겸침 방지) -->
 <!-- v26: 동시 수정 안전 병합(건별 3-way merge — 올리기 직전 서버 최신본을 받아 내가 바꾼 키만 덮어쓰기 · LWW 덮어쓰기 방지) · 로그인 로딩 오버레이(로그인 중… → 목록을 불러오는 중…) · 로그인 이름 예시 홍길동 -->
@@ -452,6 +453,9 @@
   .fsinfo{flex:none;background:var(--card);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 rgb(17 18 20 / .08);max-height:66%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
   .fsinfo .fsaddr{margin:0;font-size:16px;font-weight:700;line-height:1.35;}
   .fsinfo .fsgoodsm{margin:2px 0 0;font-size:13px;color:var(--quiet);}
+  /* v29: 전체화면 카드 — 신청인 이름 작게 · 연한 회색 (이름 없으면 아무것도 그리지 않음) */
+  .fsname{font-size:11.5px;font-weight:500;color:var(--quiet);}
+  .fsuh .fsname{margin-left:6px;}
   /* v28: 전체화면 지도 카드 안 수거 체크 · 가격 입력 (한 손 조작용 큰 칸) */
   .fsacts{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
   .fstoprow{display:flex;align-items:center;gap:8px;}
@@ -1182,6 +1186,7 @@
   html.large-text .fspriceinput{font-size:25px;}
   html.large-text .fsdonebtn,html.large-text .fssavebtn{font-size:17.5px;}
   html.large-text .fsuh{font-size:16.5px;}
+  html.large-text .fsname{font-size:13.5px;}
   html.large-text .fsumeta,html.large-text .fscur{font-size:14px;}
   html.large-text .tallydate{font-size:14.5px;}
   html.large-text .tallylab{font-size:17px;}
@@ -1571,7 +1576,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v28 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v29 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1671,7 +1676,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v28'; /* v28: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v29'; /* v29: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -4560,7 +4565,7 @@ function renderFsActions(v) {
       if (u.id === selId) selUnit = u;
       return '<div class="fsu">'
         + '<button type="button" class="fsupick" data-fs-unit-pick="' + esc(u.id) + '" aria-pressed="' + (u.id === selId) + '">'
-        + '<span class="fsuh">' + esc(u.dong + '동 ' + u.ho + '호') + '</span>'
+        + '<span class="fsuh">' + esc(u.dong + '동 ' + u.ho + '호') + (u.payer ? '<span class="fsname">' + esc(u.payer) + '</span>' : '') + '</span>'
         + '<span class="fsumeta">' + esc(fsUnitMetaLabel(u)) + '</span></button>'
         + '<button type="button" class="pill fsrunitdone' + (u.done ? ' on' : '') + '" data-fs-done-id="' + esc(u.id) + '" data-fs-done-kind="' + kind + '" aria-pressed="' + (!!u.done) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 ' + (u.done ? '수거 완료 취소' : '수거 체크')) + '"' + dis + '>' + (u.done ? '완료 ✓' : '수거') + '</button>'
         + '</div>';
@@ -4687,6 +4692,14 @@ function initFsKeyboardViewport() {
     }
   } catch (e) {}
 }
+/* v29: 전체화면 카드에 작게 보여 줄 신청인 이름 — 노트 이름(note) 우선, 없으면 입금자 이름(payer) · 비어 있으면 '' (표시·공간 없음) */
+function fsStopName(v) {
+  if (!v || v.isAptStop) return '';
+  var n = String(v.note == null ? '' : v.note).replace(/\s+/g, ' ').trim();
+  if (!n) n = String(v.name == null ? '' : v.name).replace(/\s+/g, ' ').trim();
+  if (!n) n = String(v.payer == null ? '' : v.payer).replace(/\s+/g, ' ').trim();
+  return n;
+}
 /* ---------------- fullscreen map overlay ---------------- */
 function renderFullMapInfo(v) {
   var addr = $('fsAddr'), goods = $('fsGoods'), tag = $('fsTag');
@@ -4714,7 +4727,11 @@ function renderFullMapInfo(v) {
   }
   addr.textContent = v.address;
   if (goods) goods.textContent = v.goods || '';
-  if (tag) tag.innerHTML = '<i class="tagdot" style="background:' + tagColorOf(v.tag) + '"></i>' + esc(v.tag) + statusTagHtml(v);
+  if (tag) {
+    var fsNm = fsStopName(v);
+    tag.innerHTML = '<i class="tagdot" style="background:' + tagColorOf(v.tag) + '"></i>' + esc(v.tag) + statusTagHtml(v)
+      + (fsNm ? '<span class="fsname">' + esc(fsNm) + '</span>' : ''); /* v29: 이름 있는 집만 작게 표시 */
+  }
   if (nv) { nv.setAttribute('href', naverHref(v)); nv.hidden = false; }
   if (cp) { cp.hidden = false; if (cp.setAttribute) cp.setAttribute('data-copy', v.id); }
   if (tl) {
