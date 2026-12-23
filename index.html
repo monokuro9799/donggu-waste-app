@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v32">
+<meta name="app-version" content="v33">
+<!-- v33: 정산 탭 — 범일+초량 합산 정산 카드(전주 이월 미수 + 범일팀 송금액 + 초량팀 송금액 = 총 입금돼야 할 금액 · − (범일팀 미수 + 초량팀 미수 + 전주 미수 중 미회수분) = 현재 총 미수 · 계좌에 있어야 할 돈) · [두 팀 값 불러오기] 수동 버튼(자동 덮어쓰기 없음 · 범일 w.* + 초량 t2.* 송금 대조 재사용 · PP 무상 제외) · 모든 칸 inputmode=numeric 직접 수정 · 로컬 전용 combSettle.<정산 주 시작일> 저장 · 초기화 -->
 <!-- v32: PP(무상) — pp 태그 건 가격·결제 입력 숨김(수거 목록·접수 목록·전체화면 카드·접수 수정 시트) · 미정 대신 무상 필터/카운트 · 합계·가격 미입력·오타 감사·송금 대조에서 제외 · 수거 체크만으로 완료 -->
 <!-- v32: 제니스 아파트 101~108동 칩 버튼 — 누르면 그 동만 보기(다시 누르면 전체) · 결제 필터와 AND 조합 · 날짜/탭 전환 시 해제 · 0건 동 안내 · 접수 탭 주간 요일 칸 서브텍스트 제거 -->
 <!-- v31: 로그인 화면에서 클라우드 동기화(서버 설정 · Supabase URL/Key · 저장/삭제) 숨김 — 로그인 폼만 · 서버 설정은 🔒 관리자 → 설정 · 백업 탭에만 · 강제 로그아웃(revoked)된 기기도 비밀번호로 새로 로그인하면 풀림(register_device p_force_relogin · supabase/register_device_fix.sql 1회 실행) -->
@@ -535,6 +536,43 @@
   .settlerow.zero{opacity:.45;}
   .settlerow.zero .stot{font-weight:700;color:var(--quiet);}
   .settleempty{margin:10px 4px 2px;font-size:12px;line-height:1.5;color:var(--quiet);}
+  /* v33: 정산 탭 — 범일+초량 합산 정산 카드 (입력 즉시 재계산 · 로컬 전용 combSettle.<주 시작일> 저장) */
+  .combsettlecard{margin-top:10px;padding:16px;}
+  .combacts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;}
+  .combacts .pill{min-height:44px;font-size:13.5px;font-weight:800;}
+  .combacts .combloadbtn{flex:1 1 auto;background:var(--key);color:var(--on-key);}
+  .combacts .combresetbtn{flex:0 0 auto;padding:0 14px;}
+  .combhint{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--quiet);}
+  .combhint.combsettlelock{padding:9px 12px;border-radius:12px;background:var(--st-missing-bg);color:var(--amber);font-size:12px;font-weight:700;line-height:1.45;}
+  .combreceipt{display:flex;flex-direction:column;gap:10px;margin:12px 0 0;}
+  .combsec{padding:12px;border-radius:16px;background:var(--fill);min-width:0;}
+  .combsectitle{margin:0 0 4px;font-size:12.5px;font-weight:800;line-height:1.4;color:var(--quiet);}
+  .combrow{display:flex;align-items:center;gap:8px;min-height:48px;min-width:0;}
+  .combsign{flex:none;width:14px;text-align:center;font-size:16px;font-weight:800;color:var(--quiet);}
+  .comblab{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;line-height:1.3;}
+  .comblab small{display:block;font-size:10.5px;font-weight:600;line-height:1.35;color:var(--quiet);}
+  .combinwrap{flex:none;display:inline-flex;align-items:center;gap:3px;}
+  .combin{width:112px;min-height:42px;padding:0 9px;border:0;border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:16px;font-weight:800;line-height:1.3;text-align:right;appearance:none;-webkit-appearance:none;}
+  .combin::placeholder{color:var(--faint);font-weight:600;}
+  .combin:focus{outline:2px solid var(--key);outline-offset:-2px;}
+  .combin:disabled{opacity:.55;}
+  .combunit{font-size:12px;font-weight:700;color:var(--quiet);}
+  .combresult{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 0 0;padding-top:9px;border-top:1px dashed var(--faint);}
+  .combreslab{font-size:13px;font-weight:800;}
+  .combresval{font-size:22px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;}
+  .combresval .u,.combfinalval .u{font-size:52%;font-weight:700;margin-left:2px;color:var(--quiet);letter-spacing:0;}
+  .combeq{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--quiet);overflow-wrap:anywhere;}
+  .combeq b{color:var(--text);font-weight:800;}
+  .combsec.combfinal{background:#EBF3FF;box-shadow:inset 0 0 0 1px #93C5FD;}
+  .combsec.combfinal .combsectitle{color:#1D4ED8;}
+  .combfinalval{font-size:26px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;color:#1D4ED8;}
+  .combsec.combfinal .combresult{margin-top:2px;padding-top:0;border-top:0;}
+  .combnote{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--quiet);overflow-wrap:anywhere;}
+  .combnote.warn{color:var(--amber);font-weight:700;}
+  @media (prefers-color-scheme: dark){
+    .combsec.combfinal{background:rgb(37 99 235 / .2);box-shadow:inset 0 0 0 1px rgb(147 197 253 / .45);}
+    .combsec.combfinal .combsectitle,.combfinalval{color:#93C5FD;}
+  }
   .iweekbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 10px;min-width:0;}
   .iweeklab{flex:1 1 auto;min-width:0;text-align:center;font-size:12.5px;font-weight:700;color:var(--text);line-height:1.35;}
   .iweeknav{flex:none;font-size:12.5px;padding:0 10px;}
@@ -1264,6 +1302,12 @@
   html.large-text .trow .tundone{font-size:13px;}
   html.large-text .transferexcl{font-size:13.5px;}
   html.large-text .paidchip{font-size:14.5px;min-height:38px;}
+  html.large-text .comblab{font-size:16px;}
+  html.large-text .comblab small{font-size:12.5px;}
+  html.large-text .combin{font-size:20px;min-height:48px;}
+  html.large-text .combresval{font-size:26px;}
+  html.large-text .combfinalval{font-size:30px;}
+  html.large-text .combeq,html.large-text .combnote,html.large-text .combhint{font-size:14px;}
   html.large-text .sheet h2{font-size:19px;}
   html.large-text .field label{font-size:14.5px;}
   html.large-text .field input,html.large-text .field textarea{font-size:20px;min-height:48px;}
@@ -1538,6 +1582,7 @@
 
   <div id="settleView" class="settleview" hidden>
     <div id="settleWeekBar"></div>
+    <section class="card combsettlecard" id="settleCombined" aria-label="범일+초량 합산 정산"></section>
     <section class="card settlecard" id="settleSummary" aria-label="금~목 주간 정산 합계"></section>
     <section class="card transfercard" id="settleTransfer" aria-label="송금 입금 대조"></section>
     <section class="card settledays" id="settleDays" aria-label="금~목 일별 정산"></section>
@@ -1631,7 +1676,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v32 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v33 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1733,7 +1778,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v32'; /* v32: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v33'; /* v33: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -1895,7 +1940,9 @@ function activeTeam() {
   try { t = window.localStorage.getItem(CFG_ACTIVE_TEAM); } catch (e) { t = null; }
   return t === 'choryang' ? 'choryang' : 'beomil';
 }
-function activeTeamPrefix() { return activeTeam() === 'choryang' ? 't2.' : 'w.'; }
+var TEAM_READ_OVERRIDE = ''; /* v33: 합산 정산이 다른 팀 데이터를 읽는 동안에만 쓰는 임시 팀 값 — 쓰기(physKey·sSet·sDel)에는 쓰지 않는다 */
+function teamReadTeam() { return (TEAM_READ_OVERRIDE === 'choryang' || TEAM_READ_OVERRIDE === 'beomil') ? TEAM_READ_OVERRIDE : activeTeam(); }
+function activeTeamPrefix() { return teamReadTeam() === 'choryang' ? 't2.' : 'w.'; }
 function isTeamScopedKey(k) {
   return typeof k === 'string' && k.indexOf('w.') === 0 && k.indexOf('w.cfg.') !== 0 && k.indexOf('w.sync.') !== 0;
 }
@@ -1903,10 +1950,20 @@ function physKey(k) {
   if (!isTeamScopedKey(k)) return k;
   return activeTeam() === 'choryang' ? ('t2.' + k.slice(2)) : k;
 }
+/* v33: 읽기 전용 팀 오버라이드 — sGet·lsKeys 가 teamReadTeam() 기준으로 읽는다(합산 정산 계산 중에만) */
+function physKeyRead(k) {
+  if (!isTeamScopedKey(k)) return k;
+  return teamReadTeam() === 'choryang' ? ('t2.' + k.slice(2)) : k;
+}
+function withTeamRead(team, fn) {
+  var prev = TEAM_READ_OVERRIDE;
+  TEAM_READ_OVERRIDE = (team === 'choryang') ? 'choryang' : 'beomil';
+  try { return fn(); } finally { TEAM_READ_OVERRIDE = prev; }
+}
 function rawGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
 function rawSet(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
 function rawDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
-function sGet(k) { try { return window.localStorage.getItem(physKey(k)); } catch (e) { return null; } }
+function sGet(k) { try { return window.localStorage.getItem(physKeyRead(k)); } catch (e) { return null; } }
 function teamOfDataKey(pk) {
   if (typeof pk !== 'string') return '';
   if (pk.indexOf('w.cfg.') === 0 || pk.indexOf('w.sync.') === 0 || pk.indexOf('t2.cfg.') === 0 || pk.indexOf('t2.sync.') === 0) return '';
@@ -6822,6 +6879,212 @@ function renderSettleTransfer() {
   var box = $('settleTransfer'); if (!box) return;
   box.innerHTML = settleTransferHtml(ui.settleStart || settleWeekStartOf(todayKey()));
 }
+/* ---------------- v33: 범일+초량 합산 정산 카드 ----------------
+   - 정산 주(금~목) 시작일(금요일)별 로컬 전용 키 combSettle.<YYYY-MM-DD> 에 입력값 저장.
+     w.* · t2.* · team_state · 클라우드 동기화·백업과 완전히 분리된 키라 기존 데이터를 건드리지 않는다.
+   - 공식: 총 입금돼야 할 금액 = 전주 이월 미수 + 범일팀 송금액 + 초량팀 송금액
+           현재 총 미수         = 범일팀 미수 + 초량팀 미수 (+ 전주 미수 중 미회수분)
+           계좌에 있어야 할 돈  = 총 입금돼야 할 금액 − 현재 총 미수
+   - [두 팀 값 불러오기] 를 눌렀을 때만 이 주의 송금 대조(v20·v32 규칙: 송금 건 && 금액>0 또는 입금 확인 · PP 무상 제외)를
+     범일(w.*) · 초량(t2.*) 각각에서 읽어 송금액(=송금 총액)과 미수(=미입금 금액)를 채운다. 자동으로 덮어쓰지 않는다.
+   - 다른 팀 데이터를 읽을 때는 withTeamRead 로 읽기 기준만 잠깐 바꾼다(팀 전환·cloudPull 없음 · 쓰기 없음). */
+var COMB_SETTLE_PREFIX = 'combSettle.';
+var COMB_FIELDS = ['prev', 'bt', 'ct', 'bu', 'cu', 'pr'];
+var COMB_FIELD_IDS = { prev: 'combPrev', bt: 'combBeomilTransfer', ct: 'combChoryangTransfer', bu: 'combBeomilUnpaid', cu: 'combChoryangUnpaid', pr: 'combPrevRemain' };
+var COMB_NOTE = { week: '', html: '', cls: '' };
+
+function combSettleKey(weekStart) { return COMB_SETTLE_PREFIX + weekStart; }
+function combSettleNorm(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 9); }
+function combSettleNum(v) { var n = parseInt(combSettleNorm(v), 10); return (isFinite(n) && n > 0) ? n : 0; }
+function combSettleRead(weekStart) {
+  var o = parseJSON(rawGet(combSettleKey(weekStart)));
+  var out = {};
+  COMB_FIELDS.forEach(function (f) { out[f] = combSettleNorm(o && o[f]); });
+  return out;
+}
+function combSettleSave(weekStart, vals) {
+  var o = {}, any = false;
+  COMB_FIELDS.forEach(function (f) { o[f] = combSettleNorm(vals && vals[f]); if (o[f] !== '') any = true; });
+  if (any) rawSet(combSettleKey(weekStart), JSON.stringify(o));
+  else rawDel(combSettleKey(weekStart));
+}
+function combSettleCalc(vals) {
+  vals = vals || {};
+  var prev = combSettleNum(vals.prev), bt = combSettleNum(vals.bt), ct = combSettleNum(vals.ct);
+  var bu = combSettleNum(vals.bu), cu = combSettleNum(vals.cu), pr = combSettleNum(vals.pr);
+  var deposit = prev + bt + ct;
+  var unpaid = bu + cu + pr;
+  return { prev: prev, bt: bt, ct: ct, bu: bu, cu: cu, pr: pr, deposit: deposit, unpaid: unpaid, account: deposit - unpaid };
+}
+function comboSigned(n) { n = Math.floor(Number(n) || 0); return (n < 0 ? '−' : '') + commaNum(String(Math.abs(n))); }
+function comboMoneyHtml(n) { return comboSigned(n) + '<span class="u">원</span>'; }
+function comboUnpaidHtml(n) { n = Math.floor(Number(n) || 0); return n > 0 ? ('−' + commaNum(String(n)) + '<span class="u">원</span>') : '0<span class="u">원</span>'; }
+function comboDepositEqHtml(c) {
+  return commaNum(String(c.prev)) + ' + ' + commaNum(String(c.bt)) + ' + ' + commaNum(String(c.ct))
+    + ' = <b>' + commaNum(String(c.deposit)) + '원</b>';
+}
+function comboUnpaidEqHtml(c) {
+  var parts = [commaNum(String(c.bu)), commaNum(String(c.cu))];
+  if (c.pr > 0) parts.push(commaNum(String(c.pr)));
+  return '− (' + parts.join(' + ') + ') = <b>' + (c.unpaid > 0 ? ('−' + commaNum(String(c.unpaid)) + '원') : '0원') + '</b>';
+}
+function comboAccountEqHtml(c) {
+  return commaNum(String(c.deposit)) + '원 − ' + commaNum(String(c.unpaid)) + '원 = <b>' + comboSigned(c.account) + '원</b>';
+}
+function combLockedMsg() {
+  if (typeof fsLockedNow === 'function' && fsLockedNow()) return '72시간 오프라인 잠금 상태예요 · 잠금을 풀면 수정할 수 있어요';
+  return '보기 전용 (다른 팀)이에요 · 수정은 내 팀에서만 할 수 있어요';
+}
+function combCanEdit() {
+  if (typeof fsLockedNow === 'function' && fsLockedNow()) return false;
+  if (typeof readOnlyBlockedTeam === 'function' && readOnlyBlockedTeam(physKey('w.price.x'))) return false;
+  return true;
+}
+function combFieldById(id) {
+  for (var i = 0; i < COMB_FIELDS.length; i++) { if (COMB_FIELD_IDS[COMB_FIELDS[i]] === id) return COMB_FIELDS[i]; }
+  return '';
+}
+function combFieldByEl(el) {
+  if (!el) return '';
+  var f = (el.getAttribute && el.getAttribute('data-comb-field')) || '';
+  if (f && COMB_FIELD_IDS[f]) return f;
+  return combFieldById(el.id || '');
+}
+function combSettleDomVals() {
+  var out = {};
+  COMB_FIELDS.forEach(function (f) {
+    var el = $(COMB_FIELD_IDS[f]);
+    out[f] = combSettleNorm(el ? el.value : '');
+  });
+  return out;
+}
+function combSettleRowHtml(field, label, sub, val, dis) {
+  var id = COMB_FIELD_IDS[field];
+  return '<label class="combrow" for="' + id + '">'
+    + '<span class="combsign" aria-hidden="true">+</span>'
+    + '<span class="comblab">' + esc(label) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>'
+    + '<span class="combinwrap"><input id="' + id + '" class="combin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" enterkeyhint="done" data-comb-field="' + field + '" value="' + esc(val) + '" placeholder="0" aria-label="' + esc(label + ' (원)') + '"' + dis + '><span class="combunit">원</span></span>'
+    + '</label>';
+}
+function combSettleHtml(startKey) {
+  var start = settleWeekStartOf(startKey || todayKey());
+  var vals = combSettleRead(start);
+  var c = combSettleCalc(vals);
+  var editable = combCanEdit();
+  var dis = editable ? '' : ' disabled';
+  var html = '<h2 class="settlelab" id="settleCombinedTitle">범일+초량 합산 정산 · ' + esc(settleWeekRangeText(start)) + '</h2>'
+    + '<div class="combacts">'
+    + '<button type="button" class="pill combloadbtn" id="combLoadBtn" data-comb-settle="load" aria-label="이번 주 두 팀 송금액·미수 불러오기"' + dis + '>두 팀 값 불러오기</button>'
+    + '<button type="button" class="pill combresetbtn" id="combResetBtn" data-comb-settle="reset"' + dis + '>초기화</button>'
+    + '</div>'
+    + '<p class="combhint" id="combHint">두 팀 값 불러오기 = 이 주의 범일·초량 송금 건에서 송금액·미수를 채워요. 자동 덮어쓰기 없음 · 칸은 직접 고쳐도 돼요 · PP(무상) 제외</p>';
+  if (!editable) html += '<p class="combhint combsettlelock" id="combLockHint">' + esc(combLockedMsg()) + '</p>';
+  html += '<div class="combreceipt" id="combReceipt">'
+    + '<div class="combsec" id="combSecDeposit"><p class="combsectitle">① 입금돼야 할 금액</p>'
+    + combSettleRowHtml('prev', '전주 이월 미수', '지난주 마무리 때 남은 미수', vals.prev, dis)
+    + combSettleRowHtml('bt', '범일팀 송금액', '이 주 송금 건 금액', vals.bt, dis)
+    + combSettleRowHtml('ct', '초량팀 송금액', '이 주 송금 건 금액', vals.ct, dis)
+    + '<div class="combresult"><span class="combreslab">총 입금돼야 할 금액</span><span class="combresval" id="combTotalDeposit">' + comboMoneyHtml(c.deposit) + '</span></div>'
+    + '<p class="combeq" id="combDepositEq">' + comboDepositEqHtml(c) + '</p></div>'
+    + '<div class="combsec" id="combSecUnpaid"><p class="combsectitle">② 현재 총 미수</p>'
+    + combSettleRowHtml('bu', '범일팀 미수', '아직 안 들어온 금액', vals.bu, dis)
+    + combSettleRowHtml('cu', '초량팀 미수', '아직 안 들어온 금액', vals.cu, dis)
+    + combSettleRowHtml('pr', '전주 미수 중 미회수분', '선택 · 아직 안 들어온 금액', vals.pr, dis)
+    + '<div class="combresult"><span class="combreslab">현재 총 미수</span><span class="combresval" id="combTotalUnpaid">' + comboUnpaidHtml(c.unpaid) + '</span></div>'
+    + '<p class="combeq" id="combUnpaidEq">' + comboUnpaidEqHtml(c) + '</p></div>'
+    + '<div class="combsec combfinal" id="combSecAccount"><p class="combsectitle">③ 계좌에 있어야 할 돈</p>'
+    + '<div class="combresult"><span class="combreslab">계좌에 있어야 할 돈</span><span class="combfinalval" id="combAccountShould">' + comboMoneyHtml(c.account) + '</span></div>'
+    + '<p class="combeq" id="combAccountEq">' + comboAccountEqHtml(c) + '</p></div>'
+    + '</div>';
+  var noteOn = (COMB_NOTE.week === start && COMB_NOTE.html);
+  html += '<p class="combnote' + (noteOn && COMB_NOTE.cls === 'warn' ? ' warn' : '') + '" id="combLoadNote">' + (noteOn ? COMB_NOTE.html : '') + '</p>';
+  return html;
+}
+function combUpdateOutputs(vals) {
+  var c = combSettleCalc(vals);
+  var el;
+  el = $('combTotalDeposit'); if (el) el.innerHTML = comboMoneyHtml(c.deposit);
+  el = $('combTotalUnpaid'); if (el) el.innerHTML = comboUnpaidHtml(c.unpaid);
+  el = $('combAccountShould'); if (el) el.innerHTML = comboMoneyHtml(c.account);
+  el = $('combDepositEq'); if (el) el.innerHTML = comboDepositEqHtml(c);
+  el = $('combUnpaidEq'); if (el) el.innerHTML = comboUnpaidEqHtml(c);
+  el = $('combAccountEq'); if (el) el.innerHTML = comboAccountEqHtml(c);
+  return c;
+}
+function renderSettleCombined() {
+  var box = $('settleCombined'); if (!box) return;
+  box.innerHTML = combSettleHtml(ui.settleStart || settleWeekStartOf(todayKey()));
+}
+function combTeamHasLocal(team) {
+  var pre = team === 'choryang' ? 't2.' : 'w.';
+  var ks = allTeamDataKeys();
+  for (var i = 0; i < ks.length; i++) {
+    if (ks[i].indexOf(pre) !== 0) continue;
+    if (ks[i] === pre + 'sort') continue;
+    return true;
+  }
+  return false;
+}
+function combTeamSummary(team, startKey) {
+  return withTeamRead(team, function () {
+    var s = settleTransferSummary(startKey);
+    return { total: s.total, totalAmt: s.totalAmt, paid: s.paid, paidAmt: s.paidAmt, unpaid: s.unpaid, unpaidAmt: s.unpaidAmt, excluded: s.excluded };
+  });
+}
+function onCombSettleInput(t) {
+  var f = combFieldByEl(t); if (!f) return;
+  var clean = combSettleNorm(t.value);
+  if (String(t.value) !== clean) t.value = clean;
+  if (!combCanEdit()) { toast(combLockedMsg()); return; }
+  var start = ui.settleStart || settleWeekStartOf(todayKey());
+  var vals = combSettleDomVals();
+  vals[f] = clean;
+  combSettleSave(start, vals);
+  if (COMB_NOTE.week === start) {
+    COMB_NOTE.week = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = '';
+    var n0 = $('combLoadNote'); if (n0) { n0.innerHTML = ''; n0.className = 'combnote'; }
+  }
+  combUpdateOutputs(vals);
+}
+function combLoadFromTeams(startKey) {
+  if (!combCanEdit()) { toast(combLockedMsg()); return null; }
+  var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
+  var hasB = combTeamHasLocal('beomil');
+  var hasC = combTeamHasLocal('choryang');
+  var b = combTeamSummary('beomil', start);
+  var c = combTeamSummary('choryang', start);
+  var vals = combSettleRead(start); /* 이월 미수 · 미회수분은 그대로 두고 팀 송금액·미수만 채운다 */
+  if (hasB) { vals.bt = String(b.totalAmt); vals.bu = String(b.unpaidAmt); }
+  if (hasC) { vals.ct = String(c.totalAmt); vals.cu = String(c.unpaidAmt); }
+  combSettleSave(start, vals);
+  var calc = combSettleCalc(vals);
+  function teamTxt(name, has, s) {
+    if (!has) return name + ' 데이터 없음(이 기기에 없음)';
+    return name + ' ' + s.total + '건 · 송금 ' + won(s.totalAmt) + ' · 미수 ' + won(s.unpaidAmt) + (s.excluded ? ' (금액 미입력 ' + s.excluded + '건 제외)' : '');
+  }
+  var warn = (!hasB || !hasC);
+  var msg;
+  if (!hasB && !hasC) msg = '두 팀 데이터가 이 기기에 없어 불러오지 못했어요';
+  else if (!hasB) msg = '불러왔어요 · 범일팀 데이터가 이 기기에 없어 범일팀 칸은 그대로 뒀어요';
+  else if (!hasC) msg = '불러왔어요 · 초량팀 데이터가 이 기기에 없어 초량팀 칸은 그대로 뒀어요';
+  else msg = '두 팀 송금액·미수를 불러왔어요 · 직접 고쳐도 돼요';
+  COMB_NOTE.week = start;
+  COMB_NOTE.cls = warn ? 'warn' : '';
+  COMB_NOTE.html = '불러오기 결과 — ' + teamTxt('범일팀', hasB, b) + ' / ' + teamTxt('초량팀', hasC, c)
+    + (warn ? ' · 다른 팀 데이터가 이 기기에 없으면 그 팀 계정으로 한 번 동기화한 뒤 다시 불러와 주세요' : '');
+  renderSettleCombined();
+  toast(msg);
+  return { start: start, vals: vals, calc: calc, beomil: b, choryang: c, hasBeomil: hasB, hasChoryang: hasC, note: COMB_NOTE.html, msg: msg };
+}
+function combResetSettle(startKey) {
+  if (!combCanEdit()) { toast(combLockedMsg()); return false; }
+  var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
+  rawDel(combSettleKey(start));
+  COMB_NOTE.week = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = '';
+  renderSettleCombined();
+  toast('범일+초량 합산 정산 입력을 초기화했어요');
+  return true;
+}
 function settleRangeCopyText(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var end = settleWeekEndOf(start);
@@ -6933,6 +7196,7 @@ function renderSettle() {
     days.innerHTML = '<h2 class="settlelab" id="settleDaysTitle">금 ~ 목 일별 합계 · ' + esc(teamLabel(activeTeam())) + '</h2>' + settleDaysHtml(t);
   }
   renderSettleTransfer();
+  renderSettleCombined();
 }
 function settleShiftWeek(dir) {
   if (!dir) ui.settleStart = settleWeekStartOf(todayKey());
@@ -12622,6 +12886,7 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target; if (!t) return;
+  if (combFieldByEl(t)) { onCombSettleInput(t); return; }
   if (t.id === 'feeSearch') { ui.feeQuery = String(t.value || ''); renderFeeList(); return; }
   if (t.id && t.getAttribute && t.getAttribute('data-ac')) { acOnInput(t); return; }
   if (t.id === 'importText') { updateImportPreview(); return; }
@@ -12774,6 +13039,15 @@ document.addEventListener('click', function (e) {
 
   el = t.closest('[data-settle-day]');
   if (el) { settleGotoIntake(el.getAttribute('data-settle-day')); return; }
+
+  /* v33: 범일+초량 합산 정산 — 두 팀 값 불러오기(수동) · 초기화 */
+  el = t.closest('[data-comb-settle]');
+  if (el) {
+    var cact = el.getAttribute('data-comb-settle');
+    if (cact === 'load') combLoadFromTeams(ui.settleStart);
+    else if (cact === 'reset') combResetSettle(ui.settleStart);
+    return;
+  }
 
   el = t.closest('[data-mode]');
   if (el) { setMode(el.getAttribute('data-mode')); return; }

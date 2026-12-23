@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v32)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v33)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -11,9 +11,10 @@
  *  - v30: 헤더 게시판 버튼(설정 왼쪽) · 두 팀 공용 공지·게시판·댓글·계정별 읽음 N 배지(Supabase board_posts/board_comments/board_reads) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v30 로 올림
  *  - v31: 로그인 화면에서 클라우드 동기화(서버 설정 · Supabase URL/Key · 저장/삭제) 숨김 · 강제 로그아웃(revoked)된 기기도 이름+비밀번호로 새로 로그인하면 풀림(register_device p_force_relogin · supabase/register_device_fix.sql) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v31 로 올림
  *  - v32: 제니스 아파트 101~108동 칩을 누르면 그 동만 보기(다시 누르면 전체) · 결제 필터와 AND 조합 · 날짜/탭 전환 시 해제 · 접수 탭 주간 요일 칸 서브텍스트 제거 · PP(무상) 건은 가격·결제 입력 없이 무상 칩/카운트로 분리하고 합계·미입력 경고·송금 대조에서 제외 — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v32 로 올림
- *  - 버전을 올릴 때 CACHE 이름의 v32 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - v33: 정산 탭 '범일+초량 합산 정산' 카드(수동 [두 팀 값 불러오기] · 직접 수정 · combSettle.<주> 로컬 저장) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v33 으로 올림
+ *  - 버전을 올릴 때 CACHE 이름의 v33 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v32';
+var CACHE = 'donggu-waste-pickup-v33';
 var PRECACHE = [
   './',
   './index.html',
