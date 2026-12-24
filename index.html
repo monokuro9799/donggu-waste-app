@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v44">
+<meta name="app-version" content="v45">
+<!-- v45: 메인(수거 목록) 두 번 뒤로가기 종료 토스트(APK MainActivity.onBackPressed — 2초 안에 두 번 누르면 종료 · 처음엔 Toast "뒤로 버튼을 한 번 더 누르면 종료돼요" · 오버레이 닫힘 시 타이머 초기화) · 구글지도 연속/앞·중간·뒷 구간 길찾기 버튼 제거 · 노트순에서는 순서 변경(드래그 ≡ · 번호 배지 탭 · 길게 눌러 끌기) 완전히 끄기(내 순서·동선순은 그대로) · 수거 카드 2줄 버튼(1줄 금액 입력·네이버지도·전화 / 2줄 상태·지도·복사·메모·수정 · 일반/PP 배지는 배지 줄로) + 선택 카드 배경 #EBF2FF·흰 버튼 대비 · 오프라인 편집이 새 서버 편집을 덮지 않게 푸시 3-way 병합에도 키별 시각 비교(서버 updated_at vs 로컬 키 변경 시각, 더 새 쪽이 이김) · 대한민국 공휴일(빨간날) 표시 전용 KR_HOLIDAYS 2026~2027 + krHolidayName(dayKey) — 주간 날짜 칩·수거/접수 헤더·정산 일별 표에서 빨간 글씨 + 공휴일명 배지(접수 오전/오후 칸·저장·집계는 그대로) -->
 <!-- v44: 뒤로가기로 오버레이 닫기 — 전체화면 지도(openMapFull)·시트/모달(openSheet: 가격 입력·배출신고서·게시판·연차·관리자 등)을 열 때 history.pushState({wasteOverlay:'mapFull'|'sheet'}) 로 기록을 쌓고, 브라우저·Android 하드웨어/제스처 뒤로가기(popstate) 한 번에 가장 위 겹만 닫는다(시트 → 전체화면 지도 → 앱). 화면의 닫기·취소·바깥 탭·Esc 로 닫을 때는 history.back() 으로 기록도 되돌림 · APK MainActivity.onBackPressed 는 window.__wasteHandleBack() 이 닫을 오버레이가 있으면 history.back() → popstate 로 닫고 없으면 앱 종료 -->
 <!-- v43: iOS Safari 지도 두 손가락 핀치 확대 — 오프라인 지도 touchstart(2손가락) 즉시 preventDefault + gesturestart/gesturechange 차단(passive:false) · .kakaomap touch-action:none · .ovsvgwrap touch-action:pan-y / .zoomed·.fswrap none · 카카오 실시간 지도(kakaoLiveShown)는 SDK 핀치를 위해 건드리지 않음 -->
 <!-- v43: [네이버지도 열기] iOS 앱 바로 열기 — isIOSUA(iPhone·iPad·iPod UA · iPadOS MacIntel+터치 런타임) → nmap://place?lat=..&lng=..&name=..&appname=donggu-waste-app(좌표) · nmap://search?query=..&appname=donggu-waste-app(주소만) · target/rel 없이 앱 스킴(빈 탭 방지) · Android intent://·PC 웹 URL 그대로 -->
@@ -232,12 +233,6 @@
   .pinreq{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--fill);}
   .pinreq .pill{width:100%;font-size:13px;}
   .pinreqnote{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--quiet);}
-  .dirrow{margin:12px 4px 0;}
-  .dirhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--text);}
-  .dirhead .dirsub{font-size:11.5px;font-weight:500;color:var(--quiet);white-space:nowrap;}
-  .dirnote{margin:4px 0 0;font-size:11.5px;color:var(--quiet);line-height:1.45;}
-  .dirbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
-  .dirnone{margin:0;font-size:12px;color:var(--quiet);}
 
   .pill{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out;}
   .pill:active{transform:scale(.97);}
@@ -326,7 +321,10 @@
   .seqquick .sbtn{width:100%;}
   body.drag-live{user-select:none;-webkit-user-select:none;cursor:grabbing;}
   body.drag-live .draghandle{cursor:grabbing;}
-  .row.sel{background:var(--fill);border-radius:12px;margin:0 -10px;padding:14px 10px;}
+  /* v45: 선택 카드 대비 — 연한 파랑 배경 + 안쪽 테두리, 카드 안 버튼은 흰 배경 + 얇은 테두리로 또렷하게 */
+  .row.sel{background:#EBF2FF;border-radius:12px;margin:0 -10px;padding:14px 10px;box-shadow:inset 0 0 0 1.5px #BBD2FB;}
+  .row.sel .pill{background:#FFFFFF;color:var(--text);box-shadow:0 0 0 1px rgb(17 18 20 / .12),0 1px 2px rgb(17 18 20 / .04);}
+  .row.sel .pill.pricepill{box-shadow:none;}
   .row.jump{animation:rowjump 1.8s ease-out;}
   @keyframes rowjump{0%{background:rgb(37 99 235 / .18);}100%{background:transparent;}}
   .chk{position:relative;flex:none;width:44px;height:44px;margin-top:-10px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
@@ -378,6 +376,29 @@
   .memo{margin:8px 0 0;padding:8px 12px;background:var(--fill);border-radius:12px;font-size:13px;line-height:1.45;}
   .memo .ml{display:block;font-size:11.5px;color:var(--quiet);margin-bottom:1px;}
   .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  /* v45: 수거 카드 2줄 버튼 — 1줄(금액 입력·네이버지도·전화) / 2줄(상태·지도·복사·메모·수정) · 일반/PP 배지는 배지 줄로 */
+  .acts.acts-main{gap:6px;margin-top:8px;}
+  .acts.acts-main .pill{flex:1 1 0;min-width:78px;min-height:38px;padding:0 8px;font-size:13px;font-weight:800;}
+  .acts.acts-main .pricepill{background:#111214 !important;color:#FFFFFF !important;box-shadow:none !important;}
+  .acts.acts-main .pricepill.has.paycash,.acts.acts-main .pricepill.has.paycard{box-shadow:inset 0 0 0 2px #22C55E !important;}
+  .acts.acts-main .pricepill.has.paytransfer{box-shadow:inset 0 0 0 2px #60A5FA !important;}
+  .acts.acts-sub{gap:5px;margin-top:6px;}
+  .acts.acts-sub .pill{min-height:34px;padding:0 9px;font-size:12px;font-weight:700;gap:4px;}
+  .acts.acts-sub .pill .glyph{width:12px;height:12px;}
+  .row .flags .pill.tagpill{min-height:28px;padding:0 9px;gap:4px;font-size:11.5px;font-weight:700;background:#FFFFFF;color:var(--text);box-shadow:inset 0 0 0 1px rgb(22 163 74 / .35);}
+  .row:not(.sel) .flags .pill.tagpill{background:var(--fill);box-shadow:none;}
+  .row .flags .pill.tagpill .glyph{width:11px;height:11px;}
+  .seqbtn.seqstatic{cursor:default;pointer-events:none;}
+  .seqbtn.seqstatic:active{transform:none;background:transparent;}
+  @media (prefers-color-scheme: dark){
+    .row.sel{background:#1E2A44;box-shadow:inset 0 0 0 1.5px #3D5C99;}
+    .row.sel .pill{background:#2B3446;color:var(--text);box-shadow:0 0 0 1px rgb(255 255 255 / .14);}
+    .row.sel .pill.pricepill{box-shadow:none;}
+    .acts.acts-main .pricepill{background:#F4F5F7 !important;color:#111214 !important;}
+    .row .flags .pill.tagpill{background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .18);}
+    .row:not(.sel) .flags .pill.tagpill{background:var(--fill);box-shadow:none;}
+    .row.sel .flags .pill.tagpill{background:#2B3446;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .18);}
+  }
   .empty{padding:28px 8px;text-align:center;font-size:13.5px;color:var(--quiet);line-height:1.6;margin:0;}
 
   .more{margin-top:14px;background:var(--card);border-radius:20px;padding:0 16px;}
@@ -539,6 +560,9 @@
   .settlerow .srowtop{display:flex;align-items:baseline;gap:8px;min-width:0;}
   .settlerow .sdate{font-size:14px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;}
   .settlerow .sdate .swd{font-weight:700;color:var(--quiet);}
+  /* v45: 공휴일(빨간날) — 날짜·요일 빨간 글씨 + 공휴일명 배지 */
+  .settlerow .sdate.hol,.settlerow .sdate.hol .swd{color:var(--red);}
+  .settlerow .sdate .holbadge{margin-left:4px;}
   .settlerow .stoday{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;background:var(--key);color:var(--on-key);font-size:10.5px;font-weight:800;white-space:nowrap;}
   .settlerow .scnt{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--quiet);white-space:nowrap;}
   .settlerow .stot{min-width:74px;text-align:right;font-size:14px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;}
@@ -607,6 +631,13 @@
   .combdayrow .cdc-unpaid.on{color:var(--amber);}
   .combdayrow .cdc-account{color:#1D4ED8;}
   .combdayrow.selected .cdc-date{color:#1D4ED8;}
+  /* v45: 공휴일(빨간날) — 날짜 빨간 글씨 + 공휴일명(좁으면 줄바꿈) */
+  .combdayrow.hol .cdc-date{color:var(--red);white-space:normal;display:flex;flex-wrap:wrap;align-items:center;gap:1px 3px;line-height:1.15;overflow:visible;}
+  .combdayrow.hol .cdc-date em.cdhol{font-style:normal;margin-left:0;font-size:9.5px;font-weight:800;color:var(--red);white-space:nowrap;}
+  .combdayrow.hol.selected .cdc-date{color:#B91C1C;}
+  .combdaylabel.hol{color:var(--red);}
+  .combdaylabel .holbadge{vertical-align:1px;margin-left:4px;font-size:11.5px;}
+  .combdayhint b.hol{color:var(--red);}
   .combdayhint{margin:6px 2px 0;font-size:11.5px;line-height:1.5;color:var(--quiet);}
   .combdayhint b{color:var(--text);font-weight:800;}
   .combdaylabel{margin:12px 0 0;font-size:18px;font-weight:800;line-height:1.3;letter-spacing:-0.01em;}
@@ -614,6 +645,7 @@
   @media (prefers-color-scheme: dark){
     .combdayrow.selected{background:rgb(37 99 235 / .22);box-shadow:inset 0 0 0 1.5px rgb(147 197 253 / .5);}
     .combdayrow .cdc-account,.combdayrow.selected .cdc-date{color:#93C5FD;}
+    .combdayrow.hol.selected .cdc-date{color:#FCA5A5;}
   }
   .iweekbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 10px;min-width:0;}
   .iweeklab{flex:1 1 auto;min-width:0;text-align:center;font-size:12.5px;font-weight:700;color:var(--text);line-height:1.35;}
@@ -632,6 +664,19 @@
   .iday[aria-pressed="true"] .idt,.iday[aria-pressed="true"] .icnt{color:var(--on-key);opacity:.82;}
   .iday[aria-pressed="true"] .icnt.warn,.iday[aria-pressed="true"] .icnt.full{color:var(--on-key);opacity:.95;}
   .iday[aria-pressed="true"] .iclosed{background:rgb(255 255 255 / .2);color:var(--on-key);}
+  /* v45: 공휴일(빨간날) — 요일·날짜 빨간 글씨 + 공휴일명 배지 */
+  .iday.hol .iwd,.iday.hol .idt{color:var(--red);}
+  .iday .ihol{margin-top:1px;max-width:100%;box-sizing:border-box;padding:1px 5px;border-radius:999px;background:rgb(200 55 75 / .14);color:var(--red);font-size:9.5px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .iday.hol[aria-pressed="true"] .iwd,.iday.hol[aria-pressed="true"] .idt{color:#FF8E99;}
+  .iday[aria-pressed="true"] .ihol{background:#C8374B;color:#FFFFFF;}
+  .holred{color:var(--red);}
+  .badge.holbadge{background:rgb(200 55 75 / .14);color:var(--red);}
+  .dayholbar{margin:8px 2px 0;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12.5px;font-weight:700;color:var(--red);line-height:1.4;}
+  .idaytitle.hol{color:var(--red);}
+  .idayheadrow .holbadge{flex:none;margin:0 0 6px;}
+  @media (prefers-color-scheme: dark){
+    .iday.hol[aria-pressed="true"] .iwd,.iday.hol[aria-pressed="true"] .idt{color:#C8374B;}
+  }
   .intakeaddcard{margin-top:12px;padding:12px;}
   .btn-intake-add{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:999px;background:var(--key);color:var(--on-key);font:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:transform .12s ease-out;}
   .btn-intake-add:active{transform:scale(.98);}
@@ -1183,9 +1228,8 @@
     #mapCard #mapFrame{flex:1 1 auto; height:auto; min-height:200px;}
     #mapCard .ovhint{display:none;}
     #mapCard .mapinfo{padding-top:10px;}
-    #mapCard .dirrow{margin-top:8px;}
-    /* 창이 낮을 때는 아래 정보·길찾기 영역을 줄여 스크롤하도록 해 지도와 버튼이 잘리지 않게 한다 */
-    #mapCard .mapinfo, #mapCard .dirrow{flex:0 1 auto; overflow:auto; min-height:0;}
+    /* 창이 낮을 때는 아래 정보 영역을 줄여 스크롤하도록 해 지도와 버튼이 잘리지 않게 한다 */
+    #mapCard .mapinfo{flex:0 1 auto; overflow:auto; min-height:0;}
     /* 접수·정산 탭에서도 왼쪽 지도는 그대로 두고 수거 탭의 나머지 내용만 숨긴다 */
     body.mode-intake #pickupView[hidden], body.mode-settle #pickupView[hidden]{display:contents !important;}
     body.mode-intake #pickupView > *:not(#mapCard), body.mode-settle #pickupView > *:not(#mapCard){display:none !important;}
@@ -1201,11 +1245,9 @@
     .head{flex-wrap:wrap;}
     .headacts{flex:1 1 100%;justify-content:flex-end;}
   }
-  /* 낮은 화면(가로 폴드·작은 PC 창): 지도 카드 안 아래 설명을 줄여 지도와 길찾기 버튼을 온전히 보여 준다 */
+  /* 낮은 화면(가로 폴드·작은 PC 창): 지도 카드 안 아래 설명을 줄여 지도 버튼을 온전히 보여 준다 */
   @media (min-width:720px) and (max-height:560px){
     #mapCard #mapOverview{min-height:96px;}
-    #mapCard .dirhead, #mapCard .dirnote{display:none;}
-    #mapCard .dirbtns{margin-top:4px;}
     #mapCard .mapinfo{padding-top:6px;}
     #mapCard .maplinks{margin-top:6px;}
   }
@@ -1384,6 +1426,8 @@
   html.large-text .iday .icnt{font-size:13px;}
   html.large-text .iday .izcnt{font-size:11px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-align:center;}
   html.large-text .iday .iclosed{font-size:11.5px;}
+  html.large-text .iday .ihol{font-size:11px;}
+  html.large-text .dayholbar{font-size:15px;}
   html.large-text .hero .lab{font-size:16px;}
   html.large-text .hero .fig{font-size:42px;}
   html.large-text .misscount{font-size:15.5px;}
@@ -1415,6 +1459,9 @@
   html.large-text .memo{font-size:15.5px;}
   html.large-text .memo .ml{font-size:13.5px;}
   html.large-text .acts .pill{font-size:14.5px;}
+  html.large-text .acts.acts-main .pill{font-size:15px;min-height:46px;}
+  html.large-text .acts.acts-sub .pill{font-size:14px;min-height:40px;}
+  html.large-text .row .flags .pill.tagpill{font-size:13.5px;min-height:34px;}
   html.large-text .empty{font-size:15.5px;}
   html.large-text .more summary{font-size:16px;min-height:56px;}
   html.large-text .hrow .hmain{font-size:16.5px;}
@@ -1427,9 +1474,6 @@
   html.large-text .maptagrow{font-size:14.5px;}
   html.large-text .pinreq .pill{font-size:15.5px;}
   html.large-text .pinreqnote{font-size:13.5px;}
-  html.large-text .dirhead{font-size:14.5px;}
-  html.large-text .dirhead .dirsub{font-size:13.5px;}
-  html.large-text .dirnote{font-size:13.5px;}
   html.large-text .roadtoggle,html.large-text .locbtn,html.large-text .fsbtn{font-size:15px;}
   html.large-text .seglive button{font-size:13.5px;}
   html.large-text .fsbar .pill{font-size:15px;}
@@ -1709,6 +1753,7 @@
   <section class="card pricesum" id="priceSummary" aria-label="선택한 날짜 가격 합계" hidden></section>
 
   <nav class="pickupweek" id="dayChips" aria-label="월~금 수거 날짜"></nav>
+  <div id="pickupHolidayWrap" aria-live="polite"></div>
   <div id="pickupLeaveWrap" aria-live="polite"></div>
 
   <section class="searchsec" aria-label="전체 날짜 검색">
@@ -1769,16 +1814,6 @@
         <a id="linkTel" class="pill" href="#" hidden>전화</a>
         <a id="linkGoogle" class="pill" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden>상세 지도(구글)</a>
       </div>
-    </div>
-    <div class="dirrow" id="mapDir">
-      <div class="dirhead">구글지도 연속 길찾기 <span class="dirsub" id="dirSub">길찾기 13곳 · 현재 순서</span></div>
-      <p class="dirnote" id="dirNote">완료·물건없음은 빼고, 미수거만 현재 순서대로 길찾기에 넣어요.</p>
-      <div class="dirbtns" id="dirBtns">
-        <a class="pill primary dirbtn" id="dirFront" href="https://www.google.com/maps/dir/?api=1" target="_blank" rel="noopener" hidden>구글지도 연속 길찾기</a>
-        <a class="pill dirbtn" id="dirMid" href="https://www.google.com/maps/dir/?api=1" target="_blank" rel="noopener" hidden>중간 구간 길찾기</a>
-        <a class="pill dirbtn" id="dirBack" href="https://www.google.com/maps/dir/?api=1" target="_blank" rel="noopener" hidden>뒷 구간 길찾기</a>
-      </div>
-      <p class="dirnone" id="dirNone" hidden>길찾기에 넣을 미수거 항목이 없어요. (완료·물건없음은 제외돼요.)</p>
     </div>
   </section>
 
@@ -1943,7 +1978,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v44 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v45 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2051,7 +2086,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v44'; /* v44: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v45'; /* v45: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -2332,6 +2367,49 @@ function shortDayLabel(k) {
   var p = String(k || '').split('-');
   if (p.length !== 3) return String(k || '');
   return p[1] + '/' + p[2] + ' (' + WD_LABEL[dayOfWeek(k)] + ')';
+}
+/* ---------------- v45: 대한민국 공휴일(빨간날) — 표시 전용 ----------------
+   출처: 우주항공청 「2026년 월력요항」(2025-06-30 공고) · 「2027년 월력요항」(2026-06-29 공고) 관공서 공휴일 표,
+   「공휴일에 관한 법률」·「관공서의 공휴일에 관한 규정」(대통령령 제36290호 · 2026-05-01 시행 — 노동절 5/1 · 제헌절 7/17 공휴일 추가).
+   2026-06-03 은 제9회 전국동시지방선거일. 임시공휴일은 2026·2027 현재 지정된 것이 없어 넣지 않았다(지정되면 날짜·이름만 추가).
+   ※ '공휴일인지'만 알려 준다 — 접수 오전/오후 칸 · 저장 · 집계 · 마감은 건드리지 않는다. */
+var KR_HOLIDAYS = {
+  /* 2026년 */
+  '2026-01-01': '신정',
+  '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴',
+  '2026-03-01': '삼일절', '2026-03-02': '삼일절 대체',
+  '2026-05-01': '노동절', '2026-05-05': '어린이날',
+  '2026-05-24': '부처님오신날', '2026-05-25': '부처님오신날 대체',
+  '2026-06-03': '지방선거', '2026-06-06': '현충일',
+  '2026-07-17': '제헌절',
+  '2026-08-15': '광복절', '2026-08-17': '광복절 대체',
+  '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
+  '2026-10-03': '개천절', '2026-10-05': '개천절 대체',
+  '2026-10-09': '한글날',
+  '2026-12-25': '성탄절',
+  /* 2027년 */
+  '2027-01-01': '신정',
+  '2027-02-06': '설날 연휴', '2027-02-07': '설날', '2027-02-08': '설날 연휴', '2027-02-09': '설날 대체',
+  '2027-03-01': '삼일절',
+  '2027-05-01': '노동절', '2027-05-03': '노동절 대체', '2027-05-05': '어린이날', '2027-05-13': '부처님오신날',
+  '2027-06-06': '현충일',
+  '2027-07-17': '제헌절', '2027-07-19': '제헌절 대체',
+  '2027-08-15': '광복절', '2027-08-16': '광복절 대체',
+  '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴',
+  '2027-10-03': '개천절', '2027-10-04': '개천절 대체',
+  '2027-10-09': '한글날', '2027-10-11': '한글날 대체',
+  '2027-12-25': '성탄절', '2027-12-27': '성탄절 대체'
+};
+/* 공휴일 이름 (공휴일이 아니면 빈 문자열) — 예: krHolidayName('2026-12-25') === '성탄절' */
+function krHolidayName(dayKey) {
+  if (!dayKey || typeof dayKey !== 'string') return '';
+  return KR_HOLIDAYS[dayKey] || '';
+}
+function isKrHoliday(dayKey) { return !!krHolidayName(dayKey); }
+function krHolidayBadgeHtml(dayKey, cls) {
+  var h = krHolidayName(dayKey);
+  if (!h) return '';
+  return '<span class="badge holbadge' + (cls ? ' ' + cls : '') + '" title="공휴일(빨간날) · ' + esc(h) + '">' + esc(h) + '</span>';
 }
 function nextMondayOf(k) {
   var w = dayOfWeek(k);
@@ -2927,6 +3005,9 @@ function routeOrder(items) {
 }
 
 /* ---------------- manual order (w.order.<day>) ---------------- */
+/* v45: 순서 변경 가능 여부 — 노트순(note)에서는 드래그·번호 배지 탭·길게 눌러 끌기 모두 끈다.
+   내 순서(mine) · 동선순(route)에서는 기존처럼 순서를 바꿀 수 있다(바꾸면 내 순서로 저장). */
+function reorderAllowed() { return ui.sort !== 'note'; }
 function savedOrder(dayKey) {
   var a = parseJSON(sGet(K.order(dayKey)));
   return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : [];
@@ -2962,6 +3043,7 @@ function currentOrderedActive() {
   return ordered;
 }
 function moveItem(id, dir) {
+  if (ui.sort === 'note') return; /* v45: 노트순에서는 순서 변경 꺼짐 */
   var ordered = currentOrderedActive();
   var vis = ordered.filter(matchesFilter);
   var vi = -1, i;
@@ -2994,6 +3076,7 @@ function seqNowOf(id) {
   return 0;
 }
 function openSeqSheet(id) {
+  if (ui.sort === 'note') return; /* v45: 노트순에서는 번호 배지로 순서 변경 시트를 열지 않는다 */
   var ordered = currentOrderedActive();
   var cur = -1, stop = null;
   for (var i = 0; i < ordered.length; i++) { if (ordered[i].id === id) { cur = i; stop = ordered[i]; } }
@@ -3106,6 +3189,7 @@ function dragReset() {
 }
 function dragBegin(target, pt, pointerId) {
   drag.suppressClick = false; drag.endedAt = 0;
+  if (ui.sort === 'note') return false; /* v45: 노트순에서는 순서 변경(드래그) 꺼짐 */
   if (!target || ui.sheetMode || drag.pending || drag.active) return false;
   var handle = elClosest(target, '[data-drag]');
   var rowEl = elClosest(target, '.row');
@@ -3290,7 +3374,7 @@ function dragAutoTick() {
   dragPaint();
 }
 function onDragDown(e) {
-  if (ui.sheetMode) return;
+  if (ui.sheetMode || ui.sort === 'note') return; /* v45: 노트순에서는 드래그 시작 안 함 */
   if (e && e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
   var pt = dragPoint(e); if (!pt) return;
   var handle = elClosest(e.target, '[data-drag]');
@@ -3317,7 +3401,7 @@ function onDragCancel(e) {
   dragFinish(true);
 }
 function onTouchStart(e) {
-  if (ui.sheetMode) return;
+  if (ui.sheetMode || ui.sort === 'note') return; /* v45: 노트순에서는 길게 눌러 끌기 시작 안 함 */
   drag.lastTouchAt = Date.now();
   var pt = dragPoint(e); if (!pt) return;
   var t0 = (e.touches && e.touches.length) ? e.touches[0] : null;
@@ -3349,7 +3433,7 @@ function onTouchGuard(e) {
   }
 }
 function onMouseDown(e) {
-  if (ui.sheetMode) return;
+  if (ui.sheetMode || ui.sort === 'note') return; /* v45: 노트순에서는 드래그 시작 안 함 */
   if (Date.now() - drag.lastTouchAt < 700) return;
   if (e && typeof e.button === 'number' && e.button !== 0) return;
   var pt = dragPoint(e); if (!pt) return;
@@ -5527,58 +5611,6 @@ function initMapGestures() {
   }
 }
 
-/* ---------------- directions (Google Maps multi-stop) ---------------- */
-function dirUrl(stops) {
-  var base = 'https://www.google.com/maps/dir/?api=1';
-  if (stops.length === 1) return base + '&destination=' + encodeURIComponent(stops[0].address) + '&travelmode=driving';
-  var origin = stops[0], dest = stops[stops.length - 1], mid = stops.slice(1, -1);
-  var u = base + '&origin=' + encodeURIComponent(origin.address) + '&destination=' + encodeURIComponent(dest.address);
-  if (mid.length) u += '&waypoints=' + mid.map(function (v) { return encodeURIComponent(v.address); }).join('%7C');
-  return u + '&travelmode=driving';
-}
-function dirChunks(todo) {
-  var out = [];
-  for (var i = 0; i < todo.length; i += 10) out.push(todo.slice(i, i + 10));
-  return out;
-}
-function renderMapDir(todo) {
-  var sub = $('dirSub'), btns = $('dirBtns'), none = $('dirNone');
-  var front = $('dirFront'), mid = $('dirMid'), back = $('dirBack');
-  if (!sub || !front || !back) return;
-  if (!todo.length) {
-    if (btns) btns.hidden = true;
-    if (none) none.hidden = false;
-    sub.textContent = '';
-    return;
-  }
-  if (btns) btns.hidden = false;
-  if (none) none.hidden = true;
-  sub.textContent = '길찾기 ' + todo.length + '곳 · 현재 순서';
-  var chunks = dirChunks(todo);
-  if (chunks.length === 1) {
-    front.setAttribute('href', dirUrl(chunks[0]));
-    front.textContent = '구글지도 연속 길찾기 (' + chunks[0].length + '곳)';
-    front.hidden = false;
-    if (mid) { mid.hidden = true; mid.removeAttribute('href'); }
-    back.hidden = true; back.removeAttribute('href');
-    return;
-  }
-  front.setAttribute('href', dirUrl(chunks[0]));
-  front.textContent = '앞 구간 길찾기 (' + chunks[0].length + '곳)';
-  front.hidden = false;
-  if (chunks.length === 2) {
-    if (mid) { mid.hidden = true; mid.removeAttribute('href'); }
-    back.setAttribute('href', dirUrl(chunks[1]));
-    back.textContent = '뒷 구간 길찾기 (' + chunks[1].length + '곳)';
-    back.hidden = false;
-  } else {
-    if (mid) { mid.setAttribute('href', dirUrl(chunks[1])); mid.textContent = '중간 구간 길찾기 (' + chunks[1].length + '곳)'; mid.hidden = false; }
-    back.setAttribute('href', dirUrl(chunks[chunks.length - 1]));
-    back.textContent = '뒷 구간 길찾기 (' + chunks[chunks.length - 1].length + '곳)';
-    back.hidden = false;
-  }
-}
-
 function renderMapMeta(v, keepForAptPins) {
   var card = $('mapCard');
   $('mapViewSeg').innerHTML = [['pins', '전체 핀'], ['detail', '상세 지도']].map(function (o) {
@@ -6088,13 +6120,15 @@ function weekStripHtml(cfg) {
   for (var i = 0; i < 5; i++) {
     var k = addDays(ws, i);
     var info = cfg.dayInfo(k);
-    var cls = 'iday' + (k === cfg.selDay ? ' sel' : '') + (k === tk ? ' today' : '');
+    var hol = krHolidayName(k); /* v45: 공휴일(빨간날) 표시 — 이름만 알려 준다 */
+    var cls = 'iday' + (k === cfg.selDay ? ' sel' : '') + (k === tk ? ' today' : '') + (hol ? ' hol' : '');
     var p = k.split('-');
-    var alabel = fullDayLabel(k) + ' ' + info.count + '건' + (info.ariaExtra || '');
+    var alabel = fullDayLabel(k) + ' ' + info.count + '건' + (info.ariaExtra || '') + (hol ? ' · 공휴일 ' + hol : '');
     html += '<button type="button" class="' + cls + '" ' + dayAttr + '="' + esc(k) + '" aria-pressed="' + (k === cfg.selDay) + '" aria-label="' + esc(alabel) + '">'
-      + '<span class="iwd">' + WD_LABEL[dayOfWeek(k)] + '</span>'
-      + '<span class="idt">' + p[1] + '/' + p[2] + '</span>'
+      + '<span class="iwd' + (hol ? ' hol' : '') + '">' + WD_LABEL[dayOfWeek(k)] + '</span>'
+      + '<span class="idt' + (hol ? ' hol' : '') + '">' + p[1] + '/' + p[2] + '</span>'
       + '<span class="' + info.cntCls + '">' + info.cntText + '</span>'
+      + (hol ? '<span class="ihol">' + esc(hol) + '</span>' : '') /* v45: 공휴일 이름 배지 */
       + (info.leaveBadge ? '<span class="ileave">' + esc(info.leaveBadge) + '</span>' : '') /* v36: 연차·조퇴 짧은 배지 1개 */
       + (info.hint ? '<span class="izcnt">' + esc(info.hint) + '</span>' : '')
       + (info.closed ? '<span class="iclosed">마감</span>' : '')
@@ -6147,7 +6181,9 @@ function renderIntakeDayCard() {
   var anySub = onZen || onApt;
   var zc = onWed ? zenithEntries(k).length : 0;
   var html = teamLeaveBannerHtml(k, { id: 'intakeLeaveBanner' }); /* v36: 날짜 본문 맨 위 1줄 배너 */
-  html += '<div class="idayheadrow"><h2 class="idaytitle" id="intakeDayTitle">' + esc(fullDayLabel(k)) + ' 접수' + (anySub ? '' : ' · ' + st.total + '건') + '</h2>'
+  var holTitle = krHolidayName(k); /* v45: 공휴일(빨간날) — 날짜 빨간 글씨 + 공휴일명 배지 */
+  html += '<div class="idayheadrow"><h2 class="idaytitle' + (holTitle ? ' hol' : '') + '" id="intakeDayTitle">' + esc(fullDayLabel(k)) + ' 접수' + (anySub ? '' : ' · ' + st.total + '건') + '</h2>'
+    + (holTitle ? '<span class="badge holbadge" title="공휴일(빨간날) · ' + esc(holTitle) + '">' + esc(holTitle) + '</span>' : '')
     + (teamLeaveBannerText(k) ? '' : teamLeaveAddBtnHtml(k))
     + '</div>';
   var aptPills = aps.map(function (a) {
@@ -8102,9 +8138,10 @@ function combDayRowHtml(day, selDay) {
   var totalTxt = has ? commaNum(String(c.deposit)) : '—';
   var unpaidTxt = has ? commaNum(String(c.unpaid)) : '—';
   var accTxt = has ? comboSigned(c.account) : '—';
-  var aria = fullDayLabel(day) + ' 합산 정산 ' + (has ? ('총 ' + commaNum(String(c.deposit)) + '원 · 미수 ' + commaNum(String(c.unpaid)) + '원 · 입금(계좌) ' + comboSigned(c.account) + '원') : '아직 입력 없음') + ' · 눌러서 이 날짜 편집';
-  return '<button type="button" class="combdayrow' + (day === selDay ? ' selected' : '') + '" data-comb-day="' + esc(day) + '" aria-pressed="' + (day === selDay) + '" aria-label="' + esc(aria) + '">'
-    + '<span class="cdc cdc-date">' + esc(dateTxt) + (day === todayKey() ? '<em class="cdtoday">오늘</em>' : '') + '</span>'
+  var hol = krHolidayName(day); /* v45: 공휴일(빨간날) */
+  var aria = fullDayLabel(day) + (hol ? ' 공휴일 ' + hol : '') + ' 합산 정산 ' + (has ? ('총 ' + commaNum(String(c.deposit)) + '원 · 미수 ' + commaNum(String(c.unpaid)) + '원 · 입금(계좌) ' + comboSigned(c.account) + '원') : '아직 입력 없음') + ' · 눌러서 이 날짜 편집';
+  return '<button type="button" class="combdayrow' + (day === selDay ? ' selected' : '') + (hol ? ' hol' : '') + '" data-comb-day="' + esc(day) + '" aria-pressed="' + (day === selDay) + '" aria-label="' + esc(aria) + '">'
+    + '<span class="cdc cdc-date">' + esc(dateTxt) + (hol ? '<em class="cdhol">' + esc(hol) + '</em>' : '') + (day === todayKey() ? '<em class="cdtoday">오늘</em>' : '') + '</span>'
     + '<span class="cdc cdc-total">' + totalTxt + '</span>'
     + '<span class="cdc cdc-unpaid' + (has && c.unpaid > 0 ? ' on' : '') + '">' + unpaidTxt + '</span>'
     + '<span class="cdc cdc-account">' + accTxt + '</span>'
@@ -8159,10 +8196,10 @@ function combSettleHtml(startKey) {
     + '<div class="combcols" id="combCols">'
     + '<div class="combleft" id="combLeft">'
     + combDayTableHtml(start, day)
-    + '<p class="combdayhint" id="combDayHint">행을 누르면 그날 입력으로 바뀌어요 · <b>' + esc(fullDayLabel(day)) + '</b> 선택됨</p>'
+    + '<p class="combdayhint" id="combDayHint">행을 누르면 그날 입력으로 바뀌어요 · <b' + (krHolidayName(day) ? ' class="hol"' : '') + '>' + esc(fullDayLabel(day)) + '</b> 선택됨</p>'
     + '</div>'
     + '<div class="combright" id="combRight">'
-    + '<h3 class="combdaylabel" id="combDayLabel">' + esc(fullDayLabel(day)) + ' 합산 정산</h3>'
+    + '<h3 class="combdaylabel' + (krHolidayName(day) ? ' hol' : '') + '" id="combDayLabel">' + esc(fullDayLabel(day)) + (krHolidayName(day) ? ' ' + krHolidayBadgeHtml(day) : '') + ' 합산 정산</h3>'
     + '<div class="combacts">'
     + '<button type="button" class="pill combloadbtn" id="combLoadBtn" data-comb-settle="load" aria-label="' + esc(fullDayLabel(day) + ' 두 팀 송금액·미수 불러오기') + '"' + dis + '>두 팀 값 불러오기</button>'
     + '<button type="button" class="pill combprevbtn" id="combPrevBtn" data-comb-settle="prev" aria-label="' + esc(fullDayLabel(day) + ' ' + prevBtnLabel) + '"' + dis + '>' + esc(prevBtnLabel) + '</button>'
@@ -8364,8 +8401,9 @@ function settleDaysHtml(t) {
     var p = String(d.day).split('-');
     var wd = WD_LABEL[dayOfWeek(d.day)];
     var isToday = d.day === tk;
-    var dateHtml = '<span class="sdate">' + esc(p[1] + '/' + p[2]) + ' <span class="swd">(' + wd + ')</span></span>' + (isToday ? '<span class="stoday">오늘</span>' : '');
-    var alabel = p[0] + '.' + p[1] + '.' + p[2] + ' (' + wd + ') ' + d.count + '건 · 합계 ' + won(d.total) + ' · 접수 탭으로 이동';
+    var hol = krHolidayName(d.day); /* v45: 공휴일(빨간날) */
+    var dateHtml = '<span class="sdate' + (hol ? ' hol' : '') + '">' + esc(p[1] + '/' + p[2]) + ' <span class="swd">(' + wd + ')</span></span>' + (isToday ? '<span class="stoday">오늘</span>' : '') + (hol ? krHolidayBadgeHtml(d.day) : '');
+    var alabel = p[0] + '.' + p[1] + '.' + p[2] + ' (' + wd + ')' + (hol ? ' 공휴일 ' + hol : '') + ' ' + d.count + '건 · 합계 ' + won(d.total) + ' · 접수 탭으로 이동';
     if (d.count === 0) {
       html += '<button type="button" class="settlerow zero" data-settle-day="' + esc(d.day) + '" aria-label="' + esc(alabel) + '">'
         + '<span class="srowtop">' + dateHtml + '<span class="scnt">0건</span><span class="stot">—</span></span></button>';
@@ -10723,7 +10761,10 @@ function aptStopRowHtml(v, seqNo) {
   var isSel = (ui.selectedId === v.id) || (!!ui.aptPinSel && ui.aptPinSel === v.aptKey);
   var metaTxt = v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')';
   var label = v.aptName + ' · ' + metaTxt + (v.roadAddress ? ' · ' + v.roadAddress : '');
-  var seqBtn = seqNo ? '<button type="button" class="seqbtn aptseq" data-seq-move="' + esc(v.id) + '" aria-label="' + seqNo + '번 ' + esc(v.aptName) + ' 순서 변경" title="눌러서 순서 바꾸기"><span class="seqdia' + (seqNo >= 100 ? ' w' : '') + '">' + seqNo + '</span></button>' : '';
+  var canReorderApt = reorderAllowed(); /* v45: 노트순에서는 순서 변경 꺼짐 */
+  var seqBtn = seqNo ? (canReorderApt
+    ? '<button type="button" class="seqbtn aptseq" data-seq-move="' + esc(v.id) + '" aria-label="' + seqNo + '번 ' + esc(v.aptName) + ' 순서 변경" title="눌러서 순서 바꾸기"><span class="seqdia' + (seqNo >= 100 ? ' w' : '') + '">' + seqNo + '</span></button>'
+    : '<span class="seqbtn aptseq seqstatic" aria-hidden="true" title="노트순에서는 순서 변경이 꺼져 있어요"><span class="seqdia' + (seqNo >= 100 ? ' w' : '') + '">' + seqNo + '</span></span>') : '';
   return '<article class="row aptrow' + (v.done ? ' alldone' : '') + (isSel ? ' sel' : '') + '" data-id="' + esc(v.id) + '" data-apt-stop="' + esc(v.aptKey) + '" id="row-' + esc(v.id) + '" aria-label="' + esc(label) + '"' + (isSel ? ' aria-current="true"' : '') + '>'
     + seqBtn
     + '<div class="aptlead" aria-hidden="true"><span class="aptmark">아</span></div>'
@@ -10736,7 +10777,7 @@ function aptStopRowHtml(v, seqNo) {
     + '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>'
     + '<button type="button" class="pill primary aptsumjump" data-aptsum-open="' + esc(v.aptKey) + '" data-apt-day="' + esc(v.day) + '" aria-label="' + esc(v.aptName + ' ' + metaTxt + ' 호수 목록 보기') + '">호수 목록 보기 →</button>'
     + '</div></div>'
-    + '<button type="button" class="draghandle" data-drag="' + esc(v.id) + '" aria-label="' + esc(v.aptName) + ' 순서 옮기기" title="꾹 눌러서 순서 옮기기">≡</button>'
+    + (canReorderApt ? '<button type="button" class="draghandle" data-drag="' + esc(v.id) + '" aria-label="' + esc(v.aptName) + ' 순서 옮기기" title="꾹 눌러서 순서 옮기기">≡</button>' : '')
     + '</article>';
 }
 function selectAptPin(key) {
@@ -10804,11 +10845,22 @@ function pickupWeekStart() {
   var d = parseDayKey(ui.day) ? ui.day : todayKey();
   return mondayOf(d);
 }
+/* v45: 수거 탭 선택 날짜가 공휴일(빨간날)이면 날짜 빨간 글씨 + 공휴일명 배지 한 줄 (표시 전용) */
+function pickupHolidayBarHtml(k) {
+  var h = krHolidayName(k);
+  if (!h) return '';
+  return '<p class="dayholbar" id="pickupHolidayBar"><span class="holred">' + esc(fullDayLabel(k)) + '</span><span class="badge holbadge">' + esc(h) + '</span>공휴일(빨간날)이에요</p>';
+}
+function renderPickupHoliday() {
+  var box = $('pickupHolidayWrap');
+  if (box) box.innerHTML = pickupHolidayBarHtml(ui.day);
+}
 function renderDayChips() {
   $('dayChips').innerHTML = weekStripHtml({
     kind: 'pickup', weekStart: pickupWeekStart(), selDay: ui.day,
     groupLabel: '월~금 수거 날짜', dayInfo: pickupDayStripInfo
   });
+  renderPickupHoliday(); /* v45: 공휴일(빨간날) 안내 */
   renderPickupLeave(); /* v36: 수거 탭 날짜 본문 맨 위 1줄 배너 */
 }
 function changePickupWeek(dir) {
@@ -10910,6 +10962,8 @@ function rowHtml(v, dup, missHint, seqNo) {
   flags += payBadgeHtml(v);
   if (isPpView(v)) flags += '<span class="badge ppfree">무상</span>'; /* v32: PP 무상 — 가격·결제 배지 없이 무상 배지만 */
   flags += transferChipForView(v);
+  /* v45: 일반/PP 배지(폴더 태그)는 배지 줄로 올려 1줄 공간을 줄인다 */
+  flags += '<button type="button" class="pill tagpill" data-act="tag" data-id="' + esc(v.id) + '" aria-label="폴더 태그 변경"><i class="dot" style="background:' + dot + '"></i>' + esc(v.tag) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   var gimg = '';
   if (v.goodsImg) {
     gimg = '<div class="gphotowrap"><button type="button" class="gphotobtn" data-goodsimg="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 손글씨 품목 크게 보기"><img src="' + v.goodsImg + '" alt="' + esc((v.goods || '품목') + ' 손글씨') + '"></button></div>';
@@ -10918,19 +10972,22 @@ function rowHtml(v, dup, missHint, seqNo) {
     gimg = '<div class="gphotowrap gprunedwrap"><span class="gpruned">사진 보관 기간 만료 (텍스트만 유지)</span></div>';
   }
   var memo = v.memo ? '<p class="memo"><span class="ml">현장 메모</span>' + esc(v.memo) + '</p>' : '';
-  var acts = '';
+  var canReorder = reorderAllowed(); /* v45: 노트순에서는 순서 변경 꺼짐 */
+  var acts = ''; /* v45 1줄(자주 쓰는 것): 금액 입력 · 네이버지도 · 전화 */
+  var subActs = ''; /* v45 2줄(보조): 상태 · 지도 · 복사 · 메모 · 수정 */
   var priceLabel = fmtPriceLabel(v.price, v.payMethod);
   if (!isPpView(v)) acts += '<button type="button" class="pill pricepill' + (v.price ? ' has' + priceMethodClass(v.payMethod) : '') + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(priceLabel || '입력') + '">' + (priceLabel ? esc(priceLabel) : '금액 입력') + '</button>'; /* v32: PP는 무상 — 가격 버튼 없음 */
-  acts += '<button type="button" class="pill stpill" data-act="status" data-id="' + esc(v.id) + '" aria-label="수거 상태 변경 (지금: ' + statusLabel(st) + ')"><i class="dot" style="background:' + statusDot(st) + '"></i>' + statusLabel(st) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
-  acts += '<button type="button" class="pill tagpill" data-act="tag" data-id="' + esc(v.id) + '" aria-label="폴더 태그 변경"><i class="dot" style="background:' + dot + '"></i>' + esc(v.tag) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
-  acts += '<button type="button" class="pill" data-act="map" data-id="' + esc(v.id) + '">지도</button>';
   acts += '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>';
-  acts += '<button type="button" class="pill" data-copy="' + esc(v.id) + '">주소 복사</button>';
   if (tel) acts += '<a class="pill" href="' + esc(tel) + '">전화</a>';
-  acts += '<button type="button" class="pill" data-act="memo" data-id="' + esc(v.id) + '">메모</button>';
-  acts += '<button type="button" class="pill" data-act="edit" data-id="' + esc(v.id) + '">수정</button>';
-  if (v.override) acts += '<button type="button" class="pill" data-act="revert" data-id="' + esc(v.id) + '">원래대로</button>';
-  var seqBtn = seqNo ? '<button type="button" class="seqbtn" data-seq-move="' + esc(v.id) + '" aria-label="' + seqNo + '번 · ' + esc(v.address) + ' 순서 변경" title="눌러서 순서 바꾸기"><span class="seqnum' + (seqNo >= 100 ? ' w' : '') + '" style="background:' + dot + ';color:' + pinInk(dot) + '">' + seqNo + '</span></button>' : '';
+  subActs += '<button type="button" class="pill stpill" data-act="status" data-id="' + esc(v.id) + '" aria-label="수거 상태 변경 (지금: ' + statusLabel(st) + ')"><i class="dot" style="background:' + statusDot(st) + '"></i>' + statusLabel(st) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
+  subActs += '<button type="button" class="pill" data-act="map" data-id="' + esc(v.id) + '">지도</button>';
+  subActs += '<button type="button" class="pill" data-copy="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 주소 복사">복사</button>';
+  subActs += '<button type="button" class="pill" data-act="memo" data-id="' + esc(v.id) + '">메모</button>';
+  subActs += '<button type="button" class="pill" data-act="edit" data-id="' + esc(v.id) + '">수정</button>';
+  if (v.override) subActs += '<button type="button" class="pill" data-act="revert" data-id="' + esc(v.id) + '">원래대로</button>';
+  var seqBtn = seqNo ? (canReorder
+    ? '<button type="button" class="seqbtn" data-seq-move="' + esc(v.id) + '" aria-label="' + seqNo + '번 · ' + esc(v.address) + ' 순서 변경" title="눌러서 순서 바꾸기"><span class="seqnum' + (seqNo >= 100 ? ' w' : '') + '" style="background:' + dot + ';color:' + pinInk(dot) + '">' + seqNo + '</span></button>'
+    : '<span class="seqbtn seqstatic" aria-hidden="true" title="노트순에서는 순서 변경이 꺼져 있어요"><span class="seqnum' + (seqNo >= 100 ? ' w' : '') + '" style="background:' + dot + ';color:' + pinInk(dot) + '">' + seqNo + '</span></span>') : '';
   return '<article class="row' + stCls + (ui.selectedId === v.id ? ' sel' : '') + (ui.jumpId === v.id ? ' jump' : '') + '" data-id="' + esc(v.id) + '" id="row-' + esc(v.id) + '">'
     + seqBtn
     + '<label class="chk" aria-label="' + esc(v.address) + ' 수거 완료"><input type="checkbox" data-done="' + esc(v.id) + '"' + (v.done ? ' checked' : '') + '><span class="box"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg><span class="stmark" aria-hidden="true">' + (st === 'missing' ? '?' : '') + '</span></span></label>'
@@ -10940,9 +10997,10 @@ function rowHtml(v, dup, missHint, seqNo) {
     + (meta.length ? '<p class="meta' + (v.goodsImg ? ' hasimg' : '') + '">' + meta.join('<span class="sep">·</span>') + '</p>' : '')
     + (flags ? '<div class="flags">' + flags + '</div>' : '')
     + memo
-    + '<div class="acts">' + acts + '</div>'
+    + '<div class="acts acts-main">' + acts + '</div>'
+    + '<div class="acts acts-sub">' + subActs + '</div>'
     + '</div>'
-    + '<button type="button" class="draghandle" data-drag="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 순서 옮기기" title="꾹 눌러서 순서 옮기기">≡</button>'
+    + (canReorder ? '<button type="button" class="draghandle" data-drag="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 순서 옮기기" title="꾹 눌러서 순서 옮기기">≡</button>' : '')
     + '</article>';
 }
 function renderList(list, dupMap, missMap, seqOf) {
@@ -11040,14 +11098,9 @@ function renderDay(opts) {
   renderList(list, dupMap, missingHistFor(dd.days), seqOf);
   renderHidden(hidden);
 
-  var todoOrdered = ordered.filter(function (v) {
-    if (v.isAptStop) return v.status !== 'done' && hasCoords(v);
-    return v.status !== 'done' && v.status !== 'missing';
-  });
   var cardWasHidden = !!($('mapCard') && $('mapCard').hidden);
   var mapAreaWasHidden = cardWasHidden || !!($('mapOverview') && $('mapOverview').hidden);
   renderPinMap(ordered, sel);
-  renderMapDir(todoOrdered);
   renderMapMeta(sel, hasAptPin);
   /* v14: 빈 날/빈 팀에서 돌아오거나 상세 지도 → 전체 핀으로 돌아올 때 — 숨겨진 지도 영역 안에서 그려진 핀(특히 카카오맵)을 다시 그린다 */
   if (mapAreaWasHidden && $('mapCard') && !$('mapCard').hidden && (!$('mapOverview') || !$('mapOverview').hidden)) renderPinMap(ordered, sel);
@@ -11897,7 +11950,7 @@ function applyImport(vals, mode, scope) {
   for (var j = 0; j < keys.length; j++) rawSet(keys[j], plan.values[keys[j]]);
   var teams = [];
   keys.forEach(function (k) { var t = teamOfDataKey(k); if (t && teams.indexOf(t) < 0) teams.push(t); });
-  noteSyncBulkChange(teams);
+  noteSyncBulkChange(teams, keys); /* v45: 키별 변경 시각 기록 */
   return keys.length;
 }
 function refreshAfterImport() {
@@ -12201,12 +12254,17 @@ function updateSyncBadge() {
 }
 
 /* ---- 로컬 쓰기 감지 → 디바운스(800ms) 자동 upsert ---- */
-function markLocalChange(team, both) {
+function markLocalChange(team, both, key) {
   var now = Date.now();
   var m = syncMeta(); m.lastLocalChangeAt = now;
   if (!m.lastLocalChangeAtTeam || typeof m.lastLocalChangeAtTeam !== 'object') m.lastLocalChangeAtTeam = {};
   if (both) { m.lastLocalChangeAtTeam.beomil = now; m.lastLocalChangeAtTeam.choryang = now; }
   else if (team === 'beomil' || team === 'choryang') { m.lastLocalChangeAtTeam[team] = now; }
+  /* v45: 키별 마지막 로컬 변경 시각 — 오프라인 편집(예: 22:00)이 나중 서버 편집(예: 24:00)을 덮지 않게 push/pull 병합에서 비교 */
+  if (typeof key === 'string' && key) {
+    if (!m.keyTimes || typeof m.keyTimes !== 'object') m.keyTimes = {};
+    m.keyTimes[key] = now;
+  }
   saveSyncMeta(m);
   if (both) { SYNC.dirty.beomil = true; SYNC.dirty.choryang = true; }
   else if (team === 'beomil' || team === 'choryang') { SYNC.dirty[team] = true; }
@@ -12217,10 +12275,10 @@ function noteLocalWrite(phys) {
   if (phys.indexOf('w.cfg.') === 0 || phys.indexOf('w.sync.') === 0 || phys.indexOf('t2.cfg.') === 0 || phys.indexOf('t2.sync.') === 0) return;
   if (!(phys.indexOf('w.') === 0 || phys.indexOf('t2.') === 0)) return;
   if (!supabaseConfigured() || !syncSession()) return;
-  markLocalChange(teamOfDataKey(phys) || 'beomil', false);
+  markLocalChange(teamOfDataKey(phys) || 'beomil', false, phys); /* v45: 키별 변경 시각도 기록 */
   scheduleCloudPush();
 }
-function noteSyncBulkChange(teams) {
+function noteSyncBulkChange(teams, keys) {
   if (typeof SYNC === 'undefined' || !SYNC || SYNC.applying) return;
   if (!supabaseConfigured() || !syncSession()) return;
   var mt = myEditableTeam();
@@ -12233,6 +12291,13 @@ function noteSyncBulkChange(teams) {
     if (!mt || t === mt || isMasterEditing()) { markLocalChange(t, false); marked++; }
   }
   if (!marked) markLocalChange(mt || 'beomil', isMasterEditing());
+  /* v45: 가져오기로 바뀐 키들의 키별 변경 시각 기록 */
+  if (Array.isArray(keys) && keys.length) {
+    var mm = syncMeta(); var now = Date.now();
+    if (!mm.keyTimes || typeof mm.keyTimes !== 'object') mm.keyTimes = {};
+    for (var ki = 0; ki < keys.length; ki++) { if (typeof keys[ki] === 'string' && keys[ki]) mm.keyTimes[keys[ki]] = now; }
+    saveSyncMeta(mm);
+  }
   scheduleCloudPush();
 }
 function clearSyncPushTimer() {
@@ -12479,6 +12544,12 @@ function lastLocalChangeMs(meta, team) {
   if (v > 0) return v;
   return Number(meta && meta.lastLocalChangeAt) || 0;
 }
+/* v45: 키별 로컬 변경 시각(ms) — 없으면 팀 전체 마지막 로컬 변경 시각으로 폴백 */
+function keyLocalChangeMs(meta, team, key) {
+  var kt = (meta && meta.keyTimes && typeof meta.keyTimes === 'object' && key) ? Number(meta.keyTimes[key]) : 0;
+  if (kt > 0) return kt;
+  return lastLocalChangeMs(meta, team);
+}
 /* ---- v26: 동시 수정 안전 병합 (건별 3-way merge — Last-Write-Wins 덮어쓰기 방지)
    · 기준선(base): 마지막으로 서버와 동기화된 팀별 스냅샷 (SYNC.baseValues[team] · w.sync.base 에 기기별 저장 · 클라우드·백업 제외)
    · 올리기 직전에 서버 최신 team_state 를 GET(cloudTeamFetch) 해서,
@@ -12558,6 +12629,51 @@ function cloudMerge3Way(serverVals, diff) {
   for (var i = 0; i < del.length; i++) delete out[del[i]];
   return out;
 }
+/* v45: 푸시 3-way 병합 — 기준선 대비 서버와 내가 같은 키를 둘 다 바꿨으면 키별 시각 비교로 더 새 쪽이 이긴다.
+   · 서버 시각 = team_state.updated_at · 내 키 시각 = meta.keyTimes[키](없으면 팀 lastLocalChangeAt)
+   · 서버가 더 새로우면(>) 서버 값/삭제를 유지하고, 아니면 기존처럼 내 값(changed)/내 삭제(deleted)를 적용한다.
+   · 서로 다른 키를 바꾼 경우는 기존 cloudMerge3Way 와 똑같이 둘 다 살린다. */
+function cloudMerge3WayPush(base, localVals, serverVals, serverMs, localMs, keyTimes) {
+  base = (base && typeof base === 'object') ? base : {};
+  localVals = (localVals && typeof localVals === 'object') ? localVals : {};
+  serverVals = (serverVals && typeof serverVals === 'object') ? serverVals : {};
+  var out = {}, k;
+  for (k in serverVals) {
+    if (!Object.prototype.hasOwnProperty.call(serverVals, k) || serverVals[k] == null) continue;
+    if (!isSyncDataKey(k)) continue;
+    out[k] = String(serverVals[k]);
+  }
+  var ld = cloudDiff3(base, localVals);
+  var sd = cloudDiff3(base, serverVals);
+  var sMs = Number(serverMs) || 0;
+  function inList2(list, key) { for (var q = 0; q < list.length; q++) if (list[q] === key) return true; return false; }
+  function serverNewerForKey(key) {
+    if (sMs <= 0) return false;
+    var kt = (keyTimes && typeof keyTimes === 'object' && keyTimes[key] != null) ? Number(keyTimes[key]) : 0;
+    var lm = (kt > 0) ? kt : (Number(localMs) || 0);
+    return sMs > lm; /* 시각이 같으면 기존처럼 내 값 유지 */
+  }
+  /* 내가 바꾼 키 */
+  for (k in ld.changed) {
+    if (!Object.prototype.hasOwnProperty.call(ld.changed, k)) continue;
+    var sChanged = Object.prototype.hasOwnProperty.call(sd.changed, k);
+    var sDeleted = inList2(sd.deleted, k);
+    if (!sChanged && !sDeleted) { out[k] = ld.changed[k]; continue; }
+    if (serverNewerForKey(k)) {
+      if (sChanged) out[k] = sd.changed[k];
+      else delete out[k]; /* 서버가 더 새롭게 삭제 → 내 수정 무시 */
+    } else {
+      out[k] = ld.changed[k];
+    }
+  }
+  /* 내가 삭제한 키 */
+  for (var di = 0; di < ld.deleted.length; di++) {
+    k = ld.deleted[di];
+    if (Object.prototype.hasOwnProperty.call(sd.changed, k) && serverNewerForKey(k)) { out[k] = sd.changed[k]; continue; }
+    delete out[k];
+  }
+  return out;
+}
 /* 풀(당겨오기) 병합 — 기준선 3-way: 서버가 바꾼 키는 로컬로, 내가 바꾼 키는 남겨 업로드 후보로.
    같은 키를 둘 다 바꿨으면 나중 것(서버 updated_at vs 내 로컬 변경 시각)이 이긴다. */
 function cloudMerge3WayPull(base, local, server, serverNewer) {
@@ -12566,6 +12682,11 @@ function cloudMerge3WayPull(base, local, server, serverNewer) {
   var ld = cloudDiff3(base, local);
   var sd = cloudDiff3(base, server);
   function inList(list, key) { for (var q = 0; q < list.length; q++) if (list[q] === key) return true; return false; }
+  /* v45: serverNewer 는 boolean 또는 키별 판정 함수(k => boolean) 를 받는다 */
+  function srvNewer(key) {
+    if (typeof serverNewer === 'function') { try { return !!serverNewer(key); } catch (e) { return false; } }
+    return !!serverNewer;
+  }
   for (k in server) {
     if (!Object.prototype.hasOwnProperty.call(server, k) || server[k] == null) continue;
     if (!isSyncDataKey(k)) continue;
@@ -12576,7 +12697,7 @@ function cloudMerge3WayPull(base, local, server, serverNewer) {
     if (!Object.prototype.hasOwnProperty.call(ld.changed, k)) continue;
     var serverTouched = Object.prototype.hasOwnProperty.call(sd.changed, k) || inList(sd.deleted, k);
     if (!serverTouched) { out[k] = ld.changed[k]; continue; }
-    if (serverNewer) {
+    if (srvNewer(k)) {
       if (Object.prototype.hasOwnProperty.call(sd.changed, k)) { out[k] = sd.changed[k]; applySet[k] = sd.changed[k]; }
       else { delete out[k]; applyDelMap[k] = 1; }
     } else {
@@ -12586,7 +12707,7 @@ function cloudMerge3WayPull(base, local, server, serverNewer) {
   /* 내가 삭제한 키 */
   for (var di = 0; di < ld.deleted.length; di++) {
     k = ld.deleted[di];
-    if (Object.prototype.hasOwnProperty.call(sd.changed, k) && serverNewer) { out[k] = sd.changed[k]; applySet[k] = sd.changed[k]; }
+    if (Object.prototype.hasOwnProperty.call(sd.changed, k) && srvNewer(k)) { out[k] = sd.changed[k]; applySet[k] = sd.changed[k]; }
     else delete out[k];
   }
   /* 서버만 바꾼 키 · 서버만 삭제한 키 → 로컬에 반영 */
@@ -12620,7 +12741,10 @@ function cloudPullTeamMerge(team, row, localTeamVals, meta) {
     var m = cloudMerge(localTeamVals, serverVals, serverNewer);
     return { merged: m.values, applySet: m.applyLocal, applyDel: [], needPush: !!(m.cloudChanged || m.applyCount > 0) };
   }
-  return cloudMerge3WayPull(base, localTeamVals, serverVals, serverNewer);
+  /* v45: 키별 로컬 변경 시각이 있으면 같은 키 충돌을 키별로 비교한다(없으면 기존 팀 단위 serverNewer 그대로) */
+  var ktMap = (meta && meta.keyTimes && typeof meta.keyTimes === 'object') ? meta.keyTimes : null;
+  var newerArg = (ktMap && Object.keys(ktMap).length) ? function (k) { return serverMs > keyLocalChangeMs(meta, team, k); } : serverNewer;
+  return cloudMerge3WayPull(base, localTeamVals, serverVals, newerArg);
 }
 /* 병합 결과를 로컬에 반영 — 업로드 중 사용자가 다시 고친 키(beforeVals 와 달라진 키)는 건드리지 않는다 */
 function applyTeamSnapshotToLocal(team, beforeVals, snapshot) {
@@ -12745,7 +12869,12 @@ function cloudPushTeamMerged(sess, team) {
     if (!g.row) {
       merged = localVals;
     } else if (base) {
-      merged = cloudMerge3Way(serverState, cloudDiff3(base, localVals));
+      /* v45: 푸시 병합도 키별 시각 비교 — 오프라인 편집(예: 22:00)이 나중 서버 편집(예: 24:00)을 덮어쓰지 않는다 */
+      var metaPush = syncMeta();
+      var serverMsPush = (g.row.updated_at) ? (Date.parse(g.row.updated_at) || 0) : 0;
+      var localMsPush = lastLocalChangeMs(metaPush, team);
+      var keyTimesPush = (metaPush && metaPush.keyTimes && typeof metaPush.keyTimes === 'object') ? metaPush.keyTimes : null;
+      merged = cloudMerge3WayPush(base, localVals, serverState, serverMsPush, localMsPush, keyTimesPush);
     } else {
       var meta = syncMeta();
       var serverMs = (g.row.updated_at) ? (Date.parse(g.row.updated_at) || 0) : 0;
@@ -12811,7 +12940,7 @@ function resetSyncAccessState() {
 }
 function cloudFinishOk() {
   SYNC.syncing = false; SYNC.lastError = ''; SYNC.pending = false; SYNC.approved = true; SYNC.lastSyncAt = new Date().toISOString();
-  var m = syncMeta(); m.lastLocalChangeAt = 0; m.lastLocalChangeAtTeam = {}; m.lastSyncAt = SYNC.lastSyncAt; saveSyncMeta(m);
+  var m = syncMeta(); m.lastLocalChangeAt = 0; m.lastLocalChangeAtTeam = {}; m.keyTimes = {}; m.lastSyncAt = SYNC.lastSyncAt; saveSyncMeta(m); /* v45: 키별 시각도 초기화 */
   SYNC.dirty = {};
   noteServerVerified(); /* v25: 동기화 성공 = 서버 확인 성공 시각(w.cfg.lastVerifiedAt) 갱신 */
   if (SYNC.mode === 'team') noteAccountApproved(); /* v25: 승인된 계정 확인 — 차단/삭제(approved=false) 감지 시 와이프 판정에 사용 */
@@ -13105,7 +13234,7 @@ function cloudLogout() {
     SYNC.syncing = false; SYNC.lastError = '';
     resetSyncAccessState();
     try { if (typeof boardOnAuthChange === 'function') boardOnAuthChange(); } catch (eB) {} /* v30: 로그아웃 → 게시판 상태 초기화 · 배지 숨김 */
-    var m = syncMeta(); delete m.lastLocalChangeAt; delete m.lastLocalChangeAtTeam; saveSyncMeta(m);
+    var m = syncMeta(); delete m.lastLocalChangeAt; delete m.lastLocalChangeAtTeam; delete m.keyTimes; saveSyncMeta(m);
     updateSyncBadge(); rerenderSyncAcctBox();
     if (ui.sheetMode) { try { closeSheet(); } catch (e) {} }
     if (supabaseConfigured()) showAuthGate(); else hideAuthGate();

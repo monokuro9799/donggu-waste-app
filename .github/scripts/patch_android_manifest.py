@@ -10,6 +10,8 @@
    v44: onBackPressed — 전체화면 지도·시트/모달이 열려 있으면 앱을 끄지 않고 웹앱의 __wasteHandleBack() 을 통해
    history.back() → popstate 로 가장 위 오버레이부터 닫는다. 닫을 오버레이가 없으면 WebView 기록이 남아 있을 때만
    한 번 되돌리고, 아니면 기본 뒤로가기로 앱을 닫는다.
+   v45: 메인 화면에서 뒤로가기 두 번(2초 안) → 앱 종료. 처음 누르면 안내 토스트(뒤로 버튼을 한 번 더 누르면 종료돼요),
+   오버레이를 닫았을 때('1')는 lastBackAt = 0 으로 타이머를 초기화한다.
 """
 import glob
 import pathlib
@@ -63,6 +65,7 @@ import android.os.Bundle;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
+import android.widget.Toast;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.Bridge;
@@ -74,6 +77,8 @@ public class MainActivity extends BridgeActivity {{
     private static final int REQ_FIRST_LOCATION = 24001;
     private static final String PREFS_NAME = "donggu_waste_prefs";
     private static final String KEY_ASKED_LOCATION = "asked_location_once";
+    /* v45: 메인 화면 두 번 뒤로가기 종료 — 마지막으로 뒤로가기를 누른 시각(ms). 2초 안에 다시 누르면 종료 */
+    private long lastBackAt = 0;
 
     private boolean hasLocationPermission() {{
         boolean fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -180,7 +185,7 @@ public class MainActivity extends BridgeActivity {{
     /* v44: 안드로이드 하드웨어·제스처 뒤로가기 — 전체화면 지도나 시트·모달이 열려 있으면 앱을 끄지 않고
        웹앱의 history 기록을 한 단계 되돌려 popstate 로 가장 위 오버레이부터 닫는다.
        웹앱(__wasteHandleBack)이 닫을 오버레이가 없다고 하면(0) WebView 기록이 남아 있을 때만 한 번 되돌리고
-       아니면 기본 뒤로가기로 앱을 닫는다. */
+       아니면 v45: 메인 화면 두 번 뒤로가기 종료 — 2초 안에 한 번 더 누르면 앱을 닫고, 처음이면 안내 토스트를 띄운다. */
     @Override
     public void onBackPressed() {{
         try {{
@@ -190,9 +195,19 @@ public class MainActivity extends BridgeActivity {{
                 wv.evaluateJavascript("(window.__wasteHandleBack ? (window.__wasteHandleBack() ? 1 : 0) : 0)", new ValueCallback<String>() {{
                     @Override
                     public void onReceiveValue(String value) {{
-                        if (value != null && value.indexOf('1') >= 0) return; /* 웹앱이 오버레이를 닫음(history.back → popstate) */
-                        if (wv.canGoBack()) {{ wv.goBack(); return; }}
-                        performDefaultBack();
+                        if (value != null && value.indexOf('1') >= 0) {{
+                            lastBackAt = 0; /* 웹앱이 오버레이를 닫음(history.back → popstate) → 두 번 누르기 타이머 초기화 */
+                            return;
+                        }}
+                        if (wv.canGoBack()) {{ lastBackAt = 0; wv.goBack(); return; }}
+                        long now = System.currentTimeMillis();
+                        if (lastBackAt > 0 && (now - lastBackAt) < 2000) {{
+                            lastBackAt = 0;
+                            performDefaultBack(); /* 2초 안에 두 번째 뒤로가기 → 앱 종료 */
+                            return;
+                        }}
+                        lastBackAt = now;
+                        Toast.makeText(MainActivity.this, "뒤로 버튼을 한 번 더 누르면 종료돼요", Toast.LENGTH_SHORT).show();
                     }}
                 }});
                 return;
@@ -259,7 +274,7 @@ def patch_main_activity():
         return False
     path = pathlib.Path(files[0])
     old = path.read_text(encoding='utf-8')
-    if 'REQ_FIRST_LOCATION' in old and 'donggu_waste_prefs' in old and 'openNaverUri' in old and '__wasteHandleBack' in old:
+    if 'REQ_FIRST_LOCATION' in old and 'donggu_waste_prefs' in old and 'openNaverUri' in old and '__wasteHandleBack' in old and 'lastBackAt' in old and 'Toast.makeText' in old:
         print('already patched ' + str(path))
         return True
     m = re.search(r'^\s*package\s+([A-Za-z0-9_.]+)\s*;', old, re.M)
