@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v45) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v45", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v46) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v46", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -643,6 +643,19 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-37. 전화 접수 오전/오후 집계 기점 16:20 (v46)
+
+- **전화 접수 집계 기준을 오후 4시 20분(16:20) 기점**으로 바꿨습니다 (한국 시각 KST · 사용자 요청).
+  - **오전 (`am`)**: 전날 **16:20** ~ 당일 **11:59**
+  - **오후 (`pm`)**: 당일 **12:00** ~ 당일 **16:19**
+  - 예: `12/24 16:19` → `12/24` **오후** · `12/24 16:20` → `12/25` **오전** · `12/24 20:00` → `12/25` **오전** · `12/25 12:00` → `12/25` **오후** · 시각 없는 날짜(`2026-12-25`) → `12/25` **오전**
+  - 연말·월말도 자동으로 넘어갑니다(`2026-12-31 16:20` → `2027-01-01` 오전).
+- 접수 탭 상단의 전화·문자 집계(`tallyCount`)가 이 기준으로 셉니다 — `receivedKstInfo`(한국 시각 날짜·분) → `receivedBucketOf`(16:20 이상이면 날짜 +1일 · 오전) → `receivedDayOf` · `receivedPeriodOf`.
+- 새 접수 시트의 [전화 오전·오후] 기본값(`kstPeriodNow`)도 12:00~16:19 일 때만 `오후`, 그 외(16:20 이후 포함)는 `오전`입니다. `callCreatedAtIso` 는 고른 시간대가 지금 시간대와 같으면 지금 시각 그대로(16:20 이후 `오전` → 다음날 오전으로 집계), 다르면 오늘 `09:00` / `15:00`(+09:00)으로 저장합니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v46` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -731,3 +744,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 33. **v43 고정 아파트 팀·요일별 정리 (제니스 범일팀 전용 + 초량팀 요일 고정 아파트)** — 5-34번. 수요일 고정 제니스 아파트(101~108동)를 범일팀 전용으로 제한합니다(`isZenithDay` 가 초량팀이면 `false` · `zenithEntries`·수거 날짜·접수 건수 집계·검색·정산·신고서·감사에서 초량팀 제니스 제외 · 기존 `t2.zenith*` 데이터는 보존·숨김). 대신 초량팀은 수요일에 **범양레우스**(101~103동 · 부산 동구 초량중로 114 · 35.1215572, 129.0415713)와 **초량베스티움**(101~107동 · 부산 동구 홍곡로 37 · 35.1238366, 129.0388225), 목요일에 **마리나G7**(A·B동 · 부산 동구 충장대로 160 · 35.1161050, 129.0452135)와 **드메르**(A·B동 · 부산 동구 충장대로 190 · 35.1185755, 129.0478056)를 가상 고정 아파트(`fixed_<키>_<날짜>` · `t2.aptMeta`/`t2.aptList` 미사용 · 세대는 `t2.aptUnit*` 저장)로 자동 표시합니다. 문자 동(`A동`·`B동`)을 지원하고 고정 아파트는 설정·삭제가 막힙니다. 초량팀 → 범일팀 전환이나 날짜 이동 시 `ui.aptTab`·`ui.zenithTab` 이 정리됩니다. 범일팀은 v42 와 동일합니다. 같은 v43에 **iOS `[네이버지도 열기]` 앱 바로 열기**도 포함: `isIOSUA`(iPhone·iPad·iPod·iPadOS) 판별 + `naverAppUrl` 이 iOS에서 `nmap://place?...&appname=donggu-waste-app` / `nmap://search?query=...` 를 만들고 `naverLinkHtml`·`setNaverLink` 는 `target`·`rel` 없이 `nmap://` 만 넣습니다(Android `intent://`·PC 웹 URL 그대로). 같은 v43에 **iOS Safari 지도 핀치 확대 수정**도 포함: 오프라인 지도 `touchstart` 두 손가락 즉시 `preventDefault()` · `gesturestart`/`gesturechange` 차단(`passive:false`) · `.kakaomap` `touch-action:none` · 카카오 실시간 지도 SDK 핀치는 그대로. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v42` → `v43`.
 34. **v44 뒤로가기로 오버레이 닫기 (전체화면 지도 · 시트/모달)** — 5-35번. 전체화면 지도(`openMapFull`)와 모든 시트·모달(`openSheet` — 가격 입력 · 배출신고서 · 게시판 · 연차 · 관리자 등)을 열 때 `history.pushState({ wasteOverlay: 'mapFull' | 'sheet' })` 로 기록을 쌓고, Android 하드웨어/제스처·브라우저 뒤로가기(`popstate`) 한 번에 가장 위 겹부터 하나씩 닫습니다(시트 → 전체화면 지도 → 앱 종료). 화면의 닫기·취소·바깥 탭·Esc 로 닫으면 `history.back()` 으로 기록도 되돌리고, `pendingBack`/`fromPop` 가드로 두 번 닫힘·무한 루프를 막습니다. APK `MainActivity.onBackPressed()` 는 `window.__wasteHandleBack()` 이 닫을 오버레이가 있으면 `history.back()` → `popstate` 로 닫고 없으면 앱을 닫습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v43` → `v44`.
 35. **v45 메인 두 번 뒤로가기 종료 · 노트순 순서 변경 끄기 · 수거 카드 2줄 · 오프라인 덮어쓰기 방지** — 5-36번. APK 메인 화면에서 뒤로가기를 처음 누르면 `Toast` `뒤로 버튼을 한 번 더 누르면 종료돼요` 를 띄우고 2초 안에 한 번 더 누르면 앱을 종료합니다(`lastBackAt` · `System.currentTimeMillis() - lastBackAt < 2000` · 오버레이를 닫으면 `lastBackAt = 0`). 구글지도 연속 길찾기(앞·중간·뒷 구간) 버튼을 없앴습니다. 정렬이 `노트순` 일 때는 드래그 핸들 `≡` · 길게 눌러 끌기 · 번호 배지 탭 순서 변경을 완전히 끄고(`내 순서`·`동선순`은 그대로), 수거 카드를 2줄 버튼(1줄 `금액 입력`·`네이버지도`·`전화` / 2줄 상태·`지도`·`복사`·`메모`·`수정`, `일반/PP` 배지는 배지 줄로)로 정리하고 선택 카드 배경 `#EBF2FF` + 흰 버튼 대비를 넣었습니다. 푸시 3-way 병합에도 키별 변경 시각(`w.sync.meta.keyTimes`)을 비교해 오프라인 편집(22:00)이 새 서버 편집(24:00)을 덮지 않게 했습니다. 대한민국 공휴일(빨간날) 2026~2027 표시 전용(`KR_HOLIDAYS` · `krHolidayName`)도 함께 넣어 주간 날짜 칩·수거/접수 헤더·정산 일별 표에서 날짜를 빨간 글씨와 공휴일명 배지로 보여 줍니다(접수 오전/오후 칸은 그대로). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v44` → `v45`.
+36. **v46 전화 접수 오전/오후 집계 기점 16:20** — 5-37번. 전화·문자 접수 집계를 한국 시각 **16:20 기점**으로 바꿉니다: 오전(`am`) = 전날 16:20~당일 11:59, 오후(`pm`) = 당일 12:00~16:19. 16:20 이후에 온 전화는 받은 날짜를 하루 넘겨 다음날 오전으로 셉니다(`receivedKstInfo` · `receivedBucketOf` · `receivedDayOf` · `receivedPeriodOf` · `tallyCount`, `2026-12-31 16:20` → `2027-01-01` 오전). `kstPeriodNow` 는 12:00~16:19 일 때만 `pm`, `callCreatedAtIso` 는 고른 시간대가 지금 시간대와 다르면 오늘 `09:00`/`15:00` 으로 저장합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v45` → `v46`.
