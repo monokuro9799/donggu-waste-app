@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v41) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v41", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v42) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v42", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -593,6 +593,16 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-33. 배출신고서 비계좌 행 성명 자동 비움 (v42)
+
+- **비고(결제 유형)가 계좌가 아닌 행은 성명을 자동으로 비웁니다** — 배출신고서를 자동으로 추출할 때(`reportRowsForDay`) `성명`은 그 행의 비고가 **`계좌`** 일 때만 채워지고, **`현금` · `카드` · 미정(빈칸)** 인 행은 성명이 빈칸으로 나옵니다. 예전에는 결제 유형과 상관없이 신청인 이름(`payer` → `note`)이 성명 칸에 들어갔습니다.
+- **미리보기에서 비고를 바꾸면 바로 비워집니다** — `비고` 선택을 `계좌` 에서 `현금` · `카드` · `미정` 으로 바꾸면 그 행의 `성명` 값과 `#rptName<번호>` 입력칸이 즉시 빈칸이 됩니다. `비고` 가 `계좌` 인 행에서는 사용자가 직접 고친 성명을 그대로 둡니다. 계좌가 아닌 행의 성명 입력칸에 글자를 넣어도 자동으로 비워집니다.
+- **임시저장본 · `.hwpx` 내보내기까지 동일** — v41에서 저장한 임시저장본에 비계좌 행의 성명이 남아 있어도 다시 불러올 때 비우고(`reportDraftLoad`), `reportBuildDoc` · `.hwpx` 조립에서도 비고가 `계좌` 가 아닌 행은 성명 셀을 빈칸으로 씁니다. 미리보기 화면과 `.hwpx` 출력이 항상 같습니다.
+- **원본 접수 데이터는 그대로** — `w.addedItem.*` · `w.zenithItem.*` · `w.aptUnit.*` 등에 저장된 신청인 이름(`payer` · `note`)은 전혀 바꾸지 않습니다. 이 규칙은 배출신고서에만 적용됩니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v42` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -677,3 +687,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 29. **v39 금액 입력 시 자동 수거 완료** — 5-30번. 수거 탭 인라인 금액·지도 전체화면 카드(`#fsActions`)·가격 시트에서 유효한 금액(`> 0`)을 저장했는데 아직 수거 체크가 안 된 건은 자동으로 `done=true` + `doneAt` 을 기록합니다. 이미 완료된 건의 `doneAt` 은 유지하고, `0`·빈칸 저장은 자동 완료하지 않으며, `pp` 무상 건과 접수 탭의 예정 금액 저장(`ieSave` 등)은 그대로입니다. 제니스(`w.zenithItem.*`)·추가 아파트(`w.aptUnit.*`) 세대도 같은 `applyPriceCommand` 경로에서 자동 완료됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v38` → `v39`.
 30. **v40 네이버지도 앱 바로 열기** — 5-31번. Android PWA·APK 에서 [네이버지도 열기] 클릭 시 `intent://search?query=...&appname=donggu-waste-app#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=<encodedWebUrl>;end` 로 네이버지도 앱(`com.nhn.android.nmap`)을 먼저 열고, 앱이 없으면 웹 URL(`https://map.naver.com/...`)로 폴백합니다. 고유 장소 `map.naver.com` URL 은 `intent://<host+path+query>#Intent;scheme=https;package=com.nhn.android.nmap;S.browser_fallback_url=...;end` 로 감싸고, iOS/PC 는 기존 웹 URL 을 그대로 씁니다. APK 빌드 스크립트가 `AndroidManifest.xml` `<queries>` 에 `com.nhn.android.nmap` 패키지를 추가하고 `MainActivity.java` 에 `intent://`·`nmap://` → `Intent.parseUri` → `startActivity` 처리와 브라우저 폴백을 넣습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v39` → `v40`.
 31. **v41 정산 금액 확인 필요 · 미입력 점검 모달** — 5-32번. `정산 → 요약`의 `금액 확인 필요 N건 ›` · `미입력 N건 ›` 칩을 누르면 그 주간(금~목)의 해당 항목을 `일반` · `제니스` · 추가 아파트 전체에서 모아 점검 모달로 보여 줍니다. 각 줄에 날짜 `M/D (요)` · 구분 · 주소/동호 · 물건 · 금액(미입력은 `미입력`) · 사유 배지(`10만 원 이상` · `끝자리 1~9원` · `가격 미입력`)가 보이고, `이동`은 그 날짜 · 그 구분 탭으로 가서 항목을 강조·스크롤합니다. `금액 확인 필요` 줄의 `이상 없음`은 확인한 금액을 별도 키 `w.priceAck.<id>`(초량 `t2.priceAck.<id>`)에 저장해 경고에서 빼고, 모달 아래 `이상 없음 처리된 건 N건`에서 `다시 표시`로 되돌립니다. `w.addedItem.*` 등 기존 키는 건드리지 않고 합계·정산 복사·배출신고서는 그대로입니다. 저장값과 현재 가격이 다를 때(가격 변경)에는 경고가 다시 뜹니다. 같은 v41에 **배출신고서 임시저장 · 주행거리 동기화**도 포함: 미리보기 모달 하단 `임시저장` 버튼이 차량번호·인라인 수정 행·주행거리를 팀 스코프 동기화 키 `w.reportDraft.<날짜>` · `w.reportMileage.<날짜>`(초량 `t2.*`)에 저장하고, 다시 열거나 날짜를 옮기면 복원해 `임시저장본 불러옴 · HH:MM` / `임시저장됨 · HH:MM` 상태와 `임시저장 있음` 배지를 보여 줍니다. 이전 로컬 키 `reportMileage.<날짜>`는 범일팀 읽기 폴백으로만 남기고, 주행거리 옆 `전날 불러오기` 버튼을 추가했습니다. `자동 추출로 되돌리기`는 임시저장도 지웁니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v40` → `v41`.
+32. **v42 배출신고서 비계좌 행 성명 자동 비움** — 5-33번. 배출신고서 자동 추출(`reportRowsForDay`)에서 비고가 `계좌` 인 행만 성명을 채우고 `현금` · `카드` · 미정 행은 성명을 빈칸으로 둡니다. 미리보기에서 `비고` 를 계좌가 아닌 값으로 바꾸면 `r.name` 과 `#rptName<번호>` 입력칸을 즉시 비우고, 비계좌 행의 성명 입력도 자동으로 비웁니다. v41 임시저장본 복원(`reportDraftLoad`)과 `.hwpx` 내보내기(`reportBuildDoc`)에서도 비계좌 행의 성명을 빈칸으로 맞춰 미리보기와 출력이 일치합니다. 원본 접수 데이터(`w.addedItem.*` · `w.zenithItem.*` · `w.aptUnit.*` 의 `payer` · `note`)는 그대로입니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v41` → `v42`.
