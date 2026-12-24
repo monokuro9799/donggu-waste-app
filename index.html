@@ -2,7 +2,7 @@
 <html lang="ko" data-wide>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14181F">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
 <meta name="app-version" content="v46">
-<!-- v46: 전화 접수 오전/오후 집계 기점 16:20 — 전날 16:20 ~ 당일 11:59 = 오전(am), 당일 12:00 ~ 16:19 = 오후(pm) (한국 시각 KST) · 16:20 이후 전화는 다음날 오전으로 집계(예: 12/24 16:19 → 12/24 오후, 12/24 16:20 → 12/25 오전) · receivedKstInfo/receivedBucketOf 로 receivedDayOf(하루 넘김 포함)·receivedPeriodOf 통일 · kstPeriodNow(12:00~16:19 만 pm) · callCreatedAtIso(지금 시간대와 다르면 오늘 09:00/15:00, 같으면 지금 시각 그대로) -->
+<!-- v46: 전화 접수 오전/오후 집계 기점 16:20 — 전날 16:20 ~ 당일 11:59 = 오전(am), 당일 12:00 ~ 16:19 = 오후(pm) (한국 시각 KST) · 16:20 이후 전화는 다음날 오전으로 집계(예: 12/24 16:19 → 12/24 오후, 12/24 16:20 → 12/25 오전) · receivedKstInfo/receivedBucketOf 로 receivedDayOf(하루 넘김 포함)·receivedPeriodOf 통일 · kstPeriodNow(12:00~16:19 만 pm) · callCreatedAtIso(지금 시간대와 다르면 오늘 09:00/15:00, 같으면 지금 시각 그대로) · iPhone/iPad 웹앱 핀치 줌은 지도에서만(viewport maximum-scale=1·user-scalable=no + document 레벨 gesturestart/gesturechange·2손가락 touchmove 가드 — 지도 영역 .ovsvgwrap·.fswrap·.kakaomap 밖이면 차단, 한 손가락 스크롤·입력·버튼 클릭은 그대로) -->
 <!-- v45: 메인(수거 목록) 두 번 뒤로가기 종료 토스트(APK MainActivity.onBackPressed — 2초 안에 두 번 누르면 종료 · 처음엔 Toast "뒤로 버튼을 한 번 더 누르면 종료돼요" · 오버레이 닫힘 시 타이머 초기화) · 구글지도 연속/앞·중간·뒷 구간 길찾기 버튼 제거 · 노트순에서는 순서 변경(드래그 ≡ · 번호 배지 탭 · 길게 눌러 끌기) 완전히 끄기(내 순서·동선순은 그대로) · 수거 카드 2줄 버튼(1줄 금액 입력·네이버지도·전화 / 2줄 상태·지도·복사·메모·수정 · 일반/PP 배지는 배지 줄로) + 선택 카드 배경 #EBF2FF·흰 버튼 대비 · 오프라인 편집이 새 서버 편집을 덮지 않게 푸시 3-way 병합에도 키별 시각 비교(서버 updated_at vs 로컬 키 변경 시각, 더 새 쪽이 이김) · 대한민국 공휴일(빨간날) 표시 전용 KR_HOLIDAYS 2026~2027 + krHolidayName(dayKey) — 주간 날짜 칩·수거/접수 헤더·정산 일별 표에서 빨간 글씨 + 공휴일명 배지(접수 오전/오후 칸·저장·집계는 그대로) -->
 <!-- v44: 뒤로가기로 오버레이 닫기 — 전체화면 지도(openMapFull)·시트/모달(openSheet: 가격 입력·배출신고서·게시판·연차·관리자 등)을 열 때 history.pushState({wasteOverlay:'mapFull'|'sheet'}) 로 기록을 쌓고, 브라우저·Android 하드웨어/제스처 뒤로가기(popstate) 한 번에 가장 위 겹만 닫는다(시트 → 전체화면 지도 → 앱). 화면의 닫기·취소·바깥 탭·Esc 로 닫을 때는 history.back() 으로 기록도 되돌림 · APK MainActivity.onBackPressed 는 window.__wasteHandleBack() 이 닫을 오버레이가 있으면 history.back() → popstate 로 닫고 없으면 앱 종료 -->
 <!-- v43: iOS Safari 지도 두 손가락 핀치 확대 — 오프라인 지도 touchstart(2손가락) 즉시 preventDefault + gesturestart/gesturechange 차단(passive:false) · .kakaomap touch-action:none · .ovsvgwrap touch-action:pan-y / .zoomed·.fswrap none · 카카오 실시간 지도(kakaoLiveShown)는 SDK 핀치를 위해 건드리지 않음 -->
@@ -236,6 +236,8 @@
   .pinreqnote{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--quiet);}
 
   .pill{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out;}
+  /* v46: iPhone/iPad 더블탭 확대 방지 — 버튼·칩에만 touch-action:manipulation (세로 스크롤·지도 핀치는 그대로) */
+  button,.pill{touch-action:manipulation;}
   .pill:active{transform:scale(.97);}
   .pill.primary{background:var(--key);color:var(--on-key);}
   .pill .glyph{width:14px;height:14px;color:var(--quiet);}
@@ -5621,6 +5623,33 @@ function initMapGestures() {
     document.addEventListener('mousemove', mapMouseMove);
     document.addEventListener('mouseup', mapMouseUp);
   }
+}
+
+/* ---------------- v46: iPhone/iPad 웹앱 핀치 줌은 지도에서만 ----------------
+   iOS Safari 는 viewport 의 user-scalable=no 를 무시하므로 document 레벨에서 막는다.
+   - gesturestart / gesturechange / 2손가락 touchmove 가 지도 영역(.ovsvgwrap · .fswrap · .kakaomap) 밖이면 preventDefault
+   - 지도 안에서는 그대로 허용 — 오프라인 지도 두 손가락 핀치(mapTouchStart) · 카카오 실시간 지도 SDK 핀치
+   - 한 손가락 스크롤(touches.length === 1) · 입력창 포커스 · 버튼 클릭은 건드리지 않는다 */
+function isMapAreaTarget(t) {
+  var el = (t && t.nodeType === 1) ? t : (t && t.parentElement ? t.parentElement : null);
+  if (!el || typeof el.closest !== 'function') return false;
+  return !!(el.closest('.ovsvgwrap') || el.closest('.fswrap') || el.closest('.kakaomap'));
+}
+function onDocGestureZoom(e) {
+  if (!e || isMapAreaTarget(e.target)) return; /* 지도 안(오프라인 지도·카카오 실시간 지도 SDK)은 허용 */
+  if (e.cancelable !== false && e.preventDefault) { try { e.preventDefault(); } catch (er) {} }
+}
+function onDocTouchMovePinch(e) {
+  var ts = (e && e.touches) ? e.touches : [];
+  if (ts.length < 2) return; /* 한 손가락 스크롤·드래그는 그대로 */
+  if (isMapAreaTarget(e.target)) return; /* 지도 안 두 손가락 핀치는 지도 핸들러/SDK 가 처리 */
+  if (e.cancelable !== false && e.preventDefault) { try { e.preventDefault(); } catch (er) {} }
+}
+function initPinchZoomGuard() {
+  if (typeof document === 'undefined' || !document || typeof document.addEventListener !== 'function') return;
+  document.addEventListener('gesturestart', onDocGestureZoom, { passive: false });
+  document.addEventListener('gesturechange', onDocGestureZoom, { passive: false });
+  document.addEventListener('touchmove', onDocTouchMovePinch, { passive: false });
 }
 
 function renderMapMeta(v, keepForAptPins) {
@@ -16262,6 +16291,7 @@ if (dragHasPointer) {
   document.addEventListener('mouseup', onMouseUp);
 }
 document.addEventListener('touchmove', onTouchGuard, { passive: false });
+initPinchZoomGuard(); /* v46: 지도 밖 페이지 핀치 줌 차단(iPhone/iPad) */
 
 /* ---------------- boot ---------------- */
 function initDay() {
