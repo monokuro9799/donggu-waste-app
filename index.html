@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v43">
+<meta name="app-version" content="v44">
+<!-- v44: 뒤로가기로 오버레이 닫기 — 전체화면 지도(openMapFull)·시트/모달(openSheet: 가격 입력·배출신고서·게시판·연차·관리자 등)을 열 때 history.pushState({wasteOverlay:'mapFull'|'sheet'}) 로 기록을 쌓고, 브라우저·Android 하드웨어/제스처 뒤로가기(popstate) 한 번에 가장 위 겹만 닫는다(시트 → 전체화면 지도 → 앱). 화면의 닫기·취소·바깥 탭·Esc 로 닫을 때는 history.back() 으로 기록도 되돌림 · APK MainActivity.onBackPressed 는 window.__wasteHandleBack() 이 닫을 오버레이가 있으면 history.back() → popstate 로 닫고 없으면 앱 종료 -->
 <!-- v43: iOS Safari 지도 두 손가락 핀치 확대 — 오프라인 지도 touchstart(2손가락) 즉시 preventDefault + gesturestart/gesturechange 차단(passive:false) · .kakaomap touch-action:none · .ovsvgwrap touch-action:pan-y / .zoomed·.fswrap none · 카카오 실시간 지도(kakaoLiveShown)는 SDK 핀치를 위해 건드리지 않음 -->
 <!-- v43: [네이버지도 열기] iOS 앱 바로 열기 — isIOSUA(iPhone·iPad·iPod UA · iPadOS MacIntel+터치 런타임) → nmap://place?lat=..&lng=..&name=..&appname=donggu-waste-app(좌표) · nmap://search?query=..&appname=donggu-waste-app(주소만) · target/rel 없이 앱 스킴(빈 탭 방지) · Android intent://·PC 웹 URL 그대로 -->
 <!-- v43: 수요일 고정 제니스 아파트(101~108동)는 범일팀 전용 — 초량팀은 고정 제니스를 쓰지 않고(기존 t2.zenith* 데이터는 지우지 않고 숨김), 대신 초량팀 수요일 고정 아파트 범양레우스(101~103동 · 부산 동구 초량중로 114 · 35.1215572,129.0415713) · 초량베스티움(101~107동 · 부산 동구 홍곡로 37 · 35.1238366,129.0388225) 과 목요일 고정 아파트 마리나G7(A·B동 · 부산 동구 충장대로 160 · 35.1161050,129.0452135) · 드메르(A·B동 · 부산 동구 충장대로 190 · 35.1185755,129.0478056) 를 가상 고정 아파트(t2.aptMeta·t2.aptList 미사용 · 세대는 t2.aptUnit* 저장)로 자동 표시 · 문자 동(A·B) 지원 · 고정 아파트는 설정·삭제 불가 · 범일팀은 v42 와 동일 -->
@@ -1942,7 +1943,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v43 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v44 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2050,7 +2051,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v43'; /* v43: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v44'; /* v44: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -5256,9 +5257,107 @@ function renderFullMapInfo(v) {
   }
   renderFsActions(v);
 }
+/* ---------------- v44: 뒤로가기(Android 제스처·하드웨어 버튼 · 브라우저 뒤로)로 오버레이 닫기 ----------------
+   - 전체화면 지도(openMapFull) 와 시트·모달(openSheet — 가격 입력·배출신고서·게시판·연차·관리자 등 모든 시트)을 열 때
+     history.pushState({ wasteOverlay: 'mapFull' | 'sheet' }) 로 기록을 한 칸 쌓는다.
+   - 브라우저/안드로이드 뒤로가기 → popstate → 가장 위에 열린 것부터 한 겹만 닫는다(시트 → 전체화면 지도 → 앱 종료).
+   - 화면의 [닫기]·[취소]·바깥 탭·Esc 로 닫을 때는 top 기록이 그 오버레이면 history.back() 을 불러 기록도 함께 되돌린다.
+   - history.back() 이 부른 popstate 는 pendingBack 카운트로 무시해 두 번 닫히거나 무한 루프가 생기지 않게 한다. */
+var OVERLAY_HIST = { pendingBack: 0, fromPop: false };
+function overlayHistoryAvailable() {
+  try {
+    return typeof history !== 'undefined' && !!history && typeof history.pushState === 'function' && typeof history.back === 'function';
+  } catch (e) { return false; }
+}
+function overlayHistoryStateKind(st) {
+  try { return (st && typeof st === 'object' && st.wasteOverlay) ? String(st.wasteOverlay) : ''; } catch (e) { return ''; }
+}
+function overlayHistoryTopKind() {
+  if (!overlayHistoryAvailable()) return '';
+  try { return overlayHistoryStateKind(history.state); } catch (e) { return ''; }
+}
+function overlayHistoryPush(kind) {
+  if (!overlayHistoryAvailable()) return false;
+  try {
+    if (overlayHistoryStateKind(history.state) === kind) return false; /* 이미 같은 층 기록이 top — 중복 push 금지 */
+    history.pushState({ wasteOverlay: kind }, '');
+    return true;
+  } catch (e) { return false; }
+}
+function overlayHistoryPop(kind) {
+  if (OVERLAY_HIST.fromPop || !overlayHistoryAvailable()) return false;
+  try {
+    if (overlayHistoryStateKind(history.state) !== kind) return false;
+    OVERLAY_HIST.pendingBack = (OVERLAY_HIST.pendingBack || 0) + 1;
+    history.back();
+    return true;
+  } catch (e) { return false; }
+}
+/* top 기록이 가리키는 오버레이가 실제로 열려 있는지 */
+function overlayLayerOpen(kind) {
+  if (kind === 'sheet') return !!ui.sheetMode;
+  if (kind === 'mapFull') return !!ui.mapFull;
+  return false;
+}
+/* 기록과 화면을 맞춘다 — 기록만 남고 화면에는 없는(강제 닫힘 등) 상태면 history.back() 으로 정리하고,
+   화면에 오버레이가 열려 있는데 top 기록이 없으면(같은 틱에 닫고 다시 연 경우 등) 기록을 다시 쌓는다 */
+function overlayHistoryReconcile() {
+  if (!overlayHistoryAvailable()) return false;
+  var k = overlayHistoryTopKind();
+  if (k && !overlayLayerOpen(k)) {
+    try {
+      OVERLAY_HIST.pendingBack = (OVERLAY_HIST.pendingBack || 0) + 1;
+      history.back();
+      return true;
+    } catch (e) { return false; }
+  }
+  if (!k) {
+    if (ui.sheetMode) return overlayHistoryPush('sheet');
+    if (ui.mapFull) return overlayHistoryPush('mapFull');
+  } else if (k === 'mapFull' && ui.sheetMode) {
+    return overlayHistoryPush('sheet');
+  }
+  return false;
+}
+function onOverlayPopState() {
+  if (OVERLAY_HIST.pendingBack > 0) { OVERLAY_HIST.pendingBack--; overlayHistoryReconcile(); return; }
+  OVERLAY_HIST.fromPop = true;
+  try {
+    if (ui.sheetMode) closeSheet();
+    else if (ui.mapFull) closeMapFull();
+  } finally { OVERLAY_HIST.fromPop = false; }
+  overlayHistoryReconcile();
+}
+function overlayHistoryInit() {
+  try {
+    if (typeof window !== 'undefined' && window && typeof window.addEventListener === 'function'
+        && typeof window.__wastePopBound === 'undefined') {
+      window.__wastePopBound = true;
+      window.addEventListener('popstate', onOverlayPopState);
+    }
+    /* 새로고침 후 남은 이전 기록 상태 정리(부팅 시에는 열린 오버레이가 없다) */
+    if (overlayHistoryAvailable() && overlayHistoryStateKind(history.state)) {
+      try { history.replaceState(null, ''); } catch (e2) {}
+    }
+  } catch (e) {}
+}
+/* Android APK MainActivity 하드웨어·제스처 뒤로가기 → 웹앱이 닫을 오버레이가 있으면 history.back() 하고 1, 없으면 0(앱 종료) */
+function wasteHandleBack() {
+  if (!overlayHistoryAvailable()) return 0;
+  var k = overlayHistoryTopKind();
+  if (k && overlayLayerOpen(k)) {
+    if (OVERLAY_HIST.fromPop) return 0;
+    /* 사용자 뒤로가기와 똑같이 history.back() → popstate 가 가장 위 오버레이를 닫는다(pendingBack 을 올리지 않는다) */
+    try { history.back(); return 1; } catch (e) { return 0; }
+  }
+  if (k) { try { history.replaceState(null, ''); } catch (e2) {} }
+  return 0;
+}
+if (typeof window !== 'undefined' && window) { window.__wasteHandleBack = wasteHandleBack; }
 function openMapFull() {
   if (ui.mapFull || ui.mapView !== 'pins' || !MAP_MODEL.L) return;
   ui.mapFull = true;
+  overlayHistoryPush('mapFull'); /* v44: 뒤로가기로 닫을 기록 */
   var el = $('mapFull'); if (el) el.hidden = false;
   if (document.body && document.body.classList) { document.body.classList.add('mapfs-open'); document.body.classList.add('lock'); }
   var st = MAP_STATE.full;
@@ -5276,6 +5375,7 @@ function closeMapFull() {
     document.body.classList.remove('fs-kb-open'); /* v28: 키보드 대응 레이아웃 해제 */
     if (!ui.sheetMode) document.body.classList.remove('lock');
   }
+  overlayHistoryPop('mapFull'); /* v44: 닫기 버튼·Esc 로 닫으면 기록도 되돌린다(popstate 로 닫을 땐 호출 안 됨) */
 }
 
 /* ---------------- map gestures: pinch zoom, drag pan, click suppression ---------------- */
@@ -11022,8 +11122,10 @@ function openSheet(mode, id) {
   ui.sheetMode = mode; ui.sheetId = id || null;
   $('scrim').hidden = false; $('sheet').hidden = false;
   if (document.body && document.body.classList) document.body.classList.add('lock');
+  overlayHistoryPush('sheet'); /* v44: 뒤로가기로 시트·모달 닫기 기록(이미 시트가 열려 있으면 중복 push 안 함) */
 }
 function closeSheet() {
+  var hadSheet = !!ui.sheetMode;
   if (ui.sheetMode === 'zenithAdd') { ui.zenithDup = null; }
   if (ui.sheetMode === 'aptUnitAdd') { ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; }
   if (ui.sheetMode === 'board' && typeof BOARD !== 'undefined' && BOARD) { BOARD.open = false; BOARD.view = 'list'; BOARD.detailId = null; BOARD.editId = null; }
@@ -11036,6 +11138,7 @@ function closeSheet() {
   ui.sheetMode = null; ui.sheetId = null;
   $('scrim').hidden = true; $('sheet').hidden = true;
   if (document.body && document.body.classList && !ui.mapFull) document.body.classList.remove('lock');
+  if (hadSheet) overlayHistoryPop('sheet'); /* v44: 닫기·취소·바깥 탭·Esc 로 닫으면 기록도 되돌린다(popstate 로 닫을 땐 호출 안 됨) */
 }
 
 function tagPickListHtml(cur) {
@@ -16036,6 +16139,7 @@ function boot() {
   if (mf) mf.hidden = true;
   initMapGestures();
   initKakaoLive();
+  overlayHistoryInit(); /* v44: 뒤로가기(popstate) 리스너 등록 · 새로고침 후 남은 기록 상태 정리 */
   initFsKeyboardViewport(); /* v28: 전체화면 지도 카드 키보드 대응 */
   var si = $('searchInput');
   if (si && si.addEventListener) { si.addEventListener('input', onSearchInput); si.addEventListener('search', onSearchInput); }

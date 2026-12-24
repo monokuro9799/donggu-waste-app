@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v43)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v44)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -22,9 +22,10 @@
  *  - v41: 정산 → 요약 '금액 확인 필요 N건 ›' / '미입력 N건 ›' → 주간 점검 모달(날짜 · 구분(일반·제니스·아파트) · 주소/동호 · 물건 · 금액 · 사유 배지 · [이동] · [이상 없음]) · '이상 없음' 확인은 별도 키 w.priceAck.<id>(초량 t2.priceAck.<id>)에 그 가격을 저장해 경고에서 빼고 [다시 표시]로 되돌림 · 가격을 다른 의심 금액으로 바꾸면 경고가 다시 뜸 · 합계·정산 내보내기·클라우드 동기화는 그대로 · 배출신고서 임시저장(차량번호·인라인 수정 행·주행거리를 팀 스코프 동기화 키 w.reportDraft.<날짜>·w.reportMileage.<날짜>(초량 t2.*)에 저장 · 이전 로컬 키 reportMileage.<날짜> 범일팀 읽기 폴백 · [임시저장] · 복원 상태 표시 · [전날 불러오기] · [자동 추출로 되돌리기]는 임시저장도 삭제) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v41 으로 올림
  *  - v42: 배출신고서 성명 자동 비움 — 비고가 계좌가 아닌 행(현금·카드·미정)은 자동 추출·임시저장 복원·미리보기 비고 변경·성명 입력·.hwpx 내보내기에서 성명을 빈칸으로(계좌 행은 그대로 · 원본 접수 데이터 불변) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v42 로 올림
  *  - v43: iOS Safari 지도 핀치 확대(touchstart 2손가락 즉시 preventDefault · gesturestart/gesturechange 차단 · .kakaomap touch-action:none · 카카오 지도 SDK는 그대로) + [네이버지도 열기] iOS 앱 바로 열기(nmap://place·nmap://search · target/rel 없음 · iPadOS 포함) + 고정 아파트 팀·요일별 정리 — 수요일 고정 제니스(101~108동)는 범일팀 전용(초량팀은 제니스 없음·기존 t2.zenith* 데이터는 보존하고 숨김) · 초량팀은 수요일 고정 범양레우스(101~103동)·초량베스티움(101~107동), 목요일 고정 마리나G7(A·B동)·드메르(A·B동)를 가상 고정 아파트로 자동 표시(t2.aptMeta·t2.aptList 미사용 · 세대는 t2.aptUnit* 저장 · 문자 동 A/B 지원 · 고정 아파트는 설정·삭제 불가) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v43 으로 올림
- *  - 버전을 올릴 때 CACHE 이름의 v43 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - v44: 뒤로가기로 오버레이 닫기(전체화면 지도·시트/모달 — history.pushState/popstate · 화면 닫기 버튼은 history.back() · APK MainActivity.onBackPressed 는 window.__wasteHandleBack → history.back → popstate, 닫을 오버레이가 없으면 앱 종료) — index.html·빌드 스크립트 변경, 캐시 정책 변경 없이 CACHE 이름만 v44 로 올림
+ *  - 버전을 올릴 때 CACHE 이름의 v44 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v43';
+var CACHE = 'donggu-waste-pickup-v44';
 var PRECACHE = [
   './',
   './index.html',

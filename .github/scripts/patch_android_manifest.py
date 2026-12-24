@@ -7,6 +7,9 @@
    (이미 허용돼 있으면 다시 묻지 않고, 한 번 물은 뒤에는 자동으로 다시 묻지 않으며, 거부해도 앱이 그대로 동작한다)
    v40: WebViewClient 를 확장해 intent://(네이버지도 패키지 com.nhn.android.nmap) · nmap:// 링크를
    네이버지도 네이티브 앱으로 넘기고, 앱이 없으면 S.browser_fallback_url(https://map.naver.com/...)로 폴백한다.
+   v44: onBackPressed — 전체화면 지도·시트/모달이 열려 있으면 앱을 끄지 않고 웹앱의 __wasteHandleBack() 을 통해
+   history.back() → popstate 로 가장 위 오버레이부터 닫는다. 닫을 오버레이가 없으면 WebView 기록이 남아 있을 때만
+   한 번 되돌리고, 아니면 기본 뒤로가기로 앱을 닫는다.
 """
 import glob
 import pathlib
@@ -57,6 +60,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
@@ -172,6 +176,36 @@ public class MainActivity extends BridgeActivity {{
         }}
         return false;
     }}
+
+    /* v44: 안드로이드 하드웨어·제스처 뒤로가기 — 전체화면 지도나 시트·모달이 열려 있으면 앱을 끄지 않고
+       웹앱의 history 기록을 한 단계 되돌려 popstate 로 가장 위 오버레이부터 닫는다.
+       웹앱(__wasteHandleBack)이 닫을 오버레이가 없다고 하면(0) WebView 기록이 남아 있을 때만 한 번 되돌리고
+       아니면 기본 뒤로가기로 앱을 닫는다. */
+    @Override
+    public void onBackPressed() {{
+        try {{
+            final Bridge b = getBridge();
+            final WebView wv = (b != null) ? b.getWebView() : null;
+            if (wv != null) {{
+                wv.evaluateJavascript("(window.__wasteHandleBack ? (window.__wasteHandleBack() ? 1 : 0) : 0)", new ValueCallback<String>() {{
+                    @Override
+                    public void onReceiveValue(String value) {{
+                        if (value != null && value.indexOf('1') >= 0) return; /* 웹앱이 오버레이를 닫음(history.back → popstate) */
+                        if (wv.canGoBack()) {{ wv.goBack(); return; }}
+                        performDefaultBack();
+                    }}
+                }});
+                return;
+            }}
+        }} catch (Exception e) {{
+            /* 웹앱이 응답하지 않아도 앱이 멈추지 않게 기본 뒤로가기로 넘어간다 */
+        }}
+        super.onBackPressed();
+    }}
+
+    private void performDefaultBack() {{
+        super.onBackPressed();
+    }}
 }}
 '''
 
@@ -225,7 +259,7 @@ def patch_main_activity():
         return False
     path = pathlib.Path(files[0])
     old = path.read_text(encoding='utf-8')
-    if 'REQ_FIRST_LOCATION' in old and 'donggu_waste_prefs' in old and 'openNaverUri' in old:
+    if 'REQ_FIRST_LOCATION' in old and 'donggu_waste_prefs' in old and 'openNaverUri' in old and '__wasteHandleBack' in old:
         print('already patched ' + str(path))
         return True
     m = re.search(r'^\s*package\s+([A-Za-z0-9_.]+)\s*;', old, re.M)
