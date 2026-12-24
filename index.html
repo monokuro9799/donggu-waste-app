@@ -13,7 +13,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v40">
+<meta name="app-version" content="v41">
+<!-- v41: 정산 → 요약 '금액 확인 필요 N건 ›' / '미입력 N건 ›' → 주간 점검 모달(일반·제니스·추가 아파트 전체 · 날짜 · 구분 · 주소/동호 · 물건 · 금액 · 사유 배지 · [이동] · [이상 없음]) · '이상 없음' 확인은 별도 키 w.priceAck.<id>(초량 t2.priceAck.<id>)에 그 가격을 저장해 경고에서 빼고 [다시 표시]로 되돌림 · 가격을 다른 의심 금액으로 바꾸면 경고가 다시 뜸 · 합계·정산 내보내기는 그대로 -->
+<!-- v41: 배출신고서 임시저장 + 주행거리 동기화 — 미리보기 모달 하단 [임시저장] 버튼 · 차량번호·인라인 수정 행·주행거리를 팀 스코프 동기화 키 w.reportDraft.<날짜>·w.reportMileage.<날짜>(초량 t2.*)에 저장 · 이전 로컬 키 reportMileage.<날짜>는 범일팀 읽기 폴백(초량 미사용) · 다시 열거나 날짜를 옮기면 복원(임시저장본 불러옴 · HH:MM / 임시저장됨 · HH:MM 상태 표시) · [전날 불러오기] 버튼 · 정산 카드 '임시저장 있음' 배지 · [자동 추출로 되돌리기]는 임시저장도 삭제 -->
 <!-- v40: 네이버지도 앱 바로 열기 — Android(PWA·APK)에서 [네이버지도 열기] 클릭 시 intent:// 로 네이버지도 앱(com.nhn.android.nmap)을 먼저 열고, 앱이 없으면 S.browser_fallback_url(https://map.naver.com/...)로 폴백. PC·iOS는 기존 https 웹 URL 그대로. APK MainActivity 는 intent://·nmap:// 를 네이티브 앱으로 넘기고, AndroidManifest <queries> 에 com.nhn.android.nmap 패키지 추가 -->
 <!-- v39: 금액 입력·저장 시 자동 수거 완료 — applyPriceCommand(수거 탭·지도 전체화면 가격 시트·아파트 세대 금액 저장)에서 유효한 금액(> 0)을 저장했는데 아직 done 이 아니면 자동으로 done=true + doneAt 기록(이미 완료된 건의 doneAt 은 유지 · 0원/빈칸 저장은 자동 완료 안 함 · pp 무상 건 제외 · 접수 탭 수정 저장은 제외) -->
 <!-- v38: 지도 배율 유지한 채 핀 중심 이동 — 접수·수거 탭에서 카드/핀을 눌러도 이미 확대해 둔 배율(zoom)은 그대로 두고 중심만 그 핀으로 이동(오프라인 centerMapOn · 실시간 카카오 panTo 만 호출 · setLevel 제거) -->
@@ -1062,6 +1064,10 @@
   .rptdiff{flex:0 0 auto;display:flex;flex-direction:column;gap:3px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--card);min-width:78px;}
   .rptdiff span{font-size:11.5px;font-weight:700;color:var(--quiet);white-space:nowrap;}
   .rptdiff b{font-size:14.5px;font-weight:800;white-space:nowrap;}
+  /* v41: [전날 불러오기] — 주행거리 줄 아래 오른쪽에 작게 (입력칸 너비 유지) */
+  .rptmileacts{display:flex;justify-content:flex-end;margin-top:-4px;}
+  .rptprevbtn{min-height:36px;padding:0 12px;font-size:12px;font-weight:800;white-space:nowrap;background:var(--card);}
+  .rptprevbtn:active{transform:scale(.97);}
   .rptwarn{margin:0;padding:8px 10px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:12.5px;font-weight:700;line-height:1.4;}
   .rptwarn:empty{display:none;}
   .rptacts{display:flex;gap:8px;flex-wrap:wrap;}
@@ -1088,7 +1094,19 @@
   .rptgrand .rg{font-size:12.5px;font-weight:700;white-space:nowrap;}
   .rptgrand .rg b{font-size:14.5px;font-weight:800;margin-left:4px;}
   .rptfootnote{margin:0;}
-  .sheet.reportsheet .sheetfoot{position:sticky;bottom:0;z-index:2;background:var(--card);padding:8px 0 2px;}
+  .sheet.reportsheet .sheetfoot{position:sticky;bottom:0;z-index:2;background:var(--card);padding:8px 0 2px;flex-wrap:nowrap;gap:6px;}
+  /* v41: 배출신고서 임시저장 버튼 · 상태 표시 — 좁은 화면에서도 3버튼 한 줄 */
+  .sheet.reportsheet .sheetfoot .sbtn{flex:0 1 auto;min-width:0;padding:0 10px;font-size:13px;white-space:nowrap;}
+  .sheet.reportsheet .sheetfoot #rptExportBtn{flex:1 1 auto;}
+  .rptdraftbtn{background:var(--fill);color:var(--text);}
+  .rptdraftstat{margin-left:auto;align-self:center;font-size:11.5px;font-weight:800;color:var(--green);white-space:nowrap;}
+  .rptdraftstat:empty{display:none;}
+  .rptdraftbadge{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:999px;background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;font-size:11.5px;font-weight:800;white-space:nowrap;}
+  @media (prefers-color-scheme: dark){
+    .rptdraftbadge{background:rgb(21 128 61 / .22);color:#86EFAC;}
+    .rptdraftstat{color:#86EFAC;}
+  }
+  html.large-text .sheet.reportsheet .sheetfoot .sbtn{font-size:14.5px;padding:0 8px;}
   @media (prefers-color-scheme: dark){
     .reportopenbtn{background:#EBF3FF;color:#14181F;}
     .rptpay.rptpay-acct{background:rgb(59 130 246 / .22);color:#93C5FD;}
@@ -1194,6 +1212,53 @@
   .settlealert.suspect{background:#FEF2F2;color:#DC2626;box-shadow:inset 0 0 0 1px #FCA5A5;cursor:pointer;}
   .settlealert.ok{background:var(--fill);color:var(--green);box-shadow:inset 0 0 0 1px rgb(31 122 77 / .35);}
   .settlealert:active{transform:scale(.97);}
+  /* v41: 정산 금액 확인 필요 · 미입력 점검 모달 */
+  .auditmodal{display:flex;flex-direction:column;gap:10px;min-width:0;}
+  .auditweek{margin:0;font-size:12.5px;font-weight:800;color:var(--quiet);line-height:1.35;}
+  .auditlist{display:flex;flex-direction:column;gap:8px;min-width:0;}
+  .auditrow{background:var(--fill);border-radius:14px;padding:10px 12px;min-width:0;box-shadow:inset 0 0 0 1px rgb(17 18 20 / .06);}
+  .auditrow.acked{opacity:.86;}
+  .auditrowtop{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:4px;}
+  .auditdate{font-size:13px;font-weight:800;color:var(--text);}
+  .auditsrc{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:999px;background:var(--card);color:var(--text);font-size:11.5px;font-weight:800;box-shadow:inset 0 0 0 1px rgb(17 18 20 / .1);}
+  .auditsrc.zenith{background:#EDE9FE;color:#6D28D9;}
+  .auditsrc.apt{background:#E0F2FE;color:#0369A1;}
+  .auditbadge{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:800;}
+  .auditbadge.susbadge{background:#FEF2F2;color:#DC2626;box-shadow:inset 0 0 0 1px #FCA5A5;}
+  .auditbadge.ackbadge{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .auditbadge.missbadge{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
+  .auditaddr{margin:0;font-size:15px;font-weight:700;color:var(--text);line-height:1.35;letter-spacing:-0.01em;word-break:keep-all;overflow-wrap:anywhere;}
+  .auditdesc{margin:2px 0 0;font-size:13px;color:var(--quiet);line-height:1.4;overflow-wrap:anywhere;}
+  .auditrowfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;}
+  .auditprice{font-size:15px;font-weight:800;color:var(--text);white-space:nowrap;}
+  .auditprice.sus{color:#DC2626;}
+  .auditprice.ack{color:#15803D;}
+  .auditprice.miss{color:#B45309;}
+  .auditacts{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;}
+  .auditacts .pill{min-height:40px;padding:0 12px;font-size:13px;font-weight:800;}
+  .auditgotobtn{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px rgb(17 18 20 / .14);}
+  .auditackbtn{background:#FEF2F2;color:#DC2626;box-shadow:inset 0 0 0 1px #FCA5A5;}
+  .auditunackbtn{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
+  .auditsection{display:flex;flex-direction:column;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid rgb(17 18 20 / .09);}
+  .auditseclab{margin:0;font-size:12.5px;font-weight:800;color:var(--quiet);line-height:1.4;}
+  .auditseclab b{color:var(--text);}
+  .auditempty{margin:4px 0;padding:16px 12px;border-radius:14px;background:var(--fill);color:var(--quiet);font-size:14px;font-weight:700;text-align:center;}
+  .auditnote{margin:2px 0 0;font-size:12px;color:var(--quiet);line-height:1.45;}
+  .auditnote b{color:var(--text);}
+  .irow.jump,.zitem.jump{animation:rowjump 1.8s ease-out;}
+  @media (prefers-color-scheme: dark){
+    .auditsrc.zenith{background:rgb(124 58 237 / .25);color:#C4B5FD;}
+    .auditsrc.apt{background:rgb(3 105 161 / .25);color:#7DD3FC;}
+    .auditbadge.susbadge,.auditackbtn{background:rgb(220 38 38 / .2);color:#FCA5A5;}
+    .auditbadge.ackbadge{background:rgb(21 128 61 / .22);color:#86EFAC;}
+    .auditbadge.missbadge,.auditunackbtn{background:rgb(217 119 6 / .2);color:#FCD34D;}
+    .auditprice.sus{color:#FCA5A5;}
+    .auditprice.ack{color:#86EFAC;}
+    .auditprice.miss{color:#FCD34D;}
+  }
+  html.large-text .auditaddr{font-size:18px;}
+  html.large-text .auditprice{font-size:18px;}
+  html.large-text .auditacts .pill{font-size:15.5px;min-height:46px;}
   .settleacts{display:flex;margin:10px 0 0;}
   .settlecopybtn{flex:1 1 auto;min-height:44px;font-size:13.5px;font-weight:800;}
   @media (prefers-color-scheme: dark){
@@ -1872,7 +1937,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v40 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v41 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -1902,6 +1967,7 @@
      w.price.<id>           가격 숫자 문자열 (예: "15000") | 삭제 (수거·접수 공용)
      w.payMethod.<id>       "cash" | "card" | "transfer" | 삭제 (가격 결제 방법)
      w.transferPaid.<id>    "1" | 삭제 (v19: 송금 입금 확인 — 별도 키 · 키 삭제 = 입금 대기 · 기존 데이터/키는 건드리지 않음 · v20: 금액 미입력 송금 건은 입금 칩·송금 대조에서 제외, 수거 전 건은 '수거 전' 배지)
+     w.priceAck.<id>        가격 숫자 문자열 | 삭제 (v41: 금액 확인 필요 '이상 없음' 확인 — 별도 키 · 저장값 == 현재 normPrice(가격) 일 때만 경고 제외 · 키 삭제 = 다시 표시 · 기존 데이터/키는 건드리지 않음)
      * createdAt은 한국 시간 ISO 문자열(예: "2026-12-21T17:05:00+09:00")
      * 접수 탭 상단 전화·문자 집계(tallyCount)는 수거 예정일(day)이 아니라 받은 날짜(createdAt의 한국 날짜) 기준!
      * 전화 접수는 createdAt의 한국 시각으로 오전(<12시)/오후(>=12시)를 나눠 센다 (시각 없는 날짜만 있으면 오전).
@@ -1964,6 +2030,9 @@ var K = {
   price: function (id) { return 'w.price.' + id; },
   payMethod: function (id) { return 'w.payMethod.' + id; },
   transferPaid: function (id) { return 'w.transferPaid.' + id; },
+  priceAck: function (id) { return 'w.priceAck.' + id; }, /* v41: 금액 확인 필요 '이상 없음' 확인 — 팀 라우팅으로 범일 w.* / 초량 t2.* 자동 분리 */
+  reportMileage: function (day) { return 'w.reportMileage.' + day; }, /* v41: 배출신고서 주행거리 — 팀 스코프 동기화(초량 t2.* 자동) */
+  reportDraft: function (day) { return 'w.reportDraft.' + day; }, /* v41: 배출신고서 임시저장 — 팀 스코프 동기화(초량 t2.* 자동) */
   sort: 'w.sort'
 };
 
@@ -1975,7 +2044,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v40'; /* v40: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v41'; /* v41: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -5605,7 +5674,7 @@ function deleteItemById(id) {
       if (rest.length) sSet(K.addedIds(m[1]), JSON.stringify(rest)); else sDel(K.addedIds(m[1]));
     });
   }
-  [K.done(id), K.doneAt(id), K.status(id), K.statusAt(id), K.price(id), K.payMethod(id), K.transferPaid(id), K.pay(id), K.edit(id), K.tag(id), K.memo(id), K.hide(id)].forEach(function (k) { sDel(k); });
+  [K.done(id), K.doneAt(id), K.status(id), K.statusAt(id), K.price(id), K.payMethod(id), K.transferPaid(id), K.priceAck(id), K.pay(id), K.edit(id), K.tag(id), K.memo(id), K.hide(id)].forEach(function (k) { sDel(k); });
   lsKeys().forEach(function (k) {
     var m = /^w\.order\.(\d{4}-\d{2}-\d{2})$/.exec(k);
     if (!m) return;
@@ -5987,7 +6056,7 @@ function intakeRowHtml(v) {
   var priceBtn = (!isPpView(v) && ipriceLabel)
     ? '<button type="button" class="pill pricepill has' + priceMethodClass(v.payMethod) + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(ipriceLabel) + '">' + esc(ipriceLabel) + '</button>'
     : ''; /* v32: PP는 무상 — 가격 버튼 없음(예전에 들어간 가격도 숨김) */
-  return '<article class="irow" id="irow-' + esc(v.id) + '" data-intake-row="' + esc(v.id) + '" data-id="' + esc(v.id) + '">'
+  return '<article class="irow' + (ui.jumpId === v.id ? ' jump' : '') + '" id="irow-' + esc(v.id) + '" data-intake-row="' + esc(v.id) + '" data-id="' + esc(v.id) + '">'
     + '<div class="irowtop">' + flags + '</div>'
     + '<button type="button" class="iaddr" data-intake-map="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 지도에서 보기">' + esc(v.address) + '</button>'
     + (meta.length ? '<p class="imeta">' + meta.join('<span class="sep">·</span>') + '</p>' : '')
@@ -6884,7 +6953,7 @@ function renderZenithHead() {
 }
 function zenithRowHtml(z) {
   var del = ui.zenithDelId === z.id;
-  return '<article class="zitem' + (z.done ? ' zdoneitem' : '') + '" id="zrow-' + esc(z.id) + '" data-zenith-row="' + esc(z.id) + '" data-id="' + esc(z.id) + '" data-dong="' + z.dong + '">'
+  return '<article class="zitem' + (z.done ? ' zdoneitem' : '') + (ui.jumpId === z.id ? ' jump' : '') + '" id="zrow-' + esc(z.id) + '" data-zenith-row="' + esc(z.id) + '" data-id="' + esc(z.id) + '" data-dong="' + z.dong + '">'
     + '<div class="zunit">'
     + '<button type="button" class="zhobtn" data-intake-map="' + esc(aptStopIdFor('zenith', '', z.day)) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 지도에서 보기') + '">' + esc(z.ho) + '호</button>'
     + '<button type="button" class="pill pricepill' + (z.price ? ' has' + priceMethodClass(z.payMethod) : '') + '" data-zenith-price="' + esc(z.id) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 가격 ' + (fmtPriceLabel(z.price, z.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(z.price, z.payMethod) || '금액 입력') + '</button>'
@@ -7103,6 +7172,7 @@ function deleteZenithItemById(id) {
   if (ids.length) sSet(K.zenithIds(z.day), JSON.stringify(ids)); else sDel(K.zenithIds(z.day));
   sDel(K.zenithItem(id));
   sDel(K.transferPaid(id));
+  sDel(K.priceAck(id)); /* v41: 이상 없음 확인도 함께 정리 */
   ui.zenithDelId = null;
   if (ui.intakeDay === z.day) { renderZenithHead(); renderZenithGroupChips(); renderZenithList(); renderIntakeDayCard(); renderTally(); renderIntakeChips(); renderPriceSummaries(); renderIntakeMap(); }
   toast(z.dong + '동 ' + z.ho + '호를 삭제했어요');
@@ -7383,13 +7453,36 @@ function settlePriceSuspect(n) {
   if (n % 10 !== 0) return true;
   return false;
 }
+/* v41: 금액 확인 필요 사유 배지 — 10만 원 이상 / 끝자리 1~9원 (둘 다면 둘 다) */
+function settleSuspectReasons(n) {
+  var r = [];
+  if (n >= 100000) r.push('10만 원 이상');
+  if (n % 10 !== 0) r.push('끝자리 1~9원');
+  return r;
+}
+/* ---------------- v41: '이상 없음' 확인 저장 (별도 키 w.priceAck.<id> · 초량팀은 자동 t2.priceAck.<id>) ----------------
+   - 기존 w.addedItem.* · w.zenithItem.* · w.aptUnit.* · w.price.* · w.payMethod.* 는 전혀 건드리지 않고,
+     '이 금액이 맞다'고 확인한 가격(정규화 숫자 문자열 normPrice(v.price))만 별도 키에 저장한다.
+   - 저장값과 지금 가격이 같을 때만 확인된 것으로 본다 → 가격을 다른 의심 금액으로 바꾸면 경고가 다시 뜬다.
+   - w.* 팀 스코프 키라 physKey·sGet/sSet/sDel 로 범일팀 w.* / 초량팀 t2.* 자동 분리(서로 무간섭) ·
+     클라우드 동기화·3-way 병합·백업에도 기존 w.* 키와 똑같이 포함된다. 합계·정산 내보내기는 바뀌지 않는다. */
+function priceAckOf(id) { return id ? String(sGet(K.priceAck(id)) || '') : ''; }
+function priceAckMatch(v) {
+  if (!v || !v.id) return false;
+  var cur = normPrice(v.price);
+  return !!cur && priceAckOf(v.id) === cur;
+}
+function priceAckIs(v) { return priceAckMatch(v); }
 function settleDayAudit(dayKey) {
-  var a = { day: dayKey, missing: 0, suspect: 0 };
+  var a = { day: dayKey, missing: 0, suspect: 0, acked: 0 };
   function add(v) {
     if (isPpView(v)) return; /* v32: PP는 무상 — 가격 미입력·금액 확인 필요 경고에서 제외 */
     var n = parseInt(normPrice(v.price), 10) || 0;
     if (!(n > 0)) { a.missing++; return; }
-    if (settlePriceSuspect(n)) a.suspect++;
+    if (settlePriceSuspect(n)) {
+      if (priceAckMatch(v)) a.acked++; /* v41: '이상 없음' 확인된 건은 경고에서 제외 */
+      else a.suspect++;
+    }
   }
   intakeEntries(dayKey).forEach(add);
   zenithEntries(dayKey).forEach(add);
@@ -7398,17 +7491,166 @@ function settleDayAudit(dayKey) {
 }
 function settleWeekAudit(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
-  var out = { start: start, end: settleWeekEndOf(start), missing: 0, suspect: 0, missingDay: '', suspectDay: '', days: [] };
+  var out = { start: start, end: settleWeekEndOf(start), missing: 0, suspect: 0, acked: 0, missingDay: '', suspectDay: '', days: [] };
   for (var i = 0; i < 7; i++) {
     var d = addDays(start, i);
     var a = settleDayAudit(d);
     out.days.push(a);
     out.missing += a.missing;
     out.suspect += a.suspect;
+    out.acked += a.acked;
     if (a.missing > 0 && !out.missingDay) out.missingDay = d;
     if (a.suspect > 0 && !out.suspectDay) out.suspectDay = d;
   }
   return out;
+}
+/* v41: 정산 주간 점검 목록 — 금액 확인 필요(suspect) · 미입력(missing) · 이상 없음 처리(acked) 항목을
+   일반 + 제니스 + 추가 아파트 전체에서 모아 모달에 보여 준다. */
+function settleAuditCollect(startKey) {
+  var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
+  var out = { start: start, end: settleWeekEndOf(start), suspect: [], missing: [], acked: [] };
+  function add(v, day, kind, src, addr, aptId) {
+    if (!v || !v.id || isPpView(v)) return; /* v32: PP 무상 제외 */
+    var price = normPrice(v.price);
+    var n = parseInt(price, 10) || 0;
+    var rec = {
+      id: v.id, day: day, kind: kind, source: src, aptId: aptId || '',
+      address: addr || '', goods: String(v.goods == null ? '' : v.goods),
+      memo: String(v.memo == null ? '' : v.memo),
+      price: price, n: n, reasons: [], acked: false, status: ''
+    };
+    if (!(n > 0)) { rec.status = 'missing'; rec.reasons = ['가격 미입력']; out.missing.push(rec); return; }
+    if (!settlePriceSuspect(n)) return;
+    rec.reasons = settleSuspectReasons(n);
+    if (priceAckMatch(v)) { rec.status = 'acked'; rec.acked = true; out.acked.push(rec); return; }
+    rec.status = 'suspect'; out.suspect.push(rec);
+  }
+  for (var i = 0; i < 7; i++) {
+    var d = addDays(start, i);
+    intakeEntries(d).forEach(function (v) { add(v, d, 'item', '일반', v.address || '', ''); });
+    zenithEntries(d).forEach(function (z) { add(z, d, 'zenith', '제니스', z.dong + '동 ' + z.ho + '호', ''); });
+    aptMetasForDay(d).forEach(function (a) {
+      aptUnits(a.id).forEach(function (u) { add(u, d, 'apt', a.name, u.dong + '동 ' + u.ho + '호', a.id); });
+    });
+  }
+  return out;
+}
+function settleAuditFindRec(startKey, id) {
+  if (!id) return null;
+  var col = settleAuditCollect(startKey);
+  var all = col.suspect.concat(col.acked, col.missing);
+  for (var i = 0; i < all.length; i++) { if (all[i].id === id) return all[i]; }
+  return null;
+}
+function settleAuditDateText(day) {
+  var p = String(day || '').split('-');
+  if (p.length !== 3) return String(day || '');
+  return parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + ' (' + WD_LABEL[dayOfWeek(day)] + ')';
+}
+function settleAuditDescText(rec) {
+  var g = String(rec.goods || '').trim(), m = String(rec.memo || '').trim();
+  if (g && m) return g + ' · ' + m;
+  return g || m || '내용 없음';
+}
+function settleAuditRowHtml(rec) {
+  var isSus = rec.status === 'suspect';
+  var isAck = rec.status === 'acked';
+  var badgeCls = isSus ? 'susbadge' : (isAck ? 'ackbadge' : 'missbadge');
+  var badges = (rec.reasons || []).map(function (r) { return '<span class="auditbadge ' + badgeCls + '">' + esc(r) + '</span>'; }).join('');
+  var priceHtml = (rec.n > 0) ? ('<span class="auditprice' + (isSus ? ' sus' : (isAck ? ' ack' : '')) + '">' + esc(won(rec.n)) + '</span>') : '<span class="auditprice miss">미입력</span>';
+  var btns = '<button type="button" class="pill auditgotobtn" data-sheet="auditgoto" data-audit-kind="' + esc(rec.kind) + '" data-audit-day="' + esc(rec.day) + '" data-audit-id="' + esc(rec.id) + '" data-audit-apt="' + esc(rec.aptId || '') + '" aria-label="' + esc(rec.source + ' ' + rec.address + ' 항목으로 이동') + '">이동</button>';
+  if (isSus) btns += '<button type="button" class="pill auditackbtn" data-sheet="auditack" data-audit-id="' + esc(rec.id) + '" aria-label="' + esc(rec.source + ' ' + rec.address + ' ' + won(rec.n) + ' 이상 없음으로 표시') + '">이상 없음</button>';
+  if (isAck) btns += '<button type="button" class="pill auditunackbtn" data-sheet="auditunack" data-audit-id="' + esc(rec.id) + '" aria-label="' + esc(rec.source + ' ' + rec.address + ' 경고 다시 표시') + '">다시 표시</button>';
+  return '<article class="auditrow' + (isAck ? ' acked' : '') + '" id="auditrow-' + esc(rec.id) + '" data-audit-row="' + esc(rec.id) + '" data-audit-kind="' + esc(rec.kind) + '" data-audit-status="' + esc(rec.status) + '" data-audit-day="' + esc(rec.day) + '">'
+    + '<div class="auditrowtop"><span class="auditdate">' + esc(settleAuditDateText(rec.day)) + '</span>'
+    + '<span class="auditsrc ' + esc(rec.kind) + '">' + esc(rec.source) + '</span>' + badges + '</div>'
+    + '<p class="auditaddr">' + esc(rec.address) + '</p>'
+    + '<p class="auditdesc">' + esc(settleAuditDescText(rec)) + '</p>'
+    + '<div class="auditrowfoot">' + priceHtml + '<span class="auditacts">' + btns + '</span></div>'
+    + '</article>';
+}
+function renderSettleAuditSheet() {
+  var kind = ui.settleAuditKind === 'missing' ? 'missing' : 'suspect';
+  var start = settleWeekStartOf(ui.settleStart || todayKey());
+  var col = settleAuditCollect(start);
+  var list = kind === 'missing' ? col.missing : col.suspect;
+  var title = (kind === 'missing' ? '미입력 ' : '금액 확인 필요 ') + list.length + '건';
+  $('sheetTitle').textContent = title + ' · ' + settleWeekRangeText(start);
+  var html = '<div class="auditmodal" id="settleAuditModal" data-audit-mode="' + esc(kind) + '">';
+  html += '<p class="auditweek">' + esc(teamLabel(activeTeam())) + ' · ' + esc(settleWeekRangeText(start)) + '</p>';
+  if (list.length) {
+    html += '<div class="auditlist" id="settleAuditList">' + list.map(settleAuditRowHtml).join('') + '</div>';
+  } else {
+    html += '<p class="auditempty" id="settleAuditEmpty">' + (kind === 'missing' ? '미입력 항목이 없어요.' : '금액 확인 필요 항목이 없어요.') + '</p>';
+  }
+  if (kind === 'suspect') {
+    if (col.acked.length) {
+      html += '<section class="auditsection" id="settleAuditAcked"><p class="auditseclab">이상 없음 처리된 건 <b>' + col.acked.length + '건</b> · 금액이 그대로면 경고에 뜨지 않아요</p>'
+        + '<div class="auditlist ackedlist">' + col.acked.map(settleAuditRowHtml).join('') + '</div></section>';
+    }
+    html += '<p class="auditnote">금액이 맞으면 <b>이상 없음</b>을 눌러 경고를 끌 수 있어요. 가격을 다른 금액으로 바꾸면 다시 표시돼요.</p>';
+  } else {
+    html += '<p class="auditnote">[이동]을 누르면 그 날짜 · 구분(일반 · 제니스 · 아파트)의 항목으로 바로 가요. 미입력은 금액을 넣어야 사라져요.</p>';
+  }
+  html += '</div>';
+  $('sheetBody').innerHTML = html;
+  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
+}
+function openSettleAudit(kind) {
+  ui.settleAuditKind = (kind === 'missing') ? 'missing' : 'suspect';
+  openSheet('settleAudit', ui.settleAuditKind);
+  renderSettleAuditSheet();
+}
+/* v41: 모달 '이동' — 모달을 닫고 정확한 날짜 · 구분 탭(일반 / 제니스 / 그 아파트)으로 가서 그 항목을 강조·스크롤 */
+function settleAuditGoto(kind, day, id, aptId) {
+  if (!id || !parseDayKey(day)) return;
+  closeSheet();
+  clearSearchInput();
+  ui.mode = 'intake'; ssSet('w.mode', 'intake');
+  ui.intakeDay = day; ui.weekStart = mondayOf(day);
+  ui.intakePayFilter = 'all';
+  ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
+  ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
+  var k = (kind === 'zenith') ? 'zenith' : (kind === 'apt' ? 'apt' : 'item');
+  if (k === 'zenith') { ui.aptTab = null; ui.zenithTab = 'zenith'; }
+  else if (k === 'apt') {
+    var am = aptId ? aptMeta(aptId) : null;
+    ui.aptTab = (am && am.day === day) ? aptId : null;
+    ui.zenithTab = 'general';
+  } else { ui.aptTab = null; ui.zenithTab = 'general'; }
+  /* v18: 수거 탭 선택 날짜 동기화 */
+  if (ui.day !== day) { ui.day = day; ui.selectedId = null; ui.aptPinSel = null; ssSet('w.day', day); }
+  ui.jumpId = id;
+  applyModeUI();
+  renderIntake();
+  var rowId = (k === 'zenith' ? 'zrow-' : (k === 'apt' ? 'arow-' : 'irow-')) + id;
+  var row = $(rowId);
+  if (row && row.scrollIntoView) { try { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+  if (typeof setTimeout === 'function') {
+    setTimeout(function () { if (ui.jumpId === id) ui.jumpId = null; }, 2000);
+  }
+  var sub = (k === 'zenith') ? '제니스' : (k === 'apt' && ui.aptTab && aptMeta(ui.aptTab) ? aptMeta(ui.aptTab).name : '일반');
+  toast(fullDayLabel(day) + ' ' + sub + ' 항목으로 이동했어요');
+}
+/* v41: [이상 없음] — 지금 가격을 확인값으로 저장해 경고에서 빼고, [다시 표시] — 저장값을 지워 경고를 되살린다 */
+function settleAuditAck(id) {
+  var rec = settleAuditFindRec(ui.settleStart, id);
+  if (!rec || rec.status !== 'suspect') return;
+  var pk = physKey(K.priceAck(id));
+  if (blockReadOnlyWrite(pk)) return;
+  sSet(K.priceAck(id), rec.price);
+  toast('이상 없음으로 표시했어요 · 금액 확인 필요에서 뺐어요');
+  renderSettle();
+  renderSettleAuditSheet();
+}
+function settleAuditUnack(id) {
+  if (!id) return;
+  var pk = physKey(K.priceAck(id));
+  if (blockReadOnlyWrite(pk)) return;
+  sDel(K.priceAck(id));
+  toast('금액 확인 필요로 다시 표시했어요');
+  renderSettle();
+  renderSettleAuditSheet();
 }
 /* ---------------- v19: 송금 입금 대조 (별도 키 w.transferPaid.<id> · 초량팀은 자동 t2.transferPaid.<id>) ----------------
    - 기존 w.addedItem.* · w.zenithItem.* · w.aptUnit.* · w.price.* · w.payMethod.* 구조는 전혀 건드리지 않고,
@@ -7998,12 +8240,12 @@ function renderSettle() {
     if (t.other > 0) chips += '<span class="settlechip pother">미분류 <b>' + won(t.other) + '</b></span>';
     var alerts = '';
     if (audit.missing > 0) {
-      alerts += '<button type="button" class="settlealert missing" id="settleMissingChip" data-settle-goto="missing" data-goto-day="' + esc(audit.missingDay) + '" aria-label="미입력 ' + audit.missing + '건 · ' + esc(audit.missingDay) + ' 접수 탭으로 이동">미입력 <b>' + audit.missing + '건</b> ›</button>';
+      alerts += '<button type="button" class="settlealert missing" id="settleMissingChip" data-settle-goto="missing" data-goto-day="' + esc(audit.missingDay) + '" aria-label="미입력 ' + audit.missing + '건 · ' + esc(audit.missingDay) + ' 점검 목록 열기">미입력 <b>' + audit.missing + '건</b> ›</button>';
     } else {
       alerts += '<span class="settlealert ok" id="settleMissingChip">미입력 0건 ✓</span>';
     }
     if (audit.suspect > 0) {
-      alerts += '<button type="button" class="settlealert suspect" id="settleSuspectChip" data-settle-goto="suspect" data-goto-day="' + esc(audit.suspectDay) + '" aria-label="금액 확인 필요 ' + audit.suspect + '건 · ' + esc(audit.suspectDay) + ' 접수 탭으로 이동">금액 확인 필요 <b>' + audit.suspect + '건</b> ›</button>';
+      alerts += '<button type="button" class="settlealert suspect" id="settleSuspectChip" data-settle-goto="suspect" data-goto-day="' + esc(audit.suspectDay) + '" aria-label="금액 확인 필요 ' + audit.suspect + '건 · ' + esc(audit.suspectDay) + ' 점검 목록 열기">금액 확인 필요 <b>' + audit.suspect + '건</b> ›</button>';
     }
     sum.innerHTML = '<p class="settlelab" id="settleRangeLab">주간 정산 합계 · ' + esc(settleWeekRangeText(start)) + (cur ? ' · 이번 주' : '') + '</p>'
       + '<div class="settletotalline"><p class="settletotal" id="settleTotalNum">' + commaNum(String(t.total)) + '<span class="u">원</span></p>'
@@ -8077,7 +8319,7 @@ var REPORT_HWPX_TPL_B64 = 'UEsDBBQAAAAAAAAAIQCC8EFHEwAAABMAAAAIAAAAbWltZXR5cGVhc
    - 정산 탭 [배출신고서 (.hwpx)] → '배출신고서 검수 · 수정 미리보기' 모달(장별 10건 · 인라인 수정 · 장별 현금/카드/계좌이체/합계 실시간 검산)
    - 대상: 일반(추가 항목 포함 · 숨김 제외) + 제니스 + 추가 아파트 세대 — PP 무상(isPpView) 제외
    - 정렬: 계좌 → 현금 → 카드 (금액 미입력·결제 미정은 맨 뒤 + 경고) · 1장 정확히 10건(11건 이상이면 장 복제, 마지막 장 빈 행은 공란)
-   - 주행거리: 날짜별 로컬 키 reportMileage.<YYYY-MM-DD> (w.* · t2.* · 클라우드 무간섭) · 전일은 직전 저장 날짜의 현재 주행거리를 자동 이월 · 당일 = 현재 − 전일
+   - 주행거리: v41 부터 팀 스코프 동기화 키 w.reportMileage.<날짜>(초량 t2.reportMileage.<날짜>) · 이전 로컬 키 reportMileage.<날짜> 는 범일팀 읽기 폴백 · 전일은 직전 저장 날짜의 현재 주행거리를 자동 이월 · 당일 = 현재 − 전일 · [전날 불러오기] 버튼
    - .hwpx: 원본 빈 양식(OWPML)을 store ZIP 템플릿(base64 내장)으로 품고 클라이언트 JS 로만 조립 — 서버/API 0건 · 외부 CDN 0건 · 0원
      · 표1(주행거리): 차량번호 2452 · 전일/현재 원본 정렬 그대로 · '당일 주행거리' 칸만 가운데 정렬(CENTER paraPr 13)
      · 표2(본표): 주소·성명·품명·규격·금액·비고(계좌/현금/카드) · 수량은 빈칸
@@ -8089,7 +8331,8 @@ var REPORT_VEHICLE_DEFAULT = '2452';
 var REPORT_SPECS = ['나무류', '폐기물류', '가전류', '고철류', '매트류', '유리류', '돌류']; /* v37: 규격 7종 모두 '류' 통일 (사용자 요청) */
 var REPORT_PAY_LABELS = ['계좌', '현금', '카드'];
 var REPORT_PAGE_SIZE = 10;
-var REPORT_MILEAGE_PREFIX = 'reportMileage.';
+var REPORT_MILEAGE_PREFIX = 'reportMileage.'; /* v35~v40 로컬 키 — v41 부터는 읽기 폴백(범일팀만) · 저장은 동기화 키 w.reportMileage.<날짜> */
+var REPORT_DRAFT_PREFIX = 'reportDraft.'; /* v41: 배출신고서 임시저장 논리 키 접두사 — sGet/sSet 로 팀 스코프 동기화(범일 w.reportDraft.<날짜> / 초량 t2.reportDraft.<날짜>) */
 var REPORT_COMPLEX_RE = /(아파트|빌라|타워|센트럴|리원|아름빌|제니스|뉴타운|삼정|포세이돈|오션브릿지|동일타워|영동리원|렉슬|한성|미라주|드림타운|그린코아|맨션|오피스텔|주공|자이|힐스테이트|푸르지오|래미안|e편한세상|코아|빌딩)/;
 var REPORT_FEE_MATCH = {
   '선반': ['책꽂이', ''],
@@ -8120,7 +8363,7 @@ var REPORT_FEE_MATCH = {
   '의자': ['의자', '']
 };
 var REPORT_FEE_NONE = { '블라인드': 1, '장난감': 1 };
-var REPORT = { day: null, vehicle: REPORT_VEHICLE_DEFAULT, prev: '', cur: '', rows: [] };
+var REPORT = { day: null, vehicle: REPORT_VEHICLE_DEFAULT, prev: '', cur: '', rows: [], draftState: '', draftAt: '' };
 var REPORT_B64_TABLE = null;
 var REPORT_TPL_CACHE = null;
 
@@ -8149,31 +8392,136 @@ function reportDayMileageText(prev, cur) {
   return commaNum(d) + ' (㎞)';
 }
 
-/* ---------------- 주행거리 저장 (날짜별 로컬 키 · w.* · t2.* · 클라우드 무간섭) ---------------- */
+/* ---------------- 주행거리 저장 (v41: 팀 스코프 동기화 키 w.reportMileage.<날짜> · 초량 t2.reportMileage.<날짜> · 이전 로컬 키 reportMileage.<날짜> 읽기 폴백) ---------------- */
 function reportLoadMileage(dayKey) {
-  var o = parseJSON(rawGet(reportMileageKey(dayKey))) || {};
+  var o = parseJSON(sGet(K.reportMileage(dayKey)));
+  /* v41: v35~v40 로컬 키(reportMileage.<날짜>) 호환 — 동기화 키가 없을 때만 읽고, 범일팀에만 적용(초량팀으로 넘기지 않음) */
+  if (!o && activeTeam() !== 'choryang') o = parseJSON(rawGet(reportMileageKey(dayKey)));
+  o = (o && typeof o === 'object') ? o : {};
   var prev = reportDigits(o.prev), cur = reportDigits(o.cur);
   if (prev === '') prev = reportPrevCurMileage(dayKey);
   return { prev: prev, cur: cur };
 }
 function reportPrevCurMileage(dayKey) {
-  /* 직전 저장된 날짜의 '현재 주행거리'를 전일로 자동 이월 */
+  /* 직전 저장된 날짜의 '현재 주행거리'를 전일로 자동 이월 — 현재 팀의 동기화 키(w.reportMileage.*) + 범일팀은 이전 로컬 키(reportMileage.*) 도 본다 */
   var bestDay = '', bestCur = '';
-  lsPhysicalKeys().forEach(function (k) {
-    var m = /^reportMileage\.(\d{4}-\d{2}-\d{2})$/.exec(k);
-    if (!m || !parseDayKey(m[1])) return;
-    if (m[1] >= dayKey || m[1] <= bestDay) return;
-    var o = parseJSON(rawGet(k)) || {};
-    var c = reportDigits(o.cur);
-    if (c !== '') { bestDay = m[1]; bestCur = c; }
+  function consider(day, curVal) {
+    if (!parseDayKey(day) || day >= dayKey || day <= bestDay) return;
+    var c = reportDigits(curVal);
+    if (c !== '') { bestDay = day; bestCur = c; }
+  }
+  lsKeys().forEach(function (k) {
+    var m = /^w\.reportMileage\.(\d{4}-\d{2}-\d{2})$/.exec(k);
+    if (!m) return;
+    var o = parseJSON(sGet(k)) || {};
+    consider(m[1], o.cur);
   });
+  if (activeTeam() !== 'choryang') {
+    lsPhysicalKeys().forEach(function (k) {
+      var m = /^reportMileage\.(\d{4}-\d{2}-\d{2})$/.exec(k);
+      if (!m) return;
+      var o = parseJSON(rawGet(k)) || {};
+      consider(m[1], o.cur);
+    });
+  }
   return bestCur;
 }
 function reportSaveMileage(dayKey, prev, cur) {
   if (!parseDayKey(dayKey)) return;
   prev = reportDigits(prev); cur = reportDigits(cur);
-  if (prev === '' && cur === '') { rawDel(reportMileageKey(dayKey)); return; }
-  rawSet(reportMileageKey(dayKey), JSON.stringify({ prev: prev, cur: cur }));
+  if (prev === '' && cur === '') { sDel(K.reportMileage(dayKey)); return; }
+  sSet(K.reportMileage(dayKey), JSON.stringify({ prev: prev, cur: cur }));
+}
+/* ---------------- v41: 배출신고서 임시저장 (팀 스코프 동기화 키 w.reportDraft.<날짜> · 초량 t2.reportDraft.<날짜>)
+   - 기존 sGet/sSet/sDel 팀 라우팅을 그대로 타서 PC·웹·APK 간에 자동 동기화·3-way 병합·백업에 포함된다.
+   - 저장 내용: { vehicle: REPORT.vehicle, rows: REPORT.rows, savedAt: 한국 ISO 시각 } — 차량번호 · 인라인 수정한 행 전부 · 주행거리는 w.reportMileage.<날짜> 에 함께 저장.
+   - 다시 열거나 날짜를 옮겼을 때 임시저장본이 있으면 차량번호·행을 그대로 복원하고 상태 표시를 띄운다. [자동 추출로 되돌리기]는 임시저장도 삭제. */
+function reportDraftKey(dayKey) {
+  if (!parseDayKey(dayKey)) return '';
+  return REPORT_DRAFT_PREFIX + dayKey; /* 논리 키 — sGet/sSet/sDel 이 범일 w.* / 초량 t2.* 로 라우팅 */
+}
+function reportDraftLoad(dayKey) {
+  var dk = reportDraftKey(dayKey); if (!dk) return null;
+  var o = parseJSON(sGet(K.reportDraft(dayKey)));
+  if (!o || typeof o !== 'object') return null;
+  var srcRows = Array.isArray(o.rows) ? o.rows : [];
+  var rows = [];
+  srcRows.forEach(function (r) {
+    if (!r || typeof r !== 'object') return;
+    var x = {};
+    for (var kk in r) { if (Object.prototype.hasOwnProperty.call(r, kk)) x[kk] = r[kk]; }
+    x.amount = reportDigits(x.amount);
+    rows.push(x);
+  });
+  return {
+    vehicle: String(o.vehicle == null ? '' : o.vehicle).trim() || REPORT_VEHICLE_DEFAULT,
+    rows: rows,
+    savedAt: String(o.savedAt || '')
+  };
+}
+function reportDraftSave(dayKey) {
+  var dk = reportDraftKey(dayKey); if (!dk) return '';
+  var savedAt = kstIsoNow();
+  var vehicle = String(REPORT.vehicle == null ? '' : REPORT.vehicle).trim() || REPORT_VEHICLE_DEFAULT;
+  var rows = [];
+  (REPORT.rows || []).forEach(function (r) {
+    if (!r || typeof r !== 'object') return;
+    var x = {};
+    for (var kk in r) { if (Object.prototype.hasOwnProperty.call(r, kk)) x[kk] = r[kk]; }
+    rows.push(x);
+  });
+  sSet(K.reportDraft(dayKey), JSON.stringify({ vehicle: vehicle, rows: rows, savedAt: savedAt }));
+  REPORT.vehicle = vehicle;
+  return savedAt;
+}
+function reportDraftDelete(dayKey) {
+  var dk = reportDraftKey(dayKey); if (!dk) return;
+  sDel(K.reportDraft(dayKey));
+}
+function reportDraftTimeText(savedAt) {
+  var m = /T(\d{2}):(\d{2})/.exec(String(savedAt || ''));
+  return m ? (m[1] + ':' + m[2]) : '';
+}
+function reportDraftStatusText() {
+  if (REPORT.draftState !== 'saved' && REPORT.draftState !== 'loaded') return '';
+  var t = reportDraftTimeText(REPORT.draftAt);
+  return (REPORT.draftState === 'saved' ? '임시저장됨' : '임시저장본 불러옴') + (t ? ' · ' + t : '');
+}
+function reportApplyDay(day) {
+  REPORT.day = day; ui.reportDay = day;
+  var draft = reportDraftLoad(day);
+  if (draft) {
+    REPORT.vehicle = draft.vehicle;
+    REPORT.rows = draft.rows;
+    REPORT.draftState = 'loaded';
+    REPORT.draftAt = draft.savedAt;
+  } else {
+    REPORT.vehicle = REPORT_VEHICLE_DEFAULT;
+    REPORT.rows = reportRowsForDay(day);
+    REPORT.draftState = '';
+    REPORT.draftAt = '';
+  }
+  var m = reportLoadMileage(day);
+  REPORT.prev = m.prev; REPORT.cur = m.cur;
+}
+function reportSaveDraftFromModal() {
+  if (!REPORT.day) return;
+  reportSaveMileage(REPORT.day, REPORT.prev, REPORT.cur);
+  var savedAt = reportDraftSave(REPORT.day);
+  REPORT.draftState = 'saved';
+  REPORT.draftAt = savedAt || kstIsoNow();
+  renderReportModal();
+  toast('임시저장했어요');
+}
+/* v41: [전날 불러오기] — 어제(직전 저장 날짜)의 현재 주행거리를 오늘 전일 칸으로 다시 불러온다 */
+function reportPrevFromEarlier() {
+  if (!REPORT.day) return;
+  var p = reportPrevCurMileage(REPORT.day);
+  if (p === '') { toast('불러올 전날 주행거리가 없어요'); return; }
+  REPORT.prev = p;
+  reportSaveMileage(REPORT.day, REPORT.prev, REPORT.cur);
+  renderReportModal();
+  toast('전날 주행거리 ' + commaNum(p) + '㎞ 불러왔어요');
 }
 
 /* ---------------- 공식 수수료표(FEE_TABLE) 단독 기준가 · ' 외' · 규격 분류 ---------------- */
@@ -8823,8 +9171,11 @@ function renderSettleReport() {
   var t = reportTotalsOf(rows);
   var hint = rows.length ? (fullDayLabel(day) + ' · ' + rows.length + '건 · 현금 ' + won(t.cash) + ' · 카드 ' + won(t.card) + ' · 계좌 ' + won(t.transfer) + ' · 합계 ' + won(t.sum))
     : (fullDayLabel(day) + ' · 이 날짜에 유료 접수 건이 없어요');
+  var _draft = reportDraftLoad(day);
+  var _draftT = _draft ? reportDraftTimeText(_draft.savedAt) : '';
+  var draftBadge = _draft ? (' <span class="rptdraftbadge" id="settleReportDraftBadge">임시저장 있음' + (_draftT ? ' · ' + esc(_draftT) : '') + '</span>') : '';
   box.innerHTML = '<h2 class="settlelab" id="settleReportTitle">대형폐기물 배출신고서 (.hwpx)</h2>'
-    + '<p class="reporthint" id="settleReportHint">' + esc(hint) + '</p>'
+    + '<p class="reporthint" id="settleReportHint">' + esc(hint) + draftBadge + '</p>'
     + '<div class="settleacts"><button type="button" class="pill reportopenbtn" id="reportOpenBtn" data-report-open="1" aria-label="' + esc(fullDayLabel(day) + ' 배출신고서 검수 · 수정 미리보기 열기') + '">배출신고서 (.hwpx)</button></div>';
 }
 function reportPageTotalsInnerHtml(pi) {
@@ -8887,26 +9238,25 @@ function renderReportModal() {
     + '<label class="rptf"><span>현재 (㎞)</span><input id="rptCur" type="text" inputmode="numeric" maxlength="7" data-rf="cur" value="' + esc(REPORT.cur) + '" placeholder="0" aria-label="현재 주행거리 (㎞)"></label>'
     + '<div class="rptdiff"><span>당일 (㎞)</span><b id="rptDay">' + esc(reportDayMileageHtml()) + '</b></div>'
     + '</div>'
+    + '<div class="rptmileacts"><button type="button" class="pill rptprevbtn" id="rptPrevBtn" data-sheet="reportprev" aria-label="전날 주행거리 불러오기">전날 불러오기</button></div>'
     + '<p class="rptwarn" id="rptWarn">' + esc(reportWarnHtml()) + '</p>'
-    + '<div class="rptacts"><button type="button" class="pill" id="rptResetBtn" data-sheet="reportreset" aria-label="자동 추출 결과로 되돌리기">자동 추출로 되돌리기</button></div>'
+    + '<div class="rptacts"><button type="button" class="pill" id="rptResetBtn" data-sheet="reportreset" aria-label="자동 추출 결과로 되돌리기">자동 추출로 되돌리기</button>'
+    + '<span class="rptdraftstat" id="rptDraftStat">' + esc(reportDraftStatusText()) + '</span></div>'
     + '</div>';
   html += '<div class="rptpages" id="rptPages">';
   pages.forEach(function (pg, pi) { html += reportPageHtml(pg, pi); });
   html += '</div>';
   html += '<div class="rptgrand" id="rptGrand">' + reportGrandInnerHtml() + '</div>';
-  html += '<p class="reporthint rptfootnote">한글(.hwpx)로 내보내면 이 내용 그대로 배출신고서 양식(1장 10건)에 들어가요. 날짜를 바꾸거나 [자동 추출로 되돌리기]를 누르면 수정한 내용은 초기화돼요.</p>';
+  html += '<p class="reporthint rptfootnote">한글(.hwpx)로 내보내면 이 내용 그대로 배출신고서 양식(1장 10건)에 들어가요. [임시저장]을 누르면 차량번호·수정 내용·주행거리가 이 날짜에 저장돼 다시 열어도 그대로 이어져요. [자동 추출로 되돌리기]를 누르면 수정한 내용과 임시저장이 지워져요.</p>';
   html += '</div>';
   $('sheetBody').innerHTML = html;
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>'
+    + '<button type="button" class="sbtn rptdraftbtn" id="rptDraftBtn" data-sheet="reportdraft" aria-label="배출신고서 현재 상태 임시저장">임시저장</button>'
     + '<button type="button" class="sbtn primary" id="rptExportBtn" data-sheet="reportexport" aria-label="배출신고서 한글(.hwpx) 파일로 내보내기">한글(.hwpx) 내보내기</button>';
 }
 function openReportModal(day) {
   if (!parseDayKey(day)) day = reportSelectedDay();
-  REPORT.day = day; ui.reportDay = day;
-  REPORT.vehicle = REPORT_VEHICLE_DEFAULT;
-  REPORT.rows = reportRowsForDay(day);
-  var m = reportLoadMileage(day);
-  REPORT.prev = m.prev; REPORT.cur = m.cur;
+  reportApplyDay(day);
   openSheet('report', null);
   var sh = $('sheet'); if (sh && sh.classList && sh.classList.add) sh.classList.add('reportsheet');
   renderReportModal();
@@ -8915,15 +9265,14 @@ function reportShiftDay(dir) {
   if (!REPORT.day) return;
   var nd = addDays(REPORT.day, dir || 1);
   if (!parseDayKey(nd)) return;
-  REPORT.day = nd; ui.reportDay = nd;
-  REPORT.vehicle = REPORT_VEHICLE_DEFAULT;
-  REPORT.rows = reportRowsForDay(nd);
-  var m = reportLoadMileage(nd);
-  REPORT.prev = m.prev; REPORT.cur = m.cur;
+  reportApplyDay(nd);
   renderReportModal();
 }
 function reportResetRows() {
   if (!REPORT.day) return;
+  reportDraftDelete(REPORT.day);
+  REPORT.draftState = ''; REPORT.draftAt = '';
+  REPORT.vehicle = REPORT_VEHICLE_DEFAULT;
   REPORT.rows = reportRowsForDay(REPORT.day);
   renderReportModal();
   toast('자동 추출 결과로 되돌렸어요');
@@ -9658,7 +10007,7 @@ function aptHeaderHtml(a) {
 }
 function aptUnitRowHtml(a, u) {
   var del = ui.aptUnitDelId === u.id;
-  return '<article class="zitem aunit' + (u.done ? ' zdoneitem' : '') + '" id="arow-' + esc(u.id) + '" data-apt-unit-row="' + esc(u.id) + '" data-id="' + esc(u.id) + '" data-dong="' + u.dong + '">'
+  return '<article class="zitem aunit' + (u.done ? ' zdoneitem' : '') + (ui.jumpId === u.id ? ' jump' : '') + '" id="arow-' + esc(u.id) + '" data-apt-unit-row="' + esc(u.id) + '" data-id="' + esc(u.id) + '" data-dong="' + u.dong + '">'
     + '<div class="zunit">'
     + '<button type="button" class="zhobtn" data-intake-map="' + esc(aptStopIdFor('apt', a.id, a.day)) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 지도에서 보기') + '">' + esc(u.ho) + '호</button>'
     + '<button type="button" class="pill pricepill' + (u.price ? ' has' + priceMethodClass(u.payMethod) : '') + '" data-apt-unit-price="' + esc(u.id) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 가격 ' + (fmtPriceLabel(u.price, u.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(u.price, u.payMethod) || '금액 입력') + '</button>'
@@ -9854,6 +10203,7 @@ function deleteAptUnitById(id) {
   if (ids.length) sSet(K.aptIds(a.id), JSON.stringify(ids)); else sDel(K.aptIds(a.id));
   sDel(K.aptUnit(id));
   sDel(K.transferPaid(id));
+  sDel(K.priceAck(id)); /* v41: 이상 없음 확인도 함께 정리 */
   ui.aptUnitDelId = null;
   if (ui.intakeDay === a.day) renderIntake();
   toast(u.dong + '동 ' + u.ho + '호를 삭제했어요');
@@ -9870,7 +10220,7 @@ function toggleAptClosed(aptId) {
 }
 function deleteAptPageById(aptId) {
   var a = aptMeta(aptId); if (!a) return;
-  aptUnits(a.id).forEach(function (u) { sDel(K.aptUnit(u.id)); sDel(K.transferPaid(u.id)); });
+  aptUnits(a.id).forEach(function (u) { sDel(K.aptUnit(u.id)); sDel(K.transferPaid(u.id)); sDel(K.priceAck(u.id)); });
   sDel(K.aptIds(a.id));
   var list = aptListIds(a.day).filter(function (x) { return x !== aptId; });
   if (list.length) sSet(K.aptList(a.day), JSON.stringify(list)); else sDel(K.aptList(a.day));
@@ -14821,7 +15171,7 @@ document.addEventListener('click', function (e) {
   if (el) { applyUpdateNow(); return; }
 
   el = t.closest('[data-settle-goto]');
-  if (el) { settleGotoIntake(el.getAttribute('data-goto-day')); return; }
+  if (el) { openSettleAudit(el.getAttribute('data-settle-goto')); return; } /* v41: 금액 확인 필요 · 미입력 점검 모달 */
 
   /* v19: 송금 입금 대조 — 입금 확인 토글 · 전체 | 미입금 | 입금 확인 필터 */
   el = t.closest('[data-transfer-paid]');
@@ -15194,6 +15544,12 @@ $('sheet').addEventListener('click', function (e) {
   var el = t.closest('[data-sheet]'); if (!el) return;
   var act = el.getAttribute('data-sheet');
   if (act === 'close') { closeSheet(); return; }
+  /* v41: 정산 금액 확인 필요 · 미입력 점검 모달 */
+  if (act === 'auditgoto') { settleAuditGoto(el.getAttribute('data-audit-kind'), el.getAttribute('data-audit-day'), el.getAttribute('data-audit-id'), el.getAttribute('data-audit-apt')); return; }
+  if (act === 'auditack') { settleAuditAck(el.getAttribute('data-audit-id')); return; }
+  if (act === 'auditunack') { settleAuditUnack(el.getAttribute('data-audit-id')); return; }
+  if (act === 'reportprev') { reportPrevFromEarlier(); return; }
+  if (act === 'reportdraft') { reportSaveDraftFromModal(); return; }
   if (act === 'reportexport') { reportExportFromModal(); return; }
   if (act === 'reportreset') { reportResetRows(); return; }
   /* v36: 팀별 연차·조퇴 표시 시트 */

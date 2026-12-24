@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v40) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v40", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v41) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v41", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -576,6 +576,23 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-32. 정산 금액 확인 필요 · 미입력 점검 모달 (v41)
+
+- **`정산 → 요약`의 `금액 확인 필요 N건 ›` 또는 `미입력 N건 ›`를 누르면 점검 모달이 열립니다** — 그 주간(금~목)의 해당 항목을 `일반` · `제니스` · 추가 아파트 전체에서 모아 한 번에 보여 줍니다. 전에는 칩을 눌러도 해당 날짜의 접수 탭(일반)만 열려 어떤 건이 문제였는지 보이지 않았습니다.
+- **항목 줄** — 날짜 `M/D (요)` · 구분 라벨(`일반` / `제니스` / 아파트 이름 예: `삼정`) · 주소(아파트·제니스는 `동-호`) · 물건(없으면 메모, 둘 다 없으면 `내용 없음`) · 금액(미입력이면 `미입력`) · 사유 배지(`10만 원 이상` · `끝자리 1~9원` · `가격 미입력`). 모두 `esc()`로 이스케이프합니다.
+- **`이동`** — 모달을 닫고 그 날짜 · 그 구분 탭(일반 / 제니스 / 해당 아파트)으로 바로 들어가며, 결제 필터 · 제니스 동 필터를 `전체`로 푸는 동시에 그 항목 줄을 잠깐 강조(`jump`)하고 화면 가운데로 스크롤합니다.
+- **`이상 없음` (금액 확인 필요만)** — 지금 금액을 확인값으로 저장해 그 건을 `금액 확인 필요`에서 뺍니다. 모두 확인하면 빨간 `금액 확인 필요` 칩이 사라집니다.
+- **`이상 없음 처리된 건 N건` · `다시 표시`** — `금액 확인 필요` 모달 아래에 확인한 건을 모아 보여 주고, `다시 표시`를 누르면 경고가 바로 되살아납니다.
+- **미입력**은 끌 수 없고 `이동`만 있습니다(금액을 넣어야 사라짐).
+- **저장(Supabase 동기화 포함)** — 별도 키 `w.priceAck.<id>`(초량팀은 `t2.priceAck.<id>` 자동 분리)에 **확인한 금액의 정규화 숫자 문자열**을 저장합니다. `w.addedItem.*` · `w.zenithItem.*` · `w.aptUnit.*` · `w.price.*` 등 기존 데이터는 전혀 건드리지 않습니다.
+- **가격이 바뀌면 경고가 다시 뜸** — 저장값과 지금 `normPrice(가격)`이 같을 때만 확인된 것으로 봅니다. 가격을 다른 의심 금액으로 바꾸면 경고가 자동으로 되살아납니다.
+- **합계·정산 내보내기·배출신고서·송금 대조는 그대로** — 점검 집계(`settleDayAudit` · `settleWeekAudit`)의 `suspect`에서 확인된 건만 뺍니다. `settleDayTotals` · `settleWeekTotals` · `settleCopyText` · `.hwpx` 내보내기는 바뀌지 않습니다. `pp`(무상) 건은 지금처럼 제외됩니다.
+- **범위 한계** — 결과를 한 줄만 보여 주는 요약에서는 확인 건 수(`acked`)만 추가됩니다. 모달에서 `다시 표시`를 누르면 동기화·백업에도 같은 키로 반영됩니다(3-way 병합은 키 이름 제약 없이 `w.*`/`t2.*`를 그대로 처리).
+- **배출신고서 임시저장 · 주행거리 동기화 (같은 v41에 포함)** — `정산 → 신고서 → 배출신고서 (.hwpx)` 미리보기 모달 하단에 **`임시저장`** 버튼을 추가했습니다. 차량번호(`REPORT.vehicle`) · 인라인 수정한 행(`REPORT.rows`) · 현재 주행거리를 한 번에 저장하고, 모달을 다시 열거나 날짜를 옮겨도 임시저장본이 있으면 그대로 복원합니다. 모달 상단에 `임시저장본 불러옴 · HH:MM` / `임시저장됨 · HH:MM` 상태가 표시되고, `정산 → 신고서` 카드에도 `임시저장 있음 · HH:MM` 배지가 붙습니다. 저장 키는 기존 팀 스코프 동기화 키를 그대로 씁니다 — 임시저장 `w.reportDraft.<날짜>`(초량 `t2.reportDraft.<날짜>`), 주행거리 `w.reportMileage.<날짜>`(초량 `t2.reportMileage.<날짜>`). PC·웹·APK 사이에 자동 동기화되고 3-way 병합·백업에도 그대로 포함됩니다. v35~v40의 로컬 키 `reportMileage.<날짜>`는 동기화 키가 비어 있을 때만 읽는 **읽기 폴백(범일팀에만 적용 — 초량팀으로 넘기지 않음)**으로 남겨 두었습니다. 주행거리 옆 **`전날 불러오기`** 버튼은 직전 저장 날짜의 `현재`를 오늘 `전일` 칸으로 다시 불러옵니다(불러올 값이 없으면 안내 토스트). `자동 추출로 되돌리기`는 임시저장을 지우고 차량번호 기본값(`2452`) · 자동 추출 행으로 되돌립니다. 하단 버튼은 좁은 화면에서도 `닫기 | 임시저장 | 한글(.hwpx) 내보내기` 한 줄로 붙습니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v41` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -659,3 +676,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 28. **v38 지도 배율 유지한 채 핀 중심 이동** — 5-29번. 접수·수거 탭 2단 화면에서 지도를 확대해 둔 상태로 카드나 핀을 누르면, 배율(`zoom`·카카오맵 `level`)은 그대로 두고 그 핀이 정중앙에 오도록 중심만 옮깁니다. 오프라인 지도는 새 `centerMapOn` 으로 `cx·cy`만 바꾸고(경계 clamp), 실시간 카카오맵은 `setLevel(4)` 을 없애고 `panTo` 만 호출합니다. `focusInlineMapPin` 을 접수·수거 탭의 카드/핀 선택 경로가 모두 함께 씁니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v37` → `v38`. 배출신고서 `.hwpx` 하단 합계표의 `현금`·`카드`·`계좌이체`·`합계` 숫자 4칸도 모두 같은 글자 크기(`charPrIDRef="11"` · 13pt · `REPORT_TOTAL_CHARPR`)로 통일했습니다.
 29. **v39 금액 입력 시 자동 수거 완료** — 5-30번. 수거 탭 인라인 금액·지도 전체화면 카드(`#fsActions`)·가격 시트에서 유효한 금액(`> 0`)을 저장했는데 아직 수거 체크가 안 된 건은 자동으로 `done=true` + `doneAt` 을 기록합니다. 이미 완료된 건의 `doneAt` 은 유지하고, `0`·빈칸 저장은 자동 완료하지 않으며, `pp` 무상 건과 접수 탭의 예정 금액 저장(`ieSave` 등)은 그대로입니다. 제니스(`w.zenithItem.*`)·추가 아파트(`w.aptUnit.*`) 세대도 같은 `applyPriceCommand` 경로에서 자동 완료됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v38` → `v39`.
 30. **v40 네이버지도 앱 바로 열기** — 5-31번. Android PWA·APK 에서 [네이버지도 열기] 클릭 시 `intent://search?query=...&appname=donggu-waste-app#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=<encodedWebUrl>;end` 로 네이버지도 앱(`com.nhn.android.nmap`)을 먼저 열고, 앱이 없으면 웹 URL(`https://map.naver.com/...`)로 폴백합니다. 고유 장소 `map.naver.com` URL 은 `intent://<host+path+query>#Intent;scheme=https;package=com.nhn.android.nmap;S.browser_fallback_url=...;end` 로 감싸고, iOS/PC 는 기존 웹 URL 을 그대로 씁니다. APK 빌드 스크립트가 `AndroidManifest.xml` `<queries>` 에 `com.nhn.android.nmap` 패키지를 추가하고 `MainActivity.java` 에 `intent://`·`nmap://` → `Intent.parseUri` → `startActivity` 처리와 브라우저 폴백을 넣습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v39` → `v40`.
+31. **v41 정산 금액 확인 필요 · 미입력 점검 모달** — 5-32번. `정산 → 요약`의 `금액 확인 필요 N건 ›` · `미입력 N건 ›` 칩을 누르면 그 주간(금~목)의 해당 항목을 `일반` · `제니스` · 추가 아파트 전체에서 모아 점검 모달로 보여 줍니다. 각 줄에 날짜 `M/D (요)` · 구분 · 주소/동호 · 물건 · 금액(미입력은 `미입력`) · 사유 배지(`10만 원 이상` · `끝자리 1~9원` · `가격 미입력`)가 보이고, `이동`은 그 날짜 · 그 구분 탭으로 가서 항목을 강조·스크롤합니다. `금액 확인 필요` 줄의 `이상 없음`은 확인한 금액을 별도 키 `w.priceAck.<id>`(초량 `t2.priceAck.<id>`)에 저장해 경고에서 빼고, 모달 아래 `이상 없음 처리된 건 N건`에서 `다시 표시`로 되돌립니다. `w.addedItem.*` 등 기존 키는 건드리지 않고 합계·정산 복사·배출신고서는 그대로입니다. 저장값과 현재 가격이 다를 때(가격 변경)에는 경고가 다시 뜹니다. 같은 v41에 **배출신고서 임시저장 · 주행거리 동기화**도 포함: 미리보기 모달 하단 `임시저장` 버튼이 차량번호·인라인 수정 행·주행거리를 팀 스코프 동기화 키 `w.reportDraft.<날짜>` · `w.reportMileage.<날짜>`(초량 `t2.*`)에 저장하고, 다시 열거나 날짜를 옮기면 복원해 `임시저장본 불러옴 · HH:MM` / `임시저장됨 · HH:MM` 상태와 `임시저장 있음` 배지를 보여 줍니다. 이전 로컬 키 `reportMileage.<날짜>`는 범일팀 읽기 폴백으로만 남기고, 주행거리 옆 `전날 불러오기` 버튼을 추가했습니다. `자동 추출로 되돌리기`는 임시저장도 지웁니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v40` → `v41`.
