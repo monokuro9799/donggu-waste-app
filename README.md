@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v52) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v52", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v53) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v53", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -745,6 +745,22 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-44. 송금 선택 시 입금자명 팝업 · 버전 배지 (v53)
+
+- **송금 선택 시 입금자명 팝업** — 전체화면 지도 카드의 결제 칩(`[data-fs-pay]`, `송금`)과 금액 입력 시트(`[data-sheet="priceset"]` 의 `송금`)를 누를 때, 그 건에 이름(`payer` 또는 `note`)이 비어 있으면 작은 팝업(`#payerPop` — 제목 `입금자명 입력` · 짧은 주소 · 입력칸 `#payerQuickInput` · `건너뛰기` / `저장`)이 열립니다.
+  - 이미 이름이 있는 건 · `현금` / `카드` · pp 무상 건은 팝업 없이 기존처럼 즉시 선택만 반영됩니다. 상시 입력 칸은 추가하지 않아 화면이 복잡해지지 않습니다.
+  - **저장** — 입력값을 trim 해서 그 건의 `payer` 로 즉시 저장합니다. 일반 항목은 기존 `setItemPayer` 그대로(노트 원본 `w.pay.<id>.payer` · 추가·접수 `w.addedItem.<id>.payer` · 초량은 `t2.*` · `v.note` 불변), 제니스는 `w.zenithItem.<id>.payer`, 아파트 세대는 `w.aptUnit.<id>.payer` 에 저장하고 토스트 `입금자명 저장했어요` 를 띄웁니다. 빈값 저장은 건너뛰기와 같습니다. `Enter` 키로도 저장됩니다.
+  - **건너뛰기** — 저장 없이 팝업만 닫고 `송금` 선택 상태는 유지합니다. 금액 입력 시트에서는 입력 중이던 금액(`#priceInput`)과 `송금` 선택이 그대로 남아 이어서 `저장`만 누르면 됩니다(전체화면 지도는 이름 배지가 바로 갱신됩니다).
+  - **뒤로가기 호환(v44)** — 팝업이 열릴 때 history 에 `{ wasteOverlay: 'payerpop' }` 한 겹을 쌓아, 뒤로가기 1번이면 팝업만 닫히고 아래 전체화면 지도나 금액 입력 시트는 유지됩니다. 바깥 탭·`Esc` 도 건너뛰기와 같습니다.
+- **버전 배지** — `<meta name="app-version">` 값을 `appVersionText()` 로 읽어 표시합니다(하드코딩 중복 없음 — 다음 판 올리면 자동 반영).
+  - 상단 헤더 제목 옆에 은은한 pill 배지(`#headVerBadge` · 연한 배경 · 얇은 테두리 · `tabular-nums`)
+  - 로그인 게이트(`#authGate`) 하단에 작게 `v53`(`#gateVerBadge`)
+  - `설정` 맨 아래에도 `버전 v53`(`#setVerLine`)
+- 기존 `v52` 팀별 송금 안내문자 양식 · `안내문자` 버튼 · 금액 입력 실시간 천 단위 쉼표는 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v53` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -840,3 +856,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 40. **v50 이전 주 미입금 알림 · 요일별 필터** — 5-41번. `정산 → 송금` 카드 상단에 직전 주(선택한 주간 `-7일`, 같은 금~목)의 미입금 건수·금액을 계산한 앰버 배너(`⚠ 이전 주 (4/28~5/4) 미입금 2건 · 62,000원 ›`)를 1건 이상일 때만 표시하고, 누르면 이전 주로 이동 + `미입금` 필터 + 요일 `전체`로 원탭 이동합니다(0건이면 숨김). 상태 필터 아래에는 요일별 필터 칩(`전체 · 금 · 월 · 화 · 수 · 목` — 요일·날짜·건수 배지, 공휴일 빨간 글씨)을 추가하고 주말(`토`·`일`)은 그 날짜에 송금 건이 1건 이상 있을 때만 자동으로 보여 줍니다. 요일을 고르면 요약 칩·상태 필터 건수·목록이 모두 그 날짜 기준으로 재계산되고, 주간 이동·팀 전환 시 요일 필터는 `전체`로 초기화됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v49` → `v50`.
 41. **v51 송금 요일 칩 상단 이동** — 5-42번. `정산 → 송금` 의 요일별 필터 칩(`전체 · 금 · 월 · 화 · 수 · 목 · 토/일 자동`)을 송금 카드 안에서 꺼내 상단 주간 바 `#settleWeekBar` 의 `‹ 이전 주 / 다음 주 ›` 바로 아래 줄로 옮겼습니다(송금 서브 탭일 때만 · 요약·합산·신고서는 기존 주간 바 그대로). 칩은 접수 탭 `idaystrip` 같은 가로 타일 모양이고, 클릭·재계산·초기화 규칙은 v50 그대로입니다. 서브 탭 전환 시 주간 바만 즉시 재렌더합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v50` → `v51`.
 42. **v52 팀별 송금 안내문자 양식 · 안내문자 버튼 · 금액 입력 천 단위 쉼표** — 5-43번. `설정` 에 팀별 `💬 송금 안내문자 양식`(`w.smsTemplate` / 초량 `t2.smsTemplate`)을 추가하고, 송금 + 금액 > 0 + 전화번호가 있는 건에만 `안내문자` 버튼(수거 카드 보조 줄 · 송금 대조 · 지도 상세/전체화면 · 제니스/아파트 세대)과 금액 저장 직후 토스트 `안내문자 ›` 액션을 붙였습니다. `{금액}`(콤마 포함) · `{품목}` · `{주소}` · `{이름}` 치환 후 Android `?body=` / iOS `&body=` 로 문자 앱을 열며, 양식이 비어 있으면 설정 양식 칸으로 이동합니다. 모든 금액 입력창(배출신고서 금액 포함)에 실시간 천 단위 쉼표를 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v51` → `v52`.
+43. **v53 송금 선택 시 입금자명 팝업 · 버전 배지** — 5-44번. 이름(`payer`·`note`)이 비어 있는 건에서 전체화면 지도·금액 입력 시트의 `송금`을 누르면 `입금자명 입력` 팝업(`#payerPop`)이 열려 그 자리에서 `payer` 를 저장(또는 `건너뛰기`)합니다. 이미 이름이 있거나 `현금`·`카드`면 팝업 없이 즉시 선택만 반영되며, 뒤로가기 1번이면 팝업만 닫힙니다. 헤더 제목 옆 · 로그인 게이트 하단 · 설정 맨 아래에 `<meta name="app-version">` 을 자동으로 읽는 버전 배지를 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v52` → `v53`.

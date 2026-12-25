@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v52">
+<meta name="app-version" content="v53">
+<!-- v53: 송금 선택 시 입금자명 팝업 + 버전 배지 — ① 전체화면 지도([data-fs-pay]) · 금액 입력 시트([data-sheet="priceset"] data-method="transfer") 에서 `송금`을 누를 때 그 건에 이름(payer 또는 note)이 비어 있으면 소형 팝업 `#payerPop`(제목 '입금자명 입력' · 짧은 주소 #payerPopSub · #payerQuickInput · 건너뛰기/저장)을 띄운다 — 이미 이름이 있으면 팝업 없이 기존처럼 즉시 송금 선택만 반영 · 현금/카드는 팝업 없음 · ② 저장 = trim 한 값을 해당 건 payer 로 즉시 저장(item 노트 원본 w.pay.<id>.payer / 추가·접수 w.addedItem.<id>.payer — setItemPayer 그대로 · zenith w.zenithItem.<id>.payer · apt w.aptUnit.<id>.payer · 초량은 physKey 로 t2.* · v.note 불변) + 토스트 '입금자명 저장했어요' · 빈값은 건너뛰기와 동일 · ③ 건너뛰기 = 저장 없이 팝업만 닫고 송금 선택 상태 유지 · ④ 금액 입력 시트에서 저장/건너뛰기 후에도 입력 중이던 금액(#priceInput) · 송금 선택(ui.priceMethod) 그대로 → 저장 버튼만 누르면 됨 · ⑤ v44 뒤로가기 호환 — history 에 {wasteOverlay:'payerpop'} 한 겹을 쌓아 뒤로가기 1번이면 팝업만 닫고 아래 전체화면 지도·금액 시트는 유지(overlayLayerOpen/onOverlayPopState/Reconcile/__wasteHandleBack) · ⑥ 버전 배지 — `<meta name="app-version">` 값을 appVersionText() 로 읽어 헤더 제목 옆 #headVerBadge · 로그인 게이트 하단 #gateVerBadge · 설정 맨 아래 '버전 v53' 에 자동 표시(하드코딩 중복 없음 · 다음 판 자동 반영) · 서비스 워커 CACHE v53 -->
 <!-- v52: 팀별 송금 안내문자 양식 & 안내문자 버튼 & 금액 입력 실시간 천 단위 쉼표 — ① 설정에 `💬 송금 안내문자 양식` 섹션(현재 팀 표시 · textarea · 치환 태그 {금액}(필수 · 콤마 포함 15,000) · {품목} · {주소} · {이름}(없으면 빈칸) · 저장/미리보기(가상 15,000)/다른 팀 양식 불러오기/지우기) · 저장 키 w.smsTemplate (초량팀은 팀 라우팅으로 t2.smsTemplate 완전 분리 · 기존 동기화·백업 자동 포함) · ② 평소 `문자` 버튼(sms:숫자 빈 창)은 100% 그대로 · 새 `안내문자` 버튼은 전화번호 있음 + 송금(settlePayKind==='transfer') + 금액 > 0 + pp 아님 일 때만 — 수거 탭 카드 하단 보조 줄(2줄 정렬 유지) · 정산→송금 대조 카드 문자 옆 · 하단 지도 상세 #linkSmsGuide · 전체화면 지도 #fsSmsGuide · 제니스/추가 아파트 세대 카드 · ③ 클릭 시 현재 팀 양식의 {금액} 등을 실제 값으로 치환해 smsBodyHref(phone, body, ua) 로 Android `sms:숫자?body=` / iOS(iOSUA) `sms:숫자&body=` 열기 · 양식이 비어 있으면 문자 앱을 열지 않고 '설정에서 송금 안내문자 양식을 먼저 저장해 주세요' 안내 후 설정의 양식 칸으로 스크롤·포커스 · ④ 금액 입력 `금액 입력` 저장 직후 토스트에 `안내문자 ›` 액션 버튼(약 5초 · #toastAct) — 방금 저장한 건이 위 조건이면 1탭으로 문자 앱 열기 · ⑤ 금액 입력창(가격 시트 #priceInput · 전체화면 #fsPriceInput · 접수 수정 #iePrice · 제니스 #zenithPrice/#zePrice · 아파트 세대 #aptPriceInput/#auePrice · 배출신고서 금액 #rptAmountN · 합산 정산 .combin) 모두 type=text inputmode=numeric 유지 + input 이벤트에서 실시간 천 단위 쉼표(커서 보정 · 숫자 개수 기준) · 저장·계산 파싱은 쉼표 제거 후 기존 규칙 그대로(maxlength 11) · 서비스 워커 CACHE v52 -->
 <!-- v51: 정산 → 송금 — 요일별 필터 칩(#transferDayChips · 전체 · 금 · 월 · 화 · 수 · 목 + 토/일은 송금 건이 있을 때만 자동 · 공휴일 빨간 글씨 · 건수 배지)을 #settleTransfer 카드 안에서 꺼내 #settleWeekBar 의 ‹ 이전 주 / 다음 주 › 바로 아래 줄(2줄 · 접수 탭 idaystrip 과 같은 위치)로 이동 — 송금 서브 탭일 때만 표시(요약·합산·신고서는 기존 주간 바 그대로 · 요일 칩 숨김) · 3줄은 기존 .settleweekrow 그대로 · renderSettleWeekBar() 로 주간 바 · 요일 칩을 한 곳에서 렌더(settleTransferDayChipsHtml) · 서브 탭 전환(setSettleSubTab) 시 #settleWeekBar 즉시 재렌더 · #settleTransfer 카드 안에는 #transferDayChips 없음(중복 제거) · 클릭 시 ui.transferDayFilter 갱신 + 요약 칩·상태 필터 건수·목록 재계산 · 주간 이동(이전 주/다음 주/이번 주/배너)·팀 전환 시 전체 초기화는 v50 그대로 · 칩 모양은 접수 탭 idaystrip 같은 가로 타일(grid-auto-flow:column · 요일/날짜/건수 세로 3줄) -->
 <!-- v50: 정산 → 송금(#settleTransfer) — ① 직전 주(선택한 정산 주간 -7일, 같은 금~목 7일)의 송금 대조(settleTransferSummary 그대로 · 현재 팀 w.*/t2.* 분리)에서 미입금 1건 이상일 때만 제목 아래·요약 칩 위에 앰버 배너 버튼 `⚠ 이전 주(M/D~M/D) 미입금 N건 · XX,XXX원 ›` 표시(0건이면 숨김) — 누르면 정산 주간을 이전 주로 이동 + 송금 필터 '미입금' + 요일 필터 '전체' 로 원탭 이동 · ② 상태 필터 아래 요일별 필터 칩(#transferDayChips · ui.transferDayFilter '' = 전체 또는 YYYY-MM-DD): `전체`(7일 전체 건수 배지) + 평일 5일 `금·월·화·수·목`(요일 · M/D · 건수 배지 · 공휴일 krHolidayName 빨간 글씨) + 주말 `토`/`일` 은 그 날짜에 송금 대조 대상이 1건 이상 있을 때만 자동 표시 — 요일 선택 시 요약 칩(송금 총/확인/미입금) · 상태 필터 건수(전체/미입금/입금 확인) · 목록 모두 그 날짜 기준으로 재계산(상태 필터와 AND) · 다시 누르면 전체 · 주간 이동(이전 주/다음 주/이번 주/배너)·팀 전환 시 요일 필터 '전체' 초기화 · 기존 입금 대기/확인 토글 · 전화(tel:)/문자(sms:) 버튼 그대로 -->
@@ -520,6 +521,37 @@
   .toastact{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:61;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--card);color:#1D4ED8;font:inherit;font-size:13.5px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 8px 24px rgb(0 0 0 / .18), inset 0 0 0 1.5px rgb(37 99 235 / .45);}
   .toastact[hidden]{display:none;}
   .toastact:active:not(:disabled){transform:translateX(-50%) scale(.96);} /* v52: 전역 button:active{scale(.96)} 가 translateX(-50%) 를 덮지 않게 — 누르는 동안에도 제자리 */
+
+  /* v53: 송금 선택 시 입금자명 팝업(전체화면 지도 · 금액 입력 시트 위 · z 58) */
+  .payerpop{position:fixed;inset:0;z-index:58;display:flex;align-items:flex-start;justify-content:center;padding:calc(16vh + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;background:rgb(0 0 0 / .42);}
+  .payerpop[hidden]{display:none;}
+  .payerpopcard{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;background:var(--card);box-shadow:0 12px 32px rgb(0 0 0 / .22);}
+  .payerpopcard h2{margin:0;font-size:16.5px;line-height:1.3;letter-spacing:-0.01em;}
+  .payerpopsub{margin:-4px 0 0;font-size:12.5px;font-weight:600;line-height:1.4;color:var(--quiet);overflow-wrap:anywhere;}
+  .payerpopsub:empty{display:none;}
+  .payerpopcard input{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--fill);border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:16px;font-weight:600;}
+  .payerpopcard input::placeholder{color:var(--faint);font-weight:500;}
+  .payerpopfoot{display:flex;gap:8px;min-width:0;}
+  .payerpopfoot .sbtn{flex:1 1 0;min-width:0;min-height:46px;padding:0 10px;font-weight:800;}
+  .payerpopfoot .sbtn.primary{flex:1.15 1 0;}
+  html.large-text .payerpopcard h2{font-size:19.5px;}
+  html.large-text .payerpopsub{font-size:14.5px;}
+  html.large-text .payerpopcard input{font-size:20px;min-height:52px;}
+  html.large-text .payerpopfoot .sbtn{font-size:16px;min-height:50px;}
+
+  /* v53: 버전 배지 — 헤더 제목 옆(은은한 pill · tabular-nums) · 로그인 게이트 하단 · 설정 맨 아래 */
+  .titlerow{display:flex;align-items:center;gap:6px;min-width:0;}
+  .titlerow h1{min-width:0;}
+  .verbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:1px 6px 1px 7px;border-radius:999px;background:var(--fill);border:1px solid rgb(17 18 20 / .1);color:var(--quiet);font-size:10px;font-weight:700;line-height:1.55;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .verbadge:empty{display:none;}
+  .gatever{margin:10px 0 0;min-height:14px;text-align:center;font-size:11px;font-weight:600;letter-spacing:0.03em;color:var(--faint);font-variant-numeric:tabular-nums;}
+  .gatever:empty{display:none;}
+  .setverline{margin:16px 0 2px;text-align:center;font-size:11.5px;font-weight:600;letter-spacing:0.01em;color:var(--faint);font-variant-numeric:tabular-nums;}
+  .setverline b{font-weight:700;color:var(--quiet);}
+  @media (prefers-color-scheme: dark){ .verbadge{border-color:rgb(255 255 255 / .14);} }
+  html.large-text .verbadge{font-size:12px;}
+  html.large-text .gatever{font-size:13.5px;}
+  html.large-text .setverline{font-size:14px;}
   @media (prefers-color-scheme: dark){ .toastact{color:#93C5FD;box-shadow:0 8px 24px rgb(0 0 0 / .4), inset 0 0 0 1.5px rgb(147 197 253 / .5);} }
   html.large-text .toastact{font-size:16px;min-height:48px;}
   svg.glyph{width:20px;height:20px;display:block;flex:none;}
@@ -1842,7 +1874,7 @@
         <button type="button" class="teamopt" id="teamOptChoryang" data-team="choryang" role="menuitemradio" aria-checked="false">초량팀</button>
       </div>
       <div class="headtitle">
-        <h1>대형폐기물 수거</h1>
+        <div class="titlerow"><h1>대형폐기물 수거</h1><span class="verbadge" id="headVerBadge" data-app-ver="1" aria-label="앱 버전"></span></div> <!-- v53: 버전 배지(meta app-version 자동) -->
         <p class="sub">부산 동구 · <span id="headSub">수거 노트</span><span class="syncbadge" id="syncBadge" data-open-settings="sync" role="status" hidden>오프라인</span></p>
       </div>
     </div>
@@ -2076,6 +2108,7 @@
       <button type="button" class="authlink" id="gateSkip" data-gateact="skip">오프라인으로 계속</button>
       <button type="button" class="authlink" id="gateFee" data-gateact="fee">수수료표 보기</button>
     </div>
+    <p class="gatever" id="gateVerBadge" data-app-ver="1" aria-label="앱 버전"></p> <!-- v53: 버전 배지(meta app-version 자동) -->
   </div>
 </div>
 
@@ -2105,6 +2138,18 @@
     <div class="sheetfoot" id="sheetFoot"></div>
   </div>
 </section>
+<!-- v53: 송금 선택 시 입금자명 팝업 — 이름(payer·note) 없는 건에서만 열림 -->
+<section class="payerpop" id="payerPop" role="dialog" aria-modal="true" aria-labelledby="payerPopTitle" hidden>
+  <div class="payerpopcard">
+    <h2 id="payerPopTitle">입금자명 입력</h2>
+    <p class="payerpopsub" id="payerPopSub"></p>
+    <input id="payerQuickInput" type="text" autocomplete="off" maxlength="30" enterkeyhint="done" placeholder="예: 홍길동" aria-label="입금자명">
+    <div class="payerpopfoot">
+      <button type="button" class="sbtn" id="payerPopSkip" data-payer-pop="skip">건너뛰기</button>
+      <button type="button" class="sbtn primary" id="payerPopSave" data-payer-pop="save">저장</button>
+    </div>
+  </div>
+</section>
 <div class="gview" id="gview" hidden>
   <div class="gviewbox" id="gviewBox" role="dialog" aria-modal="true" aria-label="손글씨 품목 크게 보기"></div>
 </div>
@@ -2113,7 +2158,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v52 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v53 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2221,7 +2266,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v52'; /* v52: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v53'; /* v53: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -5700,6 +5745,108 @@ function renderFullMapInfo(v) {
   }
   renderFsActions(v);
 }
+/* ---------------- v53: 송금 선택 시 입금자명 팝업 ----------------
+   - 전체화면 지도([data-fs-pay]) · 금액 입력 시트(priceset data-method="transfer")에서 송금을 눌렀을 때
+     그 건에 이름(payer 또는 note)이 비어 있으면 #payerPop 소형 팝업을 띄운다.
+   - 저장: item 은 기존 setItemPayer 그대로(w.pay.<id>.payer / w.addedItem.<id>.payer · v.note 불변 · 초량은 physKey 로 t2.*),
+     zenith · apt 는 기존 세대 객체의 payer 필드만 갱신한다.
+   - 팝업은 history 에 {wasteOverlay:'payerpop'} 한 겹을 쌓아 v44 뒤로가기 1번이면 팝업만 닫히고 아래 오버레이는 유지된다.
+   - 건너뛰기: 저장 없이 팝업만 닫고 송금 선택 상태는 그대로. 금액 입력 시트는 열린 채 · 입력 중이던 금액 그대로. */
+var PAYER_POP = null; /* { src: 'fs' | 'sheet', kind: 'item' | 'zenith' | 'apt', id: '' } */
+function payerPopKind(kind) { return kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : 'item'); }
+function payerPopHasName(kind, id) {
+  kind = payerPopKind(kind);
+  if (kind === 'zenith') { var z = zenithViewById(id); return !!(z && String(z.payer || '').trim()); }
+  if (kind === 'apt') { var f = aptViewById(id); return !!(f && String(f.unit.payer || '').trim()); }
+  var v = viewById(id) || intakeViewById(id);
+  if (!v) return false;
+  return !!(String(v.payer || '').trim() || String(v.note || '').trim());
+}
+function payerPopAddr(kind, id) {
+  kind = payerPopKind(kind);
+  if (kind === 'zenith') { var z = zenithViewById(id); return z ? ('제니스 ' + z.dong + '동 ' + z.ho + '호') : ''; }
+  if (kind === 'apt') { var f = aptViewById(id); return f ? (f.apt.name + ' ' + f.unit.dong + '동 ' + f.unit.ho + '호') : ''; }
+  var v = viewById(id) || intakeViewById(id);
+  return v ? String(v.address || '').trim() : '';
+}
+function setPayerForKind(kind, id, payer) {
+  kind = payerPopKind(kind);
+  payer = String(payer == null ? '' : payer).trim();
+  if (!id) return false;
+  if (kind === 'zenith') {
+    var z = zenithViewById(id); if (!z) return false;
+    var oz = zenithItem(id) || {};
+    oz.id = id; oz.day = z.day; oz.dong = z.dong; oz.ho = z.ho;
+    if (payer) oz.payer = payer; else delete oz.payer;
+    sSet(K.zenithItem(id), JSON.stringify(oz));
+    return true;
+  }
+  if (kind === 'apt') {
+    var f = aptViewById(id); if (!f) return false;
+    var o = aptUnitItem(id) || {};
+    o.id = id; o.aptId = f.apt.id; o.day = f.apt.day; o.dong = f.unit.dong; o.ho = f.unit.ho;
+    if (payer) o.payer = payer; else delete o.payer;
+    sSet(K.aptUnit(id), JSON.stringify(o));
+    return true;
+  }
+  return setItemPayer(id, payer);
+}
+function payerPopMaybeOpen(src, kind, id) {
+  if (!id || PAYER_POP) return false;
+  kind = payerPopKind(kind);
+  if (payerPopHasName(kind, id)) return false; /* 이미 이름이 있으면 팝업 없이 송금 선택만 */
+  PAYER_POP = { src: (src === 'sheet') ? 'sheet' : 'fs', kind: kind, id: id };
+  var sub = $('payerPopSub'); if (sub) sub.textContent = payerPopAddr(kind, id);
+  var pop = $('payerPop'); if (pop) pop.hidden = false;
+  var inp = $('payerQuickInput'); if (inp) { inp.value = ''; if (inp.focus) { try { inp.focus(); } catch (e) {} } } /* 표시한 뒤 포커스(숨김 상태에서는 포커스 불가) */
+  overlayHistoryPush('payerpop'); /* v44 호환: 뒤로가기 1번 = 팝업만 닫기 */
+  return true;
+}
+function closePayerPop() {
+  if (!PAYER_POP) return;
+  PAYER_POP = null;
+  var pop = $('payerPop'); if (pop) pop.hidden = true;
+  overlayHistoryPop('payerpop'); /* 버튼·바깥 탭·Esc 로 닫을 때만 기록도 되돌림(popstate 로 닫을 땐 fromPop 가드) */
+}
+function payerPopAct(act) {
+  if (!PAYER_POP) return;
+  var pop = PAYER_POP;
+  var name = '';
+  if (act === 'save') {
+    var inp = $('payerQuickInput');
+    name = inp ? String(inp.value == null ? '' : inp.value).trim() : '';
+  }
+  if (act === 'save' && name) {
+    setPayerForKind(pop.kind, pop.id, name);
+    closePayerPop();
+    if (pop.src === 'fs') { renderDay({ skipMap: true }); if (ui.mode === 'intake') renderIntake(); }
+    else { syncPriceSheetUI(); } /* 금액 입력 시트: 입력 중이던 금액·송금 선택 그대로 유지 */
+    toast('입금자명 저장했어요');
+    return;
+  }
+  /* 건너뛰기(또는 빈값 저장) — 저장 없이 팝업만 닫고 송금 선택 상태 유지 */
+  closePayerPop();
+  if (pop.src === 'fs') { renderDay({ skipMap: true }); if (ui.mode === 'intake') renderIntake(); }
+  else { syncPriceSheetUI(); }
+}
+/* v53: 표시용 앱 버전 — <meta name="app-version"> 값을 그대로 읽어 표시(하드코딩 중복 없음 · 다음 판 자동 반영) */
+function appVersionText() {
+  try {
+    var m = (typeof document !== 'undefined' && document && typeof document.querySelector === 'function') ? document.querySelector('meta[name="app-version"]') : null;
+    if (m) {
+      var c = (typeof m.content === 'string' && m.content) ? m.content : (typeof m.getAttribute === 'function' ? (m.getAttribute('content') || '') : '');
+      c = String(c || '').trim();
+      if (c) return c.charAt(0) === 'v' ? c : ('v' + c);
+    }
+  } catch (e) {}
+  return APP_VERSION;
+}
+function applyVersionBadges() {
+  var ver = appVersionText();
+  var hb = $('headVerBadge'); if (hb) hb.textContent = ver;
+  var gb = $('gateVerBadge'); if (gb) gb.textContent = ver;
+  var st = $('setVerText'); if (st) st.textContent = ver;
+}
 /* ---------------- v44: 뒤로가기(Android 제스처·하드웨어 버튼 · 브라우저 뒤로)로 오버레이 닫기 ----------------
    - 전체화면 지도(openMapFull) 와 시트·모달(openSheet — 가격 입력·배출신고서·게시판·연차·관리자 등 모든 시트)을 열 때
      history.pushState({ wasteOverlay: 'mapFull' | 'sheet' }) 로 기록을 한 칸 쌓는다.
@@ -5738,6 +5885,7 @@ function overlayHistoryPop(kind) {
 }
 /* top 기록이 가리키는 오버레이가 실제로 열려 있는지 */
 function overlayLayerOpen(kind) {
+  if (kind === 'payerpop') return !!PAYER_POP; /* v53: 입금자명 팝업 */
   if (kind === 'sheet') return !!ui.sheetMode;
   if (kind === 'mapFull') return !!ui.mapFull;
   return false;
@@ -5757,8 +5905,11 @@ function overlayHistoryReconcile() {
   if (!k) {
     if (ui.sheetMode) return overlayHistoryPush('sheet');
     if (ui.mapFull) return overlayHistoryPush('mapFull');
+    if (PAYER_POP) return overlayHistoryPush('payerpop');
   } else if (k === 'mapFull' && ui.sheetMode) {
     return overlayHistoryPush('sheet');
+  } else if ((k === 'sheet' || k === 'mapFull') && PAYER_POP) {
+    return overlayHistoryPush('payerpop'); /* v53: 아래 오버레이 위에 팝업 기록이 빠졌으면 다시 쌓는다 */
   }
   return false;
 }
@@ -5766,7 +5917,8 @@ function onOverlayPopState() {
   if (OVERLAY_HIST.pendingBack > 0) { OVERLAY_HIST.pendingBack--; overlayHistoryReconcile(); return; }
   OVERLAY_HIST.fromPop = true;
   try {
-    if (ui.sheetMode) closeSheet();
+    if (PAYER_POP) closePayerPop(); /* v53: 뒤로가기 1번 = 입금자명 팝업만 닫기(아래 시트·전체화면 유지) */
+    else if (ui.sheetMode) closeSheet();
     else if (ui.mapFull) closeMapFull();
   } finally { OVERLAY_HIST.fromPop = false; }
   overlayHistoryReconcile();
@@ -5810,6 +5962,7 @@ function openMapFull() {
 }
 function closeMapFull() {
   if (!ui.mapFull) return;
+  if (PAYER_POP) closePayerPop(); /* v53: 전체화면을 닫으면 위의 입금자명 팝업도 함께 */
   ui.mapFull = false;
   var el = $('mapFull'); if (el) el.hidden = true;
   MGEST.full = null;
@@ -11851,6 +12004,7 @@ function openSheet(mode, id) {
   overlayHistoryPush('sheet'); /* v44: 뒤로가기로 시트·모달 닫기 기록(이미 시트가 열려 있으면 중복 push 안 함) */
 }
 function closeSheet() {
+  if (PAYER_POP) closePayerPop(); /* v53: 시트를 닫으면 위의 입금자명 팝업도 함께 */
   var hadSheet = !!ui.sheetMode;
   if (ui.sheetMode === 'zenithAdd') { ui.zenithDup = null; }
   if (ui.sheetMode === 'aptUnitAdd') { ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; }
@@ -15210,7 +15364,8 @@ function renderSettingsSheet() {
     + '</section>'
     + largeTextSectionHtml()
     + smsTemplateSectionHtml() /* v52: 팀별 송금 안내문자 양식 */
-    + adminEntryHtml();
+    + adminEntryHtml()
+    + '<p class="setverline" id="setVerLine">버전 <b id="setVerText">' + esc(appVersionText()) + '</b></p>'; /* v53: 설정 맨 아래 버전 표시(<meta name="app-version"> 자동 읽기) */
   $('sheetBody').innerHTML = html;
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
   ui.importValues = null;
@@ -16206,6 +16361,9 @@ document.addEventListener('click', function (e) {
   var t = e.target; if (!t || !t.closest) return;
   var el, act;
 
+  el = t.closest('[data-payer-pop]');
+  if (el) { payerPopAct(el.getAttribute('data-payer-pop')); return; } /* v53: 입금자명 팝업 저장/건너뛰기 */
+
   el = t.closest('[data-toast-act]');
   if (el) { /* v52: 금액 저장 직후 토스트의 안내문자 › */
     var tga = toast._guideAct; hideToastGuide();
@@ -16516,7 +16674,12 @@ document.addEventListener('click', function (e) {
   if (el) { saveFsPrice(el.getAttribute('data-fs-price-kind'), el.getAttribute('data-fs-price-save')); return; }
 
   el = t.closest('[data-fs-pay]');
-  if (el) { FS_PRICE.method = unitPayMethod(el.getAttribute('data-fs-pay')); syncFsPriceOpts(); return; }
+  if (el) {
+    FS_PRICE.method = unitPayMethod(el.getAttribute('data-fs-pay'));
+    syncFsPriceOpts();
+    if (FS_PRICE.method === 'transfer') payerPopMaybeOpen('fs', FS_PRICE.kind || 'item', FS_PRICE.id); /* v53: 송금 + 이름 없는 건이면 입금자명 팝업 */
+    return;
+  }
 
   el = t.closest('[data-fs-unit-pick]');
   if (el) {
@@ -16867,7 +17030,12 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'iaperset') { ui.iaPeriod = el.getAttribute('data-period') === 'pm' ? 'pm' : 'am'; syncIntakeChannelUI('ia'); return; }
   if (act === 'aptperset') { ui.aptAddPeriod = el.getAttribute('data-period') === 'pm' ? 'pm' : 'am'; syncAptAddFormUI(); return; }
   if (act === 'iechnset') { ui.ieChannel = el.getAttribute('data-channel') === 'sms' ? 'sms' : 'call'; ui.ieChannelTouched = true; syncIntakeChannelUI('ie'); return; }
-  if (act === 'priceset') { ui.priceMethod = unitPayMethod(el.getAttribute('data-method')); syncPriceSheetUI(); return; }
+  if (act === 'priceset') {
+    ui.priceMethod = unitPayMethod(el.getAttribute('data-method'));
+    syncPriceSheetUI();
+    if (ui.priceMethod === 'transfer') payerPopMaybeOpen('sheet', ui.priceKind || 'item', ui.priceId); /* v53: 송금 + 이름 없는 건 → 입금자명 팝업(금액 입력 시트는 그대로) */
+    return;
+  }
   if (act === 'saveprice') { savePriceFromSheet(); return; }
   if (act === 'clearprice') { var cpi = $('priceInput'); if (cpi) cpi.value = ''; ui.priceMethod = ''; savePriceFromSheet(); return; }
   if (act === 'zenithperset') { ui.zenithPeriod = el.getAttribute('data-period') === 'pm' ? 'pm' : 'am'; syncZenithAddUI(); return; }
@@ -16884,7 +17052,9 @@ document.addEventListener('click', function (e) {
 });
 $('btnAdd').addEventListener('click', openAddSheet);
 $('gview').addEventListener('click', function (e) { if (e.target === this) closeGoodsView(); });
+$('payerPop').addEventListener('click', function (e) { if (e && e.target === $('payerPop')) payerPopAct('skip'); }); /* v53: 팝업 바깥 탭 = 건너뛰기(송금 선택 유지) */
 document.addEventListener('keydown', function (e) {
+  if (PAYER_POP && (e.key === 'Escape' || e.key === 'Esc')) { closePayerPop(); return; } /* v53: 입금자명 팝업만 닫기 */
   if ((e.key === 'Escape' || e.key === 'Esc') && teamDropOpen()) { closeTeamDrop(); return; }
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.acInputId) { acHideAll(); return; }
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.gviewOpen) { closeGoodsView(); return; }
@@ -16898,6 +17068,11 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && t && t.id === 'adminPwInput' && ui.sheetMode === 'adminlock') {
     if (e.preventDefault) e.preventDefault();
     adminSubmitPw();
+    return;
+  }
+  if (e.key === 'Enter' && t && t.id === 'payerQuickInput') {
+    if (e.preventDefault) e.preventDefault();
+    payerPopAct('save'); /* v53: Enter 로 입금자명 저장 */
     return;
   }
   if (e.key === 'Enter' && t && t.id === 'priceInput' && ui.sheetMode === 'price') {
@@ -16973,6 +17148,7 @@ function initDay() {
 }
 function boot() {
   applyLargeText();
+  applyVersionBadges(); /* v53: 헤더·로그인 게이트 버전 배지(meta app-version 자동 읽기) */
   initDay();
   initIntake();
   initStandalone();
