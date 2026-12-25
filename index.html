@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v47">
+<meta name="app-version" content="v48">
+<!-- v48: 배출신고서 물건없음(missing) 자동 제외 — reportRowsForDay 가 일반(v.status==='missing' / v.missing===true) · 제니스 · 추가 아파트 세대의 물건없음 건을 PP 무상과 같이 빼고 미리보기 · 합계(reportTotalsOf) · 장 분할 · .hwpx 내보내기에 반영 · 수거 탭·접수 탭·검색·이전 물건없음 힌트·정산 집계·원본 w.*/t2.* 데이터는 그대로 · 임시저장(reportDraft) 복원 시 id 가 현재 물건없음으로 바뀐 행은 빼고 수동 행·정상 행의 수정 내용은 보존 · 미리보기 상단에 '물건없음 N건 제외' 작은 안내(0건이면 숨김) · 문자 버튼(smsHref → sms:숫자) 추가 — 전화 버튼이 나오는 모든 곳(수거 카드 1줄 · 접수 카드 · 하단 지도 상세 #linkSms · 전체화면 지도 #fsSms · 제니스/추가아파트 · 검색 결과 · 정산 송금 대조)에 문자 버튼 따로 · 번호 없으면 숨김 -->
 <!-- v47: 수거 탭 수정 창(openEditSheet)에 이름 / 입금자명(efPayer) 입력 칸 추가 — 결제 방식과 무관하게 항상 표시(PP 참고용) · 기존 저장 키 재사용(w.pay.<id>.payer 노트 원본 · w.addedItem.<id>.payer 추가·접수 · 빈칸이면 삭제 · v.note 불변 · 팀 스코프 w.*·t2.*·3-way 병합 그대로) · 접수 탭 신규/수정(iaPayerField·iePayerField)에서도 현금·카드·미정일 때 이름 입력 가능(PP는 숨김 그대로 · 비계좌 저장 시 payer 강제 삭제 제거) · 배출신고서(v42) 비계좌 성명 자동 비움 규칙은 그대로(계좌 행만 성명) · 비송금 카드·검색에 '이름 · 홍길동' 배지(payNameBadgeHtml) · 좁은 화면(360~410px) 수거 카드 버튼 2줄 유지(1줄 금액 입력·네이버지도·전화 / 2줄 상태·지도·복사·메모·수정 · 412px 이상은 그대로) -->
 <!-- v46: 전화 접수 오전/오후 집계 기점 16:20 — 전날 16:20 ~ 당일 11:59 = 오전(am), 당일 12:00 ~ 16:19 = 오후(pm) (한국 시각 KST) · 16:20 이후 전화는 다음날 오전으로 집계(예: 12/24 16:19 → 12/24 오후, 12/24 16:20 → 12/25 오전) · receivedKstInfo/receivedBucketOf 로 receivedDayOf(하루 넘김 포함)·receivedPeriodOf 통일 · kstPeriodNow(12:00~16:19 만 pm) · callCreatedAtIso(지금 시간대와 다르면 오늘 09:00/15:00, 같으면 지금 시각 그대로) · iPhone/iPad 웹앱 핀치 줌은 지도에서만(viewport maximum-scale=1·user-scalable=no + document 레벨 gesturestart/gesturechange·2손가락 touchmove 가드 — 지도 영역 .ovsvgwrap·.fswrap·.kakaomap 밖이면 차단, 한 손가락 스크롤·입력·버튼 클릭은 그대로) -->
 <!-- v45: 메인(수거 목록) 두 번 뒤로가기 종료 토스트(APK MainActivity.onBackPressed — 2초 안에 두 번 누르면 종료 · 처음엔 Toast "뒤로 버튼을 한 번 더 누르면 종료돼요" · 오버레이 닫힘 시 타이머 초기화) · 구글지도 연속/앞·중간·뒷 구간 길찾기 버튼 제거 · 노트순에서는 순서 변경(드래그 ≡ · 번호 배지 탭 · 길게 눌러 끌기) 완전히 끄기(내 순서·동선순은 그대로) · 수거 카드 2줄 버튼(1줄 금액 입력·네이버지도·전화 / 2줄 상태·지도·복사·메모·수정 · 일반/PP 배지는 배지 줄로) + 선택 카드 배경 #EBF2FF·흰 버튼 대비 · 오프라인 편집이 새 서버 편집을 덮지 않게 푸시 3-way 병합에도 키별 시각 비교(서버 updated_at vs 로컬 키 변경 시각, 더 새 쪽이 이김) · 대한민국 공휴일(빨간날) 표시 전용 KR_HOLIDAYS 2026~2027 + krHolidayName(dayKey) — 주간 날짜 칩·수거/접수 헤더·정산 일별 표에서 빨간 글씨 + 공휴일명 배지(접수 오전/오후 칸·저장·집계는 그대로) -->
@@ -383,6 +384,12 @@
   /* v45: 수거 카드 2줄 버튼 — 1줄(금액 입력·네이버지도·전화) / 2줄(상태·지도·복사·메모·수정) · 일반/PP 배지는 배지 줄로 */
   .acts.acts-main{gap:6px;margin-top:8px;}
   .acts.acts-main .pill{flex:1 1 0;min-width:78px;min-height:38px;padding:0 8px;font-size:13px;font-weight:800;}
+  /* v48: 수거 카드 1줄에 전화·문자 버튼 추가 — 짧은 전화/문자 버튼은 내용 폭만 쓰고 나머지 버튼이 폭을 나눠 글자 잘림 없이 한 줄 유지 */
+  .acts.acts-main .pill[href^="tel:"],.acts.acts-main .pill.smsbtn{flex:0 0 auto;min-width:0;padding:0 8px;}
+  @media (max-width:440px){
+    /* v48: 문자 버튼이 들어가도 412~430px 수거 카드 1줄(금액 입력·네이버지도·전화·문자) 유지 — 두 버튼의 최소 폭만 낮춘다 */
+    .acts.acts-main .pill{min-width:64px;}
+  }
   .acts.acts-main .pricepill{background:#111214 !important;color:#FFFFFF !important;box-shadow:none !important;}
   .acts.acts-main .pricepill.has.paycash,.acts.acts-main .pricepill.has.paycard{box-shadow:inset 0 0 0 2px #22C55E !important;}
   .acts.acts-main .pricepill.has.paytransfer{box-shadow:inset 0 0 0 2px #60A5FA !important;}
@@ -414,6 +421,8 @@
     .draghandle{width:34px;min-width:34px;}
     .acts.acts-main{gap:4px;}
     .acts.acts-main .pill{min-width:0;padding:0 4px;font-size:12px;}
+    /* v48: 360~410px — 전화·문자 버튼을 내용 폭만(11px)으로 줄여 금액 입력·네이버지도가 잘리지 않게 */
+    .acts.acts-main .pill[href^="tel:"],.acts.acts-main .pill.smsbtn{padding:0 4px;font-size:11px;}
     .acts.acts-main .pricepill{font-size:11.5px;letter-spacing:-0.02em;}
     .acts.acts-sub{gap:2px;}
     .acts.acts-sub .pill{min-height:34px;padding:0 4px;font-size:11px;gap:2px;}
@@ -1150,6 +1159,9 @@
   .rptprevbtn:active{transform:scale(.97);}
   .rptwarn{margin:0;padding:8px 10px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:12.5px;font-weight:700;line-height:1.4;}
   .rptwarn:empty{display:none;}
+  /* v48: 배출신고서 미리보기 — 물건없음 자동 제외 건수 안내(0건이면 :empty 로 숨김) */
+  .rptmissnote{margin:0;padding:6px 10px;border-radius:10px;background:var(--st-missing-bg);color:var(--amber);font-size:12px;font-weight:700;line-height:1.4;}
+  .rptmissnote:empty{display:none;}
   .rptacts{display:flex;gap:8px;flex-wrap:wrap;}
   .rptacts .pill{flex:1 1 auto;min-height:40px;background:var(--card);}
   .rptpages{display:flex;flex-direction:column;gap:12px;min-width:0;}
@@ -1841,6 +1853,7 @@
         <a id="linkNaver" class="pill primary" href="https://map.naver.com/" target="_blank" rel="noopener" hidden>네이버지도 열기</a>
         <button type="button" class="pill" id="linkCopy" data-copy="" hidden>주소 복사</button>
         <a id="linkTel" class="pill" href="#" hidden>전화</a>
+        <a id="linkSms" class="pill" href="#" hidden>문자</a>
         <a id="linkGoogle" class="pill" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden>상세 지도(구글)</a>
       </div>
     </div>
@@ -1949,6 +1962,7 @@
       <a id="fsNaver" class="pill primary" href="https://map.naver.com/" target="_blank" rel="noopener" hidden>네이버지도 열기</a>
       <button type="button" class="pill" id="fsCopy" data-copy="" hidden>주소 복사</button>
       <a id="fsTel" class="pill" href="#" hidden>전화</a>
+      <a id="fsSms" class="pill" href="#" hidden>문자</a>
     </div>
     <div class="fsacts" id="fsActions"></div>
   </div>
@@ -2007,7 +2021,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v47 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v48 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2115,7 +2129,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v47'; /* v47: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v48'; /* v48: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -2791,8 +2805,11 @@ function searchRowHtml(v) {
   var meta = [];
   if (v.goods) meta.push('<span class="goods">' + esc(v.goods) + '</span>');
   if (v.note) meta.push('<span class="snotename">' + esc(v.note) + '</span>');
-  var tel = telHref(v.phone);
-  if (v.phone) meta.push(tel ? '<a class="stel" href="' + esc(tel) + '">' + esc(v.phone) + '</a>' : '<span class="sphone">' + esc(v.phone) + '</span>');
+  var tel = telHref(v.phone), sms = smsHref(v.phone);
+  if (v.phone) {
+    meta.push(tel ? '<a class="stel" href="' + esc(tel) + '">' + esc(v.phone) + '</a>' : '<span class="sphone">' + esc(v.phone) + '</span>');
+    if (sms) meta.push('<a class="stel smslink" href="' + esc(sms) + '">문자</a>'); /* v48: 문자 버튼 */
+  }
   var memo = v.memo ? '<span class="srowmemo">메모 · ' + esc(v.memo) + '</span>' : '';
   var flags = '';
   if (v.hidden) flags += '<span class="badge shidden">숨김</span>';
@@ -3525,6 +3542,8 @@ function fmtPhone(raw) {
   return d;
 }
 function telHref(phone) { var d = digitsOf(phone); return d ? 'tel:' + d : ''; }
+function smsHref(phone) { var d = digitsOf(phone); return d ? 'sms:' + d : ''; } /* v48: 문자 버튼 — 번호 없으면 빈 문자열(버튼 숨김) */
+function smsSearchLinkHtml(phone) { var s = smsHref(phone); return s ? '<a class="stel smslink" href="' + esc(s) + '">문자</a>' : ''; } /* v48: 검색 결과용 문자 링크 */
 /* v18: 네이버지도 링크 — view 객체면 유효한 mapsUrl(https://map.naver.com/...)을 우선 사용,
    문자열이면 괄호(...) 내용 · 끝 호수(303호/303)를 정리하고 '부산 동구' 접두사를 붙여 빈 검색 결과를 막는다 */
 function naverQueryOf(target) {
@@ -5353,13 +5372,14 @@ function fsStopName(v) {
 function renderFullMapInfo(v) {
   var addr = $('fsAddr'), goods = $('fsGoods'), tag = $('fsTag');
   if (!addr) return;
-  var nv = $('fsNaver'), tl = $('fsTel'), cp = $('fsCopy');
+  var nv = $('fsNaver'), tl = $('fsTel'), cp = $('fsCopy'), sl = $('fsSms'); /* v48: 문자 버튼 */
   if (!v) {
     addr.textContent = '선택된 수거지가 없어요';
     if (goods) goods.textContent = '';
     if (tag) tag.innerHTML = '';
     if (nv) nv.hidden = true;
     if (tl) tl.hidden = true;
+    if (sl) sl.hidden = true;
     if (cp) cp.hidden = true;
     renderFsActions(null);
     return;
@@ -5371,6 +5391,7 @@ function renderFullMapInfo(v) {
     if (nv) { setNaverLink(nv, v); nv.hidden = false; }
     if (cp) { cp.hidden = false; if (cp.setAttribute) cp.setAttribute('data-copy', v.id); }
     if (tl) tl.hidden = true;
+    if (sl) sl.hidden = true;
     renderFsActions(v);
     return;
   }
@@ -5386,6 +5407,11 @@ function renderFullMapInfo(v) {
   if (tl) {
     if (v.phone) { tl.setAttribute('href', telHref(v.phone)); tl.hidden = false; }
     else tl.hidden = true;
+  }
+  /* v48: 문자 버튼 — 전화 버튼과 같은 번호로 sms: 링크 · 번호 없으면 숨김 */
+  if (sl) {
+    if (v.phone) { sl.setAttribute('href', smsHref(v.phone)); sl.hidden = false; }
+    else sl.hidden = true;
   }
   renderFsActions(v);
 }
@@ -5703,10 +5729,11 @@ function renderMapMeta(v, keepForAptPins) {
   $('mapDetailBox').hidden = !detail;
   $('mapOverview').hidden = detail;
   renderFullMapInfo(v);
-  var nv = $('linkNaver'), tl = $('linkTel'), cp = $('linkCopy'), lgo = $('linkGoogle');
+  var nv = $('linkNaver'), tl = $('linkTel'), cp = $('linkCopy'), lgo = $('linkGoogle'), sl = $('linkSms'); /* v48: 문자 버튼 */
   if (!v) {
     if (nv) nv.hidden = true;
     if (tl) tl.hidden = true;
+    if (sl) sl.hidden = true;
     if (cp) cp.hidden = true;
     if (lgo) lgo.hidden = true;
     if (!keepForAptPins) { card.hidden = true; return; }
@@ -5731,6 +5758,7 @@ function renderMapMeta(v, keepForAptPins) {
     if (lgo) lgo.setAttribute('href', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.address));
     if (cp && cp.setAttribute) cp.setAttribute('data-copy', v.id);
     if (tl) tl.hidden = true;
+    if (sl) sl.hidden = true;
     return;
   }
   $('mapAddr').textContent = v.address;
@@ -5744,6 +5772,11 @@ function renderMapMeta(v, keepForAptPins) {
   if (tl) {
     if (v.phone) { tl.setAttribute('href', telHref(v.phone)); tl.hidden = false; }
     else tl.hidden = true;
+  }
+  /* v48: 문자 버튼 — 전화 버튼과 같은 번호로 sms: 링크 · 번호 없으면 숨김 */
+  if (sl) {
+    if (v.phone) { sl.setAttribute('href', smsHref(v.phone)); sl.hidden = false; }
+    else sl.hidden = true;
   }
 }
 /* v14: 2단 레이아웃(720px 이상) 판별 — 왼쪽 지도가 화면에 고정되므로 목록에서 골라도 지도로 스크롤하지 않고,
@@ -6349,6 +6382,7 @@ function intakeRowHtml(v) {
   if (v.memo) meta.push('<span class="imemo">메모 · ' + esc(v.memo) + '</span>');
   var phoneHtml = v.phone
     ? '<a class="stel iphone" href="' + esc(telHref(v.phone)) + '">' + esc(v.phone) + '</a>'
+      + '<a class="pill smsbtn" href="' + esc(smsHref(v.phone)) + '" aria-label="' + esc(v.address) + ' 문자 보내기">문자</a>' /* v48 */
     : '<button type="button" class="pill iphone missingphone" data-intake-phone="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 전화번호 입력">번호 미입력</button>';
   var ipriceLabel = fmtPriceLabel(v.price, v.payMethod);
   var priceBtn = (!isPpView(v) && ipriceLabel)
@@ -7139,7 +7173,10 @@ function zenithViewFromItem(o, id, forcedDay) {
     channel: unitChannel(o.channel),
     price: normPrice(o.price),
     payMethod: unitPayMethod(o.payMethod),
-    done: !!o.done, createdAt: o.createdAt || ''
+    done: !!o.done, createdAt: o.createdAt || '',
+    /* v48: 원본 데이터에 물건없음 표시(status 'missing' · missing true)가 있으면 뷰에도 그대로 노출 — 배출신고서 자동 제외용 */
+    status: (o.status === 'missing' || o.missing === true) ? 'missing' : (o.done ? 'done' : 'none'),
+    missing: (o.status === 'missing' || o.missing === true)
   };
 }
 function zenithEntries(dayKey) {
@@ -7215,6 +7252,7 @@ function zenithSearchRowHtml(z) {
     + '<span class="srowgo">제니스로 이동 ›</span></div>'
     + '<span class="saddr">' + esc(z.dong + '동 ' + z.ho + '호') + '</span>'
     + unitSearchMetaHtml(z)
+    + (smsHref(z.phone) ? '<p class="smeta">' + smsSearchLinkHtml(z.phone) + '</p>' : '') /* v48: 문자 버튼 */
     + '</article>';
 }
 function newZenithId() {
@@ -8110,6 +8148,7 @@ function settleTransferHtml(startKey) {
       + '</p>'
       + '<div class="tacts">'
       + (it.phone ? '<a class="pill tphone" href="' + esc(telHref(it.phone)) + '">전화</a>' : '')
+      + (it.phone ? '<a class="pill tsms" href="' + esc(smsHref(it.phone)) + '">문자</a>' : '') /* v48: 문자 버튼 */
       + '<button type="button" class="pill tcheck' + (it.paid ? ' on' : '') + '" data-transfer-paid="' + esc(it.id) + '" aria-pressed="' + it.paid + '" aria-label="' + esc(it.address + ' ' + transferPayerOf(it) + ' 송금 입금 ' + (it.paid ? '확인' : '대기')) + '">' + (it.paid ? '입금 확인 ✓' : '입금 대기') + '</button>'
       + '</div></article>';
   });
@@ -8770,11 +8809,14 @@ function reportDraftLoad(dayKey) {
   if (!o || typeof o !== 'object') return null;
   var srcRows = Array.isArray(o.rows) ? o.rows : [];
   var rows = [];
+  /* v48: 임시저장해 둔 행 중 id 가 지금 물건없음으로 바뀐 항목은 복원하지 않는다 — 수동 행(id 없음·매칭 없음)·정상 행 수정은 그대로 */
+  var missIds = reportMissingIdMap(dayKey);
   srcRows.forEach(function (r) {
     if (!r || typeof r !== 'object') return;
     var x = {};
     for (var kk in r) { if (Object.prototype.hasOwnProperty.call(r, kk)) x[kk] = r[kk]; }
     x.amount = reportDigits(x.amount);
+    if (x.id != null && String(x.id) !== '' && missIds[String(x.id)]) return;
     /* v42: 비고가 계좌가 아닌 행은 성명을 자동으로 비운다 (v41 임시저장본에 남은 이름도 포함) */
     if (x.pay !== '계좌') x.name = '';
     rows.push(x);
@@ -9015,10 +9057,27 @@ function reportRowFromView(v, src, address, price) {
   var name = pay === '계좌' ? reportNameOf(v) : '';
   return { id: v.id, src: src, address: address, name: name, item: summary.item, core: summary.core, spec: summary.spec, amount: amount, pay: pay };
 }
+/* v48: 배출신고서 자동 제외 — 물건없음(status 'missing' 또는 missing === true)은 PP 무상처럼 신고서에서 뺀다.
+   원본 접수 데이터(w.* · t2.*) · 수거/접수 탭 · 검색 · 이전 물건없음 힌트 · 정산 집계는 그대로 둔다. */
+function isMissingReportView(v) { return !!v && (v.status === 'missing' || v.missing === true); }
+function reportMissingIdMap(dayKey) {
+  var day = parseDayKey(dayKey) ? dayKey : todayKey();
+  var map = {};
+  function mark(v) { if (v && v.id && !isPpView(v) && isMissingReportView(v)) map[String(v.id)] = 1; }
+  intakeEntries(day).forEach(mark);
+  zenithEntries(day).forEach(mark);
+  aptMetasForDay(day).forEach(function (a) { aptUnits(a.id).forEach(mark); });
+  return map;
+}
+function reportMissingExcludedCount(dayKey) { return Object.keys(reportMissingIdMap(dayKey)).length; }
+function reportMissNoteText() {
+  var n = REPORT.day ? reportMissingExcludedCount(REPORT.day) : 0;
+  return n > 0 ? ('물건없음 ' + n + '건 제외') : '';
+}
 function reportRowsForDay(dayKey) {
   var day = parseDayKey(dayKey) ? dayKey : todayKey();
   var out = [], seq = 0;
-  /* 1) 일반 (숨김 제외) — 수동 순서(w.order) → createdAt 순, PP 무상 제외 */
+  /* 1) 일반 (숨김 제외) — 수동 순서(w.order) → createdAt 순, PP 무상 · 물건없음(v48) 제외 */
   var ord = savedOrder(day), pos = {};
   ord.forEach(function (id, i) { if (!Object.prototype.hasOwnProperty.call(pos, id)) pos[id] = i; });
   var gen = intakeEntries(day).map(function (v, i) { return { v: v, i: i }; });
@@ -9032,19 +9091,19 @@ function reportRowsForDay(dayKey) {
   });
   gen.forEach(function (x) {
     var v = x.v;
-    if (isPpView(v)) return;
+    if (isPpView(v) || isMissingReportView(v)) return; /* v48: PP 무상 · 물건없음 자동 제외 */
     out.push(reportRowFromView(v, '일반', reportGeneralAddress(v.address, v.memo), v.price));
   });
   /* 2) 제니스 — zenithEntries(동·호순) 그대로, 주소 '제니스 101동 3402호' */
   zenithEntries(day).forEach(function (z) {
-    if (isPpView(z)) return;
+    if (isPpView(z) || isMissingReportView(z)) return; /* v48: 물건없음 자동 제외 */
     var raw = zenithItem(z.id) || {};
     out.push(reportRowFromView(z, '제니스', '제니스 ' + z.dong + '동 ' + z.ho + '호', reportPriceOf(z.id, raw.price != null ? raw.price : z.price)));
   });
   /* 3) 추가 아파트 세대 — 단지명 + 동·호수 */
   aptMetasForDay(day).forEach(function (a) {
     aptUnits(a.id).forEach(function (u) {
-      if (isPpView(u)) return;
+      if (isPpView(u) || isMissingReportView(u)) return; /* v48: 물건없음 자동 제외 */
       var raw = aptUnitItem(u.id) || {};
       out.push(reportRowFromView(u, '추가아파트', reportAptAddress(a.name, u.dong, u.ho), reportPriceOf(u.id, raw.price != null ? raw.price : u.price)));
     });
@@ -9575,6 +9634,7 @@ function renderReportModal() {
     + '<div class="rptdiff"><span>당일 (㎞)</span><b id="rptDay">' + esc(reportDayMileageHtml()) + '</b></div>'
     + '</div>'
     + '<div class="rptmileacts"><button type="button" class="pill rptprevbtn" id="rptPrevBtn" data-sheet="reportprev" aria-label="전날 주행거리 불러오기">전날 불러오기</button></div>'
+    + '<p class="rptmissnote" id="rptMissNote">' + esc(reportMissNoteText()) + '</p>' /* v48: 물건없음 N건 제외 (0건이면 빈칸 → 숨김) */
     + '<p class="rptwarn" id="rptWarn">' + esc(reportWarnHtml()) + '</p>'
     + '<div class="rptacts"><button type="button" class="pill" id="rptResetBtn" data-sheet="reportreset" aria-label="자동 추출 결과로 되돌리기">자동 추출로 되돌리기</button>'
     + '<span class="rptdraftstat" id="rptDraftStat">' + esc(reportDraftStatusText()) + '</span></div>'
@@ -9625,6 +9685,7 @@ function reportRefreshTotals() {
   });
   var g = $('rptGrand'); if (g) g.innerHTML = reportGrandInnerHtml();
   var w = $('rptWarn'); if (w) w.innerHTML = esc(reportWarnHtml());
+  var mn = $('rptMissNote'); if (mn) mn.innerHTML = esc(reportMissNoteText()); /* v48 */
 }
 function reportFieldByEl(el) {
   if (!el) return '';
@@ -9946,7 +10007,8 @@ function unitChnTagHtml(ch) {
   return '';
 }
 function unitPhoneHtml(phone, attr, id, label) {
-  if (phone) return '<a class="stel iphone" href="' + esc(telHref(phone)) + '">' + esc(phone) + '</a>';
+  if (phone) return '<a class="stel iphone" href="' + esc(telHref(phone)) + '">' + esc(phone) + '</a>'
+    + '<a class="pill smsbtn" href="' + esc(smsHref(phone)) + '" aria-label="' + esc(label) + ' 문자 보내기">문자</a>'; /* v48 */
   return '<button type="button" class="pill iphone missingphone" ' + attr + '="' + esc(id) + '" aria-label="' + esc(label) + ' 전화번호 입력">번호 미입력</button>';
 }
 function unitSearchMetaHtml(v) {
@@ -10131,7 +10193,10 @@ function aptUnitViewFromItem(o, id) {
     channel: unitChannel(o.channel),
     price: normPrice(o.price),
     payMethod: unitPayMethod(o.payMethod),
-    done: !!o.done, createdAt: o.createdAt || ''
+    done: !!o.done, createdAt: o.createdAt || '',
+    /* v48: 원본 데이터에 물건없음 표시(status 'missing' · missing true)가 있으면 뷰에도 그대로 노출 — 배출신고서 자동 제외용 */
+    status: (o.status === 'missing' || o.missing === true) ? 'missing' : (o.done ? 'done' : 'none'),
+    missing: (o.status === 'missing' || o.missing === true)
   };
 }
 function aptUnits(aptId) {
@@ -10250,6 +10315,7 @@ function aptSearchRowHtml(v) {
     + '<span class="srowgo">아파트로 이동 ›</span></div>'
     + '<span class="saddr">' + esc(v.dong + '동 ' + v.ho + '호') + '</span>'
     + unitSearchMetaHtml(v)
+    + (smsHref(v.phone) ? '<p class="smeta">' + smsSearchLinkHtml(v.phone) + '</p>' : '') /* v48: 문자 버튼 */
     + '</article>';
 }
 function newAptId() {
@@ -11066,6 +11132,7 @@ function statusTagHtml(v) {
 function rowHtml(v, dup, missHint, seqNo) {
   var dot = tagColorOf(v.tag);
   var tel = telHref(v.phone);
+  var sms = smsHref(v.phone); /* v48: 문자 버튼 */
   var baseItem = findBase(v.id);
   var isBase = !!(baseItem && !baseItem.added);
   var meta = [];
@@ -11102,6 +11169,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   if (!isPpView(v)) acts += '<button type="button" class="pill pricepill' + (v.price ? ' has' + priceMethodClass(v.payMethod) : '') + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(priceLabel || '입력') + '">' + (priceLabel ? esc(priceLabel) : '금액 입력') + '</button>'; /* v32: PP는 무상 — 가격 버튼 없음 */
   acts += '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>';
   if (tel) acts += '<a class="pill" href="' + esc(tel) + '">전화</a>';
+  if (sms) acts += '<a class="pill smsbtn" href="' + esc(sms) + '">문자</a>'; /* v48: 전화 옆 문자 버튼(번호 있을 때만) */
   subActs += '<button type="button" class="pill stpill" data-act="status" data-id="' + esc(v.id) + '" aria-label="수거 상태 변경 (지금: ' + statusLabel(st) + ')"><i class="dot" style="background:' + statusDot(st) + '"></i>' + statusLabel(st) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   subActs += '<button type="button" class="pill" data-act="map" data-id="' + esc(v.id) + '">지도</button>';
   subActs += '<button type="button" class="pill" data-copy="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 주소 복사">복사</button>';

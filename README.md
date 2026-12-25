@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v47) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v47", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v48) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v48", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -669,6 +669,20 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-39. 배출신고서 물건없음 자동 제외 (v48)
+
+- **배출신고서에서 `물건없음`(`status === 'missing'`) 건을 자동으로 뺍니다** — 사용자 요청("물건없음도 빼줘"). `reportRowsForDay(dayKey)` 가 PP 무상(`isPpView`)과 함께 물건없음 건을 빼므로 **미리보기 테이블 · 장별/전체 합계(`reportTotalsOf`) · 장 분할(`reportSplitPages`) · 한글(.hwpx) 내보내기** 모두 자동으로 반영됩니다.
+  - 일반(`intakeEntries`) · 제니스(`zenithEntries`) · 추가 아파트 세대(`aptUnits`) 모두 같은 기준(뷰의 `status === 'missing'` 또는 `missing === true`)으로 뺍니다. 제니스·아파트 세대 원본 데이터에 물건없음 표시가 있으면 뷰에도 `status` · `missing` 으로 노출합니다.
+  - 금액이 입력돼 있거나 결제 수단(계좌·현금·카드)이 지정된 물건없음 건도 신고서·합계·`.hwpx` 에서 뺍니다.
+  - **원본 접수 데이터(`w.*`/`t2.*`) · 수거 탭 · 접수 탭 · 검색 · 이전 물건없음 힌트 · 정산 집계는 그대로**입니다. 물건없음 표시는 지워지지 않습니다.
+- **임시저장(`reportDraft`) 복원 시 물건없음 유입 방지** — 임시저장본에 남아 있던 행 중 `id` 가 현재 앱에서 `물건없음`으로 바뀐 항목은 복원할 때 뺍니다. 직접 추가한 수동 행(`id` 없음·매칭 없음)과 정상 행의 수정 내용은 그대로 보존합니다.
+- **제외 건수 안내** — 미리보기 상단 `rptWarn` 바로 위에 `물건없음 N건 제외` 를 작게 표시합니다(1건 이상일 때만, 0건이면 숨김 · `.rptmissnote`).
+- **문자 버튼(`sms:`) 추가** — `smsHref(phone)` 헬퍼를 `telHref` 옆에 두고, 전화 버튼이 나오는 모든 곳에 `문자` 버튼을 따로 붙였습니다: 수거 카드 1줄(`금액 입력·네이버지도·전화·문자`) · 접수 탭 카드 · 하단 지도 상세(`#linkSms`) · 전체화면 지도 카드(`#fsSms`) · 제니스·추가 아파트 카드 · 검색 결과 · 정산 송금 대조 카드. 번호가 없으면 전화 버튼과 같이 문자 버튼도 숨깁니다. 좁은 화면(360~410px)에서도 수거 카드 버튼 2줄이 유지됩니다.
+- 기존 `v42` 비계좌 성명 자동 비움 · `v47` 수거 수정 창 이름 칸 · 좁은 화면 버튼 2줄은 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v48` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -759,3 +773,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 35. **v45 메인 두 번 뒤로가기 종료 · 노트순 순서 변경 끄기 · 수거 카드 2줄 · 오프라인 덮어쓰기 방지** — 5-36번. APK 메인 화면에서 뒤로가기를 처음 누르면 `Toast` `뒤로 버튼을 한 번 더 누르면 종료돼요` 를 띄우고 2초 안에 한 번 더 누르면 앱을 종료합니다(`lastBackAt` · `System.currentTimeMillis() - lastBackAt < 2000` · 오버레이를 닫으면 `lastBackAt = 0`). 구글지도 연속 길찾기(앞·중간·뒷 구간) 버튼을 없앴습니다. 정렬이 `노트순` 일 때는 드래그 핸들 `≡` · 길게 눌러 끌기 · 번호 배지 탭 순서 변경을 완전히 끄고(`내 순서`·`동선순`은 그대로), 수거 카드를 2줄 버튼(1줄 `금액 입력`·`네이버지도`·`전화` / 2줄 상태·`지도`·`복사`·`메모`·`수정`, `일반/PP` 배지는 배지 줄로)로 정리하고 선택 카드 배경 `#EBF2FF` + 흰 버튼 대비를 넣었습니다. 푸시 3-way 병합에도 키별 변경 시각(`w.sync.meta.keyTimes`)을 비교해 오프라인 편집(22:00)이 새 서버 편집(24:00)을 덮지 않게 했습니다. 대한민국 공휴일(빨간날) 2026~2027 표시 전용(`KR_HOLIDAYS` · `krHolidayName`)도 함께 넣어 주간 날짜 칩·수거/접수 헤더·정산 일별 표에서 날짜를 빨간 글씨와 공휴일명 배지로 보여 줍니다(접수 오전/오후 칸은 그대로). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v44` → `v45`.
 36. **v46 전화 접수 오전/오후 집계 기점 16:20** — 5-37번. 전화·문자 접수 집계를 한국 시각 **16:20 기점**으로 바꿉니다: 오전(`am`) = 전날 16:20~당일 11:59, 오후(`pm`) = 당일 12:00~16:19. 16:20 이후에 온 전화는 받은 날짜를 하루 넘겨 다음날 오전으로 셉니다(`receivedKstInfo` · `receivedBucketOf` · `receivedDayOf` · `receivedPeriodOf` · `tallyCount`, `2026-12-31 16:20` → `2027-01-01` 오전). `kstPeriodNow` 는 12:00~16:19 일 때만 `pm`, `callCreatedAtIso` 는 고른 시간대가 지금 시간대와 다르면 오늘 `09:00`/`15:00` 으로 저장합니다. 같은 v46에 **iPhone/iPad 웹앱 핀치 줌은 지도에서만** 도 포함: viewport `maximum-scale=1, user-scalable=no` + document 레벨 `gesturestart`/`gesturechange`/2손가락 `touchmove` 가드(지도 영역 `.ovsvgwrap`·`.fswrap`·`.kakaomap` 밖이면 차단 · 지도 안 오프라인 핀치·카카오 SDK 핀치는 그대로 · 한 손가락 스크롤·입력·버튼 클릭 유지). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v45` → `v46`.
 37. **v47 수거 수정 창 이름(입금자명) 칸 · 접수 탭 현금·카드 이름 · 좁은 화면 버튼 2줄** — 5-38번. 수거 탭 수정 창(`openEditSheet`)에 `이름 / 입금자명`(`#efPayer`) 칸을 추가하고 결제 방식과 무관하게 항상 보여 줍니다(기존 `payer` 채움 · 빈칸 비우기 · `note` 보존 · `w.addedItem.<id>.payer` / `w.pay.<id>` JSON 재사용 · 초량 `t2.*` 자동 분리 · 3-way 병합 그대로). 접수 탭 신규·수정 창의 `#iaPayerField`·`#iePayerField` 도 현금·카드·미정에서 열리고(PP 숨김 유지) 비계좌 저장 시 `payer` 를 지우지 않습니다. 배출신고서 비계좌 성명 자동 비움(v42)은 그대로이며, 비송금 카드에는 `이름 · 홍길동` 배지를 보여 줍니다. `@media (max-width:410px)` 로 좁은 화면에서 수거 카드 버튼이 깔끔한 2줄로 유지됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v46` → `v47`.
+38. **v48 배출신고서 물건없음 자동 제외** — 5-39번. `reportRowsForDay` 가 일반·제니스·추가 아파트 세대의 `물건없음`(`status === 'missing'` / `missing === true`) 건을 PP 무상처럼 빼서 미리보기·합계·장 분할·`.hwpx` 내보내기에서 자동으로 제외합니다(금액·결제 수단이 있어도 제외 · 원본 `w.*`/`t2.*`·수거/접수 탭·검색·정산 집계는 그대로). 임시저장(`reportDraft`) 복원 시 `id` 가 현재 물건없음으로 바뀐 행은 빼고 수동 행·정상 행 수정은 보존합니다. 미리보기 상단에 `물건없음 N건 제외` 안내를 표시합니다(0건이면 숨김). 같은 v48에 **문자 버튼(`sms:`)** 도 추가: `smsHref` 로 전화 버튼이 나오는 모든 곳(수거·접수 카드 · 하단 지도 상세 `#linkSms` · 전체화면 지도 `#fsSms` · 제니스·추가아파트 · 검색 결과 · 정산 송금 대조)에 `문자` 버튼을 따로 두고 번호가 없으면 숨깁니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v47` → `v48`.
