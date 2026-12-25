@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v51) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v51", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v52) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v52", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -730,6 +730,21 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-43. 팀별 송금 안내문자 양식 · 안내문자 버튼 · 금액 입력 천 단위 쉼표 (v52)
+
+- **설정 → `💬 송금 안내문자 양식`** — 현재 팀(`범일팀` / `초량팀`) 표시 · 여러 줄 입력칸(`<textarea>`, 큰 글씨 모드 호환) · 치환 태그 안내(`{금액}` 필수 · 예 `15,000` 콤마 포함 · 선택 `{품목}` · `{주소}` · `{이름}` — 값이 없으면 빈칸) · **`저장`** · **`미리보기`**(가상 `15,000` 기준 실제 발송 문구) · **`초량팀 양식 불러오기`**(초량팀이면 `범일팀 양식 불러오기` — 상대 팀 양식이 없으면 안내 토스트) · **`지우기`**(확인 후 현재 팀 양식 삭제).
+  - 저장 키는 논리 키 **`w.smsTemplate`** 하나 — 팀 라우팅(`physKey`)으로 범일팀 `w.smsTemplate` / 초량팀 `t2.smsTemplate` 이 완전히 분리되고, 기존 팀별 클라우드 동기화·3-way 병합·백업(`allTeamDataKeys`)에 그대로 포함됩니다.
+- **평소 `문자` 버튼은 그대로** — `smsHref(phone)` → `sms:숫자` (빈 문자창) 100% 유지.
+- **새 `안내문자` 버튼** — 전화번호 있음 + **송금(계좌)**(`settlePayKind(v) === 'transfer'`) + **금액 > 0** + pp 무상 아님 인 건에만 표시합니다(현금·카드·미정·PP·금액 0·번호 없음은 미노출). 표시 위치: 수거 탭 카드 하단 보조 줄(`.acts.acts-guide`, 기존 버튼 2줄 정렬 유지) · 정산 → 송금 대조 카드 `문자` 옆 · 하단 지도 상세 `#linkSmsGuide` · 전체화면 지도 `#fsSmsGuide` · 제니스/추가 아파트 세대 카드.
+  - 클릭하면 현재 팀 양식의 `{금액}` 등을 실제 값(예 `15,000`)으로 치환해 `smsBodyHref(phone, body, ua)` 로 엽니다 — Android `sms:<digits>?body=<encoded>` · iOS(`isIOSUA`) `sms:<digits>&body=<encoded>` (줄바꿈·한글·특수문자 URL 인코딩).
+  - 현재 팀 양식이 비어 있으면 문자 앱을 열지 않고 `설정에서 송금 안내문자 양식을 먼저 저장해 주세요` 안내 후 `설정` 의 양식 입력 칸으로 스크롤·포커스합니다(`openSettings('smsTemplate')`).
+- **금액 저장 직후 토스트** — `금액 입력` 저장(`savePriceFromSheet` · `saveFsPrice`) 직후 방금 저장한 건이 위 조건이면 토스트에 **`안내문자 ›`** 액션 버튼(`#toastAct`, 약 5초)을 띄워 1탭으로 바로 문자 앱을 열 수 있습니다.
+- **금액 입력 실시간 천 단위 쉼표** — 앱 안 모든 금액 입력창(가격 시트 `#priceInput` · 전체화면 `#fsPriceInput` · 접수 수정 `#iePrice` · 제니스 `#zenithPrice`/`#zePrice` · 아파트 세대 `#aptPriceInput`/`#auePrice` · **배출신고서 미리보기/수정 금액 `#rptAmountN`** · 합산 정산 `.combin`)을 `type="text" inputmode="numeric"` 으로 유지하고, `input` 이벤트마다 숫자만 남겨 `15,000` · `125,000` 처럼 실시간 쉼표를 표시합니다(`fmtMoneyInputEl` · 커서를 숫자 개수 기준으로 보정 · `maxlength="11"`). 저장·합계 재계산·임시저장·`.hwpx` 출력은 쉼표를 제거한 숫자 문자열 그대로 사용합니다.
+- 기존 `v51` 송금 요일 칩 상단 이동 · `v50` 이전 주 미입금 배너 · `v48` 문자 버튼 · `v49` 신고서 목록·공유는 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v52` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -824,3 +839,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 39. **v49 저장된 신고서 목록 · 바로 공유 · 글자 크기 고정** — 5-40번. `정산 → 신고서` 카드에 현재 팀 임시저장본(`w.reportDraft.<날짜>` / 초량 `t2.reportDraft.<날짜>`) 목록을 최신 날짜 내림차순으로 표시하고(날짜 · 건수 · 합계 · 저장 시각 · 차량번호) 각 행에 `열기` · `공유` · `삭제` 버튼을 붙였습니다. `공유`는 모달 없이 저장본으로 `.hwpx` 를 즉시 조립해(물건없음 제외 · 비계좌 성명 비움 · 주행거리 반영) APK `Capacitor Filesystem + Share` → `navigator.share({ files })` → 브라우저 다운로드 순서로 공유 창을 열어 카카오톡으로 바로 보낼 수 있습니다. `삭제`는 확인 후 임시저장본만 지우고 원본 접수/수거 데이터는 그대로입니다. 휴대폰 시스템 글자 크기 확대는 CSS `text-size-adjust: 100%` 와 APK `MainActivity` `setTextZoom(100)` 로 차단하고 앱 내부 `큰 글씨` 토글은 유지합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v48` → `v49`.
 40. **v50 이전 주 미입금 알림 · 요일별 필터** — 5-41번. `정산 → 송금` 카드 상단에 직전 주(선택한 주간 `-7일`, 같은 금~목)의 미입금 건수·금액을 계산한 앰버 배너(`⚠ 이전 주 (4/28~5/4) 미입금 2건 · 62,000원 ›`)를 1건 이상일 때만 표시하고, 누르면 이전 주로 이동 + `미입금` 필터 + 요일 `전체`로 원탭 이동합니다(0건이면 숨김). 상태 필터 아래에는 요일별 필터 칩(`전체 · 금 · 월 · 화 · 수 · 목` — 요일·날짜·건수 배지, 공휴일 빨간 글씨)을 추가하고 주말(`토`·`일`)은 그 날짜에 송금 건이 1건 이상 있을 때만 자동으로 보여 줍니다. 요일을 고르면 요약 칩·상태 필터 건수·목록이 모두 그 날짜 기준으로 재계산되고, 주간 이동·팀 전환 시 요일 필터는 `전체`로 초기화됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v49` → `v50`.
 41. **v51 송금 요일 칩 상단 이동** — 5-42번. `정산 → 송금` 의 요일별 필터 칩(`전체 · 금 · 월 · 화 · 수 · 목 · 토/일 자동`)을 송금 카드 안에서 꺼내 상단 주간 바 `#settleWeekBar` 의 `‹ 이전 주 / 다음 주 ›` 바로 아래 줄로 옮겼습니다(송금 서브 탭일 때만 · 요약·합산·신고서는 기존 주간 바 그대로). 칩은 접수 탭 `idaystrip` 같은 가로 타일 모양이고, 클릭·재계산·초기화 규칙은 v50 그대로입니다. 서브 탭 전환 시 주간 바만 즉시 재렌더합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v50` → `v51`.
+42. **v52 팀별 송금 안내문자 양식 · 안내문자 버튼 · 금액 입력 천 단위 쉼표** — 5-43번. `설정` 에 팀별 `💬 송금 안내문자 양식`(`w.smsTemplate` / 초량 `t2.smsTemplate`)을 추가하고, 송금 + 금액 > 0 + 전화번호가 있는 건에만 `안내문자` 버튼(수거 카드 보조 줄 · 송금 대조 · 지도 상세/전체화면 · 제니스/아파트 세대)과 금액 저장 직후 토스트 `안내문자 ›` 액션을 붙였습니다. `{금액}`(콤마 포함) · `{품목}` · `{주소}` · `{이름}` 치환 후 Android `?body=` / iOS `&body=` 로 문자 앱을 열며, 양식이 비어 있으면 설정 양식 칸으로 이동합니다. 모든 금액 입력창(배출신고서 금액 포함)에 실시간 천 단위 쉼표를 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v51` → `v52`.

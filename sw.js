@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v51)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v52)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -30,9 +30,10 @@
  *  - v49: 저장된 배출신고서 목록·바로 공유·삭제(정산 → 신고서 카드 #settleReport — 현재 팀 reportDraft.<날짜> 최신순 · 열기 · 공유(.hwpx 즉시 조립 → Capacitor Share → navigator.share → 다운로드) · 삭제) + 휴대폰 시스템 글자 크기 확대 차단(html·body text-size-adjust:100% · APK MainActivity setTextZoom(100)) — index.html·빌드 스크립트 변경, 캐시 정책 변경 없이 CACHE 이름만 v49 로 올림
  *  - v50: 정산 → 송금 이전 주 미입금 알림 배너(선택 주간의 직전 주 -7일 미입금 1건 이상일 때만 — 누르면 이전 주 + 미입금 필터 + 요일 전체로 원탭 이동) + 요일별 필터 칩(전체 · 금 · 월 · 화 · 수 · 목 + 토·일은 송금 건이 있을 때만 자동 · 요일 선택 시 요약·상태 필터 건수·목록 재계산 · 주간 이동·팀 전환 시 전체로 초기화) — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v50 로 올림
  *  - v51: 정산 → 송금 요일별 필터 칩(#transferDayChips)을 #settleTransfer 카드에서 꺼내 #settleWeekBar 의 ‹ 이전 주 / 다음 주 › 바로 아래 줄로 이동(송금 서브 탭일 때만 · 요약·합산·신고서는 기존 주간 바 그대로 · 접수 탭 idaystrip 같은 가로 타일 · 서브 탭 전환 시 즉시 재렌더) — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v51 로 올림
- *  - 버전을 올릴 때 CACHE 이름의 v51 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - v52: 팀별 송금 안내문자 양식(w.smsTemplate / 초량 t2.smsTemplate) + {금액} 자동 치환 안내문자 버튼(smsBodyHref Android ?body= / iOS &body= · 금액 저장 직후 토스트 액션 · 양식 없으면 설정 양식 칸으로 이동) + 금액 입력 실시간 천 단위 쉼표(배출신고서 금액 포함) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v52 로 올림
+ *  - 버전을 올릴 때 CACHE 이름의 v52 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v51';
+var CACHE = 'donggu-waste-pickup-v52';
 var PRECACHE = [
   './',
   './index.html',
