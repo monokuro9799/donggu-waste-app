@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v50">
+<meta name="app-version" content="v51">
+<!-- v51: 정산 → 송금 — 요일별 필터 칩(#transferDayChips · 전체 · 금 · 월 · 화 · 수 · 목 + 토/일은 송금 건이 있을 때만 자동 · 공휴일 빨간 글씨 · 건수 배지)을 #settleTransfer 카드 안에서 꺼내 #settleWeekBar 의 ‹ 이전 주 / 다음 주 › 바로 아래 줄(2줄 · 접수 탭 idaystrip 과 같은 위치)로 이동 — 송금 서브 탭일 때만 표시(요약·합산·신고서는 기존 주간 바 그대로 · 요일 칩 숨김) · 3줄은 기존 .settleweekrow 그대로 · renderSettleWeekBar() 로 주간 바 · 요일 칩을 한 곳에서 렌더(settleTransferDayChipsHtml) · 서브 탭 전환(setSettleSubTab) 시 #settleWeekBar 즉시 재렌더 · #settleTransfer 카드 안에는 #transferDayChips 없음(중복 제거) · 클릭 시 ui.transferDayFilter 갱신 + 요약 칩·상태 필터 건수·목록 재계산 · 주간 이동(이전 주/다음 주/이번 주/배너)·팀 전환 시 전체 초기화는 v50 그대로 · 칩 모양은 접수 탭 idaystrip 같은 가로 타일(grid-auto-flow:column · 요일/날짜/건수 세로 3줄) -->
 <!-- v50: 정산 → 송금(#settleTransfer) — ① 직전 주(선택한 정산 주간 -7일, 같은 금~목 7일)의 송금 대조(settleTransferSummary 그대로 · 현재 팀 w.*/t2.* 분리)에서 미입금 1건 이상일 때만 제목 아래·요약 칩 위에 앰버 배너 버튼 `⚠ 이전 주(M/D~M/D) 미입금 N건 · XX,XXX원 ›` 표시(0건이면 숨김) — 누르면 정산 주간을 이전 주로 이동 + 송금 필터 '미입금' + 요일 필터 '전체' 로 원탭 이동 · ② 상태 필터 아래 요일별 필터 칩(#transferDayChips · ui.transferDayFilter '' = 전체 또는 YYYY-MM-DD): `전체`(7일 전체 건수 배지) + 평일 5일 `금·월·화·수·목`(요일 · M/D · 건수 배지 · 공휴일 krHolidayName 빨간 글씨) + 주말 `토`/`일` 은 그 날짜에 송금 대조 대상이 1건 이상 있을 때만 자동 표시 — 요일 선택 시 요약 칩(송금 총/확인/미입금) · 상태 필터 건수(전체/미입금/입금 확인) · 목록 모두 그 날짜 기준으로 재계산(상태 필터와 AND) · 다시 누르면 전체 · 주간 이동(이전 주/다음 주/이번 주/배너)·팀 전환 시 요일 필터 '전체' 초기화 · 기존 입금 대기/확인 토글 · 전화(tel:)/문자(sms:) 버튼 그대로 -->
 <!-- v49: 저장된 배출신고서 목록 + 바로 공유 + 시스템 글자 크기 고정 — 정산 → 신고서 카드(#settleReport) 아래에 현재 팀(범일 w.reportDraft.<날짜> / 초량 t2.reportDraft.<날짜>) 임시저장본을 최신 날짜 내림차순 목록으로(날짜 · 건수 · 합계 · 저장 시각 · 차량번호) 각 행 [열기]=openReportModal · [공유]=모달 없이 저장본+v48 물건없음 제외+v42 비계좌 성명 비움+주행거리(reportLoadMileage)로 .hwpx 즉시 조립 → Capacitor Filesystem+Share → navigator.share({files}) → 브라우저 다운로드 · [삭제]=confirm 후 reportDraftDelete(원본 접수/수거 데이터 불변) · 저장 0건이면 '아직 저장한 신고서가 없어요' · reportDraftSave/Delete 후 목록 즉시 갱신 · html/body text-size-adjust:100% + APK MainActivity setTextZoom(100) 로 휴대폰 시스템 글자 크기 확대 차단(html.large-text 토글은 그대로) -->
 <!-- v48: 배출신고서 물건없음(missing) 자동 제외 — reportRowsForDay 가 일반(v.status==='missing' / v.missing===true) · 제니스 · 추가 아파트 세대의 물건없음 건을 PP 무상과 같이 빼고 미리보기 · 합계(reportTotalsOf) · 장 분할 · .hwpx 내보내기에 반영 · 수거 탭·접수 탭·검색·이전 물건없음 힌트·정산 집계·원본 w.*/t2.* 데이터는 그대로 · 임시저장(reportDraft) 복원 시 id 가 현재 물건없음으로 바뀐 행은 빼고 수동 행·정상 행의 수정 내용은 보존 · 미리보기 상단에 '물건없음 N건 제외' 작은 안내(0건이면 숨김) · 문자 버튼(smsHref → sms:숫자) 추가 — 전화 버튼이 나오는 모든 곳(수거 카드 1줄 · 접수 카드 · 하단 지도 상세 #linkSms · 전체화면 지도 #fsSms · 제니스/추가아파트 · 검색 결과 · 정산 송금 대조)에 문자 버튼 따로 · 번호 없으면 숨김 -->
@@ -1444,17 +1445,19 @@
   .transferprevbanner .tptxt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
   .transferprevbanner b{font-weight:800;}
   .transferprevbanner .tpgo{flex:none;margin-left:2px;font-size:16px;font-weight:800;line-height:1;}
-  .transferdaychips{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 0;min-width:0;}
-  .tdchip{min-height:36px;display:inline-flex;align-items:center;gap:4px;padding:0 9px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out;}
+  /* v51: 정산 → 송금 — 요일 칩을 상단 #settleWeekBar(‹ 이전 주 / 다음 주 › 바로 아래 줄)로 이동 · 접수 탭 idaystrip 같은 가로 타일(요일 / 날짜 / 건수 세로 3줄 · 칩 수와 무관하게 같은 너비) */
+  .transferdaychips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:-6px 2px 6px;min-width:0;}
+  .tdchip{min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;border:0;border-radius:14px;background:var(--card);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;line-height:1.15;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
   .tdchip:active{transform:scale(.97);}
-  .tdchip .tdw{font-weight:800;}
-  .tdchip .tdd{font-size:10.5px;font-weight:700;color:var(--quiet);}
-  .tdchip .n{font-size:10.5px;font-weight:800;line-height:1.5;padding:0 6px;border-radius:999px;background:rgb(17 18 20 / .08);}
+  .tdchip .tdw{font-size:12.5px;font-weight:800;line-height:1.15;}
+  .tdchip .tdd{font-size:10.5px;font-weight:700;line-height:1.15;color:var(--quiet);}
+  .tdchip .n{font-size:10px;font-weight:800;line-height:1.35;padding:0 5px;border-radius:999px;background:rgb(17 18 20 / .08);}
   .tdchip.hol .tdw,.tdchip.hol .tdd{color:var(--red);}
   .tdchip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
   .tdchip[aria-pressed="true"] .tdd{color:inherit;opacity:.78;}
   .tdchip[aria-pressed="true"] .n{background:rgb(127 127 127 / .3);}
   .tdchip.hol[aria-pressed="true"] .tdw,.tdchip.hol[aria-pressed="true"] .tdd{color:#FF8E99;}
+  .transferdaychips + .settleweekrow{margin-top:-2px;}
   .paidchip{min-height:32px;padding:0 10px;font-size:12px;font-weight:800;background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
   .paidchip.on{background:#2563EB;color:#FFFFFF;box-shadow:none;}
   .irowmid .paidchip,.zunit .paidchip,.flags .paidchip{flex:none;}
@@ -1670,8 +1673,9 @@
   html.large-text .trow .tundone{font-size:13px;}
   html.large-text .transferexcl{font-size:13.5px;}
   html.large-text .transferprevbanner{font-size:15px;min-height:52px;} /* v50 */
-  html.large-text .tdchip{font-size:14.5px;min-height:44px;} /* v50 */
-  html.large-text .tdchip .tdd,html.large-text .tdchip .n{font-size:12.5px;} /* v50 */
+  html.large-text .tdchip{min-height:66px;border-radius:16px;} /* v51 */
+  html.large-text .tdchip .tdw{font-size:14.5px;} /* v51 */
+  html.large-text .tdchip .tdd,html.large-text .tdchip .n{font-size:12px;} /* v51 */
   html.large-text .paidchip{font-size:14.5px;min-height:38px;}
   html.large-text .comblab{font-size:16px;}
   html.large-text .comblab small{font-size:12.5px;}
@@ -2072,7 +2076,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v50 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v51 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2180,7 +2184,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v50'; /* v50: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v51'; /* v51: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -8178,6 +8182,35 @@ function settleGotoPrevUnpaid(weekStart) {
   var s = settleTransferSummary(target);
   toast('이전 주 미입금 ' + s.unpaid + '건 · ' + won(s.unpaidAmt) + '을 열었어요');
 }
+/* v51: 요일별 필터 칩 — 상단 #settleWeekBar(‹ 이전 주 / 다음 주 › 바로 아래 줄 · 송금 서브 탭일 때만)에서 렌더.
+   전체(7일 건수) + 평일 5일(금·월·화·수·목) + 주말(토·일)은 송금 대조 대상이 1건 이상일 때만 자동 표시 · 공휴일 빨간 글씨 */
+function settleTransferDayChipsHtml(startKey) {
+  var start = settleWeekStartOf(startKey || todayKey());
+  var days = settleTransferWeekDays(start);
+  var week = settleTransferSummary(start);
+  var dayF = ui.transferDayFilter || '';
+  if (dayF && days.indexOf(dayF) < 0) { dayF = ''; ui.transferDayFilter = ''; } /* v50: 다른 주 날짜가 남아 있으면 전체로 */
+  var dayCounts = {};
+  week.items.forEach(function (it) { dayCounts[it.day] = (dayCounts[it.day] || 0) + 1; });
+  var html = '<div class="transferdaychips" id="transferDayChips" role="group" aria-label="송금 요일 필터">'
+    + '<button type="button" class="tdchip td-dayall" data-transfer-day="" aria-pressed="' + (!dayF) + '" aria-label="' + esc('요일 전체 · 7일 합계 ' + week.total + '건') + '">전체 <span class="n">' + week.total + '</span></button>';
+  days.forEach(function (k, i) {
+    var isWeekend = (i === 1 || i === 2); /* 정산 주간: 0=금 · 1=토 · 2=일 · 3=월 · 4=화 · 5=수 · 6=목 */
+    var cnt = dayCounts[k] || 0;
+    if (isWeekend && cnt < 1) return; /* v50: 주말 칩은 송금 건이 있을 때만 */
+    var hol = krHolidayName(k);
+    var p = String(k).split('-');
+    var wd = WD_LABEL[dayOfWeek(k)];
+    var alabel = fullDayLabel(k) + ' 송금 ' + cnt + '건' + (hol ? ' · 공휴일 ' + hol : '');
+    html += '<button type="button" class="tdchip' + (hol ? ' hol' : '') + '" data-transfer-day="' + esc(k) + '" aria-pressed="' + (dayF === k) + '" aria-label="' + esc(alabel) + '">'
+      + '<span class="tdw">' + esc(wd) + '</span>'
+      + '<span class="tdd">' + parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + '</span>'
+      + '<span class="n">' + cnt + '</span>'
+      + '</button>';
+  });
+  html += '</div>';
+  return html;
+}
 function settleTransferHtml(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var days = settleTransferWeekDays(start);
@@ -8207,26 +8240,7 @@ function settleTransferHtml(startKey) {
     + '<button type="button" class="tfchip tf-unpaid" data-transfer-filter="unpaid" aria-pressed="' + (f === 'unpaid') + '">미입금 <span class="n">' + s.unpaid + '</span></button>'
     + '<button type="button" class="tfchip tf-paid" data-transfer-filter="paid" aria-pressed="' + (f === 'paid') + '">입금 확인 <span class="n">' + s.paid + '</span></button>'
     + '</div>';
-  /* v50: 요일별 필터 칩 — 전체(7일 건수) + 평일 5일(금·월·화·수·목) + 주말(토·일)은 송금 대조 대상이 1건 이상일 때만 자동 표시 */
-  var dayCounts = {};
-  week.items.forEach(function (it) { dayCounts[it.day] = (dayCounts[it.day] || 0) + 1; });
-  html += '<div class="transferdaychips" id="transferDayChips" role="group" aria-label="송금 요일 필터">'
-    + '<button type="button" class="tdchip td-dayall" data-transfer-day="" aria-pressed="' + (!dayF) + '" aria-label="' + esc('요일 전체 · 7일 합계 ' + week.total + '건') + '">전체 <span class="n">' + week.total + '</span></button>';
-  days.forEach(function (k, i) {
-    var isWeekend = (i === 1 || i === 2); /* 정산 주간: 0=금 · 1=토 · 2=일 · 3=월 · 4=화 · 5=수 · 6=목 */
-    var cnt = dayCounts[k] || 0;
-    if (isWeekend && cnt < 1) return; /* v50: 주말 칩은 송금 건이 있을 때만 */
-    var hol = krHolidayName(k);
-    var p = String(k).split('-');
-    var wd = WD_LABEL[dayOfWeek(k)];
-    var alabel = fullDayLabel(k) + ' 송금 ' + cnt + '건' + (hol ? ' · 공휴일 ' + hol : '');
-    html += '<button type="button" class="tdchip' + (hol ? ' hol' : '') + '" data-transfer-day="' + esc(k) + '" aria-pressed="' + (dayF === k) + '" aria-label="' + esc(alabel) + '">'
-      + '<span class="tdw">' + esc(wd) + '</span>'
-      + '<span class="tdd">' + parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + '</span>'
-      + '<span class="n">' + cnt + '</span>'
-      + '</button>';
-  });
-  html += '</div>';
+  /* v51: 요일별 필터 칩(#transferDayChips)은 상단 #settleWeekBar(송금 서브 탭일 때만)로 이동 — settleTransferDayChipsHtml() · 카드 안 중복 제거 */
   /* v20: 금액 미입력 송금 건은 목록·집계에서 빠지고, 하단에 작은 회색 안내 한 줄만 (0건이면 표시 안 함) */
   var exclNote = s.excluded > 0 ? '<p class="transferexcl" id="transferExcluded">※ 금액 미입력 송금 ' + s.excluded + '건 제외</p>' : '';
   if (!s.total) {
@@ -8686,20 +8700,28 @@ function settleDaysHtml(t) {
   html += '</div>';
   return html;
 }
-function renderSettle() {
+function renderSettleWeekBar() { /* v51: #settleWeekBar 렌더 — 1줄 ‹ 이전 주 / 날짜 범위 / 다음 주 › · 2줄(송금 서브 탭만) 요일 칩 · 3줄 settleweekrow */
   if (!ui.settleStart) ui.settleStart = settleWeekStartOf(todayKey());
   var start = ui.settleStart;
   var thisStart = settleWeekStartOf(todayKey());
   var cur = (start === thisStart);
   var wb = $('settleWeekBar');
-  if (wb) {
-    wb.innerHTML = '<div class="iweekbar settlenav">'
-      + '<button type="button" class="pill iweeknav" id="settlePrev" data-settle-week="-1" aria-label="이전 주">‹ 이전 주</button>'
-      + '<span class="iweeklab" id="settleWeekLabel">' + esc(settleWeekRangeText(start)) + '</span>'
-      + '<button type="button" class="pill iweeknav" id="settleNext" data-settle-week="1" aria-label="다음 주">다음 주 ›</button>'
-      + '</div><div class="settleweekrow"><span class="settleweekhint">금요일 ~ 목요일 · ' + esc(teamLabel(activeTeam())) + ' 정산</span>'
-      + '<button type="button" class="pill settleweekbtn" id="settleThisWeek" data-settle-week="0" aria-pressed="' + cur + '">이번 주</button></div>';
-  }
+  if (!wb) return;
+  var dayChips = (settleSubTabNorm(ui.settleSubTab) === 'transfer') ? settleTransferDayChipsHtml(start) : ''; /* v51: 송금 서브 탭일 때만 요일 칩 */
+  wb.innerHTML = '<div class="iweekbar settlenav">'
+    + '<button type="button" class="pill iweeknav" id="settlePrev" data-settle-week="-1" aria-label="이전 주">‹ 이전 주</button>'
+    + '<span class="iweeklab" id="settleWeekLabel">' + esc(settleWeekRangeText(start)) + '</span>'
+    + '<button type="button" class="pill iweeknav" id="settleNext" data-settle-week="1" aria-label="다음 주">다음 주 ›</button>'
+    + '</div>' + dayChips
+    + '<div class="settleweekrow"><span class="settleweekhint">금요일 ~ 목요일 · ' + esc(teamLabel(activeTeam())) + ' 정산</span>'
+    + '<button type="button" class="pill settleweekbtn" id="settleThisWeek" data-settle-week="0" aria-pressed="' + cur + '">이번 주</button></div>';
+}
+function renderSettle() {
+  if (!ui.settleStart) ui.settleStart = settleWeekStartOf(todayKey());
+  var start = ui.settleStart;
+  var thisStart = settleWeekStartOf(todayKey());
+  var cur = (start === thisStart);
+  renderSettleWeekBar(); /* v51: 주간 바 + 송금 서브 탭일 때만 ‹ 이전 주 / 다음 주 › 바로 아래 줄에 요일 칩(#transferDayChips) */
   var t = settleWeekTotals(start);
   var audit = settleWeekAudit(start);
   var sum = $('settleSummary');
@@ -8765,6 +8787,7 @@ function applySettleSubTab() {
 function setSettleSubTab(v) {
   ui.settleSubTab = settleSubTabNorm(v);
   applySettleSubTab();
+  renderSettleWeekBar(); /* v51: 서브 탭 전환 시 #settleWeekBar 즉시 재렌더(송금이면 요일 칩 표시 · 다른 탭이면 숨김) */
 }
 function settleShiftWeek(dir) {
   if (!dir) ui.settleStart = settleWeekStartOf(todayKey());
