@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v53">
+<meta name="app-version" content="v54">
+<!-- v54: 가져오기 안전장치 + 이중 일일 자동 백업 — ① 일반 백업 시트(헤더 백업) 가져오기는 `병합`만 · 기본값 `현재 팀만 + 병합` (가져오기 대상 칩에서 전체(통합) 제거, 덮어쓰기 버튼 제거) · 전체(통합)·덮어쓰기는 🔒 관리자 → 설정 · 백업 탭의 `비상 전체 가져오기 (덮어쓰기 / 전체)` 섹션에서만(2차 비번 통과 후 · 실행 전 빨간 확인 창 `범일팀 N건 · 초량팀 M건이 교체·삭제될 수 있어요`) · ② 파일 팀 자동 감지 — 업로드 JSON 이 w.*만 / t2.*만인데 반대 팀이 선택돼 있으면 실행하지 않고 `"이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?"` 확인 모달(원탭 전환 후 병합 / 취소) · 미리보기 빨간 배너 · ③ 모든 가져오기(병합·덮어쓰기·복구)·자동 백업 복구 실행 직전 현재 상태(w.*+t2.*)를 로컬 전용 `local.undoBackup` 에 자동 저장 → 백업 화면 상단 `방금 전으로 되돌리기` 버튼(날짜·시각 · 확인 1회 · 성공 토스트) · ④ 내 폰 일일 자동 백업 — 앱 실행 시 오늘(KST YYYY-MM-DD) 스냅샷이 없으면 1회 자동 저장(빈 상태는 안 만듦) · `local.dailyBackup.<날짜>`(로컬 전용 · w.*/t2.* 아님 → 동기화·백업 제외) · 최신 14일 유지(지난 스냅샷 자동 삭제) · `지금 백업` 수동 버튼 · ⑤ 서버 일일 자동 백업 — `supabase/daily_backup_setup.sql` 1회 실행(SQL Editor) → `public.daily_backups` + `run_daily_backup()`(team_state 스냅샷 · 14일 지난 백업 자동 삭제) + `list_daily_backups()` / `get_daily_backup(p_date)` + pg_cron 매일 08:00 KST(`0 23 * * *` UTC) · ⑥ 🔒 관리자 → 설정 · 백업 → `자동 백업 복구` — [내 폰] / [서버] 날짜 내림차순 목록(`12/25 08:00 · 범일 341 / 초량 31 · 서버`) · 각 `[복구]` → 전체 / 범일만 / 초량만 선택 + 빨간 확인 창 1회(복구 직전 스냅샷 자동 저장) · `지금 백업`(로컬 즉시 + 서버 RPC 시도) · 서버 RPC 미설치(404)면 조용히 한 줄 `서버 자동 백업 준비 전 (SQL 1회 실행 필요)` · 서비스 워커 CACHE v54 -->
 <!-- v53: 송금 선택 시 입금자명 팝업 + 버전 배지 — ① 전체화면 지도([data-fs-pay]) · 금액 입력 시트([data-sheet="priceset"] data-method="transfer") 에서 `송금`을 누를 때 그 건에 이름(payer 또는 note)이 비어 있으면 소형 팝업 `#payerPop`(제목 '입금자명 입력' · 짧은 주소 #payerPopSub · #payerQuickInput · 건너뛰기/저장)을 띄운다 — 이미 이름이 있으면 팝업 없이 기존처럼 즉시 송금 선택만 반영 · 현금/카드는 팝업 없음 · ② 저장 = trim 한 값을 해당 건 payer 로 즉시 저장(item 노트 원본 w.pay.<id>.payer / 추가·접수 w.addedItem.<id>.payer — setItemPayer 그대로 · zenith w.zenithItem.<id>.payer · apt w.aptUnit.<id>.payer · 초량은 physKey 로 t2.* · v.note 불변) + 토스트 '입금자명 저장했어요' · 빈값은 건너뛰기와 동일 · ③ 건너뛰기 = 저장 없이 팝업만 닫고 송금 선택 상태 유지 · ④ 금액 입력 시트에서 저장/건너뛰기 후에도 입력 중이던 금액(#priceInput) · 송금 선택(ui.priceMethod) 그대로 → 저장 버튼만 누르면 됨 · ⑤ v44 뒤로가기 호환 — history 에 {wasteOverlay:'payerpop'} 한 겹을 쌓아 뒤로가기 1번이면 팝업만 닫고 아래 전체화면 지도·금액 시트는 유지(overlayLayerOpen/onOverlayPopState/Reconcile/__wasteHandleBack) · ⑥ 버전 배지 — `<meta name="app-version">` 값을 appVersionText() 로 읽어 헤더 제목 옆 #headVerBadge · 로그인 게이트 하단 #gateVerBadge · 설정 맨 아래 '버전 v53' 에 자동 표시(하드코딩 중복 없음 · 다음 판 자동 반영) · 서비스 워커 CACHE v53 -->
 <!-- v52: 팀별 송금 안내문자 양식 & 안내문자 버튼 & 금액 입력 실시간 천 단위 쉼표 — ① 설정에 `💬 송금 안내문자 양식` 섹션(현재 팀 표시 · textarea · 치환 태그 {금액}(필수 · 콤마 포함 15,000) · {품목} · {주소} · {이름}(없으면 빈칸) · 저장/미리보기(가상 15,000)/다른 팀 양식 불러오기/지우기) · 저장 키 w.smsTemplate (초량팀은 팀 라우팅으로 t2.smsTemplate 완전 분리 · 기존 동기화·백업 자동 포함) · ② 평소 `문자` 버튼(sms:숫자 빈 창)은 100% 그대로 · 새 `안내문자` 버튼은 전화번호 있음 + 송금(settlePayKind==='transfer') + 금액 > 0 + pp 아님 일 때만 — 수거 탭 카드 하단 보조 줄(2줄 정렬 유지) · 정산→송금 대조 카드 문자 옆 · 하단 지도 상세 #linkSmsGuide · 전체화면 지도 #fsSmsGuide · 제니스/추가 아파트 세대 카드 · ③ 클릭 시 현재 팀 양식의 {금액} 등을 실제 값으로 치환해 smsBodyHref(phone, body, ua) 로 Android `sms:숫자?body=` / iOS(iOSUA) `sms:숫자&body=` 열기 · 양식이 비어 있으면 문자 앱을 열지 않고 '설정에서 송금 안내문자 양식을 먼저 저장해 주세요' 안내 후 설정의 양식 칸으로 스크롤·포커스 · ④ 금액 입력 `금액 입력` 저장 직후 토스트에 `안내문자 ›` 액션 버튼(약 5초 · #toastAct) — 방금 저장한 건이 위 조건이면 1탭으로 문자 앱 열기 · ⑤ 금액 입력창(가격 시트 #priceInput · 전체화면 #fsPriceInput · 접수 수정 #iePrice · 제니스 #zenithPrice/#zePrice · 아파트 세대 #aptPriceInput/#auePrice · 배출신고서 금액 #rptAmountN · 합산 정산 .combin) 모두 type=text inputmode=numeric 유지 + input 이벤트에서 실시간 천 단위 쉼표(커서 보정 · 숫자 개수 기준) · 저장·계산 파싱은 쉼표 제거 후 기존 규칙 그대로(maxlength 11) · 서비스 워커 CACHE v52 -->
 <!-- v51: 정산 → 송금 — 요일별 필터 칩(#transferDayChips · 전체 · 금 · 월 · 화 · 수 · 목 + 토/일은 송금 건이 있을 때만 자동 · 공휴일 빨간 글씨 · 건수 배지)을 #settleTransfer 카드 안에서 꺼내 #settleWeekBar 의 ‹ 이전 주 / 다음 주 › 바로 아래 줄(2줄 · 접수 탭 idaystrip 과 같은 위치)로 이동 — 송금 서브 탭일 때만 표시(요약·합산·신고서는 기존 주간 바 그대로 · 요일 칩 숨김) · 3줄은 기존 .settleweekrow 그대로 · renderSettleWeekBar() 로 주간 바 · 요일 칩을 한 곳에서 렌더(settleTransferDayChipsHtml) · 서브 탭 전환(setSettleSubTab) 시 #settleWeekBar 즉시 재렌더 · #settleTransfer 카드 안에는 #transferDayChips 없음(중복 제거) · 클릭 시 ui.transferDayFilter 갱신 + 요약 칩·상태 필터 건수·목록 재계산 · 주간 이동(이전 주/다음 주/이번 주/배너)·팀 전환 시 전체 초기화는 v50 그대로 · 칩 모양은 접수 탭 idaystrip 같은 가로 타일(grid-auto-flow:column · 요일/날짜/건수 세로 3줄) -->
@@ -515,6 +516,44 @@
   html.large-text .smstplprevtext{font-size:16px;}
   @media (prefers-color-scheme: dark){ .smstags b{color:#93C5FD;} }
 
+  /* v54: 가져오기 안전장치(빨간 확인 창 · 파일 팀 불일치 배너 · 되돌리기 카드) + 이중 자동 백업 복구 UI */
+  .confirmpop{position:fixed;inset:0;z-index:59;display:flex;align-items:flex-start;justify-content:center;padding:calc(14vh + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;background:rgb(0 0 0 / .46);}
+  .confirmpop[hidden]{display:none;}
+  .confirmcard{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;background:var(--card);box-shadow:0 12px 32px rgb(0 0 0 / .24);}
+  .confirmcard.danger{border:1.5px solid #FCA5A5;}
+  .confirmcard h2{margin:0;font-size:16.5px;line-height:1.3;letter-spacing:-0.01em;}
+  .confirmcard.danger h2{color:#B91C1C;}
+  .confirmbody{margin:0;font-size:13.5px;line-height:1.55;color:var(--text);overflow-wrap:anywhere;}
+  .confirmwarn{margin:0;padding:10px 12px;border-radius:12px;background:#FEF2F2;color:#B91C1C;font-size:12.5px;font-weight:700;line-height:1.5;}
+  .confirmfoot{display:flex;gap:8px;min-width:0;}
+  .confirmfoot .sbtn{flex:1 1 0;min-width:0;min-height:46px;padding:0 10px;font-weight:800;}
+  .confirmfoot .sbtn.danger{background:#FEF2F2;color:#B91C1C;box-shadow:inset 0 0 0 1px #FCA5A5;}
+  .restorescope{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .restorescope .pill{min-height:42px;justify-content:center;font-weight:700;}
+  .restorescope .pill[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .importsafe{margin:0 0 8px;padding:8px 10px;border-radius:12px;background:var(--fill);font-size:12px;line-height:1.45;color:var(--quiet);}
+  .importwarn{margin:0 0 8px;padding:9px 11px;border-radius:12px;background:#FEF2F2;color:#B91C1C;font-size:12.5px;font-weight:700;line-height:1.45;}
+  .importwarn .sbtn{display:inline-flex;margin:6px 0 0;min-height:36px;padding:0 10px;font-size:12px;}
+  .emergencybox{margin-top:14px;padding-top:12px;border-top:1px solid var(--fill);}
+  .emergencybox h3.emergencyhead{color:#B91C1C;}
+  .undocard{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#FFF7ED;box-shadow:inset 0 0 0 1px #FED7AA;}
+  .undocard[hidden]{display:none;}
+  .undocard .msg{flex:1 1 auto;min-width:0;margin:0;font-size:12px;font-weight:700;line-height:1.4;color:#9A3412;overflow-wrap:anywhere;}
+  .undocard .sbtn{flex:none;min-height:40px;padding:0 12px;font-size:12.5px;font-weight:800;}
+  .dailyhead{margin:12px 0 6px;font-size:12.5px;font-weight:800;color:var(--text);}
+  .dailylist{display:flex;flex-direction:column;gap:6px;}
+  .dailyrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;background:var(--fill);}
+  .dailyinfo{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;}
+  .dailywhen{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text);}
+  .dailymeta{font-size:11.5px;color:var(--quiet);line-height:1.4;overflow-wrap:anywhere;}
+  .dailyrow .sbtn{flex:none;min-height:38px;padding:0 12px;font-weight:800;}
+  .dailyempty{margin:0 0 4px;font-size:12px;color:var(--quiet);line-height:1.45;}
+  html.large-text .confirmcard h2{font-size:19.5px;}
+  html.large-text .confirmbody{font-size:16px;}
+  html.large-text .confirmwarn,html.large-text .importwarn{font-size:14.5px;}
+  html.large-text .dailywhen{font-size:15.5px;}
+  html.large-text .dailymeta,html.large-text .dailyempty,html.large-text .importsafe{font-size:14px;}
+  html.large-text .undocard .msg{font-size:14px;}
   .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--key);color:var(--on-key);font-size:13px;font-weight:600;padding:11px 16px;border-radius:999px;box-shadow:0 8px 28px rgb(0 0 0 / .14);max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .16s ease-out;}
   .toast.show{opacity:1;}
   /* v52: 금액 저장 직후 토스트 액션 버튼(안내문자 ›) — 토스트 위에 떠서 1탭 이동 */
@@ -2150,6 +2189,9 @@
     </div>
   </div>
 </section>
+<!-- v54: 빨간 확인 창(가져오기·복구 확인) + 자동 백업 복구 범위 선택 모달 -->
+<div class="confirmpop" id="confirmModal" role="dialog" aria-modal="true" aria-hidden="true" hidden></div>
+<div class="confirmpop" id="dailyModal" role="dialog" aria-modal="true" aria-hidden="true" hidden></div>
 <div class="gview" id="gview" hidden>
   <div class="gviewbox" id="gviewBox" role="dialog" aria-modal="true" aria-label="손글씨 품목 크게 보기"></div>
 </div>
@@ -2158,7 +2200,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v53 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v54 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2266,7 +2308,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v53'; /* v53: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v54'; /* v54: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -2406,7 +2448,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary' };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '' };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -5885,6 +5927,7 @@ function overlayHistoryPop(kind) {
 }
 /* top 기록이 가리키는 오버레이가 실제로 열려 있는지 */
 function overlayLayerOpen(kind) {
+  if (kind === 'confirm') return !!(CONFIRM_ASK || DAILY_RESTORE); /* v54: 빨간 확인 창 · 자동 백업 복구 모달 */
   if (kind === 'payerpop') return !!PAYER_POP; /* v53: 입금자명 팝업 */
   if (kind === 'sheet') return !!ui.sheetMode;
   if (kind === 'mapFull') return !!ui.mapFull;
@@ -5903,11 +5946,14 @@ function overlayHistoryReconcile() {
     } catch (e) { return false; }
   }
   if (!k) {
+    if (CONFIRM_ASK || DAILY_RESTORE) return overlayHistoryPush('confirm'); /* v54 */
     if (ui.sheetMode) return overlayHistoryPush('sheet');
     if (ui.mapFull) return overlayHistoryPush('mapFull');
     if (PAYER_POP) return overlayHistoryPush('payerpop');
   } else if (k === 'mapFull' && ui.sheetMode) {
     return overlayHistoryPush('sheet');
+  } else if ((k === 'sheet' || k === 'mapFull' || k === 'payerpop') && (CONFIRM_ASK || DAILY_RESTORE)) {
+    return overlayHistoryPush('confirm'); /* v54: 확인 창이 시트·팝업 위에 있는데 기록이 빠졌으면 다시 쌓는다 */
   } else if ((k === 'sheet' || k === 'mapFull') && PAYER_POP) {
     return overlayHistoryPush('payerpop'); /* v53: 아래 오버레이 위에 팝업 기록이 빠졌으면 다시 쌓는다 */
   }
@@ -5917,7 +5963,9 @@ function onOverlayPopState() {
   if (OVERLAY_HIST.pendingBack > 0) { OVERLAY_HIST.pendingBack--; overlayHistoryReconcile(); return; }
   OVERLAY_HIST.fromPop = true;
   try {
-    if (PAYER_POP) closePayerPop(); /* v53: 뒤로가기 1번 = 입금자명 팝업만 닫기(아래 시트·전체화면 유지) */
+    if (CONFIRM_ASK) { var askC = CONFIRM_ASK; CONFIRM_ASK = null; closeConfirmModal(); if (askC.onCancel) askC.onCancel(); } /* v54: 뒤로가기 1번 = 확인 창만 닫기 */
+    else if (DAILY_RESTORE) closeDailyRestoreModal();
+    else if (PAYER_POP) closePayerPop(); /* v53: 뒤로가기 1번 = 입금자명 팝업만 닫기(아래 시트·전체화면 유지) */
     else if (ui.sheetMode) closeSheet();
     else if (ui.mapFull) closeMapFull();
   } finally { OVERLAY_HIST.fromPop = false; }
@@ -12589,7 +12637,19 @@ function wDataKeys() {
 function backupScopeNorm(scope) { return (scope === 'beomil' || scope === 'choryang') ? scope : 'all'; }
 function backupScopeLabel(scope) { return backupScopeNorm(scope) === 'beomil' ? '범일팀만' : (backupScopeNorm(scope) === 'choryang' ? '초량팀만' : '전체 (통합)'); }
 function exportScope() { return backupScopeNorm(ui.exportScope); }
-function importScope() { return backupScopeNorm(ui.importScope); }
+function importAdminMode() { return !!(ui && ui.importAdmin); }
+function importScope() {
+  /* v54: 일반 화면은 현재 팀만 (전체(통합)는 관리자 비상 가져오기에서만) */
+  var sc = backupScopeNorm(ui.importScope);
+  if (sc === 'all' && !importAdminMode()) return activeTeam() === 'choryang' ? 'choryang' : 'beomil';
+  return sc;
+}
+function importModeNorm() {
+  /* v54: 일반 화면은 병합만 (덮어쓰기는 관리자 비상 가져오기에서만) */
+  var m = (ui.importMode === 'overwrite') ? 'overwrite' : 'merge';
+  if (m === 'overwrite' && !importAdminMode()) return 'merge';
+  return m;
+}
 /* 선택 범위에 들어가는 백업 데이터 키인지 (공통 설정 w.cfg.* · w.sync.* · t2.cfg.* · t2.sync.* 는 항상 제외) */
 function backupKeyInScope(k, scope) {
   if (!isBackupDataKey(k)) return false;
@@ -12796,31 +12856,102 @@ function refreshAfterImport() {
   /* v24: 첫 로그인 동기화 반영 직후 — 카드가 보이게 된 뒤 지도 크기·핀 범위를 한 번 더 맞춘다 */
   if (typeof scheduleKakaoRefit === 'function') scheduleKakaoRefit();
 }
+/* v54: 파일 팀 자동 감지 — 업로드 JSON 의 키가 w.*만 / t2.*만 / 혼합(둘 다)인지 */
+function importFileTeamInfo(vals) {
+  var w = 0, t = 0;
+  Object.keys(vals || {}).forEach(function (k) {
+    if (!isBackupDataKey(k)) return;
+    if (k.indexOf('t2.') === 0) t++; else if (k.indexOf('w.') === 0) w++;
+  });
+  var team = (w === 0 && t === 0) ? '' : ((w === 0) ? 'choryang' : ((t === 0) ? 'beomil' : 'mixed'));
+  return { w: w, t: t, team: team };
+}
+/* 선택한 가져오기 대상(scope)과 파일의 팀이 반대인지 — 반대면 그 팀 코드('beomil' | 'choryang'), 아니면 '' */
+function importTeamMismatch(vals, scope) {
+  var sc = backupScopeNorm(scope);
+  if (sc === 'all') return '';
+  var fi = importFileTeamInfo(vals);
+  if (sc === 'beomil' && fi.w === 0 && fi.t > 0) return 'choryang';
+  if (sc === 'choryang' && fi.t === 0 && fi.w > 0) return 'beomil';
+  return '';
+}
+/* 팀 불일치 확인 모달 — "이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?" (원탭 전환 후 병합 / 취소) */
+function askImportTeamSwitch(team, onDone) {
+  var t = (team === 'choryang') ? 'choryang' : 'beomil';
+  var lbl = teamLabel(t);
+  askConfirm({
+    title: '파일 팀이 달라요',
+    body: '이 파일은 ' + lbl + ' 데이터예요. ' + lbl + '으로 바꿔서 병합할까요?',
+    okLabel: lbl + '으로 바꿔서 병합',
+    danger: false,
+    onOk: function () {
+      ui.importScope = t;
+      refreshBackupScopeUI();
+      if (typeof onDone === 'function') onDone();
+    }
+  });
+}
+function importSwitchTeamAndApply(team) {
+  var t = (team === 'choryang') ? 'choryang' : 'beomil';
+  ui.importScope = t;
+  refreshBackupScopeUI();
+  applyImportFromSheet();
+}
 function applyImportFromSheet() {
   var ta = $('importText');
   var parsed = parseBackupText(ta ? ta.value : '');
   var vals = ui.importValues || (parsed && parsed.values);
   if (!vals) { toast('가져올 JSON이 없어요 · 파일을 고르거나 JSON을 붙여넣어 주세요'); return; }
-  var mode = ui.importMode === 'overwrite' ? 'overwrite' : 'merge';
+  var mode = importModeNorm();
   var sc = importScope();
+  var mm = importTeamMismatch(vals, sc);
+  if (mm) { askImportTeamSwitch(mm, function () { applyImportFromSheet(); }); return; } /* v54: 즉시 실행하지 않고 팀 전환 확인 */
+  if (importAdminMode() && (mode === 'overwrite' || sc === 'all')) {
+    /* v54: 비상 전체 가져오기(덮어쓰기 / 전체)는 빨간 확인 창 1번 더 */
+    var plan = importScopePlan(vals, sc);
+    if (!plan.keys) {
+      if (plan.blockedTotal) toast('보기 전용 (다른 팀)이에요 · 다른 팀 데이터는 마스터 편집 ON 일 때만 가져올 수 있어요');
+      else if (sc === 'beomil' && plan.fileW === 0) toast('파일에 범일팀(w.*) 키가 없어요 · 초량팀만 백업이면 가져오기 대상을 초량팀만으로 골라 주세요');
+      else toast('가져올 항목이 없어요');
+      return;
+    }
+    var curW = 0, curT = 0;
+    allTeamDataKeys().forEach(function (k) { if (k.indexOf('t2.') === 0) curT++; else curW++; });
+    askConfirm({
+      title: '비상 전체 가져오기 확인',
+      body: '범일팀 ' + curW + '건 · 초량팀 ' + curT + '건이 교체·삭제될 수 있어요.\n' + (mode === 'overwrite' ? '덮어쓰기' : '병합') + ' · ' + backupScopeLabel(sc) + ' ' + plan.keys + '키를 적용할까요?',
+      okLabel: mode === 'overwrite' ? '덮어쓰기 실행' : '전체 가져오기 실행',
+      danger: true,
+      onOk: function () { performImportApply(vals, mode, sc); }
+    });
+    return;
+  }
+  performImportApply(vals, mode, sc);
+}
+/* 실제 가져오기 적용 — 실행 직전 현재 상태(w.* + t2.*)를 local.undoBackup 에 자동 저장 */
+function performImportApply(vals, mode, sc) {
   var plan = importScopePlan(vals, sc);
   if (!plan.keys) {
     if (plan.blockedTotal) toast('보기 전용 (다른 팀)이에요 · 다른 팀 데이터는 마스터 편집 ON 일 때만 가져올 수 있어요');
     else if (sc === 'beomil' && plan.fileW === 0) toast('파일에 범일팀(w.*) 키가 없어요 · 초량팀만 백업이면 가져오기 대상을 초량팀만으로 골라 주세요');
     else if (sc === 'choryang' && plan.fileT === 0 && plan.fileW === 0) toast('파일에 초량팀으로 가져올 키가 없어요');
     else toast('가져올 항목이 없어요');
-    return;
+    return 0;
   }
-  var s = summarizeValues(plan.values);
+  var sv = summarizeValues(plan.values);
+  var label = (mode === 'overwrite' ? '덮어쓰기' : '병합') + ' ' + backupScopeLabel(sc);
+  undoSnapshotSave('가져오기 전 · ' + label); /* v54: 실행 직전 자동 스냅샷 */
   var n = applyImport(vals, mode, sc);
-  if (!n) { toast('가져올 항목이 없어요'); return; }
+  if (!n) { toast('가져올 항목이 없어요'); return 0; }
   closeSheet();
   refreshAfterImport();
   var msg = (mode === 'overwrite' ? '덮어쓰기로 ' : '병합으로 ') + backupScopeLabel(sc) + ' ' + n + '개 키를 가져왔어요'
     + (plan.converted ? ' · w.* → t2.* 변환' : '')
-    + ' · 수거지 ' + s.items + '곳'
-    + (plan.blockedTotal ? ' · 보기 전용 (다른 팀) ' + plan.blockedTotal + '키는 보존했어요' : '');
+    + ' · 수거지 ' + sv.items + '곳'
+    + (plan.blockedTotal ? ' · 보기 전용 (다른 팀) ' + plan.blockedTotal + '키는 보존했어요' : '')
+    + ' · 방금 전으로 되돌리기는 백업 화면에서';
   toast(msg);
+  return n;
 }
 function onImportFileChange(input) {
   var f = input && input.files && input.files[0];
@@ -12848,10 +12979,11 @@ function updateImportPreview() {
     return;
   }
   ui.importValues = parsed.values;
-  var s = summarizeValues(parsed.values);
+  var sv = summarizeValues(parsed.values);
   var sc = importScope();
   var plan = importScopePlan(parsed.values, sc);
-  var mode = ui.importMode === 'overwrite' ? 'overwrite' : 'merge';
+  var mode = importModeNorm();
+  var adm = importAdminMode();
   var scopeLine = '', scopeCls = 'impin scope';
   if (sc === 'all') {
     scopeLine = '<b>적용 범위: 전체 (통합)</b> · 범일팀 ' + plan.apply.beomil + '키 + 초량팀 ' + plan.apply.choryang + '키 적용';
@@ -12873,6 +13005,14 @@ function updateImportPreview() {
       scopeLine = '<b>적용 범위: 초량팀만</b> · 초량팀 대상 ' + plan.fileT + '키 · 적용 ' + plan.apply.choryang + '키 · 범일팀 데이터(w.*)는 건드리지 않고 보존';
     }
   }
+  /* v54: 파일 팀 자동 감지 경고 — 반대 팀이 선택돼 있으면 빨간 배너 + 원탭 전환 버튼 */
+  var mm = importTeamMismatch(parsed.values, sc);
+  var teamLine = '';
+  if (mm) {
+    var other = (mm === 'beomil') ? 'choryang' : 'beomil';
+    teamLine = '<p class="importwarn" id="importTeamWarn">⚠ 이 파일은 <b>' + teamLabel(mm) + '</b> 데이터예요 · 지금 대상은 ' + teamLabel(other) + '만이에요.<br>'
+      + '<button type="button" class="sbtn tiny" data-sheet="importswitchteam" data-team="' + mm + '">' + teamLabel(mm) + '으로 바꿔서 병합</button></p>';
+  }
   var guardLine = '';
   if (plan.blockedTotal) {
     var pb = [];
@@ -12885,15 +13025,399 @@ function updateImportPreview() {
     var keepNote = (sc === 'all' && plan.blockedTotal) ? ' · 보기 전용 다른 팀은 보존' : ((sc !== 'all') ? ' · 다른 팀은 보존' : '');
     owLine = '<p class="impin">덮어쓰기: 적용 대상 기존 ' + plan.overwriteDel.length + '키를 지우고 백업으로 교체' + keepNote + '</p>';
   }
+  var modeLine;
+  if (adm) {
+    modeLine = '<div class="setbtns importmode">'
+      + '<button type="button" class="pill' + (mode === 'merge' ? ' primary' : '') + '" data-sheet="importmode" data-mode="merge" aria-pressed="' + (mode === 'merge') + '">병합 · 기존 데이터 유지 + 백업 값 덮어쓰기</button>'
+      + '<button type="button" class="pill' + (mode === 'overwrite' ? ' primary' : '') + '" data-sheet="importmode" data-mode="overwrite" aria-pressed="' + (mode === 'overwrite') + '">덮어쓰기 · 기존 수거 데이터 지우고 백업으로 교체</button>'
+      + '</div>';
+  } else {
+    modeLine = '<p class="impin ok" id="importModeNote"><b>병합 전용</b> · 기존 데이터는 유지하고 백업 값만 반영해요</p>';
+  }
   box.hidden = false;
-  box.innerHTML = '<p class="impin ok"><b>가져올 내용</b> · 키 ' + s.keys + '개 · 수거지 ' + s.items + '곳 · 아파트 ' + s.apts + '단지/' + s.units + '세대 · 날짜 ' + s.dayN + '일' + (s.days.length ? ' (' + esc(s.days.join(', ')) + ')' : '') + '</p>'
-    + '<p class="impin">완료 ' + s.done + '건 · 가격 입력 ' + s.price + '건 · 범일팀 ' + s.teamW + '키 / 초량팀 ' + s.teamT + '키' + (parsed.exportedAt ? ' · 백업 시각 ' + esc(parsed.exportedAt) : '') + '</p>'
+  box.innerHTML = '<p class="impin ok"><b>가져올 내용</b> · 키 ' + sv.keys + '개 · 수거지 ' + sv.items + '곳 · 아파트 ' + sv.apts + '단지/' + sv.units + '세대 · 날짜 ' + sv.dayN + '일' + (sv.days.length ? ' (' + esc(sv.days.join(', ')) + ')' : '') + '</p>'
+    + '<p class="impin">완료 ' + sv.done + '건 · 가격 입력 ' + sv.price + '건 · 범일팀 ' + sv.teamW + '키 / 초량팀 ' + sv.teamT + '키' + (parsed.exportedAt ? ' · 백업 시각 ' + esc(parsed.exportedAt) : '') + '</p>'
     + '<p class="' + scopeCls + '">' + scopeLine + '</p>'
-    + guardLine + owLine
-    + '<div class="setbtns importmode">'
-    + '<button type="button" class="pill' + (mode === 'merge' ? ' primary' : '') + '" data-sheet="importmode" data-mode="merge" aria-pressed="' + (mode === 'merge') + '">병합 · 기존 데이터 유지 + 백업 값 덮어쓰기</button>'
-    + '<button type="button" class="pill' + (mode === 'overwrite' ? ' primary' : '') + '" data-sheet="importmode" data-mode="overwrite" aria-pressed="' + (mode === 'overwrite') + '">덮어쓰기 · 기존 수거 데이터 지우고 백업으로 교체</button>'
+    + teamLine + guardLine + owLine + modeLine;
+}
+
+/* ---------------- v54: 빨간 확인 창(#confirmModal) · 실행 직전 스냅샷 · 방금 전으로 되돌리기 ---------------- */
+var CONFIRM_ASK = null; /* 메모리에만 보관 — 확인 콜백 */
+var DAILY_RESTORE = null; /* 자동 백업 복구 모달 상태 { kind, date, scope, meta } */
+var LOCAL_UNDO_KEY = 'local.undoBackup'; /* 로컬 전용(동기화·백업 제외 · w./t2. 아님) */
+var DAILY_BACKUP_PREFIX = 'local.dailyBackup.';
+var DAILY_BACKUP_KEEP = 14;
+var DAILY_SERVER_NOTICE = '서버 자동 백업 준비 전 (SQL 1회 실행 필요)';
+var DAILY_BACKUP_INFO = '매일 오전 8:00(KST) 서버 자동 백업 · 앱을 열면 하루 1회 내 폰 자동 백업 · 최신 14일 보관';
+
+function kstDateKey() { return kstIsoNow().slice(0, 10); }
+function fmtShortDateTime(iso) {
+  var str = String(iso || '');
+  if (!str) return '';
+  var d = new Date(str);
+  if (isNaN(d.getTime())) return str.slice(0, 16).replace('T', ' ');
+  var k = new Date(d.getTime() + 9 * 60 * 60 * 1000); /* 표시는 한국 시간(KST) 기준 */
+  return pad2(k.getUTCMonth() + 1) + '/' + pad2(k.getUTCDate()) + ' ' + pad2(k.getUTCHours()) + ':' + pad2(k.getUTCMinutes());
+}
+function backupDateLabel(dayKey) {
+  var q = String(dayKey || '').split('-');
+  return (q.length === 3) ? (q[1] + '/' + q[2]) : String(dayKey || '');
+}
+function askConfirm(opt) {
+  opt = opt || {};
+  CONFIRM_ASK = { onOk: (typeof opt.onOk === 'function') ? opt.onOk : null, onCancel: (typeof opt.onCancel === 'function') ? opt.onCancel : null };
+  var el = $('confirmModal');
+  if (!el) { confirmModalAct('ok'); return; }
+  var danger = opt.danger !== false;
+  el.innerHTML = '<div class="confirmcard' + (danger ? ' danger' : '') + '" role="document">'
+    + '<h2 id="confirmTitle">' + esc(opt.title || '확인') + '</h2>'
+    + '<p class="confirmbody" id="confirmBody">' + esc(String(opt.body || '')).replace(/\n/g, '<br>') + '</p>'
+    + (opt.warn ? '<p class="confirmwarn" id="confirmWarn">' + esc(opt.warn) + '</p>' : '')
+    + '<div class="confirmfoot"><button type="button" class="sbtn" data-confirm="cancel" id="confirmCancel">취소</button>'
+    + '<button type="button" class="sbtn ' + (danger ? 'danger' : 'primary') + '" data-confirm="ok" id="confirmOk">' + esc(opt.okLabel || '확인') + '</button></div>'
     + '</div>';
+  el.hidden = false;
+  if (el.setAttribute) el.setAttribute('aria-hidden', 'false');
+  overlayHistoryPush('confirm'); /* v44: 뒤로가기 1번 = 확인 창만 닫기 */
+}
+function closeConfirmModal() {
+  var el = $('confirmModal');
+  if (el) { el.hidden = true; el.innerHTML = ''; if (el.setAttribute) el.setAttribute('aria-hidden', 'true'); }
+  overlayHistoryPop('confirm');
+}
+function confirmModalAct(act) {
+  var ask = CONFIRM_ASK; CONFIRM_ASK = null;
+  closeConfirmModal();
+  if (act === 'ok' && ask && ask.onOk) { ask.onOk(); return; }
+  if (ask && act !== 'ok' && ask.onCancel) ask.onCancel();
+}
+function currentTeamKeyCounts() {
+  var w = 0, t = 0;
+  allTeamDataKeys().forEach(function (k) { if (k.indexOf('t2.') === 0) t++; else w++; });
+  return { beomil: w, choryang: t };
+}
+function backupDataOfCurrent() {
+  var data = {}, w = 0, t = 0;
+  allTeamDataKeys().forEach(function (k) {
+    var v = rawGet(k); if (v === null) return;
+    data[k] = String(v);
+    if (k.indexOf('t2.') === 0) t++; else w++;
+  });
+  return { data: data, beomilKeys: w, choryangKeys: t };
+}
+function undoSnapshotSave(label) {
+  var cur = backupDataOfCurrent();
+  var snap = { savedAt: kstIsoNow(), label: String(label || ''), keys: Object.keys(cur.data).length, beomilKeys: cur.beomilKeys, choryangKeys: cur.choryangKeys, data: cur.data };
+  rawSet(LOCAL_UNDO_KEY, JSON.stringify(snap));
+  return snap;
+}
+function undoSnapshotGet() {
+  var o = parseJSON(rawGet(LOCAL_UNDO_KEY));
+  if (!o || !o.data || typeof o.data !== 'object' || Array.isArray(o.data)) return null;
+  return o;
+}
+/* 범위(전체/범일/초량)의 현재 데이터 키를 지우고 스냅샷 값으로 교체 (복구 · 되돌리기 공용) */
+function applyBackupValues(scope, values, label) {
+  var sc = backupScopeNorm(scope);
+  var v = (values && typeof values === 'object') ? values : {};
+  var keys = Object.keys(v).filter(function (k) { return backupKeyInScope(k, sc); });
+  var del = allTeamDataKeys().filter(function (k) { return backupKeyInScope(k, sc); });
+  for (var i = 0; i < del.length; i++) rawDel(del[i]);
+  var teams = [];
+  for (var j = 0; j < keys.length; j++) {
+    rawSet(keys[j], String(v[keys[j]]));
+    var tm = teamOfDataKey(keys[j]);
+    if (tm && teams.indexOf(tm) < 0) teams.push(tm);
+  }
+  noteSyncBulkChange(teams, keys);
+  return keys.length;
+}
+function rerenderBackupAfterChange() {
+  if (ui.sheetMode === 'backup') { openBackupSheet(); return; }
+  if (ui.sheetMode === 'admin' && ADMIN.tab === 'settings' && ADMIN.pw) renderAdminPanel();
+  else if (ui.sheetMode === 'settings') renderSettingsSheet();
+}
+function undoSnapshotRestore() {
+  var snap = undoSnapshotGet();
+  if (!snap) { toast('되돌릴 스냅샷이 없어요'); return 0; }
+  var cur = backupDataOfCurrent();
+  askConfirm({
+    title: '방금 전으로 되돌리기',
+    body: fmtShortDateTime(snap.savedAt) + ' 가져오기 직전 상태(키 ' + (snap.keys || Object.keys(snap.data).length) + '개)로 되돌릴까요?\n지금 이 폰의 데이터(키 ' + Object.keys(cur.data).length + '개)가 그 상태로 바뀌어요.',
+    okLabel: '되돌리기',
+    danger: true,
+    onOk: function () { undoSnapshotApply(); }
+  });
+  return 1;
+}
+function undoSnapshotApply() {
+  var snap = undoSnapshotGet();
+  if (!snap) { toast('되돌릴 스냅샷이 없어요'); return 0; }
+  var n = applyBackupValues('all', snap.data, 'undo');
+  rawDel(LOCAL_UNDO_KEY);
+  refreshAfterImport();
+  rerenderBackupAfterChange();
+  toast('방금 전 상태로 되돌렸어요 · 키 ' + n + '개 복구');
+  return n;
+}
+
+/* ---------------- v54: 내 폰 일일 자동 백업 (local.dailyBackup.<YYYY-MM-DD KST> · 최신 14일 보관) ---------------- */
+function dailyBackupDateOfKey(k) { return (k.indexOf(DAILY_BACKUP_PREFIX) === 0) ? k.slice(DAILY_BACKUP_PREFIX.length) : ''; }
+function dailyLocalKeys() {
+  return lsPhysicalKeys().filter(function (k) { return k.indexOf(DAILY_BACKUP_PREFIX) === 0 && !!parseDayKey(dailyBackupDateOfKey(k)); }).sort();
+}
+function dailyBackupPruneLocal() {
+  var today = kstDateKey();
+  var cutoff = addDays(today, -(DAILY_BACKUP_KEEP - 1)); /* 오늘 포함 최신 14일치만 유지 */
+  dailyLocalKeys().forEach(function (k) {
+    if (dailyBackupDateOfKey(k) < cutoff) rawDel(k);
+  });
+  var ks = dailyLocalKeys();
+  if (ks.length > DAILY_BACKUP_KEEP) {
+    for (var i = 0; i < ks.length - DAILY_BACKUP_KEEP; i++) rawDel(ks[i]);
+  }
+}
+function dailyBackupSaveLocal(source) {
+  var day = kstDateKey();
+  var cur = backupDataOfCurrent();
+  var snap = {
+    date: day, savedAt: kstIsoNow(), source: 'local',
+    beomilKeys: cur.beomilKeys, choryangKeys: cur.choryangKeys,
+    keys: Object.keys(cur.data).length, note: (source === 'manual') ? '수동 백업' : '자동 백업', data: cur.data
+  };
+  var key = DAILY_BACKUP_PREFIX + day;
+  rawSet(key, JSON.stringify(snap));
+  if (rawGet(key) === null) {
+    /* 용량 초과로 저장이 안 됐으면 오래된 스냅샷부터 비우고 한 번 더 시도 */
+    var ks = dailyLocalKeys().filter(function (k) { return k !== key; });
+    for (var i = 0; i < ks.length && rawGet(key) === null; i++) rawDel(ks[i]);
+    rawSet(key, JSON.stringify(snap));
+  }
+  dailyBackupPruneLocal();
+  return (rawGet(key) === null) ? null : snap;
+}
+/* 앱 실행 시 오늘(KST) 스냅샷이 없으면 자동 1회 저장 — 빈 상태(데이터 0개)에서는 만들지 않는다 */
+function dailyBackupAutoBoot() {
+  if (!allTeamDataKeys().length) { dailyBackupPruneLocal(); return null; }
+  var day = kstDateKey();
+  if (rawGet(DAILY_BACKUP_PREFIX + day) !== null) { dailyBackupPruneLocal(); return null; }
+  return dailyBackupSaveLocal('auto');
+}
+function dailyBackupLocalList() {
+  var out = [];
+  dailyLocalKeys().sort().reverse().forEach(function (k) {
+    var o = parseJSON(rawGet(k));
+    if (!o) return;
+    out.push({
+      kind: 'local', date: o.date || dailyBackupDateOfKey(k), savedAt: o.savedAt || '',
+      beomilKeys: Number(o.beomilKeys) || 0, choryangKeys: Number(o.choryangKeys) || 0,
+      keys: Number(o.keys) || Object.keys(o.data || {}).length, note: o.note || ''
+    });
+  });
+  return out;
+}
+function dailyBackupLocalGet(dayKey) {
+  var o = parseJSON(rawGet(DAILY_BACKUP_PREFIX + dayKey));
+  if (!o || !o.data || typeof o.data !== 'object') return null;
+  return o;
+}
+
+/* ---------------- v54: 서버 일일 백업 RPC (daily_backup_setup.sql — 미설치여도 조용히 한 줄 안내) ---------------- */
+function dailyServerMarkMissing(res, err) {
+  if (!ADMIN.daily) ADMIN.daily = { loaded: true, loading: false, rows: [], err: '', missing: true };
+  ADMIN.daily.loading = false; ADMIN.daily.loaded = true; ADMIN.daily.missing = true; ADMIN.daily.rows = [];
+  ADMIN.daily.err = DAILY_SERVER_NOTICE;
+}
+function dailyServerMaybeLoad(force) {
+  if (ui.sheetMode !== 'admin' || ADMIN.tab !== 'settings' || !ADMIN.pw) return;
+  if (!ADMIN.daily) ADMIN.daily = { loaded: false, loading: false, rows: [], err: '', missing: false };
+  if (ADMIN.daily.loading) return;
+  if (ADMIN.daily.loaded && !force) return;
+  if (!supabaseConfigured() || !syncSession()) {
+    ADMIN.daily.loaded = true; ADMIN.daily.missing = true; ADMIN.daily.rows = []; ADMIN.daily.err = DAILY_SERVER_NOTICE;
+    return;
+  }
+  ADMIN.daily.loading = true;
+  if (force) { ADMIN.daily.loaded = false; ADMIN.daily.missing = false; ADMIN.daily.err = ''; }
+  adminRpcCall('list_daily_backups', {}).then(function (res) {
+    ADMIN.daily.loading = false; ADMIN.daily.loaded = true;
+    if (!res || !res.ok) { dailyServerMarkMissing(res, null); renderAdminSettingsIfShowing(); return; }
+    var list = res.data;
+    if (typeof list === 'string') { try { list = JSON.parse(list); } catch (e) { list = []; } }
+    if (list && !Array.isArray(list) && Array.isArray(list.rows)) list = list.rows;
+    if (!Array.isArray(list)) list = [];
+    list.sort(function (a, b) { return String((b && (b.backup_date || b.date)) || '').localeCompare(String((a && (a.backup_date || a.date)) || '')); });
+    ADMIN.daily.rows = list; ADMIN.daily.missing = false; ADMIN.daily.err = '';
+    renderAdminSettingsIfShowing();
+  }, function (err) {
+    ADMIN.daily.loading = false; ADMIN.daily.loaded = true;
+    dailyServerMarkMissing(null, err);
+    renderAdminSettingsIfShowing();
+  });
+}
+function renderAdminSettingsIfShowing() {
+  if (ui.sheetMode === 'admin' && ADMIN.tab === 'settings' && ADMIN.pw) renderAdminPanel();
+}
+function dailyBackupNowFromSheet() {
+  var snap = dailyBackupSaveLocal('manual');
+  if (!snap) { toast('내 폰 백업을 저장하지 못했어요 · 저장 공간을 확인해 주세요'); return; }
+  if (!supabaseConfigured() || !syncSession()) { toast('내 폰에 오늘 백업을 저장했어요'); renderAdminSettingsIfShowing(); return; }
+  adminRpcCall('run_daily_backup', { p_note: '수동 백업' }).then(function (res) {
+    if (!res || !res.ok) {
+      dailyServerMarkMissing(res, null);
+      toast('내 폰 백업 저장 완료 · ' + DAILY_SERVER_NOTICE);
+      renderAdminSettingsIfShowing();
+      return;
+    }
+    if (!ADMIN.daily) ADMIN.daily = { loaded: false, loading: false, rows: [], err: '', missing: false };
+    ADMIN.daily.loaded = false; ADMIN.daily.loading = false; ADMIN.daily.missing = false;
+    toast('지금 백업 완료 · 내 폰 + 서버');
+    dailyServerMaybeLoad(true);
+  }, function (err) {
+    dailyServerMarkMissing(null, err);
+    toast('내 폰 백업 저장 완료 · ' + DAILY_SERVER_NOTICE);
+    renderAdminSettingsIfShowing();
+  });
+}
+
+/* ---------------- v54: 🔒 관리자 → 자동 백업 복구 UI (내 폰 / 서버 목록 + [복구] + [지금 백업]) ---------------- */
+function dailyBackupRowHtml(r) {
+  var isServer = (r.kind === 'server');
+  var when = isServer ? fmtShortDateTime(r.created_at) : fmtShortDateTime(r.savedAt);
+  var day = String(r.date || '');
+  var bm = Number(isServer ? r.beomil_count : r.beomilKeys) || 0;
+  var ch = Number(isServer ? r.choryang_count : r.choryangKeys) || 0;
+  return '<article class="dailyrow" data-daily-kind="' + (isServer ? 'server' : 'local') + '" data-daily-date="' + esc(day) + '">'
+    + '<div class="dailyinfo"><b class="dailywhen">' + esc(when || backupDateLabel(day)) + '</b>'
+    + '<span class="dailymeta">범일 ' + esc(String(bm)) + ' / 초량 ' + esc(String(ch)) + ' · ' + (isServer ? '서버' : '내 폰') + '</span></div>'
+    + '<button type="button" class="sbtn tiny" data-sheet="dailyrestore" data-kind="' + (isServer ? 'server' : 'local') + '" data-date="' + esc(day) + '">복구</button>'
+    + '</article>';
+}
+function autoBackupSectionHtml() {
+  var locals = dailyBackupLocalList();
+  var localHtml = locals.length
+    ? '<div class="dailylist" id="dailyLocalList">' + locals.map(dailyBackupRowHtml).join('') + '</div>'
+    : '<p class="dailyempty" id="dailyLocalList">내 폰 일일 백업이 아직 없어요 · [지금 백업]으로 바로 저장할 수 있어요</p>';
+  var d = (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.daily) ? ADMIN.daily : { loaded: false, loading: false, rows: [], err: '', missing: false };
+  var serverHtml;
+  if (d.missing) {
+    serverHtml = '<p class="dailyempty" id="dailyServerNotice">' + esc(DAILY_SERVER_NOTICE) + '</p>';
+  } else if (!d.loaded) {
+    serverHtml = '<p class="dailyempty" id="dailyServerNotice">서버 백업 목록을 불러오는 중…</p>';
+  } else if (d.rows && d.rows.length) {
+    serverHtml = '<div class="dailylist" id="dailyServerList">' + d.rows.map(function (r) {
+      return dailyBackupRowHtml({ kind: 'server', date: String(r.backup_date || r.date || ''), created_at: r.created_at || '', beomil_count: r.beomil_count, choryang_count: r.choryang_count });
+    }).join('') + '</div>';
+  } else {
+    serverHtml = '<p class="dailyempty" id="dailyServerNotice">아직 서버 일일 백업이 없어요 · 매일 08:00(KST) 자동 저장</p>';
+  }
+  return '<section class="setsec" id="autoBackupSec">'
+    + '<h3 class="sethead">자동 백업 복구</h3>'
+    + '<p class="notesrc">' + esc(DAILY_BACKUP_INFO) + '</p>'
+    + '<div class="setbtns"><button type="button" class="sbtn primary" id="btnDailyBackupNow" data-sheet="dailybackupnow">지금 백업</button></div>'
+    + '<div class="dailygroup" id="dailyLocalGroup"><h4 class="dailyhead">내 폰</h4>' + localHtml + '</div>'
+    + '<div class="dailygroup" id="dailyServerGroup"><h4 class="dailyhead">서버</h4>' + serverHtml + '</div>'
+    + '</section>';
+}
+function dailyRestoreOpen(kind, dayKey) {
+  var meta = null;
+  if (kind === 'server') {
+    var rows = (ADMIN.daily && Array.isArray(ADMIN.daily.rows)) ? ADMIN.daily.rows : [];
+    var r = rows.filter(function (x) { return String(x.backup_date || x.date || '') === String(dayKey); })[0];
+    if (!r) { toast('서버 백업을 찾을 수 없어요'); return; }
+    meta = { kind: 'server', date: String(dayKey), when: fmtShortDateTime(r.created_at), beomilKeys: Number(r.beomil_count) || 0, choryangKeys: Number(r.choryang_count) || 0 };
+  } else {
+    var o = dailyBackupLocalGet(dayKey);
+    if (!o) { toast('백업을 찾을 수 없어요'); return; }
+    meta = { kind: 'local', date: String(o.date || dayKey), when: fmtShortDateTime(o.savedAt), beomilKeys: Number(o.beomilKeys) || 0, choryangKeys: Number(o.choryangKeys) || 0 };
+  }
+  DAILY_RESTORE = { kind: meta.kind, date: meta.date, scope: 'all', meta: meta };
+  renderDailyRestoreModal();
+}
+function renderDailyRestoreModal() {
+  var el = $('dailyModal'); if (!el || !DAILY_RESTORE) return;
+  var req = DAILY_RESTORE, m = req.meta, cur = currentTeamKeyCounts();
+  var sc = req.scope || 'all';
+  var tCount = (sc === 'beomil') ? cur.beomil : ((sc === 'choryang') ? cur.choryang : (cur.beomil + cur.choryang));
+  var tLabel = backupScopeLabel(sc);
+  el.innerHTML = '<div class="confirmcard danger" role="document">'
+    + '<h2 id="dailyModalTitle">자동 백업 복구</h2>'
+    + '<p class="confirmbody" id="dailyModalInfo">' + esc(m.when) + ' · 범일 ' + esc(String(m.beomilKeys)) + ' / 초량 ' + esc(String(m.choryangKeys)) + ' · ' + (req.kind === 'server' ? '서버' : '내 폰') + '<br>'
+    + esc(tLabel) + ' ' + esc(String(tCount)) + '키를 이 백업으로 되돌려요. 복구 직전 상태는 <b>방금 전으로 되돌리기</b>에 자동 저장돼요.</p>'
+    + '<div class="restorescope" role="group" aria-label="복구 범위">'
+    + '<button type="button" class="pill" data-daily-scope="all" aria-pressed="' + (sc === 'all') + '">전체</button>'
+    + '<button type="button" class="pill" data-daily-scope="beomil" aria-pressed="' + (sc === 'beomil') + '">범일만</button>'
+    + '<button type="button" class="pill" data-daily-scope="choryang" aria-pressed="' + (sc === 'choryang') + '">초량만</button>'
+    + '</div>'
+    + '<p class="confirmwarn" id="dailyModalWarn">⚠ 복구하면 지금 이 폰의 ' + esc(tLabel) + ' 데이터가 이 백업으로 바뀌어요.</p>'
+    + '<div class="confirmfoot"><button type="button" class="sbtn" data-daily-restore="cancel" id="dailyRestoreCancel">취소</button>'
+    + '<button type="button" class="sbtn danger" data-daily-restore="ok" id="dailyRestoreOk">복구 실행</button></div>'
+    + '</div>';
+  el.hidden = false;
+  if (el.setAttribute) el.setAttribute('aria-hidden', 'false');
+  overlayHistoryPush('confirm');
+}
+function closeDailyRestoreModal() {
+  DAILY_RESTORE = null;
+  var el = $('dailyModal');
+  if (el) { el.hidden = true; el.innerHTML = ''; if (el.setAttribute) el.setAttribute('aria-hidden', 'true'); }
+  overlayHistoryPop('confirm');
+}
+function dailyRestorePickScope(sc) {
+  if (!DAILY_RESTORE) return;
+  DAILY_RESTORE.scope = (sc === 'beomil' || sc === 'choryang') ? sc : 'all';
+  renderDailyRestoreModal();
+}
+function dailyRestoreAct(act) {
+  if (act === 'cancel') { closeDailyRestoreModal(); return; }
+  if (act !== 'ok' || !DAILY_RESTORE) return;
+  var req = DAILY_RESTORE;
+  var scope = req.scope || 'all';
+  if (req.kind === 'server') { closeDailyRestoreModal(); dailyServerRestoreFetch(req.date, scope); return; }
+  var snap = dailyBackupLocalGet(req.date);
+  closeDailyRestoreModal();
+  if (!snap || !snap.data) { toast('백업을 찾을 수 없어요'); return; }
+  dailyRestoreApply(snap.data, scope, '내 폰 백업 ' + backupDateLabel(req.date));
+}
+function dailyRestoreApply(values, scope, label) {
+  undoSnapshotSave('복구 전 · ' + (label || '자동 백업')); /* 복구 직전 상태도 방금 전으로 되돌리기 */
+  var n = applyBackupValues(scope, values, 'daily');
+  refreshAfterImport();
+  rerenderBackupAfterChange();
+  toast(backupScopeLabel(scope) + ' ' + n + '키를 백업으로 복구했어요 · 방금 전으로 되돌리기 가능');
+  return n;
+}
+function dailyServerRestoreFetch(dayKey, scope) {
+  adminRpcCall('get_daily_backup', { p_date: String(dayKey) }).then(function (res) {
+    if (!res || !res.ok) {
+      dailyServerMarkMissing(res, null);
+      renderAdminSettingsIfShowing();
+      toast(DAILY_SERVER_NOTICE);
+      return;
+    }
+    var data = res.data;
+    if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
+    if (Array.isArray(data)) data = data[0];
+    var payload = (data && data.payload) ? data.payload : null;
+    if (typeof payload === 'string') { try { payload = JSON.parse(payload); } catch (e) { payload = null; } }
+    var vals = {};
+    if (payload && typeof payload === 'object') {
+      Object.keys(payload).forEach(function (k) {
+        if (k === 'beomil' || k === 'choryang') {
+          var sub = payload[k];
+          if (sub && typeof sub === 'object') Object.keys(sub).forEach(function (kk) { var pk = (k === 'beomil' ? 'w.' : 't2.') + kk.replace(/^(w\.|t2\.)/, ''); if (isBackupDataKey(pk)) vals[pk] = String(sub[kk]); });
+          return;
+        }
+        if (isBackupDataKey(k)) vals[k] = String(payload[k]);
+      });
+    }
+    if (!Object.keys(vals).length) { toast('서버 백업이 비어 있어요'); return; }
+    dailyRestoreApply(vals, scope, '서버 백업 ' + backupDateLabel(dayKey));
+  }, function (err) {
+    dailyServerMarkMissing(null, err);
+    renderAdminSettingsIfShowing();
+    toast(DAILY_SERVER_NOTICE);
+  });
 }
 /* ============================================================
    선택형 클라우드 동기화 (Supabase Auth + public.waste_state)
@@ -14603,9 +15127,9 @@ function onLockOverlayClick(e) {
    · 검증은 Supabase DB 안의 SECURITY DEFINER RPC(pgcrypto crypt)로만 수행 (코드에 비번·해시 없음)
    · 관리자 비밀번호는 메모리(ADMIN.pw)에만 잠깐 보관하고 시트를 닫으면 즉시 파기
    · localStorage · sessionStorage · 백업 · 클라우드 어디에도 저장하지 않음 */
-var ADMIN = { pw: '', users: null, devices: null, tab: 'users', busy: false, err: '', devErr: '', master: false, pendingTab: '', resetUid: '', resetMsg: '' };
+var ADMIN = { pw: '', users: null, devices: null, tab: 'users', busy: false, err: '', devErr: '', master: false, pendingTab: '', resetUid: '', resetMsg: '', daily: { loaded: false, loading: false, rows: [], err: '', missing: false } };
 function adminWipeMemory() {
-  if (typeof ADMIN !== 'undefined' && ADMIN) { ADMIN.pw = ''; ADMIN.users = null; ADMIN.devices = null; ADMIN.tab = 'users'; ADMIN.busy = false; ADMIN.err = ''; ADMIN.devErr = ''; ADMIN.master = false; ADMIN.pendingTab = ''; ADMIN.resetUid = ''; ADMIN.resetMsg = ''; }
+  if (typeof ADMIN !== 'undefined' && ADMIN) { ADMIN.pw = ''; ADMIN.users = null; ADMIN.devices = null; ADMIN.tab = 'users'; ADMIN.busy = false; ADMIN.err = ''; ADMIN.devErr = ''; ADMIN.master = false; ADMIN.pendingTab = ''; ADMIN.resetUid = ''; ADMIN.resetMsg = ''; ADMIN.daily = { loaded: false, loading: false, rows: [], err: '', missing: false }; }
   try {
     if (typeof $ === 'function') {
       var el = $('adminPwInput'); if (el) el.value = '';
@@ -14852,6 +15376,7 @@ function renderAdminPanel(msg) {
   if (ui.sheetMode) ui.sheetMode = 'admin';
   var tab = (ADMIN.tab === 'devices') ? 'devices' : (ADMIN.tab === 'settings' ? 'settings' : 'users');
   $('sheetTitle').textContent = (tab === 'devices') ? '🔒 관리자 · 접속 기기' : (tab === 'settings' ? '🔒 관리자 · 설정 · 백업' : '🔒 관리자 · 가입자 관리');
+  if (tab === 'settings') dailyServerMaybeLoad(false); /* v54: 자동 백업 복구 — 콘텐츠를 그리기 전에 상태 갱신(세션 없음 → 바로 한 줄 안내) */
   var content;
   if (tab === 'settings') {
     content = adminSettingsHtml();
@@ -14919,7 +15444,7 @@ function adminRevokeDevice(uid, devId) {
 function adminRefresh() {
   if (!ADMIN.pw) { adminRelock(); return; }
   if (ADMIN.tab === 'devices') adminFetchDevices(ADMIN.pw, true);
-  else if (ADMIN.tab === 'settings') { renderAdminPanel(); toast('설정 화면을 새로고침했어요'); }
+  else if (ADMIN.tab === 'settings') { dailyServerMaybeLoad(true); renderAdminPanel(); toast('설정 화면을 새로고침했어요'); }
   else adminFetchList(ADMIN.pw, false);
 }
 function adminRelock() {
@@ -15257,8 +15782,9 @@ function kakaoSectionHtml() {
     + '<div class="setbtns"><button type="button" class="sbtn primary" data-sheet="savekakao">REST 키 저장</button><button type="button" class="sbtn" data-sheet="clearkakao">REST 키 지우기</button></div>'
     + '</section>';
 }
-function backupScopeChipsHtml(kind, cur) {
-  var opts = [['all', '전체 (통합)'], ['beomil', '범일팀만'], ['choryang', '초량팀만']];
+function backupScopeChipsHtml(kind, cur, allowAll) {
+  /* v54: 가져오기 대상 칩은 일반 화면에서 범일팀만/초량팀만만 (전체(통합)는 🔒 관리자 비상 가져오기에서만) */
+  var opts = (kind === 'import' && !allowAll) ? [['beomil', '범일팀만'], ['choryang', '초량팀만']] : [['all', '전체 (통합)'], ['beomil', '범일팀만'], ['choryang', '초량팀만']];
   var act = (kind === 'export') ? 'exportscope' : 'importscope';
   return opts.map(function (o) {
     return '<button type="button" class="scopebtn" data-sheet="' + act + '" data-scope="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>';
@@ -15266,31 +15792,52 @@ function backupScopeChipsHtml(kind, cur) {
 }
 function refreshBackupScopeUI() {
   var ex = exportScope(), im = importScope();
-  var ec = $('exportScopeChips'); if (ec) ec.innerHTML = backupScopeChipsHtml('export', ex);
-  var ic = $('importScopeChips'); if (ic) ic.innerHTML = backupScopeChipsHtml('import', im);
+  var ec = $('exportScopeChips'); if (ec) ec.innerHTML = backupScopeChipsHtml('export', ex, true);
+  var ic = $('importScopeChips'); if (ic) ic.innerHTML = backupScopeChipsHtml('import', im, importAdminMode());
   var fn = $('backupFileNameText'); if (fn) fn.textContent = backupFileName(ex);
   updateImportPreview();
 }
-function backupSectionHtml() {
+/* v54: 가져오기 직전 스냅샷(local.undoBackup)이 있으면 백업 화면 맨 위에 [방금 전으로 되돌리기] 카드 */
+function backupUndoCardHtml() {
+  var snap = undoSnapshotGet();
+  if (!snap) return '';
+  var n = snap.keys || Object.keys(snap.data || {}).length;
+  return '<div class="undocard" id="undoCard">'
+    + '<p class="msg">가져오기 전 스냅샷이 있어요 · ' + esc(fmtShortDateTime(snap.savedAt)) + ' · 키 ' + esc(String(n)) + '개</p>'
+    + '<button type="button" class="sbtn" data-sheet="undorestore" id="btnUndoRestore">방금 전으로 되돌리기</button>'
+    + '</div>';
+}
+function backupSectionHtml(admin) {
+  var adm = !!admin; /* v54: false = 일반 백업 시트(병합 전용 · 현재 팀만) / true = 🔒 관리자 설정 · 백업(비상 전체 가져오기) */
+  ui.importAdmin = adm;
   var obj = backupObject('all');
-  var s = summarizeValues(obj.values);
+  var sv = summarizeValues(obj.values);
   var ex = exportScope(), im = importScope();
+  var importHead = adm
+    ? '<h3 class="sethead emergencyhead" id="setEmergencyImport">비상 전체 가져오기 (덮어쓰기 / 전체)</h3>'
+      + '<p class="footnote">🔒 관리자 전용 · <b>전체 (통합)</b>과 <b>덮어쓰기</b>는 여기서만 실행할 수 있어요. 실행 전 빨간 확인 창이 한 번 더 물어봐요(기존 데이터가 교체·삭제될 수 있어요).</p>'
+    : '<h3 class="sethead" id="importHead">가져오기 (병합 · 현재 팀만)</h3>'
+      + '<p class="importsafe" id="importSafeNote">기존 데이터를 지우지 않는 <b>병합</b>만 쓸 수 있어요 · 기본 <b>현재 팀만</b>. 전체 범위·교체 가져오기는 <b>설정 → 🔒 관리자</b> 에 있어요.</p>';
   return '<section class="setsec" id="setBackup">'
+    + backupUndoCardHtml()
     + '<h3 class="sethead">데이터 백업 · 복원</h3>'
-    + '<p class="notesrc">이 기기에 저장된 데이터 · <b>키 ' + s.keys + '개</b> (범일팀 ' + s.teamW + ' · 초량팀 ' + s.teamT + ') · 수거지 ' + s.items + '곳 · 아파트 ' + s.apts + '단지/' + s.units + '세대 · 날짜 ' + s.dayN + '일</p>'
+    + '<p class="notesrc">이 기기에 저장된 데이터 · <b>키 ' + sv.keys + '개</b> (범일팀 ' + sv.teamW + ' · 초량팀 ' + sv.teamT + ') · 수거지 ' + sv.items + '곳 · 아파트 ' + sv.apts + '단지/' + sv.units + '세대 · 날짜 ' + sv.dayN + '일</p>'
     + '<div class="scopelabel">내보내기 대상</div>'
-    + '<div class="scopebtns" id="exportScopeChips" role="group" aria-label="내보내기 대상">' + backupScopeChipsHtml('export', ex) + '</div>'
+    + '<div class="scopebtns" id="exportScopeChips" role="group" aria-label="내보내기 대상">' + backupScopeChipsHtml('export', ex, true) + '</div>'
     + '<p class="footnote">내보내기는 지금 데이터를 JSON 파일(<b id="backupFileNameText">' + esc(backupFileName(ex)) + '</b>)로 저장하거나 텍스트로 복사해요. 전체 (통합)은 범일팀(w.*) + 초량팀(t2.*)을, 범일팀만·초량팀만은 해당 팀 데이터만 내보내요.</p>'
     + '<div class="setbtns">'
     + '<button type="button" class="sbtn primary" data-sheet="exportfile">JSON 파일로 내보내기</button>'
     + '<button type="button" class="sbtn" data-sheet="exportcopy">텍스트로 복사</button>'
     + '</div>'
+    + '<div class="emergencybox" id="emergencyImportBox">'
+    + importHead
     + '<div class="field"><label for="importFile">가져오기 · JSON 파일 선택</label><input id="importFile" type="file" accept="application/json,.json,text/plain"></div>'
     + '<div class="field"><label for="importText">가져오기 · JSON 붙여넣기</label><textarea id="importText" autocomplete="off" spellcheck="false" placeholder="백업 JSON 파일 내용이나 붙여넣은 JSON을 여기에 붙여넣어 주세요"></textarea></div>'
     + '<div class="scopelabel">가져오기 대상</div>'
-    + '<div class="scopebtns" id="importScopeChips" role="group" aria-label="가져오기 대상">' + backupScopeChipsHtml('import', im) + '</div>'
+    + '<div class="scopebtns" id="importScopeChips" role="group" aria-label="가져오기 대상">' + backupScopeChipsHtml('import', im, adm) + '</div>'
     + '<div class="importprev" id="importPreview" hidden></div>'
     + '<div class="setbtns"><button type="button" class="sbtn" data-sheet="importpreview">내용 확인</button><button type="button" class="sbtn primary" data-sheet="importapply">가져오기 적용</button></div>'
+    + '</div>'
     + '</section>';
 }
 /* ---------------- v18: 큰 글씨 모드 (기기별 w.cfg.largeText · 클라우드 동기화·백업 제외) ----------------
@@ -15345,8 +15892,9 @@ function adminSettingsHtml() {
     + '<p class="footnote" id="setOfflineLock">🔒 오프라인 잠금 기한: 마지막 서버 확인 후 <b>72시간(3일)</b> — 지나면 업무 데이터는 그대로 둔 채 잠금 화면이 뜨고, 인터넷에서 <b>지금 다시 확인</b>하면 풀려요. <b>계정 차단·삭제</b>나 <b>이 기기 강제 로그아웃</b>이 확인되면 이 기기의 업무 데이터를 자동으로 삭제해요.</p>'
     + '</section>'
     + '<section class="setsec" id="setSync">' + syncServerFieldsHtml() + '</section>'
+    + autoBackupSectionHtml() /* v54: 🔒 관리자 → 자동 백업 복구 (내 폰 / 서버 목록 + [복구] + [지금 백업]) */
     + kakaoSectionHtml()
-    + backupSectionHtml();
+    + backupSectionHtml(true); /* v54: 🔒 관리자 → 비상 전체 가져오기 (덮어쓰기 / 전체) */
 }
 function renderSettingsSheet() {
   /* v15: 일반 설정 모달 = 내 계정 카드(로그인 전에는 로그인 폼) + 🔒 관리자 버튼만.
@@ -15379,11 +15927,15 @@ function openServerSettingsSheet() {
   ui.importValues = null;
 }
 function openBackupSheet() {
-  /* v17: 헤더 '백업' · 가져오기·백업 버튼 → 2차 관리자 비밀번호 없이 바로 데이터 백업 · 복원 시트 */
+  /* v17: 헤더 '백업' · 가져오기·백업 버튼 → 2차 관리자 비밀번호 없이 바로 데이터 백업 · 복원 시트
+     v54: 일반 화면은 병합 전용 + 기본 현재 팀만 (전체·덮어쓰기는 🔒 관리자 → 비상 전체 가져오기) */
   openSheet('backup', null);
   $('sheetTitle').textContent = '데이터 백업 · 복원';
   ui.importValues = null;
-  $('sheetBody').innerHTML = backupSectionHtml();
+  ui.importAdmin = false;
+  ui.importMode = 'merge';
+  ui.importScope = (activeTeam() === 'choryang') ? 'choryang' : 'beomil';
+  $('sheetBody').innerHTML = backupSectionHtml(false);
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
   var pv = $('importPreview'); if (pv) { pv.hidden = true; pv.innerHTML = ''; }
 }
@@ -16361,6 +16913,15 @@ document.addEventListener('click', function (e) {
   var t = e.target; if (!t || !t.closest) return;
   var el, act;
 
+  el = t.closest('[data-confirm]');
+  if (el) { confirmModalAct(el.getAttribute('data-confirm')); return; } /* v54: 빨간 확인 창 확인/취소 */
+
+  el = t.closest('[data-daily-scope]');
+  if (el) { dailyRestorePickScope(el.getAttribute('data-daily-scope')); return; } /* v54: 자동 백업 복구 범위 전체/범일/초량 */
+
+  el = t.closest('[data-daily-restore]');
+  if (el) { dailyRestoreAct(el.getAttribute('data-daily-restore')); return; } /* v54: 자동 백업 복구 실행/취소 */
+
   el = t.closest('[data-payer-pop]');
   if (el) { payerPopAct(el.getAttribute('data-payer-pop')); return; } /* v53: 입금자명 팝업 저장/건너뛰기 */
 
@@ -16928,12 +17489,16 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'smstplother') { smsTplLoadOtherFromSheet(); return; }
   if (act === 'smstplclear') { smsTplClearFromSheet(); return; }
   if (act === 'exportscope') { ui.exportScope = backupScopeNorm(el.getAttribute('data-scope')); refreshBackupScopeUI(); return; }
-  if (act === 'importscope') { ui.importScope = backupScopeNorm(el.getAttribute('data-scope')); refreshBackupScopeUI(); return; }
+  if (act === 'importscope') { var isc = backupScopeNorm(el.getAttribute('data-scope')); if (isc === 'all' && !importAdminMode()) return; ui.importScope = isc; refreshBackupScopeUI(); return; }
   if (act === 'exportfile') { doExportFile(); return; }
   if (act === 'exportcopy') { doExportCopy(); return; }
   if (act === 'importpreview') { updateImportPreview(); toast('가져올 내용을 확인했어요'); return; }
-  if (act === 'importmode') { ui.importMode = el.getAttribute('data-mode') === 'overwrite' ? 'overwrite' : 'merge'; updateImportPreview(); return; }
+  if (act === 'importmode') { if (el.getAttribute('data-mode') === 'overwrite' && !importAdminMode()) return; ui.importMode = el.getAttribute('data-mode') === 'overwrite' ? 'overwrite' : 'merge'; updateImportPreview(); return; }
   if (act === 'importapply') { applyImportFromSheet(); return; }
+  if (act === 'importswitchteam') { importSwitchTeamAndApply(el.getAttribute('data-team')); return; } /* v54: 파일 팀 불일치 → 원탭 전환 후 병합 */
+  if (act === 'undorestore') { undoSnapshotRestore(); return; } /* v54: 방금 전으로 되돌리기 */
+  if (act === 'dailyrestore') { dailyRestoreOpen(el.getAttribute('data-kind'), el.getAttribute('data-date')); return; } /* v54: 자동 백업 복구 */
+  if (act === 'dailybackupnow') { dailyBackupNowFromSheet(); return; } /* v54: 지금 백업 */
   if (act === 'seqto') { applySeqMove(el.getAttribute('data-num')); return; }
   if (act === 'seqapply') { applySeqFromInput(); return; }
   if (act === 'pickstatus') {
@@ -17053,7 +17618,11 @@ document.addEventListener('click', function (e) {
 $('btnAdd').addEventListener('click', openAddSheet);
 $('gview').addEventListener('click', function (e) { if (e.target === this) closeGoodsView(); });
 $('payerPop').addEventListener('click', function (e) { if (e && e.target === $('payerPop')) payerPopAct('skip'); }); /* v53: 팝업 바깥 탭 = 건너뛰기(송금 선택 유지) */
+$('confirmModal').addEventListener('click', function (e) { if (e && e.target === $('confirmModal')) confirmModalAct('cancel'); }); /* v54: 확인 창 바깥 탭 = 취소 */
+$('dailyModal').addEventListener('click', function (e) { if (e && e.target === $('dailyModal')) dailyRestoreAct('cancel'); }); /* v54: 복구 모달 바깥 탭 = 취소 */
 document.addEventListener('keydown', function (e) {
+  if ((e.key === 'Escape' || e.key === 'Esc') && DAILY_RESTORE) { dailyRestoreAct('cancel'); return; } /* v54: 자동 백업 복구 모달만 닫기 */
+  if ((e.key === 'Escape' || e.key === 'Esc') && CONFIRM_ASK) { confirmModalAct('cancel'); return; } /* v54: 빨간 확인 창만 닫기 */
   if (PAYER_POP && (e.key === 'Escape' || e.key === 'Esc')) { closePayerPop(); return; } /* v53: 입금자명 팝업만 닫기 */
   if ((e.key === 'Escape' || e.key === 'Esc') && teamDropOpen()) { closeTeamDrop(); return; }
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.acInputId) { acHideAll(); return; }
@@ -17149,6 +17718,7 @@ function initDay() {
 function boot() {
   applyLargeText();
   applyVersionBadges(); /* v53: 헤더·로그인 게이트 버전 배지(meta app-version 자동 읽기) */
+  dailyBackupAutoBoot(); /* v54: 앱 실행 시 오늘(KST) 내 폰 자동 백업 1회(빈 상태는 만들지 않음 · 최신 14일 보관) */
   initDay();
   initIntake();
   initStandalone();

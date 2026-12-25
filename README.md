@@ -16,14 +16,15 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v53) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v53", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v54) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v54", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
 | `supabase/admin_user_mgmt_setup.sql` | (선택 · v21) **관리자 가입자 비번 초기화·계정 삭제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등(`create or replace function`). `admin_reset_user_password(p_pw, p_user_id, p_new_pw)`(`auth.users.encrypted_password` bcrypt 갱신) · `admin_delete_user(p_pw, p_user_id)`(본인 계정 차단 · `app_devices`·`admin_accounts`·`waste_state` 정리 후 `auth.users` 삭제 · `team_state` 미변경) |
 | `supabase/board_setup.sql` | (선택 · v30) **두 팀 공용 게시판(공지·일반글·댓글·계정별 읽음)** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등. `public.board_posts`·`board_comments`·`board_reads` + 관리자 허용표 `board_admins`(실행 시 `admin_accounts` 의 가장 먼저 가입한 활성 계정 1명 자동 등록) · RLS 승인제(공지 작성 · 타인 글/댓글 삭제는 `board_is_admin()`) · `board_is_admin()` RPC · 기존 `team_state`·`admin_user_mgmt_setup.sql` 테이블/정책 미변경 |
 | `supabase/register_device_fix.sql` | (선택 · v31) **강제 로그아웃된 기기 재로그인 수정** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전) · 멱등. `register_device(p_device_id, p_label, p_force_relogin default false)` 로 교체 — 이름+비밀번호로 직접 로그인 성공 직후(`p_force_relogin = true`)의 첫 호출에서만 활성 계정의 `revoked` 를 `false` 로 풀고, 일반 동기화(`false`)에서는 강제 로그아웃 효력을 그대로 유지 |
+| `supabase/daily_backup_setup.sql` | (선택 · v54) **서버 일일 자동 백업(pg_cron)** 1회성 SQL — Supabase SQL Editor 에 딱 1번 실행. `public.daily_backups`(backup_date PK · created_at · beomil_count · choryang_count · payload jsonb · note) + `run_daily_backup(p_note)`(현재 `team_state` 전체를 jsonb 스냅샷으로 저장 · `backup_date < 오늘 KST - 14` 자동 삭제) + `list_daily_backups()`(payload 제외 메타만) · `get_daily_backup(p_date)`(복구용 1건) + pg_cron `donggu_daily_backup_08kst` 매일 08:00 KST(`0 23 * * *` UTC) · RLS ON + RPC 전용(승인된 사용자만) · 멱등 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
 | `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android` · v35 `filesystem` · `share` — APK 에서 .hwpx 저장/공유) |
@@ -759,11 +760,26 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - 기존 `v52` 팀별 송금 안내문자 양식 · `안내문자` 버튼 · 금액 입력 실시간 천 단위 쉼표는 그대로입니다.
 - 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v53` 로 올라갑니다.
 
+
+---
+
+## 5-45. 가져오기 안전장치 · 이중 일일 자동 백업 (v54)
+
+- **일반 화면 `백업 → 가져오기` 는 병합 전용** — 헤더 `백업` 으로 여는 시트에서는 **병합만** 노출하고, 기본값은 **`현재 팀만 + 병합`** 입니다. 기존 데이터를 지울 수 있는 `덮어쓰기` 버튼·옵션과 `전체 (통합)` 가져오기 대상 칩은 일반 화면에서 없앴습니다(내보내기 대상의 `전체 (통합)` 은 그대로).
+- **`설정 → 🔒 관리자 → 설정 · 백업` 의 `비상 전체 가져오기 (덮어쓰기 / 전체)`** — 2차 관리자 비밀번호를 통과한 화면에서만 `전체 (통합)` · `덮어쓰기` 를 고를 수 있고, 실행하면 빨간 확인 창(`범일팀 N건 · 초량팀 M건이 교체·삭제될 수 있어요`)을 한 번 더 확인합니다.
+- **파일 팀 자동 감지 경고** — 업로드한 JSON 의 키를 판독해 `w.*`(범일팀)만 든 파일인데 `초량팀만` 이 선택돼 있으면(또는 반대) 즉시 실행하지 않고 `"이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?"` 확인 모달(원탭 전환 후 병합 / 취소)을 띄웁니다. 미리보기에는 빨간 배너와 `범일팀으로 바꿔서 병합` 원탭 버튼이 함께 보입니다. 일반 화면·관리자 화면 공통입니다.
+- **실행 직전 자동 스냅샷 + `방금 전으로 되돌리기`** — 모든 가져오기(병합 · 덮어쓰기)와 자동 백업 복구 실행 직전의 현재 상태(`w.*` + `t2.*`)를 로컬 전용 키 `local.undoBackup` 에 자동 1회 저장합니다(`local.*` 는 클라우드 동기화·일반 백업에서 제외). 가져오기 후 백업 화면 맨 위에 `방금 전으로 되돌리기` 카드(날짜·시각 · 키 개수)가 나타나고, 확인 1회 후 범일·초량 데이터를 완전히 복구한 뒤 `방금 전 상태로 되돌렸어요` 토스트를 띄웁니다.
+- **내 폰 일일 자동 백업 (최신 14일 보관)** — 앱을 실행할 때 오늘(KST `YYYY-MM-DD`) 스냅샷이 없으면 `local.dailyBackup.<날짜>` 에 자동 1회 저장합니다(`date` · `savedAt` · `source: 'local'` · `beomilKeys` · `choryangKeys` · `data`). 데이터가 하나도 없는 빈 상태에서는 만들지 않습니다. 14일이 지난 스냅샷은 자동으로 지워 최신 14일치만 남기고, `지금 백업` 버튼으로 언제든 즉시 저장할 수 있습니다. `local.*` 키라서 `w.*`/`t2.*` 동기화·백업에는 절대 섞이지 않습니다.
+- **서버 일일 자동 백업 (`supabase/daily_backup_setup.sql`)** — Supabase SQL Editor 에서 딱 1번 실행하면 `public.daily_backups` 테이블, `run_daily_backup()`(현재 `public.team_state` 전체를 jsonb 스냅샷으로 저장 + `backup_date < 오늘 KST - 14` 자동 삭제), `list_daily_backups()`(payload 제외 메타만), `get_daily_backup(p_date)` RPC 와 pg_cron 스케줄(`donggu_daily_backup_08kst`, 매일 오전 08:00 KST = `0 23 * * *` UTC)이 등록됩니다. SQL 을 아직 실행하지 않았어도 앱은 오류 없이 `서버 자동 백업 준비 전 (SQL 1회 실행 필요)` 한 줄만 조용히 표시하고 내 폰 백업은 100% 정상 동작합니다.
+- **`🔒 관리자 → 자동 백업 복구` UI** — `[내 폰]` 과 `[서버]` 일일 백업 목록을 날짜 내림차순으로 표시합니다(`12/25 08:00 · 범일 341 / 초량 31 · 서버`). 각 항목의 `복구` 버튼을 누르면 `전체 / 범일만 / 초량만` 범위를 고르는 빨간 확인 창이 열리고, 복구 직전 상태도 `방금 전으로 되돌리기`에 자동 저장됩니다. `지금 백업` 버튼은 내 폰 스냅샷을 즉시 저장하고 서버 RPC 가 설치돼 있으면 서버 백업도 실행합니다(미설치면 `SQL 1회 실행 후 서버 백업이 켜져요` 안내).
+- 기존 `v53` 입금자명 팝업 · 버전 배지는 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v54` 로 올라갑니다.
+
 ---
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
-상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
+상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
 
 - **내보내기 대상**: `전체 (통합)`(기본 · 범일팀 `w.*` + 초량팀 `t2.*`) · `범일팀만`(`w.*` · `waste-backup-beomil-YYYY-MM-DD.json`) · `초량팀만`(`t2.*` · `waste-backup-choryang-YYYY-MM-DD.json`). 공통 설정 `w.cfg.*` · `w.sync.*` · `t2.cfg.*` · `t2.sync.*` 는 내보내지 않습니다.
 - **JSON 파일로 내보내기**: 선택한 범위의 데이터를 JSON 파일로 저장합니다. (브라우저/웹뷰가 파일 저장을 막으면 자동으로 텍스트 복사로 대체합니다.)
@@ -771,11 +787,12 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **가져오기**:
   - **JSON 파일 선택** — 백업 파일을 고르면 아래 칸에 내용이 채워집니다.
   - **JSON 붙여넣기** — 파일 내용을 그대로 붙여넣어도 됩니다. (`{"values":{...}}`, `{"data":{"values":{...}}}`, `{"w.키":"값"}` 형태 모두 인식)
-  - **가져오기 대상** — `전체 (통합)`(기본) · `범일팀만`(`w.*`만 · `t2.*` 보존) · `초량팀만`(`t2.*`만 · 없으면 `w.* → t2.*` 변환 · `w.*` 보존).
+  - **가져오기 대상** — 일반 화면은 `범일팀만` · `초량팀만`(기본값 = 현재 팀만). `전체 (통합)` 은 `🔒 관리자 → 설정 · 백업` 의 **비상 전체 가져오기 (덮어쓰기 / 전체)** 에서만 고를 수 있습니다. 파일 팀이 선택한 팀과 다르면 `이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?` 확인 모달이 먼저 뜹니다.
   - **내용 확인** — 적용 전에 *키 개수 · 수거지 · 아파트 단지/세대 · 날짜 · 완료/가격 건수* 와 함께 **적용 범위 · 팀별 적용 키 수 · 변환 여부 · 보존되는 팀**을 미리 보여 줍니다.
-  - **병합** — 기존 데이터는 두고 백업의 키만 덮어씁니다. (기본값)
-  - **덮어쓰기** — 선택한 범위 팀의 기존 수거 데이터를 지우고 백업으로 교체합니다. (다른 팀과 `w.cfg.*` · `w.sync.*` · `t2.cfg.*` · `t2.sync.*` 설정 키는 보존)
-  - **가져오기 적용** — 한 번에 적용하고 화면을 새로 그립니다.
+  - **병합** — 기존 데이터는 두고 백업의 키만 덮어씁니다. 일반 화면 공통(병합 전용).
+  - **덮어쓰기** — `🔒 관리자 → 비상 전체 가져오기 (덮어쓰기 / 전체)` 전용. 선택한 범위 팀의 기존 수거 데이터를 지우고 백업으로 교체하며(다른 팀과 `w.cfg.*` · `w.sync.*` · `t2.cfg.*` · `t2.sync.*` 설정 키는 보존), 실행 전 빨간 확인 창이 한 번 더 확인합니다.
+  - **가져오기 적용** — 실행 직전 현재 상태를 `local.undoBackup` 에 자동 저장한 뒤 한 번에 적용하고 화면을 새로 그립니다. 백업 화면 상단 `방금 전으로 되돌리기` 로 되돌릴 수 있습니다.
+  - **자동 백업 복구** — `🔒 관리자 → 설정 · 백업` 의 `자동 백업 복구` 에서 내 폰(`local.dailyBackup.<날짜>`) · 서버(`daily_backups`) 일일 백업(최신 14일)을 골라 `전체 / 범일만 / 초량만` 으로 복구합니다(5-45번).
 
 `w.addedItem.*` · `w.addedIds.*` · `w.aptMeta.*` · `w.aptUnit.*` · `w.aptIds.*` · `w.order.*` · `w.done.*` · `w.price.*` 등 기존 미니앱 키와 100% 호환됩니다.
 초량팀 데이터는 같은 구조에 접두사만 `t2.*` 를 씁니다(예: `t2.addedItem.*` · `t2.addedIds.*` · `t2.aptMeta.*`).
@@ -857,3 +874,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 41. **v51 송금 요일 칩 상단 이동** — 5-42번. `정산 → 송금` 의 요일별 필터 칩(`전체 · 금 · 월 · 화 · 수 · 목 · 토/일 자동`)을 송금 카드 안에서 꺼내 상단 주간 바 `#settleWeekBar` 의 `‹ 이전 주 / 다음 주 ›` 바로 아래 줄로 옮겼습니다(송금 서브 탭일 때만 · 요약·합산·신고서는 기존 주간 바 그대로). 칩은 접수 탭 `idaystrip` 같은 가로 타일 모양이고, 클릭·재계산·초기화 규칙은 v50 그대로입니다. 서브 탭 전환 시 주간 바만 즉시 재렌더합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v50` → `v51`.
 42. **v52 팀별 송금 안내문자 양식 · 안내문자 버튼 · 금액 입력 천 단위 쉼표** — 5-43번. `설정` 에 팀별 `💬 송금 안내문자 양식`(`w.smsTemplate` / 초량 `t2.smsTemplate`)을 추가하고, 송금 + 금액 > 0 + 전화번호가 있는 건에만 `안내문자` 버튼(수거 카드 보조 줄 · 송금 대조 · 지도 상세/전체화면 · 제니스/아파트 세대)과 금액 저장 직후 토스트 `안내문자 ›` 액션을 붙였습니다. `{금액}`(콤마 포함) · `{품목}` · `{주소}` · `{이름}` 치환 후 Android `?body=` / iOS `&body=` 로 문자 앱을 열며, 양식이 비어 있으면 설정 양식 칸으로 이동합니다. 모든 금액 입력창(배출신고서 금액 포함)에 실시간 천 단위 쉼표를 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v51` → `v52`.
 43. **v53 송금 선택 시 입금자명 팝업 · 버전 배지** — 5-44번. 이름(`payer`·`note`)이 비어 있는 건에서 전체화면 지도·금액 입력 시트의 `송금`을 누르면 `입금자명 입력` 팝업(`#payerPop`)이 열려 그 자리에서 `payer` 를 저장(또는 `건너뛰기`)합니다. 이미 이름이 있거나 `현금`·`카드`면 팝업 없이 즉시 선택만 반영되며, 뒤로가기 1번이면 팝업만 닫힙니다. 헤더 제목 옆 · 로그인 게이트 하단 · 설정 맨 아래에 `<meta name="app-version">` 을 자동으로 읽는 버전 배지를 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v52` → `v53`.
+44. **v54 가져오기 안전장치 · 이중 일일 자동 백업** — 5-45번. 일반 화면 `백업 → 가져오기` 는 **병합 전용 · 기본 현재 팀만**으로 바꾸고 `전체 (통합)`·`덮어쓰기`는 `🔒 관리자 → 비상 전체 가져오기 (덮어쓰기 / 전체)` 로 옮겼습니다(실행 전 빨간 확인 창 `범일팀 N건 · 초량팀 M건이 교체·삭제될 수 있어요`). 업로드 JSON 의 키로 파일 팀을 자동 감지해 반대 팀이 선택돼 있으면 `이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?` 확인 모달로 원탭 전환·취소합니다. 모든 가져오기·자동 백업 복구 직전 현재 상태를 `local.undoBackup` 에 자동 저장하고 `방금 전으로 되돌리기` 로 복원합니다. 앱 실행 시 하루 1회 `local.dailyBackup.<KST 날짜>` 자동 저장(최신 14일 보관 · 지난 스냅샷 자동 삭제), `supabase/daily_backup_setup.sql` 1회 실행으로 Supabase pg_cron 매일 08:00 KST(`0 23 * * *` UTC) 서버 일일 백업(14일 보관 · 자동 삭제 · `list_daily_backups`/`get_daily_backup`/`run_daily_backup`)이 켜지고, `🔒 관리자 → 자동 백업 복구` 에서 `[내 폰]`/`[서버]` 목록 · `복구(전체/범일만/초량만)` · `지금 백업` 을 다룹니다. SQL 미설치여도 조용히 `서버 자동 백업 준비 전 (SQL 1회 실행 필요)` 한 줄 안내. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v53` → `v54`.
