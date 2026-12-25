@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v46)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v47)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -25,9 +25,10 @@
  *  - v44: 뒤로가기로 오버레이 닫기(전체화면 지도·시트/모달 — history.pushState/popstate · 화면 닫기 버튼은 history.back() · APK MainActivity.onBackPressed 는 window.__wasteHandleBack → history.back → popstate, 닫을 오버레이가 없으면 앱 종료) — index.html·빌드 스크립트 변경, 캐시 정책 변경 없이 CACHE 이름만 v44 로 올림
  *  - v45: 메인 두 번 뒤로가기 종료 토스트(APK MainActivity.onBackPressed · 2초 안에 두 번 누르면 종료 · 처음엔 Toast) · 구글지도 연속/구간 길찾기 버튼 제거 · 노트순에서는 순서 변경(드래그·번호 배지) 완전히 끄기 · 수거 카드 2줄 버튼 + 선택 카드 대비 · 푸시 3-way 병합에도 키별 시각 비교(오프라인 편집 덮어쓰기 방지) · 대한민국 공휴일(빨간날) 2026~2027 표시 전용(KR_HOLIDAYS · krHolidayName · 주간 날짜 칩·수거/접수 헤더·정산 일별 표 빨간 글씨 + 공휴일명 배지) — index.html·빌드 스크립트 변경, 캐시 정책 변경 없이 CACHE 이름만 v45 로 올림
  *  - v46: 전화 접수 오전/오후 집계 기점 16:20 — 한국 시각 전날 16:20~당일 11:59 = 오전(am), 당일 12:00~16:19 = 오후(pm) · 16:20 이후 전화는 다음날 오전으로 집계(receivedDayOf 하루 넘김 · receivedPeriodOf · tallyCount) · kstPeriodNow(12:00~16:19 만 pm) · callCreatedAtIso(같으면 지금 시각, 다르면 오늘 09:00/15:00) · iPhone/iPad 웹앱 핀치 줌은 지도에서만(viewport maximum-scale=1·user-scalable=no + document 레벨 gesturestart/gesturechange·2손가락 touchmove 가드 — 지도 밖이면 차단) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v46 으로 올림
- *  - 버전을 올릴 때 CACHE 이름의 v46 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - v47: 수거 탭 수정 창 이름 / 입금자명(efPayer) 칸 · 접수 탭 현금·카드·미정에서도 이름 입력 · 비송금 카드 '이름' 배지 · 좁은 화면(360~410px) 수거 카드 버튼 2줄 유지 — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v47 로 올림
+ *  - 버전을 올릴 때 CACHE 이름의 v47 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v46';
+var CACHE = 'donggu-waste-pickup-v47';
 var PRECACHE = [
   './',
   './index.html',
