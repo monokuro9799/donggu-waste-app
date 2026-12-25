@@ -12,6 +12,8 @@
    한 번 되돌리고, 아니면 기본 뒤로가기로 앱을 닫는다.
    v45: 메인 화면에서 뒤로가기 두 번(2초 안) → 앱 종료. 처음 누르면 안내 토스트(뒤로 버튼을 한 번 더 누르면 종료돼요),
    오버레이를 닫았을 때('1')는 lastBackAt = 0 으로 타이머를 초기화한다.
+   v49: onCreate 에서 WebView 텍스트 배율 setTextZoom(100) 고정 — 휴대폰 시스템 글자 크기를 키워 놔도 APK 안 글씨가 커지지 않는다
+   (앱 내부 큰 글씨 토글은 CSS html.large-text 로 그대로 동작 · v40 intent://·nmap:// 처리와 v45 두 번 뒤로가기 종료 토스트는 그대로).
 """
 import glob
 import pathlib
@@ -89,6 +91,16 @@ public class MainActivity extends BridgeActivity {{
     @Override
     public void onCreate(Bundle savedInstanceState) {{
         super.onCreate(savedInstanceState);
+        /* v49: 휴대폰 시스템 글자 크기 확대 차단 — WebView 텍스트 배율을 100% 로 고정한다.
+           (앱 안의 큰 글씨 토글은 CSS html.large-text 가 따로 키우므로 영향 없음) */
+        try {{
+            final Bridge tb = getBridge();
+            if (tb != null && tb.getWebView() != null) {{
+                tb.getWebView().getSettings().setTextZoom(100);
+            }}
+        }} catch (Exception e) {{
+            /* 글자 크기 고정 실패가 앱 실행을 막지 않게 한다 */
+        }}
         /* v24: 첫 실행 시 위치 권한 허용 창 — 이미 허용돼 있으면 다시 묻지 않는다 */
         try {{
             SharedPreferences sp = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
@@ -274,7 +286,7 @@ def patch_main_activity():
         return False
     path = pathlib.Path(files[0])
     old = path.read_text(encoding='utf-8')
-    if 'REQ_FIRST_LOCATION' in old and 'donggu_waste_prefs' in old and 'openNaverUri' in old and '__wasteHandleBack' in old and 'lastBackAt' in old and 'Toast.makeText' in old:
+    if 'REQ_FIRST_LOCATION' in old and 'donggu_waste_prefs' in old and 'openNaverUri' in old and '__wasteHandleBack' in old and 'lastBackAt' in old and 'Toast.makeText' in old and 'setTextZoom(100)' in old:
         print('already patched ' + str(path))
         return True
     m = re.search(r'^\s*package\s+([A-Za-z0-9_.]+)\s*;', old, re.M)

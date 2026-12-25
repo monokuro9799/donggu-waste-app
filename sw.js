@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v48)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v49)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -27,9 +27,10 @@
  *  - v46: 전화 접수 오전/오후 집계 기점 16:20 — 한국 시각 전날 16:20~당일 11:59 = 오전(am), 당일 12:00~16:19 = 오후(pm) · 16:20 이후 전화는 다음날 오전으로 집계(receivedDayOf 하루 넘김 · receivedPeriodOf · tallyCount) · kstPeriodNow(12:00~16:19 만 pm) · callCreatedAtIso(같으면 지금 시각, 다르면 오늘 09:00/15:00) · iPhone/iPad 웹앱 핀치 줌은 지도에서만(viewport maximum-scale=1·user-scalable=no + document 레벨 gesturestart/gesturechange·2손가락 touchmove 가드 — 지도 밖이면 차단) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v46 으로 올림
  *  - v47: 수거 탭 수정 창 이름 / 입금자명(efPayer) 칸 · 접수 탭 현금·카드·미정에서도 이름 입력 · 비송금 카드 '이름' 배지 · 좁은 화면(360~410px) 수거 카드 버튼 2줄 유지 — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v47 로 올림
  *  - v48: 배출신고서 물건없음(missing) 자동 제외 — reportRowsForDay 가 일반·제니스·추가 아파트 세대의 물건없음 건을 PP 무상과 같이 빼고 미리보기·합계·장 분할·.hwpx 에 반영 · 임시저장(reportDraft) 복원 시 지금 물건없음으로 바뀐 id 행 제외 · 미리보기 상단 '물건없음 N건 제외' 안내(0건이면 숨김) · 문자 버튼(sms:)을 전화 버튼이 나오는 모든 곳에 따로 추가(수거·접수·하단 지도 상세·전체화면 지도·제니스·추가아파트·검색·정산 송금 대조 · 번호 없으면 숨김) · 수거/접수 탭·검색·정산 집계·원본 w.* · t2.* 불변 — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v48 로 올림
- *  - 버전을 올릴 때 CACHE 이름의 v48 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
+ *  - v49: 저장된 배출신고서 목록·바로 공유·삭제(정산 → 신고서 카드 #settleReport — 현재 팀 reportDraft.<날짜> 최신순 · 열기 · 공유(.hwpx 즉시 조립 → Capacitor Share → navigator.share → 다운로드) · 삭제) + 휴대폰 시스템 글자 크기 확대 차단(html·body text-size-adjust:100% · APK MainActivity setTextZoom(100)) — index.html·빌드 스크립트 변경, 캐시 정책 변경 없이 CACHE 이름만 v49 로 올림
+ *  - 버전을 올릴 때 CACHE 이름의 v49 을 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v48';
+var CACHE = 'donggu-waste-pickup-v49';
 var PRECACHE = [
   './',
   './index.html',

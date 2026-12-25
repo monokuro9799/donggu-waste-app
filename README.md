@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v48) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v48", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v49) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v49", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -683,6 +683,22 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-40. 저장된 신고서 목록 · 바로 공유 · 글자 크기 고정 (v49)
+
+- **정산 → 신고서 카드(`#settleReport`)에 「저장된 신고서」 목록** — 사용자 요청("신고서 저장한거 리스트 보여주고 공유버튼 만들어서 바로 카톡으로 보낼수있게"). 현재 팀 스코프의 임시저장본(`w.reportDraft.<YYYY-MM-DD>` / 초량팀 `t2.reportDraft.<YYYY-MM-DD>`)을 전부 스캔해 **최신 날짜 내림차순**으로 보여 줍니다.
+  - 각 행: **날짜**(`2026-12-25 (금)`) · **건수** · **합계 금액** · **저장 시각**(`HH:MM`) · 차량번호(짧게).
+  - 행마다 버튼 3개 — **`열기`**(`openReportModal(dayKey)` 저장본 복원) · **`공유`**(모달 없이 해당 날짜 저장본으로 `.hwpx` 즉시 조립 → APK `Capacitor Filesystem + Share` → `navigator.share({ files })` → 브라우저 다운로드 폴백 → 공유 창에서 카카오톡 선택) · **`삭제`**(`confirm` 후 `reportDraftDelete(dayKey)` · 원본 접수/수거 데이터는 절대 건드리지 않음).
+  - 공유 조립은 `reportDraftLoad()` 를 그대로 써 **v48 물건없음 자동 제외 · v42 비계좌 성명 자동 비움**을 유지하고 주행거리는 `reportLoadMileage(dayKey)` 를 반영합니다.
+  - 저장된 신고서가 0건이면 `아직 저장한 신고서가 없어요` 안내. `reportDraftSave` · `reportDraftDelete` 뒤 목록이 즉시 갱신됩니다. 팀이 바뀌면(`setActiveTeam` → `renderSettle`) 현재 팀 목록만 다시 그립니다.
+  - 360~410px 좁은 화면에서도 `열기 / 공유 / 삭제` 버튼 3개가 한 줄에 잘리지 않고 들어갑니다.
+- **휴대폰 시스템 글자 크기 확대 차단** — 사용자 요청("같이 일하시는분이 엄청 키워놔서 좀 글씨 삐져나가고 하더라고").
+  - Android APK: 빌드 스크립트 `.github/scripts/patch_android_manifest.py` 의 `MainActivity.java` `onCreate` 에서 `getBridge().getWebView().getSettings().setTextZoom(100);` (null 체크) — 휴대폰 설정의 글자 크기를 키워 놔도 APK 안 텍스트가 커지지 않습니다. 기존 `onBackPressed()` 두 번 뒤로가기 종료 토스트(v45)와 `BridgeWebViewClient` `intent://` · `nmap://` 처리(v40)는 그대로입니다.
+  - CSS: `html, body` 에 `-webkit-text-size-adjust: 100%; text-size-adjust: 100%;` 추가. 앱 내부 **큰 글씨 토글(`html.large-text`)** 은 그대로 동작합니다.
+- 기존 `v48` 물건없음 제외 · 문자 버튼(`sms:`) · `v47` 이름 칸 · `v42` 비계좌 성명 비움은 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v49` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · `전체 (통합) | 범일팀만 | 초량팀만` 범위 선택) → **데이터 백업 · 복원**:
@@ -774,3 +790,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 36. **v46 전화 접수 오전/오후 집계 기점 16:20** — 5-37번. 전화·문자 접수 집계를 한국 시각 **16:20 기점**으로 바꿉니다: 오전(`am`) = 전날 16:20~당일 11:59, 오후(`pm`) = 당일 12:00~16:19. 16:20 이후에 온 전화는 받은 날짜를 하루 넘겨 다음날 오전으로 셉니다(`receivedKstInfo` · `receivedBucketOf` · `receivedDayOf` · `receivedPeriodOf` · `tallyCount`, `2026-12-31 16:20` → `2027-01-01` 오전). `kstPeriodNow` 는 12:00~16:19 일 때만 `pm`, `callCreatedAtIso` 는 고른 시간대가 지금 시간대와 다르면 오늘 `09:00`/`15:00` 으로 저장합니다. 같은 v46에 **iPhone/iPad 웹앱 핀치 줌은 지도에서만** 도 포함: viewport `maximum-scale=1, user-scalable=no` + document 레벨 `gesturestart`/`gesturechange`/2손가락 `touchmove` 가드(지도 영역 `.ovsvgwrap`·`.fswrap`·`.kakaomap` 밖이면 차단 · 지도 안 오프라인 핀치·카카오 SDK 핀치는 그대로 · 한 손가락 스크롤·입력·버튼 클릭 유지). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v45` → `v46`.
 37. **v47 수거 수정 창 이름(입금자명) 칸 · 접수 탭 현금·카드 이름 · 좁은 화면 버튼 2줄** — 5-38번. 수거 탭 수정 창(`openEditSheet`)에 `이름 / 입금자명`(`#efPayer`) 칸을 추가하고 결제 방식과 무관하게 항상 보여 줍니다(기존 `payer` 채움 · 빈칸 비우기 · `note` 보존 · `w.addedItem.<id>.payer` / `w.pay.<id>` JSON 재사용 · 초량 `t2.*` 자동 분리 · 3-way 병합 그대로). 접수 탭 신규·수정 창의 `#iaPayerField`·`#iePayerField` 도 현금·카드·미정에서 열리고(PP 숨김 유지) 비계좌 저장 시 `payer` 를 지우지 않습니다. 배출신고서 비계좌 성명 자동 비움(v42)은 그대로이며, 비송금 카드에는 `이름 · 홍길동` 배지를 보여 줍니다. `@media (max-width:410px)` 로 좁은 화면에서 수거 카드 버튼이 깔끔한 2줄로 유지됩니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v46` → `v47`.
 38. **v48 배출신고서 물건없음 자동 제외** — 5-39번. `reportRowsForDay` 가 일반·제니스·추가 아파트 세대의 `물건없음`(`status === 'missing'` / `missing === true`) 건을 PP 무상처럼 빼서 미리보기·합계·장 분할·`.hwpx` 내보내기에서 자동으로 제외합니다(금액·결제 수단이 있어도 제외 · 원본 `w.*`/`t2.*`·수거/접수 탭·검색·정산 집계는 그대로). 임시저장(`reportDraft`) 복원 시 `id` 가 현재 물건없음으로 바뀐 행은 빼고 수동 행·정상 행 수정은 보존합니다. 미리보기 상단에 `물건없음 N건 제외` 안내를 표시합니다(0건이면 숨김). 같은 v48에 **문자 버튼(`sms:`)** 도 추가: `smsHref` 로 전화 버튼이 나오는 모든 곳(수거·접수 카드 · 하단 지도 상세 `#linkSms` · 전체화면 지도 `#fsSms` · 제니스·추가아파트 · 검색 결과 · 정산 송금 대조)에 `문자` 버튼을 따로 두고 번호가 없으면 숨깁니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v47` → `v48`.
+39. **v49 저장된 신고서 목록 · 바로 공유 · 글자 크기 고정** — 5-40번. `정산 → 신고서` 카드에 현재 팀 임시저장본(`w.reportDraft.<날짜>` / 초량 `t2.reportDraft.<날짜>`) 목록을 최신 날짜 내림차순으로 표시하고(날짜 · 건수 · 합계 · 저장 시각 · 차량번호) 각 행에 `열기` · `공유` · `삭제` 버튼을 붙였습니다. `공유`는 모달 없이 저장본으로 `.hwpx` 를 즉시 조립해(물건없음 제외 · 비계좌 성명 비움 · 주행거리 반영) APK `Capacitor Filesystem + Share` → `navigator.share({ files })` → 브라우저 다운로드 순서로 공유 창을 열어 카카오톡으로 바로 보낼 수 있습니다. `삭제`는 확인 후 임시저장본만 지우고 원본 접수/수거 데이터는 그대로입니다. 휴대폰 시스템 글자 크기 확대는 CSS `text-size-adjust: 100%` 와 APK `MainActivity` `setTextZoom(100)` 로 차단하고 앱 내부 `큰 글씨` 토글은 유지합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v48` → `v49`.
