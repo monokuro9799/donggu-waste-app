@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v56) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v56", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v57) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v57", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -807,6 +807,23 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-48. 실화면 점검 8건 일괄 수정 (v57)
+
+- **누락된 SVG 아이콘 3종 추가** — `index.html` 이 `<use href="#glyph-…">` 로 참조해 왔는데 정작 `<symbol>` 정의가 없어 비어 있던 아이콘을 `<body>` 맨 위 SVG 스프라이트(`<defs>`)로 정의했습니다: `#glyph-check`(수거 완료 체크박스 ✓) · `#glyph-chevron-down`(폴더 태그 `일반 ▾` · 수거 상태 `미수거 ▾` · 숨긴 항목 화살표) · `#glyph-plus`(`+ 직접 추가`). 모두 `stroke="currentColor"` · 둥근 선 끝(`stroke-linecap/linejoin: round`)으로 각 사용처 CSS 색(`.chk .box .glyph` 흰색 · `.pill .glyph` 회색 · `.btn-add .glyph` 검정) 그대로 또렷하게 그려집니다.
+- **전체화면 실시간 지도에서 `© OpenStreetMap` 숨김** — `.fswrap.live .ovattr{display:none;}` 를 추가해 카카오 실시간 지도일 때만 숨깁니다(오프라인 SVG 지도일 때는 그대로 표시 · 인라인 지도 `.ovsvgwrap.live .ovattr` 도 기존대로 숨김).
+- **수거 카드 버튼 3줄 → 2줄 (411~439px 포함)** — 실기기(412dp)가 기존 `max-width:410px` 보조 버튼 규칙 밖이라 기본 여백(padding 9px · gap 5px)으로는 보조 줄 5개(`미수거 · 지도 · 복사 · 메모 · 수정`) 중 `수정`만 3줄째로 밀렸습니다. `@media (min-width:411px) and (max-width:439px)` 에서 gap 3px · padding 0 6px 로만 줄이고, `.acts.acts-sub .pill` 에 `white-space:nowrap` 을 더해 **360·390·410·412px 일반/큰 글씨 모두 2줄(1줄 금액 입력·네이버지도·전화·문자 / 2줄 상태·지도·복사·메모·수정)** 을 유지합니다(기존 360~410px 규칙은 그대로). 큰 글씨 모드에서도 넘침 0.
+- **접수 탭 좌우 집계 카드 균형 + 문자 카드 `문의 0` 중복 제거** — 문자 카드에서 `접수 N · 문의 M` 줄과 버튼 줄의 `문의 M` 이 겹쳐 보이던 중복을 없애 `접수 N` 한 줄 + `[−] 문의 M [+]` 한 줄로 정리했습니다(버튼 줄은 `margin-top:auto` 로 카드 하단에 붙어 오전·오후 2행이 있는 전화 카드와 높이가 균형을 이룹니다). 카운터 id(`tallySmsTotal/In/Inq` · `tallyCall*`) · 값 · ± 버튼 동작은 100% 그대로입니다.
+- **정산 → 합산 서브탭 상단 배너 정리** — 다른 팀 화면에서 정산의 `합산` 서브탭을 볼 때는 `보기 전용 (다른 팀) · 수정은 내 팀으로 전환해야 해요` 경고 대신 파란 계열 중립 안내 **`두 팀 공용` · `합산 정산은 두 팀 공용 · 저장은 내 팀으로 동기화돼요`** 를 보여 줍니다(v56 합산 정산은 양팀 어디서든 편집·불러오기 가능). 요약 · 송금 · 신고서 서브탭과 수거 · 접수 탭에서는 기존 `보기 전용 (다른 팀)` 경고가 그대로 유지되며, 탭·서브탭을 바꿀 때마다 `updateSyncNotice()` 가 즉시 갱신합니다.
+- **지도 아래 3줄 안내문 접기/토글** — 기본은 짧은 한 줄 `핀을 누르면 아래에 주소·품목·태그가 떠요` + 우측 **`도움말 ?`** 토글 버튼만 보이고, 누를 때만 나머지 3문장(정렬 순서 번호 · 경로선 · 두 손가락 확대/한 손가락 이동)이 펼쳐집니다. 펼침 상태는 기기별 `w.cfg.mapHintOpen` 에 저장해 다시 열어도 유지되며, 상세 카드가 지도 바로 아래에 바짝 붙습니다(넓은 화면 2단 레이아웃에서는 기존처럼 숨김).
+- **초량팀 30핀 밀집 시 가독성 개선** —
+  - 오프라인 SVG 지도는 기존 `relaxPositions`(겹치는 핀을 최소 27.5px 간격으로 밀어내고, 같은 좌표도 황금각 나선형으로 분리 · `MAP_PIN_NUM` 번호표 유지) 그대로 동작합니다.
+  - 카카오 실시간 지도(인라인 · 전체화면)는 `kakaoPinSpreadOffsets()` 로 화면 투영 좌표(`containerPointFromCoords`)에서 핀 지름(30px)보다 가까운 핀을 **결정적 나선형으로 최대 14px 소폭** 펼쳐 인접 번호를 더 많이 읽게 했습니다(CSS `transform: translate(...)` 만 적용 · 좌표·번호·`zIndex` 그대로 · **선택 핀은 고정 + `zIndex 100` 최상단 유지** · 지도가 멈출 때(`idle`)마다 재계산해 확대하면 오프셋이 사라지고 실제 좌표에 놓입니다). 투영을 못 쓰는 환경에선 `kakaoNearCoordAdjust()` 로 **15m 이내** 근접 좌표만 수 m(최대 ~8m) 소폭 보정합니다.
+- **전체화면 지도 `수거 체크` 버튼 시각 구분** — `.fsdonebtn` 미체크 상태를 회색 배경(`var(--fill)`) 대신 **카드 배경 + 2px 또렷한 테두리 + 빈 체크박스 아이콘(`.fscheck`)** 으로 바꿔 누르면 체크되는 버튼임을 직관적으로 보여 줍니다. 체크 완료 시에는 기존처럼 초록 배경 + 흰 글씨 `수거 완료 ✓ · 취소` 로 강조됩니다.
+- 기존 `v56` 합산 정산 동기화 · 전체 미수 불러오기는 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v57` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -908,3 +925,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 45. **v55 당일 추가 배지 조건 · 카드 전화번호 한 줄 고정 · 지도 선택 핀 강조 + 핀 번호 배지** — 5-46번. 초록 `당일 추가` 배지를 내부 `v.added` 가 아니라 실제 KST 달력 날짜 기준(`isSameDayAdded(v)` — 등록일 `createdAt` 을 KST `YYYY-MM-DD` 로 바꾼 값 == 수거일 `v.day`)으로만 표시합니다(16:20 기점 아님 · `createdAt` 없음/해석 불가 → 숨김 · `Z`/오프셋 ISO 는 KST 변환). 수거 카드 메타 줄 전화번호는 `.meta .phone` + 앞의 `·` 를 `.phonepair` 로 묶어 `white-space:nowrap` 으로 한 줄 고정(검색 `.stel` · 접수/제니스 `.stel.iphone` · 숨김 목록 `.hphone` 도 nowrap). 지도 아래 상세 카드(`#mapNum`) · 전체화면 지도 하단(`#fsNum`)에 선택한 핀 번호를 `#2563EB` 파랑 배지로 표시하고, 선택된 핀은 `#2563EB` 파랑 배경 + 흰 글씨 + 굵은 흰 테두리 + 파랑 링 + 최상단 z-order(카카오 `zIndex` 100 · SVG 마지막 그리기)로 강조합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v54` → `v55`.
 
 46. **v56 합산 정산 동기화 · 전체 미수 불러오기** — 5-47번. 합산 정산 일별 기록을 팀 스코프 동기화 키 `w.combDay.<YYYY-MM-DD>` / `t2.combDay.<YYYY-MM-DD>`(`{ prev, bt, ct, bu, cu, pr, updatedAt }`)로 저장해 `team_state` 3-way 병합 · JSON 백업 · 내 폰/서버 일일 자동 백업에 자동 포함합니다(추가 SQL 0건 — 기존 RLS 그대로, 범일 계정은 `beomil` 행 `w.combDay.*`, 초량 계정은 `choryang` 행 `t2.combDay.*`). 읽기는 두 팀 키 중 `updatedAt` 최신값 선택 + 옛 `combSettle.day.*` 폴백. `combCanEdit()` 는 72시간 오프라인 잠금만 확인해 다른 팀 화면에서도 수정 · 불러오기 · 초기화 가능(보기 전용 배너 제거). `[두 팀 값 불러오기]` 는 송금액=그날 하루치, 미수=선택한 날 포함 그 이전 전체 미입금 누적(`day <= selectedDay`)으로 바꾸고 안내 문구를 정리했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v55` → `v56`.
+47. **v57 실화면 점검 8건 일괄 수정** — 5-48번. ① 누락된 SVG symbol 3종(`#glyph-check` · `#glyph-chevron-down` · `#glyph-plus`) 추가로 완료 체크 ✓ · 태그/상태 ▾ · 직접 추가 + 아이콘 정상 표시 ② 전체화면 실시간 지도(`.fswrap.live`)에서 `© OpenStreetMap` 숨김 ③ 411~439px(실기기 412dp)에서도 수거 카드 보조 버튼 5개가 한 줄(총 2줄)에 들어가도록 여백 축소 + `white-space:nowrap` ④ 접수 탭 문자 카드 `문의 0` 중복 제거(접수 N / [−] 문의 N [+]) · 버튼 줄 하단 정렬로 전화·문자 카드 높이 균형 ⑤ 정산 → 합산 서브탭의 다른 팀 화면 상단 배너를 중립 안내(`두 팀 공용 · 저장은 내 팀으로 동기화돼요`)로 변경(요약·송금·신고서·수거·접수는 보기 전용 경고 유지) ⑥ 지도 아래 3줄 안내문 → 기본 한 줄 + `도움말 ?` 토글(`w.cfg.mapHintOpen`) ⑦ 카카오 실시간 지도 겹치는 핀 결정적 나선형 최대 14px 펼침(선택 핀 고정 · zIndex 100 · idle 재계산 · 15m 이내 근접 좌표 보정 헬퍼 · 오프라인 SVG 는 relaxPositions 그대로) ⑧ 전체화면 지도 `수거 체크` 미체크 상태에 또렷한 테두리 + 빈 체크박스 아이콘(완료 시 초록 강조 유지). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v56` → `v57`.

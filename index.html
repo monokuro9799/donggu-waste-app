@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v56">
+<meta name="app-version" content="v57">
+<!-- v57: 실화면 점검 8건 일괄 수정 — ① 누락됐던 SVG symbol 3종(#glyph-check · #glyph-chevron-down · #glyph-plus) 추가로 완료 체크 ✓ · 태그/상태 ▾ · 직접 추가 + 아이콘 정상 표시 · ② 전체화면 실시간 지도(.fswrap.live)에서 © OpenStreetMap 문구 숨김(오프라인 지도는 그대로 표시) · ③ 411~439px(실기기 412dp 등)에서도 수거 카드 보조 버튼 5개(상태·지도·복사·메모·수정)가 한 줄(총 2줄)에 들어가도록 여백 축소 + 줄바꿈 방지 · 360~410px 기존 2줄 유지 · ④ 접수 탭 문자 카드의 중복 문의 0 제거(접수 N · [−] 문의 N [+]) + 버튼 줄 하단 정렬로 전화·문자 카드 높이 균형 · ⑤ 정산 → 합산 서브탭(다른 팀 화면)에서 상단 #readonlyBar 를 중립 안내(두 팀 공용 · 저장은 내 팀으로 동기화돼요)로 변경 — 요약·송금·신고서·수거·접수는 기존 보기 전용 경고 유지 · ⑥ 지도 아래 3줄 안내문 → 기본 한 줄 + [도움말 ?] 토글(펼침 상태 w.cfg.mapHintOpen 로 기억) · ⑦ 지도 밀집 핀 가독성 — 오프라인 SVG 는 relaxPositions 그대로, 카카오 실시간 지도(인라인·전체화면)는 화면에서 겹치는 핀을 결정적 나선형으로 최대 12px 소폭 펼침(선택 핀은 고정 · zIndex 100 · idle 때 재계산) + 15m 이내 근접 좌표 보정 헬퍼 · ⑧ 전체화면 지도 [수거 체크] 미체크 상태에 또렷한 테두리 + 빈 체크박스 아이콘(완료 시 초록 강조 유지) · 서비스 워커 CACHE v57 -->
 <!-- v56: 합산 정산 서버 동기화 + 전체 미수 불러오기 — ① 합산 정산 일별 기록을 팀 스코프 동기화 키 w.combDay.<YYYY-MM-DD> / t2.combDay.<YYYY-MM-DD> ({ prev, bt, ct, bu, cu, pr, updatedAt })로 저장 — team_state 3-way 병합 · JSON 백업 · 내 폰/서버 일일 자동 백업에 자동 포함(추가 SQL 0건 · 기존 team_state RLS 그대로: 범일 계정은 beomil 행 w.combDay.*, 초량 계정은 choryang 행 t2.combDay.* 에 씀) · 읽기는 w.combDay.* 와 t2.combDay.* 중 updatedAt 이 가장 최신인 값 + v55 이전 로컬 키 combSettle.day.* 폴백(첫 저장 시 팀 키로 승격 · v55 호환 로컬 미러도 함께 기록) → 범일·초량 어느 팀 화면·어느 폰에서든 똑같은 합산 정산 숫자 · ② combCanEdit() 는 72시간 오프라인 잠금(fsLockedNow)만 체크 — 다른 팀 화면에서도 입력 · [두 팀 값 불러오기] · [전날 총/전주 미수 가져오기] · [초기화] 가능(보기 전용 배너 제거 · 저장은 내 팀 team_state 행으로 올라가 동기화) · 비우기/초기화는 빈 값 + 새 updatedAt 기록(묘비)으로 다른 팀 옛 기록이 되살아나지 않음 · ③ [두 팀 값 불러오기] — 송금액(범일팀·초량팀)은 선택한 그날 하루치(day === selectedDay) 그대로, 미수(범일팀·초량팀)는 선택한 날짜 포함 그 이전 모든 날짜(day <= selectedDay)의 미입금 송금 건 누적 합계(입금 확인 · PP 무상 · 금액 미입력 · 숨김 · 미래 날짜 제외 · 일반+제니스+추가 항목+아파트 세대 전부 · id 당 1회 · 범일 w.*/초량 t2.* 분리 · settleTransferSummaryUpTo) · ④ 안내 문구 — [두 팀 값 불러오기] 설명(송금액=그날 하루치 · 미수=선택한 날 포함 이전 전체 누적), 범일팀/초량팀 미수 보조 '그날까지 아직 안 들어온 전체 금액', 이월 미수 중 미회수분 보조 '위 미수에 안 잡힌 수동 이월분만' · 계산식(총 = prev + bt + ct · 미수 = bu + cu + pr · 입금(계좌) = 총 − 미수) 그대로 · 서비스 워커 CACHE v56 -->
 <!-- v55: 당일 추가 배지 조건 + 수거 카드 전화번호 한 줄 고정 — ① `당일 추가` 배지(초록)는 이제 **실제 한국 달력 날짜(KST) 기준으로 등록일(createdAt → KST YYYY-MM-DD)과 수거일(v.day)이 정확히 같을 때만** 표시한다(`isSameDayAdded(v)`) — 내부 `v.added`(추가 항목 구분 · 삭제·수정·전화번호 변경·날짜 이동·updateAddedItem)는 절대 바꾸지 않고 그대로 두고 **표시 조건만** 바꿈 · 16:20 전화 접수 마감 기점(receivedDayOf)이 아니라 달력 날짜 비교(수요일에 실제로 들어온 수요일 수거 건 = 당일 추가) · `createdAt` 없음/빈값/해석 불가 → 배지 숨김 · `…Z`/`±HH:MM` 오프셋 ISO 는 절대 시각을 KST(+09:00)로 변환해 비교(예: `2026-12-29T16:00:00Z` = KST `2026-12-30`) · 수거 카드 배지 · 숨김 항목 목록 두 곳 모두 `isSameDayAdded(v)` 사용 · ② 수거 카드 메타 줄의 전화번호(`.meta .phone`)를 `white-space:nowrap` 으로 한 줄 고정해 `010-XXXX-XXXX` 이 `-` 뒤에서 끊기지 않게 함 — 앞의 `·` 구분자도 `.phonepair`(nowrap)로 번호와 한 덩어리로 묶고 이름 앞 `·` 도 `.namepair`(nowrap)로 이름과 묶어 줄 끝에 `·` 만 남지 않게 함(품목은 nowrap 안 함 · 카드 높이·레이아웃 그대로) · 검색 카드 전화 링크(`.stel`) · 접수 카드 전화(`.stel.iphone`) · 숨김 목록 전화(`.hphone`)도 같은 nowrap · ③ 지도 아래 상세 카드(`#mapNum`) · 전체화면 지도 하단(`#fsNum`)에 선택한 핀 번호 배지(`.numbadge` · `#2563EB` 파랑 + 흰 글씨 + 흰 링 · 주소 앞 · `setMapNumBadge` · 지도 위 핀 숫자와 같은 `MAP_PIN_NUM` 현재 정렬 순서 번호 · 제니스/추가 아파트 핀도 번호 일치 · 핀 없는 항목은 숨김) · ④ 선택된 핀 시각적 대비 강화(파랑 A안) — 선택 핀은 `#2563EB` 배경 + 흰 글씨 + 굵은 흰 테두리(3px) + 파랑 링(`.selring`) + 진한 그림자, SVG 오프라인 지도는 선택 핀을 맨 마지막에 그려 겹침에 안 가리고 `.ovpin.sel .pinc`/`.ovaptpin.sel .aptdiamond` 흰 테두리 확대, 카카오 실시간 지도 핀(`.kpin.sel` · `kakaoPinHtml` 파랑/흰색 · CustomOverlay `zIndex` 100) 도 동일 · 서비스 워커 CACHE v55 -->
 <!-- v54: 가져오기 안전장치 + 이중 일일 자동 백업 — ① 일반 백업 시트(헤더 백업) 가져오기는 `병합`만 · 기본값 `현재 팀만 + 병합` (가져오기 대상 칩에서 전체(통합) 제거, 덮어쓰기 버튼 제거) · 전체(통합)·덮어쓰기는 🔒 관리자 → 설정 · 백업 탭의 `비상 전체 가져오기 (덮어쓰기 / 전체)` 섹션에서만(2차 비번 통과 후 · 실행 전 빨간 확인 창 `범일팀 N건 · 초량팀 M건이 교체·삭제될 수 있어요`) · ② 파일 팀 자동 감지 — 업로드 JSON 이 w.*만 / t2.*만인데 반대 팀이 선택돼 있으면 실행하지 않고 `"이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?"` 확인 모달(원탭 전환 후 병합 / 취소) · 미리보기 빨간 배너 · ③ 모든 가져오기(병합·덮어쓰기·복구)·자동 백업 복구 실행 직전 현재 상태(w.*+t2.*)를 로컬 전용 `local.undoBackup` 에 자동 저장 → 백업 화면 상단 `방금 전으로 되돌리기` 버튼(날짜·시각 · 확인 1회 · 성공 토스트) · ④ 내 폰 일일 자동 백업 — 앱 실행 시 오늘(KST YYYY-MM-DD) 스냅샷이 없으면 1회 자동 저장(빈 상태는 안 만듦) · `local.dailyBackup.<날짜>`(로컬 전용 · w.*/t2.* 아님 → 동기화·백업 제외) · 최신 14일 유지(지난 스냅샷 자동 삭제) · `지금 백업` 수동 버튼 · ⑤ 서버 일일 자동 백업 — `supabase/daily_backup_setup.sql` 1회 실행(SQL Editor) → `public.daily_backups` + `run_daily_backup()`(team_state 스냅샷 · 14일 지난 백업 자동 삭제) + `list_daily_backups()` / `get_daily_backup(p_date)` + pg_cron 매일 08:00 KST(`0 23 * * *` UTC) · ⑥ 🔒 관리자 → 설정 · 백업 → `자동 백업 복구` — [내 폰] / [서버] 날짜 내림차순 목록(`12/25 08:00 · 범일 341 / 초량 31 · 서버`) · 각 `[복구]` → 전체 / 범일만 / 초량만 선택 + 빨간 확인 창 1회(복구 직전 스냅샷 자동 저장) · `지금 백업`(로컬 즉시 + 서버 RPC 시도) · 서버 RPC 미설치(404)면 조용히 한 줄 `서버 자동 백업 준비 전 (SQL 1회 실행 필요)` · 서비스 워커 CACHE v54 -->
@@ -146,6 +147,15 @@
   .ovsvgwrap.zoomed{touch-action:none;}
   #pinMap{display:block;width:100%;height:auto;}
   .ovhint{margin:8px 4px 0;font-size:12px;color:var(--quiet);line-height:1.45;}
+  /* v57: 지도 아래 안내문 — 기본 한 줄 + [도움말 ?] 토글(펼치면 나머지 안내 3문장) */
+  .ovhintbox{margin:8px 4px 0;}
+  .ovhinttop{display:flex;align-items:center;gap:6px;min-width:0;}
+  .ovhintbox .ovhint{margin:0;}
+  .ovhint-short{flex:1 1 auto;min-width:0;}
+  .ovhinttoggle{flex:none;min-height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;border:0;border-radius:999px;background:var(--fill);color:var(--quiet);font:inherit;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out;}
+  .ovhinttoggle:active{transform:scale(.97);}
+  .ovhinttoggle[aria-expanded="true"]{background:var(--key);color:var(--on-key);}
+  .ovhint-more{margin:6px 0 0 !important;}
   .ovempty{margin:0;padding:26px 14px;text-align:center;font-size:13px;color:var(--quiet);}
   .ovgrid{stroke:var(--mapgrid);stroke-width:calc(1px * var(--ms,1));}
   .bm-green{fill:var(--mapgreen);}
@@ -429,7 +439,7 @@
   .acts.acts-main .pricepill.has.paycash,.acts.acts-main .pricepill.has.paycard{box-shadow:inset 0 0 0 2px #22C55E !important;}
   .acts.acts-main .pricepill.has.paytransfer{box-shadow:inset 0 0 0 2px #60A5FA !important;}
   .acts.acts-sub{gap:5px;margin-top:6px;}
-  .acts.acts-sub .pill{min-height:34px;padding:0 9px;font-size:12px;font-weight:700;gap:4px;}
+  .acts.acts-sub .pill{min-height:34px;padding:0 9px;font-size:12px;font-weight:700;gap:4px;white-space:nowrap;}
   .acts.acts-sub .pill .glyph{width:12px;height:12px;}
   .row .flags .pill.tagpill{min-height:28px;padding:0 9px;gap:4px;font-size:11.5px;font-weight:700;background:#FFFFFF;color:var(--text);box-shadow:inset 0 0 0 1px rgb(22 163 74 / .35);}
   .row:not(.sel) .flags .pill.tagpill{background:var(--fill);box-shadow:none;}
@@ -469,6 +479,12 @@
     .acts.acts-sub{gap:3px;}
     .acts.acts-sub .pill{padding:0 5px;font-size:11.5px;gap:3px;}
     .acts.acts-sub .pill .glyph{width:11px;height:11px;}
+  }
+  /* v57: 411~439px(실기기 SM-G988N 412dp · 일부 큰 폰)에서도 보조 버튼 5개(상태·지도·복사·메모·수정)가
+     한 줄(총 2줄)에 들어가도록 여백만 줄인다 — 기본 여백(padding 9 · gap 5)에서는 412px 에서 '수정'만 3줄째로 밀렸다. */
+  @media (min-width:411px) and (max-width:439px){
+    .acts.acts-sub{gap:3px;}
+    .acts.acts-sub .pill{padding:0 6px;gap:3px;}
   }
   /* v47: 이름 / 입금자명 배지 — 송금 배지에 이미 이름이 붙는 송금 건과 PP 무상 건을 뺀 현금·카드·미정 카드에 payer 를 보여 준다 */
   .badge.payname{background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px rgb(17 18 20 / .10);}
@@ -635,7 +651,7 @@
   .ovsvgwrap.live .kakaomap,.fswrap.live .kakaomap{display:block;}
   .ovsvgwrap.live #pinMap{visibility:hidden;}
   .ovsvgwrap.live .mapcompass,.ovsvgwrap.live .mapscale,.ovsvgwrap.live .mapzoom,.ovsvgwrap.live .ovattr{display:none;}
-  .fswrap.live #fsMap,.fswrap.live .mapcompass,.fswrap.live .mapscale,.fswrap.live .fszoom{display:none;}
+  .fswrap.live #fsMap,.fswrap.live .mapcompass,.fswrap.live .mapscale,.fswrap.live .fszoom,.fswrap.live .ovattr{display:none;} /* v57: 전체화면 실시간 지도에서 © OpenStreetMap 숨김 */
   .ovsvgwrap.live{touch-action:none;}
   .kpin{position:relative;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 7px rgb(0 0 0 / .32);font-family:Pretendard,system-ui,-apple-system,sans-serif;font-weight:800;font-size:13px;line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;}
   .kpin .kpinnum{pointer-events:none;}
@@ -662,8 +678,11 @@
   /* v28: 전체화면 지도 카드 안 수거 체크 · 가격 입력 (한 손 조작용 큰 칸) */
   .fsacts{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
   .fstoprow{display:flex;align-items:center;gap:8px;}
-  .fsdonebtn{flex:1;min-height:50px;justify-content:center;font-size:15.5px;font-weight:800;background:var(--fill);color:var(--text);}
+  /* v57: 전체화면 [수거 체크] — 미체크 상태도 "눌러서 체크하는 버튼"임이 보이게 또렷한 테두리 + 빈 체크박스 아이콘(완료 시 초록 강조 유지) */
+  .fsdonebtn{flex:1;min-height:50px;justify-content:center;gap:8px;font-size:15.5px;font-weight:800;background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px var(--text);}
+  .fsdonebtn .fscheck{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;border:2px solid currentColor;font-size:13px;font-weight:900;line-height:1;}
   .fsdonebtn.on{background:var(--green);color:#fff;}
+  .fsdonebtn.on .fscheck{background:#fff;color:var(--green);border-color:#fff;}
   .fsprice{display:flex;gap:6px;align-items:stretch;}
   .fspriceinput{flex:1;min-width:0;height:52px;padding:0 12px;border:1.5px solid var(--faint);border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:21px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;}
   .fspriceinput:focus{outline:none;border-color:var(--key);box-shadow:0 0 0 3px rgb(20 24 31 / .12);}
@@ -958,6 +977,9 @@
   .tallysub{margin:0;font-size:11.5px;line-height:1.4;color:var(--quiet);}
   .tallysub b{color:var(--text);}
   .tallybtns{display:flex;align-items:center;gap:6px;margin-top:2px;min-width:0;}
+  /* v57: 문자 카드 — 접수 줄 아래 문의 카운터([−] 문의 N [+])가 하단에 자리 잡아 전화 카드(오전·오후 2행)와 높이 균형 */
+  .tallycell[data-tally="sms"] .tallybtns{margin-top:auto;padding-top:4px;}
+  .tallyinq b{color:var(--text);}
   .tstep{flex:1 1 0;min-width:44px;min-height:44px;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:20px;font-weight:800;line-height:1;cursor:pointer;box-shadow:inset 0 0 0 1px var(--faint);transition:transform .12s ease-out, background .15s ease-out;}
   .tstep:active{transform:scale(.96);}
   .tallyinq{flex:1 1 auto;min-width:0;text-align:center;font-size:11.5px;font-weight:800;color:var(--quiet);white-space:nowrap;}
@@ -1157,6 +1179,10 @@
   .badge.masteredit{background:#111827;color:#F59E0B;}
   .readonlybar.master{background:#111827;border-color:#111827;color:#FDE68A;}
   .readonlybar .readonlynote{font-weight:600;}
+  /* v57: 정산 → 합산 서브탭의 다른 팀 화면 — 경고가 아닌 중립 안내(두 팀 공용) */
+  .readonlybar.shared{background:#EBF3FF;border-color:#BFDBFE;color:#1D4ED8;}
+  .readonlybar.shared .badge.shared{background:#DBEAFE;color:#1D4ED8;}
+  @media (prefers-color-scheme: dark){ .readonlybar.shared{background:#1E2A44;border-color:#3B5078;color:#93C5FD;} .readonlybar.shared .badge.shared{background:#26364F;color:#93C5FD;} }
   .adminmasterbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:#F9FAFB;border:1px solid #E5E7EB;}
   .sbtn.adminmasterbtn{font-weight:700;}
   .sbtn.adminmasterbtn.on{background:#111827;color:#F59E0B;border-color:#111827;}
@@ -1418,6 +1444,7 @@
     #mapCard #mapDetailBox{flex:1 1 0; min-height:0; display:flex; flex-direction:column;}
     #mapCard #mapFrame{flex:1 1 auto; height:auto; min-height:200px;}
     #mapCard .ovhint{display:none;}
+    #mapCard .ovhintbox{display:none;} /* v57: 넓은 화면(2단)에서는 접기/펼치기 안내 박스도 숨김 */
     #mapCard .mapinfo{padding-top:10px;}
     /* 창이 낮을 때는 아래 정보 영역을 줄여 스크롤하도록 해 지도와 버튼이 잘리지 않게 한다 */
     #mapCard .mapinfo{flex:0 1 auto; overflow:auto; min-height:0;}
@@ -1920,6 +1947,12 @@
 </style>
 </head>
 <body>
+<!-- v57: 누락됐던 SVG 아이콘 symbol 3종 — <use href="#glyph-…"> 가 모두 이 정의를 참조한다(완료 체크 ✓ · 태그/상태 펼침 화살표 ▾ · 직접 추가 +) -->
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+  <symbol id="glyph-check" viewBox="0 0 24 24"><path d="M5 12.8l4.4 4.4L19 7.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="glyph-chevron-down" viewBox="0 0 24 24"><path d="M6 9.2l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+</defs></svg>
 <div class="wrap">
   <div class="updatebar" id="updateBanner" role="status" hidden><span id="updateBannerText">새 버전이 있어요</span><button type="button" class="updatebtn" id="updateReloadBtn" data-version-reload="1">지금 새로고침</button></div>
   <header class="head">
@@ -2012,7 +2045,14 @@
         <p class="ovempty" id="pinMapEmpty" hidden>지도에 표시할 좌표가 있는 수거지가 없어요.</p>
         <p class="ovattr" aria-hidden="true">© OpenStreetMap</p>
       </div>
-      <p class="ovhint">번호는 현재 정렬 순서예요. 핀을 누르면 아래에 주소·품목·태그가 떠요. <b>경로선</b>을 켜면 순서대로 연결선이 그려져요. 두 손가락으로 확대·축소, 확대한 뒤 한 손가락으로 옮길 수 있어요.</p>
+      <!-- v57: 지도 아래 안내문 — 기본 한 줄 + [도움말 ?] 토글(펼치면 나머지 안내 3문장 · 펼침 상태는 w.cfg.mapHintOpen 로 기억) -->
+      <div class="ovhintbox" id="ovHintBox">
+        <div class="ovhinttop">
+          <p class="ovhint ovhint-short" id="ovHintShort">핀을 누르면 아래에 주소·품목·태그가 떠요</p>
+          <button type="button" class="ovhinttoggle" id="ovHintToggle" data-ovhint-toggle="1" aria-expanded="false" aria-controls="ovHintMore">도움말 ?</button>
+        </div>
+        <p class="ovhint ovhint-more" id="ovHintMore" hidden>번호는 현재 정렬 순서예요. <b>경로선</b>을 켜면 순서대로 연결선이 그려져요. 두 손가락으로 확대·축소, 확대한 뒤 한 손가락으로 옮길 수 있어요.</p>
+      </div>
     </div>
     <div class="mapbox" id="mapDetailBox" hidden>
       <iframe id="mapFrame" title="선택한 수거지 지도" loading="lazy" referrerpolicy="no-referrer" src="https://maps.google.com/maps?q=35.135,129.0506&amp;z=14&amp;output=embed&amp;hl=ko"></iframe>
@@ -2217,7 +2257,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v56 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v57 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2325,7 +2365,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v56'; /* v56: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v57'; /* v57: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -5170,6 +5210,7 @@ var KAKAO_LIVE = {
   loaded: false, loading: false, ready: false, failed: false, sdkKey: '',
   _q: [], maps: { inline: null, full: null }, overlays: { inline: [], full: [] },
   polylines: { inline: null, full: null }, locOverlays: { inline: null, full: null },
+  pinMeta: { inline: [], full: [] }, /* v57: 핀 펼침(겹침 완화)용 메타 { key, lat, lng, sel } — 그릴 때마다 새로 채운다 */
   locPos: null, fitSig: { inline: '', full: '' }
 };
 function kakaoApi() {
@@ -5306,6 +5347,130 @@ function kakaoApplyDefaultCenter(kind, map) {
     if (typeof map.setLevel === 'function') map.setLevel(DEFAULT_MAP_LEVEL);
   } catch (e) {}
 }
+/* v57: 밀집 핀 가독성 — 화면 좌표에서 핀 지름보다 가까운 핀들을 결정적 나선형으로 소폭(maxOff px) 펼친다.
+   - points: [{ key, x, y, sel }] → { key: [dx, dy] } (픽셀)
+   - 선택 핀(sel)은 고정(오프셋 0) — 다른 핀만 비켜선다 · 같은 입력이면 항상 같은 결과(결정적)
+   - 확대해서 핀 사이가 벌어지면 오프셋이 0 이 되어 실제 좌표 그대로 놓인다 */
+function kakaoPinSpreadOffsets(points, minDist, maxOff) {
+  var pts = [];
+  (points || []).forEach(function (p, i) {
+    if (!p || typeof p.x !== 'number' || typeof p.y !== 'number' || !isFinite(p.x) || !isFinite(p.y)) return;
+    pts.push({ key: p.key, x0: p.x, y0: p.y, x: p.x, y: p.y, sel: !!p.sel, i: i });
+  });
+  minDist = (typeof minDist === 'number' && minDist > 0) ? minDist : 30;
+  maxOff = (typeof maxOff === 'number' && maxOff >= 0) ? maxOff : 14;
+  for (var it = 0; it < 80; it++) {
+    var moved = false;
+    for (var i = 0; i < pts.length; i++) {
+      for (var j = i + 1; j < pts.length; j++) {
+        var a = pts[i], b = pts[j];
+        var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d >= minDist) continue;
+        if (a.sel && b.sel) continue;
+        if (d < 0.001) { var ang = (a.i * 2.399963 + b.i * 0.7); dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }
+        var ux = dx / d, uy = dy / d, push = minDist - d;
+        if (!a.sel && !b.sel) { a.x -= ux * push * 0.5; a.y -= uy * push * 0.5; b.x += ux * push * 0.5; b.y += uy * push * 0.5; }
+        else if (a.sel) { b.x += ux * push; b.y += uy * push; }
+        else { a.x -= ux * push; a.y -= uy * push; }
+        moved = true;
+      }
+    }
+    for (i = 0; i < pts.length; i++) {
+      var q = pts[i];
+      if (q.sel) { q.x = q.x0; q.y = q.y0; continue; }
+      var ox = q.x - q.x0, oy = q.y - q.y0, od = Math.sqrt(ox * ox + oy * oy);
+      if (od > maxOff) { q.x = q.x0 + ox / od * maxOff; q.y = q.y0 + oy / od * maxOff; }
+    }
+    if (!moved) break;
+  }
+  var out = {};
+  pts.forEach(function (q) {
+    var dx = Math.round((q.x - q.x0) * 10) / 10, dy = Math.round((q.y - q.y0) * 10) / 10;
+    if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) out[q.key] = [dx, dy];
+  });
+  return out;
+}
+/* v57: 투영(projection)을 못 쓰는 환경용 보조 — 15m 이내(같은 건물·골목) 좌표의 핀만 결정적 나선형으로 수 m(~8m) 소폭 보정 */
+function kakaoNearCoordAdjust(items) {
+  var list = (items || []).map(function (it, i) {
+    return { key: it.key, lat: Number(it.lat), lng: Number(it.lng), lat0: Number(it.lat), lng0: Number(it.lng), i: i };
+  }).filter(function (it) { return isFinite(it.lat) && isFinite(it.lng); });
+  var LIMIT = 15; /* 미터 */
+  function metersOf(a, b) {
+    var la = (a.lat + b.lat) / 2 * Math.PI / 180;
+    var dy = (a.lat - b.lat) * 111320;
+    var dx = (a.lng - b.lng) * 111320 * Math.cos(la);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  var groups = [], used = {};
+  for (var i = 0; i < list.length; i++) {
+    if (used[list[i].key]) continue;
+    var grp = [list[i]]; used[list[i].key] = 1;
+    for (var j = i + 1; j < list.length; j++) {
+      if (used[list[j].key]) continue;
+      if (metersOf(list[i], list[j]) <= LIMIT) { grp.push(list[j]); used[list[j].key] = 1; }
+    }
+    if (grp.length > 1) groups.push(grp);
+  }
+  groups.forEach(function (grp) {
+    grp.forEach(function (it, k) {
+      if (k === 0) return; /* 첫 핀은 실제 좌표 그대로 */
+      var rad = Math.min(8, 3 + k * 1.2); /* 수 m 소폭 */
+      var ang = k * 2.399963; /* 황금각 나선형 */
+      var dy = Math.sin(ang) * rad;
+      var dx = Math.cos(ang) * rad;
+      it.lat = it.lat0 + dy / 111320;
+      it.lng = it.lng0 + dx / (111320 * Math.cos(it.lat0 * Math.PI / 180));
+    });
+  });
+  var out = {};
+  list.forEach(function (it) { out[it.key] = { lat: it.lat, lng: it.lng }; });
+  return out;
+}
+/* v57: 카카오 실시간 지도(인라인 · 전체화면)에 펼침 오프셋을 적용한다.
+   같은 지도 컨테이너 안의 .kpin/.kaptwrap DOM 에 CSS transform(translate px)만 준다 — 좌표·zIndex·선택 핀은 그대로 */
+function kakaoSpreadApply(kind) {
+  var map = KAKAO_LIVE.maps[kind], container = $(kind === 'full' ? 'fsKakao' : 'pinKakao');
+  var meta = (KAKAO_LIVE.pinMeta && KAKAO_LIVE.pinMeta[kind]) || [];
+  if (!map || !container || !meta.length) return;
+  var els = {};
+  try {
+    Array.prototype.forEach.call(container.querySelectorAll('.kpin[data-pin], .kaptwrap[data-apt-pin]'), function (el) {
+      if (el.getAttribute('data-pin')) els['v:' + el.getAttribute('data-pin')] = el;
+      else if (el.getAttribute('data-apt-pin')) els['a:' + el.getAttribute('data-apt-pin')] = el;
+    });
+  } catch (e) { return; }
+  var offs = null, K = kakaoApi(), proj = null;
+  try { proj = (typeof map.getProjection === 'function') ? map.getProjection() : null; } catch (e) { proj = null; }
+  if (proj && typeof proj.containerPointFromCoords === 'function' && K && K.maps && typeof K.maps.LatLng === 'function') {
+    var pts = [];
+    meta.forEach(function (m) {
+      try {
+        var p = proj.containerPointFromCoords(new K.maps.LatLng(m.lat, m.lng));
+        var x = (p && typeof p.getX === 'function') ? p.getX() : (p ? p.x : null);
+        var y = (p && typeof p.getY === 'function') ? p.getY() : (p ? p.y : null);
+        if (typeof x === 'number' && typeof y === 'number' && isFinite(x) && isFinite(y)) pts.push({ key: m.key, x: x, y: y, sel: !!m.sel });
+      } catch (e) {}
+    });
+    if (pts.length) offs = kakaoPinSpreadOffsets(pts, 30, 14);
+  }
+  meta.forEach(function (m) {
+    var el = els[m.key]; if (!el || !el.style) return;
+    var o = offs && offs[m.key];
+    el.style.transform = o ? ('translate(' + o[0] + 'px,' + o[1] + 'px)') : '';
+  });
+}
+function kakaoSpreadBind(kind, map) {
+  if (!map || map.__wspreadBound) return;
+  var K = kakaoApi();
+  if (!K || !K.maps || !K.maps.event || typeof K.maps.event.addListener !== 'function') return;
+  map.__wspreadBound = true;
+  try {
+    K.maps.event.addListener(map, 'idle', function () {
+      try { if (kakaoLiveShown(kind)) kakaoSpreadApply(kind); } catch (e) {}
+    });
+  } catch (e) {}
+}
 function paintKakaoLive(kind, hasAny) {
   var K = kakaoApi(); if (!K || !K.maps) return;
   var container = $(kind === 'full' ? 'fsKakao' : 'pinKakao');
@@ -5336,6 +5501,7 @@ function paintKakaoLive(kind, hasAny) {
   var old = KAKAO_LIVE.overlays[kind] || [];
   for (var i = 0; i < old.length; i++) { try { old[i].setMap(null); } catch (e) {} }
   KAKAO_LIVE.overlays[kind] = [];
+  KAKAO_LIVE.pinMeta[kind] = []; /* v57: 핀 펼침용 메타 초기화 */
   if (KAKAO_LIVE.polylines[kind]) { try { KAKAO_LIVE.polylines[kind].setMap(null); } catch (e) {} KAKAO_LIVE.polylines[kind] = null; }
   if (!hasAny || !MAP_MODEL || !MAP_MODEL.L) {
     /* v24: 핀 0건 → 부산 동구 기본 중심·배율로 고정 (이전 핀 위치로 남지 않게 fitSig 도 초기화) */
@@ -5350,26 +5516,42 @@ function paintKakaoLive(kind, hasAny) {
     var ll0 = validMapLatLng(v.lat, v.lng);
     if (ll0) { numById[v.id] = ++geoNum; coords.push([ll0.lat, ll0.lng]); }
   });
+  /* v57: 15m 이내 근접 좌표 보정(사용 안 할 수도 있음) — 투영이 없는 환경의 보조값 */
+  var nearAdj = {};
+  try {
+    var nearItems = [];
+    (m.views || []).forEach(function (v) { var ll1 = validMapLatLng(v.lat, v.lng); if (ll1) nearItems.push({ key: 'v:' + v.id, lat: ll1.lat, lng: ll1.lng }); });
+    apts.forEach(function (ap) { var ll2 = validMapLatLng(ap.lat, ap.lng); if (ll2) nearItems.push({ key: 'a:' + ap.key, lat: ll2.lat, lng: ll2.lng }); });
+    nearAdj = kakaoNearCoordAdjust(nearItems);
+  } catch (e) { nearAdj = {}; }
+  var useNear = false;
+  try { useNear = !(map && typeof map.getProjection === 'function' && map.getProjection() && typeof map.getProjection().containerPointFromCoords === 'function'); } catch (e) { useNear = true; }
   (m.views || []).forEach(function (v) {
     try {
       var ll = new K.maps.LatLng(v.lat, v.lng);
+      var nearV = useNear && nearAdj['v:' + v.id];
+      if (nearV) ll = new K.maps.LatLng(nearV.lat, nearV.lng);
       var isSel = !!(m.sel && m.sel.id === v.id);
       var ov = new K.maps.CustomOverlay({
         position: ll, content: kakaoPinHtml(v, numById[v.id] || 0, isSel),
         xAnchor: 0.5, yAnchor: 0.5, zIndex: isSel ? 100 : 5, clickable: true, map: map /* v55: 선택 핀 최상단 */
       });
       KAKAO_LIVE.overlays[kind].push(ov);
+      KAKAO_LIVE.pinMeta[kind].push({ key: 'v:' + v.id, lat: v.lat, lng: v.lng, sel: isSel }); /* v57 */
     } catch (e) {}
   });
   apts.forEach(function (ap) {
     try {
       var ll2 = new K.maps.LatLng(ap.lat, ap.lng);
+      var nearA = useNear && nearAdj['a:' + ap.key];
+      if (nearA) ll2 = new K.maps.LatLng(nearA.lat, nearA.lng);
       var isSel2 = (m.selApt === ap.key);
       var ov2 = new K.maps.CustomOverlay({
         position: ll2, content: kakaoAptHtml(ap, numById[ap.id] || 0, isSel2),
         xAnchor: 0.5, yAnchor: 0.5, zIndex: isSel2 ? 100 : 5, clickable: true, map: map /* v55: 선택 아파트 핀 최상단 */
       });
       KAKAO_LIVE.overlays[kind].push(ov2);
+      KAKAO_LIVE.pinMeta[kind].push({ key: 'a:' + ap.key, lat: ap.lat, lng: ap.lng, sel: isSel2 }); /* v57 */
     } catch (e) {}
   });
   if (ui.showRoute && coords.length > 1 && typeof K.maps.Polyline === 'function') {
@@ -5411,6 +5593,10 @@ function paintKakaoLive(kind, hasAny) {
   }
   if (KAKAO_LIVE.locPos) placeKakaoLocMarker(kind);
   if (wrap && wrap.classList) wrap.classList.add('live');
+  /* v57: 겹치는 핀 펼침 — 지도가 자리 잡은 뒤(지금 + 짧은 지연 + idle 마다) 다시 계산 */
+  kakaoSpreadBind(kind, map);
+  try { kakaoSpreadApply(kind); } catch (e) {}
+  try { if (typeof setTimeout === 'function') setTimeout(function () { try { if (kakaoLiveShown(kind)) kakaoSpreadApply(kind); } catch (e) {} }, 90); } catch (e) {}
 }
 function kakaoLiveSync() {
   var key = kakaoJsKey();
@@ -5574,7 +5760,7 @@ function fsDoneBtnHtml(kind, id, done, editable) {
   var dis = editable ? '' : ' disabled';
   return '<div class="fstoprow">'
     + '<button type="button" class="pill fsdonebtn' + (done ? ' on' : '') + '" id="fsDoneBtn" data-fs-done-id="' + esc(id) + '" data-fs-done-kind="' + esc(kind) + '" aria-pressed="' + (!!done) + '"' + dis + '>'
-    + (done ? '수거 완료 ✓ · 취소' : '수거 체크') + '</button>'
+    + (done ? '수거 완료 ✓ · 취소' : '<span class="fscheck" aria-hidden="true"></span>수거 체크') + '</button>'
     + '</div>';
 }
 function fsPriceControlsHtml(kind, id, price, method, payType, editable) {
@@ -6762,6 +6948,7 @@ function applyModeUI() {
   }
   renderModeBar();
   var hs = $('headSub'); if (hs) hs.textContent = ((mode === 'intake') ? '월~금 접수 공책' : (mode === 'settle' ? '금~목 주간 정산' : '수거 노트')) + ' · ' + teamLabel(activeTeam());
+  try { updateSyncNotice(); } catch (e) {} /* v57: 탭마다 상단 배너 규칙 갱신(정산→합산은 중립 안내) */
 }
 function setMode(mode) {
   var nextMode = (mode === 'intake') ? 'intake' : (mode === 'settle' ? 'settle' : 'pickup');
@@ -9384,6 +9571,7 @@ function applySettleSubTab() {
     });
   });
   renderSettleSubTabs();
+  try { updateSyncNotice(); } catch (e) {} /* v57: 합산 서브탭이면 다른 팀 화면에서도 중립 안내(두 팀 공용) */
 }
 function setSettleSubTab(v) {
   ui.settleSubTab = settleSubTabNorm(v);
@@ -10748,12 +10936,13 @@ function tallyCount(day) {
 }
 function tallyCellHtml(kind, label, auto, inq) {
   var idc = kind === 'sms' ? 'Sms' : 'Call';
+  /* v57: 문자 카드 — '접수 N' 줄과 '[−] 문의 N [+]' 줄로 나눠 문의 0 중복 표시 제거(카운터 id·−/+ 동작 그대로) */
   return '<div class="tallycell" data-tally="' + kind + '">'
     + '<div class="tallyhead"><span class="tallylab">' + label + '</span><b class="tallytotal" id="tally' + idc + 'Total">' + (auto + inq) + '</b><span class="tallyunit">건</span></div>'
-    + '<p class="tallysub">접수 <b id="tally' + idc + 'In">' + auto + '</b> · 문의 <b id="tally' + idc + 'Inq">' + inq + '</b></p>'
+    + '<p class="tallysub">접수 <b id="tally' + idc + 'In">' + auto + '</b></p>'
     + '<div class="tallybtns">'
     + '<button type="button" class="tstep" data-tally-inq="' + kind + '" data-tally-delta="-1" aria-label="' + label + ' 문의 빼기">−</button>'
-    + '<span class="tallyinq">문의 ' + inq + '</span>'
+    + '<span class="tallyinq">문의 <b id="tally' + idc + 'Inq">' + inq + '</b></span>'
     + '<button type="button" class="tstep" data-tally-inq="' + kind + '" data-tally-delta="1" aria-label="' + label + ' 문의 추가">+</button>'
     + '</div></div>';
 }
@@ -12465,6 +12654,24 @@ var CFG_KAKAO_JS_KEY = 'w.cfg.kakaoJsKey'; /* 카카오맵 JavaScript SDK 키 (�
    REST API 키는 도메인 잠금이 없으므로 절대 내장하지 않는다(w.cfg.kakaoRestKey — 설정 시트에서만 직접 입력). */
 var DEFAULT_KAKAO_JS_KEY = '763a5c7c960de1df3c7d8ee3e692b490';
 var CFG_MAP_OFFLINE = 'w.cfg.mapOffline'; /* 사용자가 [오프라인] 칩으로 강제 전환한 상태 */
+/* v57: 지도 아래 안내문 접기/펼치기 — 기본은 한 줄, [도움말 ?] 로 나머지 3문장 펼침 · 펼침 상태는 기기별 w.cfg.mapHintOpen 로 기억 */
+var CFG_MAP_HINT_OPEN = 'w.cfg.mapHintOpen';
+function applyMapHintToggle() {
+  var more = $('ovHintMore'), btn = $('ovHintToggle');
+  if (!more || !btn) return;
+  var open = false;
+  try { open = sGet(CFG_MAP_HINT_OPEN) === '1'; } catch (e) { open = false; }
+  more.hidden = !open;
+  if (btn.setAttribute) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function toggleMapHint() {
+  var more = $('ovHintMore'), btn = $('ovHintToggle');
+  if (!more || !btn) return;
+  var open = !!more.hidden; /* 접힘 → 펼침 */
+  more.hidden = !open;
+  if (btn.setAttribute) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  try { sSet(CFG_MAP_HINT_OPEN, open ? '1' : '0'); } catch (e) {}
+}
 /* [이름, 주소, lat, lng, 별칭, 종류] — 공개 도로명·아파트·건물·상호만 (개인 접수 내역 없음) */
 var ADDR_DICT = [["두산위브더제니스 하버시티","부산 동구 범일로 21",35.1326704859309,129.057266019849,"제니스 두산위브더제니스 하버시티 두산위브더제니스 하버시티","아파트"],["범일역 삼정그린코아더시티","부산 동구 범일로90번길 17",35.1382761947069,129.061543158429,"삼정그린코아 삼정 범일역 삼정그린코아더시티","아파트"],["부산항 일동미라주 더오션","부산 동구 자성로 2",35.13172851113,129.05245707811,"일동미라주 미라주 부산항 일동미라주 더오션","아파트"],["범일동 진흥마제스타워","부산 동구 자성로 133번길 6",35.137646,129.065477,"진흥마제스타워 진흥 범일동 진흥마제스타워","아파트"],["좌천 아이유파크","부산 동구 자성로 8번길 4-5",35.132682,129.053907,"아이유파크 아이유 좌천 아이유파크","아파트"],["좌천동원드림타운아파트","부산 동구 고관로 173",35.13261800509,129.05138518465,"동원드림타운 동원A 좌천동원드림타운아파트","아파트"],["수정동원빌라","부산 동구 수정공원로105번길 6",35.1347805570919,129.040782349445,"수정동원빌라 동원빌라","아파트"],["렉슬A동","부산 동구 망양로846번길 4",35.136157012940046,129.0465400601641,"렉슬A동 렉슬A","아파트"],["두산위브 범일뉴타운","부산 동구 성남일로 5",35.1322625319397,129.055439517713,"두산위브 범일뉴타운 범일뉴타운 뉴타운","아파트"],["오션브릿지아파트","부산 동구 범일로 41",35.1334796470342,129.059085092956,"오션브릿지 오션 오션브릿지아파트","아파트"],["서면베스티움더시티","부산 동구 중앙대로 539",35.1412846787083,129.05603742341,"서면베스티움 베스티움 서면베스티움더시티","아파트"],["한성기린프라자아파트","부산 동구 중앙대로 514",35.13898286159117,129.05692748256592,"한성기린프라자아파트 한성기린프라자 한성기린 한성","아파트"],["좌천서린엘마르더뷰아파트","부산 동구 망양로 850",35.13580710765812,129.04719499124462,"좌천서린엘마르더뷰아파트 좌천서린엘마르더뷰 좌천서린엘마르 서린엘마르 서린","아파트"],["범일역 신화하니엘 팔라시오","부산 동구 조방로34번길 5",35.139997,129.061667,"신화하니엘 신화 하니엘 팔라시오 범일역신화하니엘","건물"],["썬 오피스텔","부산 동구 조방로 39",35.139942,129.060593,"썬 썬오피스텔 썬op 썬ot","건물"],["그라시아","부산 동구 망양로 864",35.13757,129.047802,"그라시아 그라","건물"],["문화아파트 1동","부산 동구 증산동로 51",35.136369,129.052581,"문화아파트 문화A 문화","건물"],["한국해양개발","부산 동구 중앙대로 502",35.138104,129.056867,"해양 한국해양개발","건물"],["렉슬D","부산 동구 정공단로47번길 17",35.13704,129.054779,"렉슬D 렉슬","건물"],["보리카페","부산 동구 성북로 52번길 16-5",35.138228,129.049716,"보리카페 보리","건물"],["범일1동 주민센터","",35.141283,129.04923,"","시설"],["범일2동 주민센터","",35.135094,129.059801,"","시설"],["범일5동 주민센터","",35.130504,129.053819,"","시설"],["범천1동 주민센터","",35.147013,129.061025,"","시설"],["범천2동 주민센터","",35.14651,129.056232,"","시설"],["수남문화센터","",35.127113,129.051705,"","시설"],["수정2동 주민센터","",35.129973,129.042648,"","시설"],["수정4동 주민센터","",35.127118,129.040762,"","시설"],["수정5동 주민센터","",35.133855,129.042429,"","시설"],["자성대 경로당","",35.136086,129.060528,"","시설"],["좌천동 주민센터","",35.131389,129.04917,"","시설"],["남해지방해양경찰청","",35.127254,129.055545,"","시설"],["문현2치안센터","",35.145803,129.06721,"","시설"],["범곡 파출소","",35.14121,129.049074,"","시설"],["범일치안센터","",35.13846,129.054755,"","시설"],["범천1치안센터","",35.144653,129.061803,"","시설"],["범천2치안센터","",35.149594,129.050181,"","시설"],["부산 동부 경찰서","",35.129973,129.049209,"","시설"],["서면지구대","",35.147126,129.055451,"","시설"],["수성지구대","",35.134857,129.043525,"","시설"],["수정치안센터","",35.129994,129.043103,"","시설"],["좌천치안센터","",35.133785,129.047761,"","시설"],["밤일 119 안전센터","",35.140439,129.059156,"","시설"],["수정 119 안전센터","",35.129539,129.049105,"","시설"],["동부산우체국","",35.138218,129.062408,"","시설"],["범내우편취급국","",35.140608,129.048913,"","시설"],["범천2동우체국","",35.142694,129.055777,"","시설"],["부산범천동우체국","",35.147053,129.061527,"","시설"],["수정5동우체국","",35.133241,129.04286,"","시설"],["수정아파트우편취급국","",35.127338,129.041654,"","시설"],["강남요양병원","",35.146607,129.059878,"","시설"],["김재곤통증크리닉","",35.138365,129.059112,"","시설"],["메디포맨남성의원 부산점","",35.146668,129.060043,"","시설"],["문화병원","",35.140645,129.059164,"","시설"],["부산진구보건소","",35.146102,129.059838,"","시설"],["부산태흥당한방병원","",35.137411,129.06459,"","시설"],["부산혜민요양병원","",35.139735,129.057056,"","시설"],["성가병원","",35.1418,129.059102,"","시설"],["아름요양병원","",35.148805,129.066206,"","시설"],["여사랑한의원","",35.140784,129.059753,"","시설"],["이샘내과의원","",35.146974,129.060102,"","시설"],["일신기독병원","",35.13548,129.054578,"","시설"],["청십자병원","",35.127806,129.048293,"","시설"],["팽갑주신경정신병원","",35.129994,129.043103,"","시설"],["항앤유외과","",35.144048,129.059702,"","시설"],["범내골약국","",35.146729,129.058926,"","시설"],["범천약국","",35.144806,129.060334,"","시설"],["보담약국","",35.146015,129.05982,"","시설"],["우리약국","",35.146647,129.059496,"","시설"],["해인약국","",35.147798,129.061106,"","시설"],["행복약국","",35.146985,129.059824,"","시설"],["성동교회 주차장","",35.142344,129.06458,"","시설"],["동원드림마트","",35.133017,129.051087,"","시설"],["몰종합마트","",35.129781,129.048136,"","시설"],["부산자유도매시장","",35.1409,129.060828,"","시설"],["빅세일마트","",35.147944,129.054426,"","시설"],["삼구유통광장마트","",35.130237,129.047302,"","시설"],["삼구유통칸마트","",35.129957,129.047415,"","시설"],["상록필마트","",35.137486,129.064001,"","시설"],["세화마트","",35.141016,129.056077,"","시설"],["쇼핑몰마트","",35.148443,129.051889,"","시설"],["열쇠시장","",35.144141,129.060045,"","시설"],["이마트 문현점","",35.144293,129.064241,"","시설"],["중고전자마트","",35.14018,129.05975,"","시설"],["화장품마트","",35.128741,129.048332,"","시설"],["7-Eleven","",35.148685,129.059459,"","시설"],["7-eleven","",35.149261,129.059503,"","시설"],["CU 문현혁신점","",35.144843,129.065048,"","시설"],["CU 범천베르빌점","",35.145324,129.058269,"","시설"],["CU 범천황실점","",35.144787,129.059523,"","시설"],["CU 부산범천럭키점","",35.143739,129.058745,"","시설"],["CU범내골점","",35.147678,129.05984,"","시설"],["CU범천점","",35.148124,129.058957,"","시설"],["CU서면혜화점","",35.149282,129.05897,"","시설"],["GS25","",35.147785,129.06049,"","시설"],["미니스톱 부산범천점","",35.146878,129.061491,"","시설"],["세븐일레븐","",35.141845,129.05478,"","시설"],["세탁소편의점","",35.130751,129.049335,"","시설"],["영문방구","",35.139175,129.051002,"","시설"],["부산광역시동구도서관","",35.138019,129.052415,"","시설"],["송탄칠곡문고","",35.140958,129.053307,"","시설"],["라임피부비뇨기과 부산점","",35.12931,129.049163,"","시설"],["닥터차항문외과","",35.139846,129.059856,"","시설"],["미시간아이플랜트치과","",35.14121,129.05915,"","시설"],["김진기치과","",35.13784,129.05921,"","시설"],["고려내과의원","",35.138923,129.056145,"","시설"],["신통의원","",35.140274,129.060399,"","시설"],["행복한메디칼내과의원","",35.1389,129.059767,"","시설"],["행복한미래의원","",35.140391,129.056318,"","시설"],["세인치과","",35.12956,129.04693,"","시설"],["선암유치원","",35.149449,129.052341,"","시설"],["춘해유치원","",35.145947,129.043428,"","시설"],["성남초등학교병설유치원","",35.137,129.059844,"","시설"],["좌성초등학교병설유치원","",35.138499,129.054748,"","시설"],["일신유치원","",35.133017,129.051087,"","시설"],["금강유치원","",35.138224,129.054578,"","시설"],["부산 동구청","",35.129356,129.045314,"","시설"],["동구장애인 복지관","",35.130917,129.040396,"","시설"],["수오경로당","",35.134427,129.041266,"","시설"],["봉생사회복지회","",35.132292,129.048842,"","시설"],["김안과","",35.138368,129.056161,"","시설"],["해양수산부 본관","",35.1287,129.047621,"","시설"],["해양수산부 별관","",35.127475,129.04806,"","시설"],["부산지방식품의약품안전청","",35.141746,129.061198,"","시설"],["봉생병원","",35.130975,129.050096,"","시설"],["재일나라요양병원","",35.132242,129.051873,"","시설"],["춘해병원","",35.14698,129.05841,"","시설"],["힘내라병원","",35.137774,129.058893,"","시설"],["안창119안전센터","",35.145996,129.041752,"","시설"],["애림요양원","",35.14718,129.045331,"","시설"],["송인노인전문요양원","",35.145667,129.043927,"","시설"],["동구종합사회복지관","",35.145607,129.042435,"","시설"],["범일역","",35.140947,129.059365,"","시설"],["좌천역","",35.134336,129.05435,"","시설"],["부산진역","",35.129028,129.049221,"","시설"],["고관로","부산 동구 고관로",35.13159,129.05056,"","도로"],["고관로141번길","부산 동구 고관로141번길",35.13106,129.04841,"","도로"],["고동골로47번길","부산 동구 고동골로47번길",35.14131,129.06906,"","도로"],["고동골로59번길","부산 동구 고동골로59번길",35.1414,129.06928,"","도로"],["고동골로69번길","부산 동구 고동골로69번길",35.14355,129.07018,"","도로"],["골드테마길","부산 동구 골드테마길",35.14312,129.06004,"","도로"],["관문대로","부산 동구 관문대로",35.12938,129.06136,"","도로"],["구봉북길","부산 동구 구봉북길",35.12675,129.03467,"","도로"],["구청로","부산 동구 구청로",35.12866,129.04507,"","도로"],["남동천로","부산 동구 남동천로",35.14103,129.06522,"","도로"],["남동천로76번길","부산 동구 남동천로76번길",35.14327,129.06435,"","도로"],["능풍길","부산 동구 능풍길",35.13258,129.04741,"","도로"],["능풍길5번길","부산 동구 능풍길5번길",35.13233,129.04699,"","도로"],["능풍길7번길","부산 동구 능풍길7번길",35.13331,129.04673,"","도로"],["대학로","부산 동구 대학로",35.15092,129.03504,"","도로"],["대학로45번길","부산 동구 대학로45번길",35.15169,129.03656,"","도로"],["대학로46번길","부산 동구 대학로46번길",35.15165,129.03494,"","도로"],["대학로61번길","부산 동구 대학로61번길",35.14999,129.0355,"","도로"],["대학로75번길","부산 동구 대학로75번길",35.14936,129.0352,"","도로"],["동서고가로","부산 동구 동서고가로",35.14987,129.06495,"","도로"],["동성로","부산 동구 동성로",35.15124,129.06843,"","도로"],["동성로15번길","부산 동구 동성로15번길",35.1518,129.0673,"","도로"],["동천로","부산 동구 동천로",35.15136,129.0624,"","도로"],["동천로24번길","부산 동구 동천로24번길",35.15141,129.06261,"","도로"],["동항로","부산 동구 동항로",35.12629,129.06894,"","도로"],["만리산로","부산 동구 만리산로",35.14671,129.05369,"","도로"],["망양로","부산 동구 망양로",35.13988,129.04961,"","도로"],["망양로668번길","부산 동구 망양로668번길",35.12604,129.03833,"","도로"],["망양로682번길","부산 동구 망양로682번길",35.12638,129.04121,"","도로"],["망양로685번길","부산 동구 망양로685번길",35.12681,129.03836,"","도로"],["망양로689번길","부산 동구 망양로689번길",35.12731,129.0387,"","도로"],["망양로735번길","부산 동구 망양로735번길",35.12916,129.04033,"","도로"],["망양로737번길","부산 동구 망양로737번길",35.12991,129.04005,"","도로"],["망양로773번길","부산 동구 망양로773번길",35.13247,129.04143,"","도로"],["망양로774번길","부산 동구 망양로774번길",35.13148,129.04252,"","도로"],["망양로793번길","부산 동구 망양로793번길",35.13316,129.04226,"","도로"],["망양로795번길","부산 동구 망양로795번길",35.13431,129.04133,"","도로"],["망양로808번길","부산 동구 망양로808번길",35.13442,129.04414,"","도로"],["망양로809번길","부산 동구 망양로809번길",35.13528,129.04295,"","도로"],["망양로822번길","부산 동구 망양로822번길",35.13488,129.04484,"","도로"],["망양로852번길","부산 동구 망양로852번길",35.13678,129.04809,"","도로"],["망양로859번길","부산 동구 망양로859번길",35.13755,129.04726,"","도로"],["망양로860번길","부산 동구 망양로860번길",35.13715,129.04785,"","도로"],["망양로870번길","부산 동구 망양로870번길",35.13776,129.04828,"","도로"],["망양로875번길","부산 동구 망양로875번길",35.13964,129.04799,"","도로"],["망양로879번길","부산 동구 망양로879번길",35.13932,129.04695,"","도로"],["망양로886번길","부산 동구 망양로886번길",35.13905,129.04897,"","도로"],["망양로899번길","부산 동구 망양로899번길",35.14031,129.05052,"","도로"],["망양로902번길","부산 동구 망양로902번길",35.13955,129.0493,"","도로"],["망양로937번길","부산 동구 망양로937번길",35.14175,129.05134,"","도로"],["망양로945번길","부산 동구 망양로945번길",35.14279,129.05133,"","도로"],["문현금융로","부산 동구 문현금융로",35.14479,129.06493,"","도로"],["문현지하차도","부산 동구 문현지하차도",35.13688,129.06802,"","도로"],["번영로","부산 동구 번영로",35.13687,129.06988,"","도로"],["범곡남로","부산 동구 범곡남로",35.13813,129.05514,"","도로"],["범곡로","부산 동구 범곡로",35.14064,129.05507,"","도로"],["범곡로28번길","부산 동구 범곡로28번길",35.14135,129.05572,"","도로"],["범곡로31번길","부산 동구 범곡로31번길",35.1398,129.05558,"","도로"],["범곡로33번가길","부산 동구 범곡로33번가길",35.13991,129.05518,"","도로"],["범곡로33번길","부산 동구 범곡로33번길",35.13977,129.05444,"","도로"],["범곡로39번길","부산 동구 범곡로39번길",35.14045,129.054,"","도로"],["범곡로53번길","부산 동구 범곡로53번길",35.1408,129.053,"","도로"],["범곡로9번길","부산 동구 범곡로9번길",35.13898,129.05536,"","도로"],["범곡북로","부산 동구 범곡북로",35.14155,129.05397,"","도로"],["범곡서로","부산 동구 범곡서로",35.14109,129.05209,"","도로"],["범내남로","부산 동구 범내남로",35.14143,129.04987,"","도로"],["범내남로18번길","부산 동구 범내남로18번길",35.14146,129.05067,"","도로"],["범내남로26번길","부산 동구 범내남로26번길",35.14199,129.0503,"","도로"],["범내로","부산 동구 범내로",35.14303,129.05082,"","도로"],["범내로9번길","부산 동구 범내로9번길",35.14263,129.0503,"","도로"],["범상로","부산 동구 범상로",35.14241,129.04904,"","도로"],["범상로15번길","부산 동구 범상로15번길",35.14168,129.04847,"","도로"],["범상로1번길","부산 동구 범상로1번길",35.14042,129.04859,"","도로"],["범상로39번길","부산 동구 범상로39번길",35.14217,129.04869,"","도로"],["범일로","부산 동구 범일로",35.1443,129.05943,"","도로"],["범일로102번길","부산 동구 범일로102번길",35.13905,129.06067,"","도로"],["범일로125번길","부산 동구 범일로125번길",35.14294,129.05779,"","도로"],["범일로131번길","부산 동구 범일로131번길",35.14374,129.05868,"","도로"],["범일로139번길","부산 동구 범일로139번길",35.14265,129.05862,"","도로"],["범일로142번가길","부산 동구 범일로142번가길",35.14322,129.0609,"","도로"],["범일로142번길","부산 동구 범일로142번길",35.14273,129.06162,"","도로"],["범일로153번길","부산 동구 범일로153번길",35.14398,129.05819,"","도로"],["범일로154번길","부산 동구 범일로154번길",35.14372,129.06105,"","도로"],["범일로192번길","부산 동구 범일로192번길",35.14696,129.06061,"","도로"],["범일로53번길","부산 동구 범일로53번길",35.1345,129.05831,"","도로"],["범일로65번길","부산 동구 범일로65번길",35.1358,129.05849,"","도로"],["범일로89번길","부산 동구 범일로89번길",35.13977,129.05876,"","도로"],["범일로90번길","부산 동구 범일로90번길",35.13798,129.06116,"","도로"],["범일이길","부산 동구 범일이길",35.13928,129.05755,"","도로"],["범일이길20번길","부산 동구 범일이길20번길",35.13909,129.05776,"","도로"],["범일일길","부산 동구 범일일길",35.13963,129.05843,"","도로"],["범일일길11번가길","부산 동구 범일일길11번가길",35.13883,129.05811,"","도로"],["범일일길11번길","부산 동구 범일일길11번길",35.13823,129.05801,"","도로"],["범일일길25번길","부산 동구 범일일길25번길",35.13943,129.05822,"","도로"],["범천로","부산 동구 범천로",35.15072,129.05528,"","도로"],["범천로12번가길","부산 동구 범천로12번가길",35.14835,129.05673,"","도로"],["범천로12번길","부산 동구 범천로12번길",35.1478,129.05657,"","도로"],["봉수로","부산 동구 봉수로",35.15049,129.06947,"","도로"],["봉수로20번길","부산 동구 봉수로20번길",35.14917,129.06995,"","도로"],["부두램프교","부산 동구 부두램프교",35.13155,129.05439,"","도로"],["부산진시장지하차도","부산 동구 부산진시장지하차도",35.1371,129.05837,"","도로"],["부전로","부산 동구 부전로",35.15128,129.05734,"","도로"],["서면로","부산 동구 서면로",35.15158,129.05786,"","도로"],["서전로58번길","부산 동구 서전로58번길",35.15148,129.06618,"","도로"],["성남로","부산 동구 성남로",35.12868,129.05444,"","도로"],["성남로47번길","부산 동구 성남로47번길",35.13006,129.0533,"","도로"],["성남이로","부산 동구 성남이로",35.1321,129.05698,"","도로"],["성남이로18번길","부산 동구 성남이로18번길",35.13176,129.05633,"","도로"],["성남이로21번길","부산 동구 성남이로21번길",35.13223,129.05628,"","도로"],["성남이로37번기길","부산 동구 성남이로37번기길",35.13257,129.05661,"","도로"],["성남이로37번길","부산 동구 성남이로37번길",35.13289,129.05615,"","도로"],["성남이로37번나길","부산 동구 성남이로37번나길",35.13258,129.05607,"","도로"],["성남이로38번길","부산 동구 성남이로38번길",35.1331,129.05826,"","도로"],["성남이로46번길","부산 동구 성남이로46번길",35.13397,129.05786,"","도로"],["성남이로56번길","부산 동구 성남이로56번길",35.13396,129.0571,"","도로"],["성남이로59번길","부산 동구 성남이로59번길",35.1334,129.05576,"","도로"],["성남이로60번길","부산 동구 성남이로60번길",35.1347,129.05721,"","도로"],["성남일로","부산 동구 성남일로",35.13176,129.05563,"","도로"],["성북로","부산 동구 성북로",35.13673,129.04972,"","도로"],["성북로1번길","부산 동구 성북로1번길",35.1348,129.0487,"","도로"],["성북로22번길","부산 동구 성북로22번길",35.13622,129.05101,"","도로"],["성북로36번길","부산 동구 성북로36번길",35.13796,129.05073,"","도로"],["성북로42번길","부산 동구 성북로42번길",35.138,129.05032,"","도로"],["성북로45번길","부산 동구 성북로45번길",35.13761,129.04908,"","도로"],["수성남로","부산 동구 수성남로",35.13216,129.04089,"","도로"],["수성로","부산 동구 수성로",35.13521,129.04341,"","도로"],["수영로","부산 동구 수영로",35.13677,129.0687,"","도로"],["수영로13번길","부산 동구 수영로13번길",35.13776,129.06981,"","도로"],["수영로20번길","부산 동구 수영로20번길",35.13814,129.06923,"","도로"],["수정공원남로","부산 동구 수정공원남로",35.12752,129.03887,"","도로"],["수정공원로","부산 동구 수정공원로",35.13078,129.03927,"","도로"],["수정공원로12번길","부산 동구 수정공원로12번길",35.12934,129.04053,"","도로"],["수정공원북로","부산 동구 수정공원북로",35.13759,129.04654,"","도로"],["수정공원북로3번길","부산 동구 수정공원북로3번길",35.137,129.04535,"","도로"],["수정공원상로","부산 동구 수정공원상로",35.12798,129.03866,"","도로"],["수정공원상로14번길","부산 동구 수정공원상로14번길",35.12872,129.03962,"","도로"],["수정공원상로20번가길","부산 동구 수정공원상로20번가길",35.12804,129.03788,"","도로"],["수정공원상로20번길","부산 동구 수정공원상로20번길",35.12841,129.03905,"","도로"],["수정공원중로","부산 동구 수정공원중로",35.13026,129.04231,"","도로"],["수정남로","부산 동구 수정남로",35.12734,129.04397,"","도로"],["수정동로","부산 동구 수정동로",35.13033,129.04614,"","도로"],["수정동로16번길","부산 동구 수정동로16번길",35.12951,129.04584,"","도로"],["수정로","부산 동구 수정로",35.12929,129.04289,"","도로"],["수정로17번길","부산 동구 수정로17번길",35.1279,129.04419,"","도로"],["수정로68번길","부산 동구 수정로68번길",35.13094,129.04096,"","도로"],["수정북로","부산 동구 수정북로",35.13312,129.04349,"","도로"],["수정북로23번길","부산 동구 수정북로23번길",35.13164,129.04266,"","도로"],["수정북로34번길","부산 동구 수정북로34번길",35.13303,129.0442,"","도로"],["수정북로46번길","부산 동구 수정북로46번길",35.13332,129.04389,"","도로"],["수정서로","부산 동구 수정서로",35.13101,129.04286,"","도로"],["수정서로20번길","부산 동구 수정서로20번길",35.13065,129.04326,"","도로"],["수정서로26번길","부산 동구 수정서로26번길",35.13098,129.04344,"","도로"],["수정외솔로","부산 동구 수정외솔로",35.12706,129.04372,"","도로"],["수정외솔로7번길","부산 동구 수정외솔로7번길",35.12624,129.04236,"","도로"],["수정중로","부산 동구 수정중로",35.13077,129.04468,"","도로"],["수정중로17번길","부산 동구 수정중로17번길",35.13034,129.04315,"","도로"],["수정중로20번길","부산 동구 수정중로20번길",35.13045,129.04499,"","도로"],["수정중로37번가길","부산 동구 수정중로37번가길",35.13235,129.04519,"","도로"],["수정중로37번길","부산 동구 수정중로37번길",35.13186,129.04493,"","도로"],["수정중로38번길","부산 동구 수정중로38번길",35.13112,129.04601,"","도로"],["수정터널","부산 동구 수정터널",35.1385,129.04375,"","도로"],["신암로","부산 동구 신암로",35.15013,129.05223,"","도로"],["신암로117번길","부산 동구 신암로117번길",35.14926,129.05155,"","도로"],["신암로135번길","부산 동구 신암로135번길",35.1517,129.04857,"","도로"],["신암로39번길","부산 동구 신암로39번길",35.14492,129.05515,"","도로"],["신암로71번길","부산 동구 신암로71번길",35.1476,129.05369,"","도로"],["신암로83번길","부산 동구 신암로83번길",35.14821,129.05247,"","도로"],["신암로99번길","부산 동구 신암로99번길",35.14989,129.05122,"","도로"],["신천대로","부산 동구 신천대로",35.15082,129.05614,"","도로"],["신천대로50번길","부산 동구 신천대로50번길",35.15136,129.05994,"","도로"],["신천대로62번길","부산 동구 신천대로62번길",35.15134,129.05842,"","도로"],["신천대로65번길","부산 동구 신천대로65번길",35.14826,129.05805,"","도로"],["신천대로71번길","부산 동구 신천대로71번길",35.14764,129.05763,"","도로"],["신천대로78번길","부산 동구 신천대로78번길",35.15106,129.0568,"","도로"],["신천대로88번길","부산 동구 신천대로88번길",35.15166,129.05586,"","도로"],["안창로","부산 동구 안창로",35.14577,129.04329,"","도로"],["안창로10번길","부산 동구 안창로10번길",35.14606,129.04696,"","도로"],["안창로14번길","부산 동구 안창로14번길",35.14597,129.04535,"","도로"],["안창로22번길","부산 동구 안창로22번길",35.1459,129.04664,"","도로"],["안창로60번길","부산 동구 안창로60번길",35.14696,129.04167,"","도로"],["안창로72번길","부산 동구 안창로72번길",35.14485,129.03897,"","도로"],["안창로92번길","부산 동구 안창로92번길",35.14305,129.03912,"","도로"],["엄광로","부산 동구 엄광로",35.14716,129.05027,"","도로"],["엄광로182번길","부산 동구 엄광로182번길",35.14639,129.0349,"","도로"],["엄광로190번길","부산 동구 엄광로190번길",35.14768,129.03513,"","도로"],["엄광로208번길","부산 동구 엄광로208번길",35.14998,129.03789,"","도로"],["엄광로228번길","부산 동구 엄광로228번길",35.15075,129.03744,"","도로"],["엄광로238번길","부산 동구 엄광로238번길",35.15091,129.0386,"","도로"],["엄광로248번길","부산 동구 엄광로248번길",35.15197,129.03902,"","도로"],["엄광로384번길","부산 동구 엄광로384번길",35.15164,129.04533,"","도로"],["엄광로495번가길","부산 동구 엄광로495번가길",35.14311,129.05135,"","도로"],["엄광로495번길","부산 동구 엄광로495번길",35.14391,129.05155,"","도로"],["엄광로497번길","부산 동구 엄광로497번길",35.14392,129.05039,"","도로"],["엄광로509번길","부산 동구 엄광로509번길",35.1438,129.04952,"","도로"],["엄광로518번길","부산 동구 엄광로518번길",35.14479,129.04797,"","도로"],["우암고가로","부산 동구 우암고가로",35.12942,129.06303,"","도로"],["우암로","부산 동구 우암로",35.1329,129.06668,"","도로"],["우암로362번길","부산 동구 우암로362번길",35.134,129.06772,"","도로"],["우암로374번길","부산 동구 우암로374번길",35.1347,129.06844,"","도로"],["우암번영로","부산 동구 우암번영로",35.12635,129.07014,"","도로"],["자성공원로","부산 동구 자성공원로",35.13728,129.06103,"","도로"],["자성로","부산 동구 자성로",35.13715,129.06464,"","도로"],["자성로108번길","부산 동구 자성로108번길",35.13492,129.0632,"","도로"],["자성로111번길","부산 동구 자성로111번길",35.13679,129.06219,"","도로"],["자성로116번길","부산 동구 자성로116번길",35.13645,129.06444,"","도로"],["자성로133번길","부산 동구 자성로133번길",35.14003,129.06329,"","도로"],["자성로140번길","부산 동구 자성로140번길",35.13552,129.065,"","도로"],["자성로141번길","부산 동구 자성로141번길",35.13938,129.06556,"","도로"],["자성로75번길","부산 동구 자성로75번길",35.13589,129.06013,"","도로"],["자성로87번길","부산 동구 자성로87번길",35.13493,129.06078,"","도로"],["자성로89번길","부산 동구 자성로89번길",35.13531,129.06091,"","도로"],["자성로8번길","부산 동구 자성로8번길",35.13299,129.05398,"","도로"],["자유평화로","부산 동구 자유평화로",35.14135,129.06114,"","도로"],["자유평화로37번길","부산 동구 자유평화로37번길",35.14307,129.06303,"","도로"],["자유평화로3번길","부산 동구 자유평화로3번길",35.14243,129.06146,"","도로"],["자유평화로57번길","부산 동구 자유평화로57번길",35.14234,129.06546,"","도로"],["자유평화로59번길","부산 동구 자유평화로59번길",35.14321,129.06629,"","도로"],["장고개로","부산 동구 장고개로",35.13424,129.06955,"","도로"],["장고개로104번길","부산 동구 장고개로104번길",35.13315,129.07006,"","도로"],["장고개로63번가길","부산 동구 장고개로63번가길",35.13054,129.06881,"","도로"],["장고개로63번길","부산 동구 장고개로63번길",35.13027,129.06926,"","도로"],["장고개로67번길","부산 동구 장고개로67번길",35.13178,129.06979,"","도로"],["장고개로85번가길","부산 동구 장고개로85번가길",35.13107,129.06887,"","도로"],["장고개로85번길","부산 동구 장고개로85번길",35.13246,129.06838,"","도로"],["장고개로9번길","부산 동구 장고개로9번길",35.12624,129.06974,"","도로"],["전포대로","부산 동구 전포대로",35.14174,129.06686,"","도로"],["전포대로110번길","부산 동구 전포대로110번길",35.14656,129.06801,"","도로"],["전포대로122번길","부산 동구 전포대로122번길",35.14787,129.06783,"","도로"],["전포대로132번길","부산 동구 전포대로132번길",35.14949,129.06822,"","도로"],["전포대로162번가길","부산 동구 전포대로162번가길",35.15148,129.06677,"","도로"],["전포대로162번길","부산 동구 전포대로162번길",35.15095,129.06638,"","도로"],["전포대로171번길","부산 동구 전포대로171번길",35.15136,129.06384,"","도로"],["전포대로20번길","부산 동구 전포대로20번길",35.1382,129.06981,"","도로"],["전포대로40번길","부산 동구 전포대로40번길",35.14145,129.06777,"","도로"],["전포대로67번길","부산 동구 전포대로67번길",35.14278,129.066,"","도로"],["전포대로68번길","부산 동구 전포대로68번길",35.14281,129.06774,"","도로"],["전포대로77번길","부산 동구 전포대로77번길",35.14378,129.06529,"","도로"],["전포대로78번길","부산 동구 전포대로78번길",35.14381,129.06768,"","도로"],["전포대로91번길","부산 동구 전포대로91번길",35.14497,129.06517,"","도로"],["전포대로92번길","부산 동구 전포대로92번길",35.14496,129.06834,"","도로"],["전포대로92번나길","부산 동구 전포대로92번나길",35.14687,129.06826,"","도로"],["정공단로","부산 동구 정공단로",35.13534,129.05429,"","도로"],["정공단로17번길","부산 동구 정공단로17번길",35.13503,129.0529,"","도로"],["정공단로1번길","부산 동구 정공단로1번길",35.13371,129.05164,"","도로"],["정공단로21번가길","부산 동구 정공단로21번가길",35.1358,129.05392,"","도로"],["정공단로21번길","부산 동구 정공단로21번길",35.13525,129.05346,"","도로"],["정공단로39번길","부산 동구 정공단로39번길",35.13639,129.05454,"","도로"],["정공단로47번길","부산 동구 정공단로47번길",35.13709,129.05497,"","도로"],["조방로","부산 동구 조방로",35.13973,129.0615,"","도로"],["조방로10번길","부산 동구 조방로10번길",35.13843,129.06366,"","도로"],["조방로16번길","부산 동구 조방로16번길",35.13938,129.06381,"","도로"],["조방로26번길","부산 동구 조방로26번길",35.13993,129.06336,"","도로"],["조방로34번길","부산 동구 조방로34번길",35.14052,129.06285,"","도로"],["조방로38번길","부산 동구 조방로38번길",35.14043,129.06187,"","도로"],["조방로42번길","부산 동구 조방로42번길",35.14077,129.06155,"","도로"],["조방로49번길","부산 동구 조방로49번길",35.13945,129.06013,"","도로"],["조방로53번길","부산 동구 조방로53번길",35.13997,129.05983,"","도로"],["좌천고가교","부산 동구 좌천고가교",35.13253,129.05218,"","도로"],["좌천남로","부산 동구 좌천남로",35.13181,129.04864,"","도로"],["좌천동로","부산 동구 좌천동로",35.13256,129.04889,"","도로"],["좌천로","부산 동구 좌천로",35.1334,129.0475,"","도로"],["좌천서로","부산 동구 좌천서로",35.13354,129.04674,"","도로"],["중앙대로","부산 동구 중앙대로",35.13913,129.05641,"","도로"],["중앙대로332번길","부산 동구 중앙대로332번길",35.12618,129.04684,"","도로"],["중앙대로349번길","부산 동구 중앙대로349번길",35.12645,129.0456,"","도로"],["중앙대로361번길","부산 동구 중앙대로361번길",35.12834,129.04716,"","도로"],["중앙대로371번길","부산 동구 중앙대로371번길",35.13023,129.04606,"","도로"],["중앙대로389번길","부산 동구 중앙대로389번길",35.13024,129.04935,"","도로"],["중앙대로399번길","부산 동구 중앙대로399번길",35.13075,129.04978,"","도로"],["중앙대로460번길","부산 동구 중앙대로460번길",35.13522,129.05624,"","도로"],["중앙대로533번길","부산 동구 중앙대로533번길",35.14092,129.05513,"","도로"],["중앙대로621번길","부산 동구 중앙대로621번길",35.1482,129.05841,"","도로"],["중앙대로635번길","부산 동구 중앙대로635번길",35.14935,129.05837,"","도로"],["중앙대로644번길","부산 동구 중앙대로644번길",35.15016,129.06112,"","도로"],["중앙번영로","부산 동구 중앙번영로",35.14492,129.06115,"","도로"],["중앙번영로20번가길","부산 동구 중앙번영로20번가길",35.14344,129.06174,"","도로"],["중앙번영로20번길","부산 동구 중앙번영로20번길",35.14382,129.0614,"","도로"],["중앙번영로20번나길","부산 동구 중앙번영로20번나길",35.14321,129.06179,"","도로"],["증산동로","부산 동구 증산동로",35.13582,129.05199,"","도로"],["증산로","부산 동구 증산로",35.13818,129.05387,"","도로"],["증산로125번길","부산 동구 증산로125번길",35.13735,129.05373,"","도로"],["증산로146번길","부산 동구 증산로146번길",35.13975,129.05405,"","도로"],["증산로147번길","부산 동구 증산로147번길",35.13926,129.05242,"","도로"],["증산로181번길","부산 동구 증산로181번길",35.1396,129.05182,"","도로"],["증산북로","부산 동구 증산북로",35.13869,129.05179,"","도로"],["증산서로","부산 동구 증산서로",35.13732,129.04919,"","도로"],["지게골로","부산 동구 지게골로",35.1357,129.0692,"","도로"],["진성로","부산 동구 진성로",35.13349,129.04564,"","도로"],["진성로21번길","부산 동구 진성로21번길",35.12982,129.04666,"","도로"],["진성로28번길","부산 동구 진성로28번길",35.13056,129.04784,"","도로"],["진성로71번길","부산 동구 진성로71번길",35.13288,129.04512,"","도로"],["진성로75번가길","부산 동구 진성로75번가길",35.13386,129.0445,"","도로"],["진성로75번길","부산 동구 진성로75번길",35.13384,129.04425,"","도로"],["진성로9번길","부산 동구 진성로9번길",35.12858,129.04715,"","도로"],["진시장로","부산 동구 진시장로",35.13744,129.05907,"","도로"],["진시장로20번길","부산 동구 진시장로20번길",35.13605,129.05816,"","도로"],["초량상로157번길","부산 동구 초량상로157번길",35.12576,129.04401,"","도로"],["충장대로","부산 동구 충장대로",35.12952,129.05857,"","도로"],["충장로고가도로","부산 동구 충장로고가도로",35.13371,129.06667,"","도로"],["홍곡남로","부산 동구 홍곡남로",35.12557,129.03662,"","도로"],["홍곡남로18번길","부산 동구 홍곡남로18번길",35.12586,129.03905,"","도로"],["홍곡로","부산 동구 홍곡로",35.1258,129.04366,"","도로"],["홍곡로91번길","부산 동구 홍곡로91번길",35.12609,129.04365,"","도로"],["홍곡중로","부산 동구 홍곡중로",35.12644,129.04173,"","도로"],["황령대로","부산 동구 황령대로",35.14787,129.06093,"","도로"],["황령대로17번길","부산 동구 황령대로17번길",35.14874,129.0613,"","도로"],["황령대로18번길","부산 동구 황령대로18번길",35.14585,129.06138,"","도로"],["황령대로30번길","부산 동구 황령대로30번길",35.14671,129.06286,"","도로"],["황령대로64번길","부산 동구 황령대로64번길",35.14877,129.0669,"","도로"],["황령대로74번길","부산 동구 황령대로74번길",35.14705,129.06748,"","도로"],["황령대로7번길","부산 동구 황령대로7번길",35.14885,129.05997,"","도로"],["황령대로8번길","부산 동구 황령대로8번길",35.14633,129.06022,"","도로"],["황령대로90번길","부산 동구 황령대로90번길",35.14637,129.0692,"","도로"],["황령대로98번길","부산 동구 황령대로98번길",35.14934,129.06951,"","도로"]];
 /* ---------------- 팀별 약어(약칭) 설정 (v16) ----------------
@@ -13753,6 +13960,11 @@ function updateSyncNotice() {
       rb.hidden = false;
       rb.className = 'readonlybar master';
       rb.innerHTML = '<span class="badge masteredit">🔓 마스터 편집 중</span><span class="readonlynote">다른 팀도 수정·저장할 수 있어요</span>';
+    } else if (isViewingOtherTeam() && ui.mode === 'settle' && settleSubTabNorm(ui.settleSubTab) === 'combined') {
+      /* v57: 합산 정산은 두 팀 공용 — 다른 팀 화면에서도 똑같이 편집·불러오기 가능하므로 보기 전용 경고 대신 중립 안내 */
+      rb.hidden = false;
+      rb.className = 'readonlybar shared';
+      rb.innerHTML = '<span class="badge shared">두 팀 공용</span><span class="readonlynote">합산 정산은 두 팀 공용 · 저장은 내 팀으로 동기화돼요</span>';
     } else if (isViewingOtherTeam()) {
       rb.hidden = false;
       rb.className = 'readonlybar';
@@ -17088,6 +17300,9 @@ document.addEventListener('click', function (e) {
   var t = e.target; if (!t || !t.closest) return;
   var el, act;
 
+  el = t.closest('[data-ovhint-toggle]');
+  if (el) { toggleMapHint(); return; } /* v57: 지도 아래 도움말 펼치기/접기 */
+
   el = t.closest('[data-confirm]');
   if (el) { confirmModalAct(el.getAttribute('data-confirm')); return; } /* v54: 빨간 확인 창 확인/취소 */
 
@@ -17892,6 +18107,7 @@ function initDay() {
 }
 function boot() {
   applyLargeText();
+  applyMapHintToggle(); /* v57: 지도 아래 안내문 접힘/펼침 상태 복원(w.cfg.mapHintOpen) */
   applyVersionBadges(); /* v53: 헤더·로그인 게이트 버전 배지(meta app-version 자동 읽기) */
   dailyBackupAutoBoot(); /* v54: 앱 실행 시 오늘(KST) 내 폰 자동 백업 1회(빈 상태는 만들지 않음 · 최신 14일 보관) */
   initDay();
