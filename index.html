@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v54">
+<meta name="app-version" content="v55">
+<!-- v55: 당일 추가 배지 조건 + 수거 카드 전화번호 한 줄 고정 — ① `당일 추가` 배지(초록)는 이제 **실제 한국 달력 날짜(KST) 기준으로 등록일(createdAt → KST YYYY-MM-DD)과 수거일(v.day)이 정확히 같을 때만** 표시한다(`isSameDayAdded(v)`) — 내부 `v.added`(추가 항목 구분 · 삭제·수정·전화번호 변경·날짜 이동·updateAddedItem)는 절대 바꾸지 않고 그대로 두고 **표시 조건만** 바꿈 · 16:20 전화 접수 마감 기점(receivedDayOf)이 아니라 달력 날짜 비교(수요일에 실제로 들어온 수요일 수거 건 = 당일 추가) · `createdAt` 없음/빈값/해석 불가 → 배지 숨김 · `…Z`/`±HH:MM` 오프셋 ISO 는 절대 시각을 KST(+09:00)로 변환해 비교(예: `2026-12-29T16:00:00Z` = KST `2026-12-30`) · 수거 카드 배지 · 숨김 항목 목록 두 곳 모두 `isSameDayAdded(v)` 사용 · ② 수거 카드 메타 줄의 전화번호(`.meta .phone`)를 `white-space:nowrap` 으로 한 줄 고정해 `010-XXXX-XXXX` 이 `-` 뒤에서 끊기지 않게 함 — 앞의 `·` 구분자도 `.phonepair`(nowrap)로 번호와 한 덩어리로 묶고 이름 앞 `·` 도 `.namepair`(nowrap)로 이름과 묶어 줄 끝에 `·` 만 남지 않게 함(품목은 nowrap 안 함 · 카드 높이·레이아웃 그대로) · 검색 카드 전화 링크(`.stel`) · 접수 카드 전화(`.stel.iphone`) · 숨김 목록 전화(`.hphone`)도 같은 nowrap · ③ 지도 아래 상세 카드(`#mapNum`) · 전체화면 지도 하단(`#fsNum`)에 선택한 핀 번호 배지(`.numbadge` · `#2563EB` 파랑 + 흰 글씨 + 흰 링 · 주소 앞 · `setMapNumBadge` · 지도 위 핀 숫자와 같은 `MAP_PIN_NUM` 현재 정렬 순서 번호 · 제니스/추가 아파트 핀도 번호 일치 · 핀 없는 항목은 숨김) · ④ 선택된 핀 시각적 대비 강화(파랑 A안) — 선택 핀은 `#2563EB` 배경 + 흰 글씨 + 굵은 흰 테두리(3px) + 파랑 링(`.selring`) + 진한 그림자, SVG 오프라인 지도는 선택 핀을 맨 마지막에 그려 겹침에 안 가리고 `.ovpin.sel .pinc`/`.ovaptpin.sel .aptdiamond` 흰 테두리 확대, 카카오 실시간 지도 핀(`.kpin.sel` · `kakaoPinHtml` 파랑/흰색 · CustomOverlay `zIndex` 100) 도 동일 · 서비스 워커 CACHE v55 -->
 <!-- v54: 가져오기 안전장치 + 이중 일일 자동 백업 — ① 일반 백업 시트(헤더 백업) 가져오기는 `병합`만 · 기본값 `현재 팀만 + 병합` (가져오기 대상 칩에서 전체(통합) 제거, 덮어쓰기 버튼 제거) · 전체(통합)·덮어쓰기는 🔒 관리자 → 설정 · 백업 탭의 `비상 전체 가져오기 (덮어쓰기 / 전체)` 섹션에서만(2차 비번 통과 후 · 실행 전 빨간 확인 창 `범일팀 N건 · 초량팀 M건이 교체·삭제될 수 있어요`) · ② 파일 팀 자동 감지 — 업로드 JSON 이 w.*만 / t2.*만인데 반대 팀이 선택돼 있으면 실행하지 않고 `"이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?"` 확인 모달(원탭 전환 후 병합 / 취소) · 미리보기 빨간 배너 · ③ 모든 가져오기(병합·덮어쓰기·복구)·자동 백업 복구 실행 직전 현재 상태(w.*+t2.*)를 로컬 전용 `local.undoBackup` 에 자동 저장 → 백업 화면 상단 `방금 전으로 되돌리기` 버튼(날짜·시각 · 확인 1회 · 성공 토스트) · ④ 내 폰 일일 자동 백업 — 앱 실행 시 오늘(KST YYYY-MM-DD) 스냅샷이 없으면 1회 자동 저장(빈 상태는 안 만듦) · `local.dailyBackup.<날짜>`(로컬 전용 · w.*/t2.* 아님 → 동기화·백업 제외) · 최신 14일 유지(지난 스냅샷 자동 삭제) · `지금 백업` 수동 버튼 · ⑤ 서버 일일 자동 백업 — `supabase/daily_backup_setup.sql` 1회 실행(SQL Editor) → `public.daily_backups` + `run_daily_backup()`(team_state 스냅샷 · 14일 지난 백업 자동 삭제) + `list_daily_backups()` / `get_daily_backup(p_date)` + pg_cron 매일 08:00 KST(`0 23 * * *` UTC) · ⑥ 🔒 관리자 → 설정 · 백업 → `자동 백업 복구` — [내 폰] / [서버] 날짜 내림차순 목록(`12/25 08:00 · 범일 341 / 초량 31 · 서버`) · 각 `[복구]` → 전체 / 범일만 / 초량만 선택 + 빨간 확인 창 1회(복구 직전 스냅샷 자동 저장) · `지금 백업`(로컬 즉시 + 서버 RPC 시도) · 서버 RPC 미설치(404)면 조용히 한 줄 `서버 자동 백업 준비 전 (SQL 1회 실행 필요)` · 서비스 워커 CACHE v54 -->
 <!-- v53: 송금 선택 시 입금자명 팝업 + 버전 배지 — ① 전체화면 지도([data-fs-pay]) · 금액 입력 시트([data-sheet="priceset"] data-method="transfer") 에서 `송금`을 누를 때 그 건에 이름(payer 또는 note)이 비어 있으면 소형 팝업 `#payerPop`(제목 '입금자명 입력' · 짧은 주소 #payerPopSub · #payerQuickInput · 건너뛰기/저장)을 띄운다 — 이미 이름이 있으면 팝업 없이 기존처럼 즉시 송금 선택만 반영 · 현금/카드는 팝업 없음 · ② 저장 = trim 한 값을 해당 건 payer 로 즉시 저장(item 노트 원본 w.pay.<id>.payer / 추가·접수 w.addedItem.<id>.payer — setItemPayer 그대로 · zenith w.zenithItem.<id>.payer · apt w.aptUnit.<id>.payer · 초량은 physKey 로 t2.* · v.note 불변) + 토스트 '입금자명 저장했어요' · 빈값은 건너뛰기와 동일 · ③ 건너뛰기 = 저장 없이 팝업만 닫고 송금 선택 상태 유지 · ④ 금액 입력 시트에서 저장/건너뛰기 후에도 입력 중이던 금액(#priceInput) · 송금 선택(ui.priceMethod) 그대로 → 저장 버튼만 누르면 됨 · ⑤ v44 뒤로가기 호환 — history 에 {wasteOverlay:'payerpop'} 한 겹을 쌓아 뒤로가기 1번이면 팝업만 닫고 아래 전체화면 지도·금액 시트는 유지(overlayLayerOpen/onOverlayPopState/Reconcile/__wasteHandleBack) · ⑥ 버전 배지 — `<meta name="app-version">` 값을 appVersionText() 로 읽어 헤더 제목 옆 #headVerBadge · 로그인 게이트 하단 #gateVerBadge · 설정 맨 아래 '버전 v53' 에 자동 표시(하드코딩 중복 없음 · 다음 판 자동 반영) · 서비스 워커 CACHE v53 -->
 <!-- v52: 팀별 송금 안내문자 양식 & 안내문자 버튼 & 금액 입력 실시간 천 단위 쉼표 — ① 설정에 `💬 송금 안내문자 양식` 섹션(현재 팀 표시 · textarea · 치환 태그 {금액}(필수 · 콤마 포함 15,000) · {품목} · {주소} · {이름}(없으면 빈칸) · 저장/미리보기(가상 15,000)/다른 팀 양식 불러오기/지우기) · 저장 키 w.smsTemplate (초량팀은 팀 라우팅으로 t2.smsTemplate 완전 분리 · 기존 동기화·백업 자동 포함) · ② 평소 `문자` 버튼(sms:숫자 빈 창)은 100% 그대로 · 새 `안내문자` 버튼은 전화번호 있음 + 송금(settlePayKind==='transfer') + 금액 > 0 + pp 아님 일 때만 — 수거 탭 카드 하단 보조 줄(2줄 정렬 유지) · 정산→송금 대조 카드 문자 옆 · 하단 지도 상세 #linkSmsGuide · 전체화면 지도 #fsSmsGuide · 제니스/추가 아파트 세대 카드 · ③ 클릭 시 현재 팀 양식의 {금액} 등을 실제 값으로 치환해 smsBodyHref(phone, body, ua) 로 Android `sms:숫자?body=` / iOS(iOSUA) `sms:숫자&body=` 열기 · 양식이 비어 있으면 문자 앱을 열지 않고 '설정에서 송금 안내문자 양식을 먼저 저장해 주세요' 안내 후 설정의 양식 칸으로 스크롤·포커스 · ④ 금액 입력 `금액 입력` 저장 직후 토스트에 `안내문자 ›` 액션 버튼(약 5초 · #toastAct) — 방금 저장한 건이 위 조건이면 1탭으로 문자 앱 열기 · ⑤ 금액 입력창(가격 시트 #priceInput · 전체화면 #fsPriceInput · 접수 수정 #iePrice · 제니스 #zenithPrice/#zePrice · 아파트 세대 #aptPriceInput/#auePrice · 배출신고서 금액 #rptAmountN · 합산 정산 .combin) 모두 type=text inputmode=numeric 유지 + input 이벤트에서 실시간 천 단위 쉼표(커서 보정 · 숫자 개수 기준) · 저장·계산 파싱은 쉼표 제거 후 기존 규칙 그대로(maxlength 11) · 서비스 워커 CACHE v52 -->
@@ -211,6 +212,9 @@
   .ovpin{cursor:pointer;}
   .ovpin .pinhit{fill:transparent;}
   .ovpin .pinc{stroke:#FFFFFF;stroke-width:calc(2px * var(--ms,1));}
+  .ovpin .selring{fill:none;stroke:#2563EB;stroke-width:calc(2.6px * var(--ms,1));pointer-events:none;} /* v55: 선택 핀 파랑 링 */
+  .ovpin.sel .pinc{stroke:#FFFFFF;stroke-width:calc(3.2px * var(--ms,1));} /* v55: 선택 핀 굵은 흰 테두리 */
+  .ovpin.sel .pinnum{fill:#FFFFFF;}
   .ovpin:active{opacity:.82;}
   .pinring{pointer-events:none;}
   .pinbadge{pointer-events:none;}
@@ -222,6 +226,8 @@
   .ovaptpin{cursor:pointer;}
   .ovaptpin .pinhit{fill:transparent;}
   .ovaptpin .aptdiamond{stroke:#FFFFFF;stroke-width:calc(2px * var(--ms,1));}
+  .ovaptpin .selring{fill:none;stroke:#2563EB;stroke-width:calc(2.6px * var(--ms,1));pointer-events:none;} /* v55: 선택 아파트 핀 파랑 링 */
+  .ovaptpin.sel .aptdiamond{stroke:#FFFFFF;stroke-width:calc(3.2px * var(--ms,1));}
   .ovaptpin:active{opacity:.82;}
   .ovaptpin .aptchar{pointer-events:none;}
   .aptbubble{cursor:pointer;}
@@ -234,6 +240,10 @@
   .nomap .quiet{color:var(--faint);font-size:12px;margin-top:4px;}
   .mapinfo{padding:12px 6px 0;}
   .mapaddr{margin:0;font-size:15px;font-weight:700;line-height:1.35;}
+  .mapaddrrow{display:flex;align-items:flex-start;gap:8px;min-width:0;} /* v55: 지도 상세 카드 주소 줄 + 선택 핀 번호 배지 */
+  .mapaddrrow > .mapaddr,.mapaddrrow > .fsaddr{flex:1;min-width:0;}
+  .numbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:-2px;padding:0;border-radius:999px;background:#2563EB;color:#FFFFFF;font-size:12.5px;font-weight:800;line-height:1;letter-spacing:0;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px rgb(37 99 235 / .30),0 2px 6px rgb(0 0 0 / .22);} /* v55: 선택 핀 번호 배지 — 지도 위 선택 핀(파랑+흰 링)과 같은 색 */
+  .numbadge[hidden]{display:none;}
   .mapgoods{margin:2px 0 0;font-size:13px;color:var(--quiet);}
   .mapnote{margin:4px 0 0;font-size:12px;color:var(--amber);}
   .maptagrow{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:12.5px;font-weight:600;color:var(--text);}
@@ -306,7 +316,7 @@
   .smeta{margin:4px 0 0;font-size:13px;color:var(--quiet);line-height:1.5;}
   .smeta .goods{color:var(--text);font-weight:600;}
   .smeta .sep{margin:0 5px;color:var(--faint);}
-  .stel{color:var(--blue);font-weight:600;text-decoration:none;}
+  .stel{color:var(--blue);font-weight:600;text-decoration:none;white-space:nowrap;} /* v55: 검색 카드 전화 링크 번호 한 줄 고정 */
   .srowmemo{display:block;margin-top:5px;padding:6px 10px;border-radius:10px;background:var(--fill);font-size:12.5px;color:var(--quiet);line-height:1.45;}
   .searchempty{padding:28px 8px;text-align:center;font-size:13.5px;color:var(--quiet);line-height:1.6;margin:0;}
 
@@ -360,6 +370,9 @@
   .meta{margin:3px 0 0;font-size:13px;color:var(--quiet);line-height:1.45;}
   .meta .goods{color:var(--text);font-weight:600;}
   .meta .sep{margin:0 5px;color:var(--faint);}
+  .meta .phone{white-space:nowrap;} /* v55: 수거 카드 메타 줄 전화번호 한 줄 고정(010-XXXX-XXXX) */
+  .meta .phonepair{white-space:nowrap;} /* v55: 앞의 '·' 도 번호와 한 덩어리로 줄바꿈 */
+  .meta .namepair{white-space:nowrap;} /* v55: 이름 앞 '·' 도 이름과 한 덩어리로 — 줄 끝 '·' 방지 */
   .meta .notename{color:var(--quiet);}
   .gphotowrap{margin:5px 0 1px;display:flex;min-width:0;}
   .gphotobtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:2px 4px;border:1px solid rgb(17 18 20 / .12);border-radius:10px;background:#FFFFFF;cursor:zoom-in;line-height:0;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out;}
@@ -469,6 +482,7 @@
   .hrow{display:flex;align-items:center;gap:10px;padding:6px 0;}
   .hrow .hmain{flex:1;min-width:0;font-size:14px;line-height:1.4;}
   .hrow .hsub{font-size:12px;color:var(--quiet);margin-top:2px;}
+  .hrow .hsub .hphone{white-space:nowrap;} /* v55: 숨김 목록 전화번호 한 줄 고정 */
   .cancelled{list-style:none;margin:0;padding:0;}
   .cancelled li{padding:8px 0;font-size:13.5px;line-height:1.45;}
   .cancelled .cnote{display:block;font-size:12px;color:var(--quiet);margin-top:2px;}
@@ -624,7 +638,7 @@
   .ovsvgwrap.live{touch-action:none;}
   .kpin{position:relative;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 7px rgb(0 0 0 / .32);font-family:Pretendard,system-ui,-apple-system,sans-serif;font-weight:800;font-size:13px;line-height:1;cursor:pointer;user-select:none;-webkit-user-select:none;}
   .kpin .kpinnum{pointer-events:none;}
-  .kpin.sel{width:38px;height:38px;font-size:15px;box-shadow:0 0 0 5px rgb(17 18 20 / .16),0 2px 9px rgb(0 0 0 / .34);}
+  .kpin.sel{width:44px;height:44px;font-size:18px;border:3px solid #FFFFFF;background:#2563EB;color:#FFFFFF;box-shadow:0 0 0 3px #2563EB,0 0 0 6px rgb(255 255 255 / .95),0 4px 14px rgb(0 0 0 / .45);z-index:50;} /* v55: 선택 핀 대비 강화 — 선명한 파랑 + 굵은 흰 테두리(3px) + 파랑 링 */
   .kpin.done{opacity:.45;}
   .kpin.missing{outline:2px solid #D97706;outline-offset:2px;}
   .kchk{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#fff;border:1.5px solid #888;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;line-height:1;}
@@ -633,7 +647,8 @@
   .kaptd{position:absolute;left:4px;top:4px;width:26px;height:26px;transform:rotate(45deg);border-radius:6px;background:#7C3AED;border:2px solid #fff;box-shadow:0 2px 7px rgb(0 0 0 / .32);}
   .kaptc{position:relative;color:#fff;font-family:Pretendard,system-ui,-apple-system,sans-serif;font-size:12.5px;font-weight:800;line-height:1;pointer-events:none;}
   .kaptn{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 3px;border-radius:999px;background:#fff;color:#7C3AED;border:1px solid #7C3AED;display:flex;align-items:center;justify-content:center;font-family:Pretendard,system-ui,-apple-system,sans-serif;font-size:10px;font-weight:800;line-height:1;pointer-events:none;}
-  .kaptwrap.sel .kaptd{box-shadow:0 0 0 5px rgb(124 58 237 / .24),0 2px 9px rgb(0 0 0 / .34);}
+  .kaptwrap.sel{z-index:50;} /* v55: 선택 아파트 핀 최상단 */
+  .kaptwrap.sel .kaptd{background:#2563EB;border:3px solid #FFFFFF;box-shadow:0 0 0 3px #2563EB,0 0 0 6px rgb(255 255 255 / .95),0 4px 14px rgb(0 0 0 / .45);} /* v55: 선택 핀 대비 강화 */
   .kaptwrap.done{opacity:.45;}
   .kloc{width:16px;height:16px;border-radius:50%;background:#2563EB;border:3px solid #fff;box-shadow:0 0 0 6px rgb(37 99 235 / .24),0 1px 5px rgb(0 0 0 / .3);}
   .fszoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;z-index:2;}
@@ -853,7 +868,7 @@
   .imeta .igoods{color:var(--text);font-weight:600;}
   .imeta .sep{margin:0 5px;color:var(--faint);}
   .irowmid{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;}
-  .irow .stel.iphone{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--blue);font-weight:700;text-decoration:none;}
+  .irow .stel.iphone{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--blue);font-weight:700;text-decoration:none;white-space:nowrap;} /* v55: 접수 카드 전화번호 한 줄 고정 */
   .pill.iphone.missingphone{background:var(--st-missing-bg);color:var(--amber);box-shadow:inset 0 0 0 1px rgb(217 119 6 / .45);}
   .iacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
   .datebox{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:13px;line-height:1.4;}
@@ -1029,7 +1044,7 @@
   #zenithGoods,#zenithPayer,#zenithPhone,#zenithMemo,#zenithPayOpts,#zenithChnOpts,#zenithPrice{margin-top:8px;}
   .sheet .zdonggrid{margin-bottom:0;}
   .sheet #zenithGoods,.sheet #zenithPayer,.sheet #zenithPhone,.sheet #zenithMemo,.sheet #zenithPayOpts,.sheet #zenithChnOpts,.sheet #zenithPrice{margin-top:0;}
-  .zitem .stel.iphone{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--blue);font-weight:700;font-size:13px;text-decoration:none;}
+  .zitem .stel.iphone{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--blue);font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap;} /* v55: 제니스 전화번호 한 줄 고정 */
   .zitem .pill.iphone.missingphone{flex:none;font-size:12.5px;padding:0 10px;}
   .zitem .badge.chncall,.zitem .badge.chnsms{font-size:10.5px;padding:2px 7px;}
   @media (prefers-color-scheme: dark){
@@ -1666,6 +1681,7 @@
   html.large-text .cancelled li{font-size:15.5px;}
   html.large-text .cancelled .cnote{font-size:14px;}
   html.large-text .mapaddr{font-size:18px;}
+  html.large-text .numbadge{width:28px;height:28px;font-size:15px;}
   html.large-text .mapgoods{font-size:15.5px;}
   html.large-text .mapnote{font-size:14px;}
   html.large-text .maptagrow{font-size:14.5px;}
@@ -2005,7 +2021,7 @@
       </div>
     </div>
     <div class="mapinfo">
-      <p class="mapaddr" id="mapAddr"></p>
+      <div class="mapaddrrow"><span class="numbadge mapnum" id="mapNum" hidden aria-label="선택한 핀 번호"></span><p class="mapaddr" id="mapAddr"></p></div> <!-- v55: 지도 상세 카드 선택 핀 번호 배지 -->
       <p class="mapgoods" id="mapGoods"></p>
       <p class="maptagrow" id="mapTag"></p>
       <p class="mapnote" id="mapNote" hidden>좌표는 최초 등록 기준 (주소가 수정됐어요)</p>
@@ -2116,7 +2132,7 @@
     <p class="ovattr" aria-hidden="true">© OpenStreetMap</p>
   </div>
   <div class="fsinfo" id="fsInfo">
-    <p class="fsaddr" id="fsAddr"></p>
+    <div class="mapaddrrow fsinforow"><span class="numbadge mapnum fsnum" id="fsNum" hidden aria-label="선택한 핀 번호"></span><p class="fsaddr" id="fsAddr"></p></div> <!-- v55: 전체화면 지도 하단 선택 핀 번호 배지 -->
     <p class="fsgoodsm" id="fsGoods"></p>
     <p class="maptagrow" id="fsTag"></p>
     <div class="maplinks">
@@ -2200,7 +2216,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v54 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v55 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2308,7 +2324,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v54'; /* v54: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v55'; /* v55: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -2814,7 +2830,7 @@ function viewOf(it) {
   var price = normPrice(sGet(K.price(it.id)));
   var payMethod = unitPayMethod(sGet(K.payMethod(it.id)));
   return {
-    id: it.id, day: it.day, added: !!it.added, note: it.note || '',
+    id: it.id, day: it.day, added: !!it.added, createdAt: it.createdAt || '', /* v55: 배지 판정용 등록 시각(KST 변환은 isSameDayAdded) */ note: it.note || '',
     payType: payType, payer: payer, callDay: payType === 'cash_card' ? true : !!it.callDay, intake: !!it.intake,
     channel: channel, price: price, payMethod: payMethod,
     address: address, goods: goods || '', phone: phone || '', tag: tag, memo: memo || '',
@@ -4610,6 +4626,26 @@ function fmt2(n) { return String(Math.round(n * 100) / 100); }
 function newMapViewState() { return { zoom: 1, cx: 180, cy: 180, W: 360, H: 360, ready: false }; }
 var MAP_STATE = { inline: newMapViewState(), full: newMapViewState() };
 var MAP_MODEL = { views: [], ordered: [], sel: null, L: null, selId: null };
+var MAP_PIN_NUM = {}; /* v55: 지도 핀 번호표 { id: num } — paintPinMap·paintKakaoLive 와 같은 규칙(좌표 있는 항목을 현재 정렬 순서대로 1..N). 상세 카드 번호 배지가 그대로 사용 */
+/* v55: 지도 상세 카드(지도 아래 · 전체화면 하단) 번호 배지 — 지도 위 핀 숫자(MAP_PIN_NUM)와 같은 번호.
+   좌표가 없어 핀이 없는 항목 · 번호 없음이면 배지를 숨긴다(깨지지 않게 방어). */
+function mapPinNumOf(v) {
+  if (!v || v.id == null) return 0;
+  var n = MAP_PIN_NUM ? MAP_PIN_NUM[v.id] : 0;
+  return (typeof n === 'number' && n > 0) ? n : 0;
+}
+function setMapNumBadge(el, v) {
+  if (!el) return;
+  var num = mapPinNumOf(v);
+  if (!num) {
+    el.hidden = true; el.textContent = '';
+    if (el.removeAttribute) el.removeAttribute('data-num');
+    return;
+  }
+  el.hidden = false;
+  el.textContent = String(num);
+  if (el.setAttribute) { el.setAttribute('data-num', String(num)); el.setAttribute('aria-label', '선택한 핀 번호 ' + num + '번'); }
+}
 /* v28: 전체화면 지도 카드 안 수거 체크·가격 입력 상태 (선택한 항목/선택한 아파트 세대별 1개) */
 var FS_PRICE = { key: '', kind: '', id: '', method: '', stored: '' };
 var MGEST = { inline: null, full: null };
@@ -5017,21 +5053,22 @@ function paintPinMap(kind) {
   var poiLabSvg = '';
   try { poiLabSvg = poiSvg(L, s, vb, occupied, zoom, true); } catch (e) { poiLabSvg = ''; }
   parts[rmlabAt] = poiLabSvg + poiIconSvg + worshipSvg + schoolLabSvg + rmlabSvg;
+  var selPinParts = []; /* v55: 선택된 핀은 맨 마지막에 그려 겹치는 핀에 절대 가리지 않게 */
   views.forEach(function (v) {
     var p = pos[v.id], cx = p[0], cy = p[1];
     var num = numById[v.id];
     var col = tagColorOf(v.tag); var ink = pinInk(col);
     var isSel = !!(sel && sel.id === v.id);
-    var r = (isSel ? 16 : 12.5) * s;
+    var r = (isSel ? 17 : 12.5) * s;
     var stt = v.status || (v.done ? 'done' : 'none');
     var cls = 'ovpin' + (stt === 'done' ? ' done' : stt === 'missing' ? ' missing' : '') + (isSel ? ' sel' : '');
     var stTxt = stt === 'done' ? ' 완료' : stt === 'missing' ? ' 물건없음' : '';
     var gg = '<g class="' + cls + '" data-pin="' + esc(v.id) + '" data-num="' + num + '" role="button" tabindex="0" aria-label="' + num + '번 ' + esc(v.address) + stTxt + '">';
     gg += '<circle class="pinhit" cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(24 * s) + '"></circle>';
-    if (isSel) gg += '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(21 * s) + '" fill="var(--maphalo)"></circle>';
-    gg += stt === 'done' ? '<g opacity="0.45">' : '<g>';
-    gg += '<circle class="pinc" cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r) + '" fill="' + col + '"></circle>';
-    gg += '<text class="pinnum" x="' + f1(cx) + '" y="' + f1(cy) + '" dy=".36em" text-anchor="middle" font-size="' + f1((isSel ? 15 : 12.5) * s) + '" font-weight="800" fill="' + ink + '">' + num + '</text>';
+    if (isSel) gg += '<circle class="selring" cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r + 5.5 * s) + '"></circle>'; /* v55: 선택 핀 파랑 링 */
+    gg += (stt === 'done' && !isSel) ? '<g opacity="0.45">' : '<g>';
+    gg += '<circle class="pinc" cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r) + '" fill="' + (isSel ? '#2563EB' : col) + '"></circle>';
+    gg += '<text class="pinnum" x="' + f1(cx) + '" y="' + f1(cy) + '" dy=".36em" text-anchor="middle" font-size="' + f1((isSel ? 16 : 12.5) * s) + '" font-weight="800" fill="' + (isSel ? '#FFFFFF' : ink) + '">' + num + '</text>';
     gg += '</g>';
     var bkx = cx + r * 0.72, bky = cy - r * 0.72;
     if (stt === 'done') {
@@ -5043,20 +5080,20 @@ function paintPinMap(kind) {
       gg += '<text x="' + f1(bkx) + '" y="' + f1(bky) + '" dy=".36em" text-anchor="middle" fill="#111214">?</text></g>';
     }
     gg += '</g>';
-    parts.push(gg);
+    if (isSel) selPinParts.push(gg); else parts.push(gg); /* v55: 선택 핀 최상단 */
     if (pinLabById[v.id]) labelParts.push(pinLabById[v.id]);
   });
   apts.forEach(function (ap) {
     var apP = pos[ap.id], acx = apP[0], acy = apP[1];
     var aSel = (selAptKey === ap.key);
     var aNum = numById[ap.id] || 0;
-    var ar = (aSel ? 15.5 : 12) * s;
+    var ar = (aSel ? 16.5 : 12) * s;
     var acls = 'ovaptpin' + (ap.allDone ? ' done' : '') + (aSel ? ' sel' : '');
     var ag = '<g class="' + acls + '" data-apt-pin="' + esc(ap.key) + '" data-apt-kind="' + esc(ap.kind || '') + '" data-num="' + aNum + '" role="button" tabindex="0" aria-label="' + aNum + '번 아파트 ' + esc(ap.name) + ' ' + esc(ap.address || '') + ' ' + ap.total + '세대 수거 ' + ap.doneCount + ' 남음 ' + ap.leftCount + '">';
     ag += '<circle class="pinhit" cx="' + f1(acx) + '" cy="' + f1(acy) + '" r="' + f1(24 * s) + '"></circle>';
-    if (aSel) ag += '<circle cx="' + f1(acx) + '" cy="' + f1(acy) + '" r="' + f1(21 * s) + '" fill="var(--maphalo)"></circle>';
-    ag += ap.allDone ? '<g opacity="0.45">' : '<g>';
-    ag += '<path class="aptdiamond" d="M' + f1(acx) + ' ' + f1(acy - ar) + 'L' + f1(acx + ar) + ' ' + f1(acy) + 'L' + f1(acx) + ' ' + f1(acy + ar) + 'L' + f1(acx - ar) + ' ' + f1(acy) + 'Z" fill="#7C3AED" stroke-linejoin="round"></path>';
+    if (aSel) ag += '<circle class="selring" cx="' + f1(acx) + '" cy="' + f1(acy) + '" r="' + f1(ar + 5.5 * s) + '"></circle>'; /* v55: 선택 아파트 핀 파랑 링 */
+    ag += (ap.allDone && !aSel) ? '<g opacity="0.45">' : '<g>';
+    ag += '<path class="aptdiamond" d="M' + f1(acx) + ' ' + f1(acy - ar) + 'L' + f1(acx + ar) + ' ' + f1(acy) + 'L' + f1(acx) + ' ' + f1(acy + ar) + 'L' + f1(acx - ar) + ' ' + f1(acy) + 'Z" fill="' + (aSel ? '#2563EB' : '#7C3AED') + '" stroke-linejoin="round"></path>';
     ag += '<text class="aptchar" x="' + f1(acx) + '" y="' + f1(acy) + '" dy=".36em" text-anchor="middle" font-size="' + f1((aSel ? 14 : 11.5) * s) + '" font-weight="800" fill="#FFFFFF">' + aNum + '</text>';
     ag += '</g>';
     if (ap.allDone) {
@@ -5065,13 +5102,18 @@ function paintPinMap(kind) {
       ag += '<path d="M' + f1(abkx - 3 * s) + ' ' + f1(abky + 0.2 * s) + 'l' + f1(2.1 * s) + ' ' + f1(2.2 * s) + ' ' + f1(3.9 * s) + ' ' + f1(-4.4 * s) + '" fill="none" stroke="#7C3AED" stroke-width="' + f1(1.9 * s) + '" stroke-linecap="round" stroke-linejoin="round"></path></g>';
     }
     ag += '</g>';
-    parts.push(ag);
+    if (aSel) selPinParts.push(ag); else parts.push(ag); /* v55: 선택 핀 최상단 */
   });
+  if (selPinParts.length) parts = parts.concat(selPinParts); /* v55: 선택된 핀(일반·아파트)을 맨 위에 그린다 */
   var html = parts.join('') + labelParts.join('') + bubbleSvg;
   svg.innerHTML = html;
   applyMapViewBox(kind);
 }
 function renderPinMap(ordered, sel) {
+  /* v55: 지도 핀 번호표 — 좌표 있는 항목을 현재 정렬 순서대로 1..N (paintPinMap·paintKakaoLive 와 같은 규칙) */
+  MAP_PIN_NUM = {};
+  var __pn55 = 0;
+  (ordered || []).forEach(function (v) { if (v && hasCoords(v)) MAP_PIN_NUM[v.id] = ++__pn55; });
   var svg = $('pinMap'), empty = $('pinMapEmpty');
   var views = ordered.filter(function (v) { return !v.isAptStop && hasCoords(v); });
   var aptPins = [];
@@ -5204,8 +5246,8 @@ function applyKakaoLiveUI(live) {
   });
 }
 function kakaoPinHtml(v, num, isSel) {
-  var col = tagColorOf(v.tag);
-  var ink = pinInk(col);
+  var col = isSel ? '#2563EB' : tagColorOf(v.tag); /* v55: 선택 핀은 선명한 파랑 + 흰 글씨(흰 테두리·파랑 링은 CSS .kpin.sel) */
+  var ink = isSel ? '#FFFFFF' : pinInk(col);
   var stt = v.status || (v.done ? 'done' : 'none');
   var cls = 'kpin' + (stt === 'done' ? ' done' : stt === 'missing' ? ' missing' : '') + (isSel ? ' sel' : '');
   var aria = num + '번 ' + String(v.address || '') + (stt === 'done' ? ' 완료' : stt === 'missing' ? ' 물건없음' : '');
@@ -5313,7 +5355,7 @@ function paintKakaoLive(kind, hasAny) {
       var isSel = !!(m.sel && m.sel.id === v.id);
       var ov = new K.maps.CustomOverlay({
         position: ll, content: kakaoPinHtml(v, numById[v.id] || 0, isSel),
-        xAnchor: 0.5, yAnchor: 0.5, zIndex: isSel ? 12 : 5, clickable: true, map: map
+        xAnchor: 0.5, yAnchor: 0.5, zIndex: isSel ? 100 : 5, clickable: true, map: map /* v55: 선택 핀 최상단 */
       });
       KAKAO_LIVE.overlays[kind].push(ov);
     } catch (e) {}
@@ -5324,7 +5366,7 @@ function paintKakaoLive(kind, hasAny) {
       var isSel2 = (m.selApt === ap.key);
       var ov2 = new K.maps.CustomOverlay({
         position: ll2, content: kakaoAptHtml(ap, numById[ap.id] || 0, isSel2),
-        xAnchor: 0.5, yAnchor: 0.5, zIndex: isSel2 ? 12 : 5, clickable: true, map: map
+        xAnchor: 0.5, yAnchor: 0.5, zIndex: isSel2 ? 100 : 5, clickable: true, map: map /* v55: 선택 아파트 핀 최상단 */
       });
       KAKAO_LIVE.overlays[kind].push(ov2);
     } catch (e) {}
@@ -5738,9 +5780,11 @@ function fsStopName(v) {
 function renderFullMapInfo(v) {
   var addr = $('fsAddr'), goods = $('fsGoods'), tag = $('fsTag');
   if (!addr) return;
+  var fsnum = $('fsNum'); /* v55: 전체화면 지도 하단 선택 핀 번호 배지 */
   var nv = $('fsNaver'), tl = $('fsTel'), cp = $('fsCopy'), sl = $('fsSms'), gl = $('fsSmsGuide'); /* v48: 문자 버튼 · v52: 안내문자 */
   if (!v) {
     addr.textContent = '선택된 수거지가 없어요';
+    setMapNumBadge(fsnum, null);
     if (goods) goods.textContent = '';
     if (tag) tag.innerHTML = '';
     if (nv) nv.hidden = true;
@@ -5752,6 +5796,7 @@ function renderFullMapInfo(v) {
     return;
   }
   if (v.isAptStop) {
+    setMapNumBadge(fsnum, v);
     addr.textContent = v.aptName;
     if (goods) goods.textContent = aptStopMetaLine(v);
     if (tag) tag.innerHTML = '<i class="tagdot" style="background:#7C3AED"></i>아파트' + (v.done ? '<span class="badge aptdone">완료</span>' : '');
@@ -5763,6 +5808,7 @@ function renderFullMapInfo(v) {
     renderFsActions(v);
     return;
   }
+  setMapNumBadge(fsnum, v);
   addr.textContent = v.address;
   if (goods) goods.textContent = v.goods || '';
   if (tag) {
@@ -6217,6 +6263,7 @@ function renderMapMeta(v, keepForAptPins) {
   renderFullMapInfo(v);
   var nv = $('linkNaver'), tl = $('linkTel'), cp = $('linkCopy'), lgo = $('linkGoogle'), sl = $('linkSms'), gl = $('linkSmsGuide'); /* v48: 문자 버튼 · v52: 안내문자 */
   if (!v) {
+    setMapNumBadge($('mapNum'), null);
     if (nv) nv.hidden = true;
     if (tl) tl.hidden = true;
     if (sl) sl.hidden = true;
@@ -6237,6 +6284,7 @@ function renderMapMeta(v, keepForAptPins) {
   if (cp) cp.hidden = false;
   if (lgo) lgo.hidden = false;
   if (v.isAptStop) {
+    setMapNumBadge($('mapNum'), v);
     $('mapAddr').textContent = v.aptName;
     $('mapGoods').textContent = aptStopMetaLine(v);
     $('mapTag').innerHTML = '<i class="tagdot" style="background:#7C3AED"></i>아파트' + (v.done ? '<span class="badge aptdone">완료</span>' : '');
@@ -6249,6 +6297,7 @@ function renderMapMeta(v, keepForAptPins) {
     if (gl) gl.hidden = true;
     return;
   }
+  setMapNumBadge($('mapNum'), v);
   $('mapAddr').textContent = v.address;
   $('mapGoods').textContent = v.goods || '';
   $('mapTag').innerHTML = '<i class="tagdot" style="background:' + tagColorOf(v.tag) + '"></i>' + esc(v.tag) + statusTagHtml(v);
@@ -10499,6 +10548,18 @@ function receivedKstInfo(item) {
   if (typeof item.day === 'string' && parseDayKey(item.day)) return { day: item.day, mins: -1 };
   return null;
 }
+/* v55: '당일 추가' 배지 표시 조건 — v.added(내부 구분: 추가 항목 = true)는 그대로 두고 **표시만** 바꾼다.
+   실제 한국 달력 날짜(KST) 기준으로 등록일(createdAt → KST YYYY-MM-DD)과 수거일(v.day)이 정확히 같을 때만 true.
+   - 16:20 전화 접수 기점(receivedDayOf)이 아니라 달력 날짜 비교 — 수요일에 들어온 수요일 수거 건 = true
+   - createdAt 없음 · 빈값 · 해석 불가 → false (배지 숨김)
+   - createdAt 이 Z / ±HH:MM 오프셋이면 절대 시각을 KST(+09:00)로 바꾼 날짜로 비교(2026-12-29T16:00:00Z = KST 2026-12-30) */
+function isSameDayAdded(v) {
+  if (!v || !v.added) return false;
+  if (typeof v.day !== 'string' || !parseDayKey(v.day)) return false;
+  var info = receivedKstInfo({ createdAt: v.createdAt });
+  if (!info || typeof info.day !== 'string' || !parseDayKey(info.day)) return false;
+  return info.day === v.day;
+}
 /* v46: 전화·문자 집계 버킷 — createdAt의 한국 시각 기준, 16:20 기점.
    - 16:20 ~ 23:59: 받은 날짜를 하루 넘겨 다음날 오전(am)  (예: 12/31 16:20 → 다음 해 01/01 am)
    - 12:00 ~ 16:19: 당일 오후(pm)
@@ -11790,10 +11851,10 @@ function rowHtml(v, dup, missHint, seqNo) {
   var sms = smsHref(v.phone); /* v48: 문자 버튼 */
   var baseItem = findBase(v.id);
   var isBase = !!(baseItem && !baseItem.added);
-  var meta = [];
+  var meta = []; /* v55: 항목별 HTML — 전화번호는 앞의 '·' 와 함께 .phonepair(nowrap)로 묶어 번호 중간·줄 끝 '·' 끊김 방지 */
   if (v.goods) meta.push('<span class="goods">' + esc(v.goods) + '</span>');
-  if (v.phone) meta.push('<span class="phone">' + esc(v.phone) + '</span>');
-  if (v.note) meta.push('<span class="notename">' + esc(v.note) + '</span>');
+  if (v.phone) meta.push((meta.length ? '<span class="phonepair"><span class="sep">·</span>' : '<span class="phonepair">') + '<span class="phone">' + esc(v.phone) + '</span></span>');
+  if (v.note) meta.push((meta.length ? '<span class="namepair"><span class="sep">·</span>' : '<span class="namepair">') + '<span class="notename">' + esc(v.note) + '</span></span>'); /* v55: 이름 앞 '·' 도 이름과 한 덩어리로(줄 끝 '·' 방지) */
   var st = v.status || (v.done ? 'done' : 'none');
   var stCls = st === 'done' ? ' done' : st === 'missing' ? ' st-missing' : '';
   var flags = '';
@@ -11801,7 +11862,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   if (missHint && st !== 'missing') flags += '<span class="badge prevmiss" title="' + esc((missHint.at ? missHint.at + ' ' : '') + '물건없음 기록이 있는 주소예요') + '">이전 물건없음</span>' + (missHint.at ? '<span class="statime">' + esc(missHint.at) + '</span>' : '');
   if (st === 'done') flags += '<span class="badge doneflag">수거 완료</span>' + (v.doneAt ? '<span class="statime">' + esc(v.doneAt) + ' 완료</span>' : '');
   if (st === 'missing') flags += '<span class="badge missing">물건없음</span>' + (v.statusAt ? '<span class="statime">' + esc(v.statusAt) + ' 기록</span>' : '');
-  if (v.added) flags += '<span class="badge added">당일 추가</span>';
+  if (isSameDayAdded(v)) flags += '<span class="badge added">당일 추가</span>'; /* v55: 등록일(KST) == 수거일일 때만 */
   if (v.edited) flags += '<span class="badge edited">수정됨</span>';
   flags += payBadgeHtml(v);
   flags += payNameBadgeHtml(v); /* v47: 이름 / 입금자명(비송금 건) */
@@ -11840,7 +11901,7 @@ function rowHtml(v, dup, missHint, seqNo) {
     + '<div class="rbody">'
     + '<button type="button" class="addr" data-act="map" data-id="' + esc(v.id) + '">' + esc(v.address) + '</button>'
     + gimg
-    + (meta.length ? '<p class="meta' + (v.goodsImg ? ' hasimg' : '') + '">' + meta.join('<span class="sep">·</span>') + '</p>' : '')
+    + (meta.length ? '<p class="meta' + (v.goodsImg ? ' hasimg' : '') + '">' + meta.map(function (m, mi) { return (mi && m.indexOf('<span class="sep">') !== 0 && m.indexOf('<span class="phonepair">') !== 0 && m.indexOf('<span class="namepair">') !== 0) ? '<span class="sep">·</span>' + m : m; }).join('') + '</p>' : '') /* v55: 전화 앞 '·' 는 phonepair 안에 이미 포함 */
     + (flags ? '<div class="flags">' + flags + '</div>' : '')
     + memo
     + '<div class="acts acts-main">' + acts + '</div>'
@@ -11882,10 +11943,10 @@ function renderHidden(hiddenViews) {
   $('hiddenCount').textContent = String(hiddenViews.length);
   $('hiddenList').innerHTML = hiddenViews.map(function (v) {
     var sub = [];
-    if (v.goods) sub.push(v.goods);
-    if (v.phone) sub.push(v.phone);
-    if (v.added) sub.push('당일 추가');
-    return '<div class="hrow"><div class="hmain">' + esc(v.address) + (sub.length ? '<div class="hsub">' + esc(sub.join(' · ')) + '</div>' : '')
+    if (v.goods) sub.push(esc(v.goods));
+    if (v.phone) sub.push('<span class="hphone">' + esc(v.phone) + '</span>'); /* v55: 숨김 목록 전화번호 한 줄 고정 */
+    if (isSameDayAdded(v)) sub.push('당일 추가'); /* v55: 등록일(KST) == 수거일일 때만 */
+    return '<div class="hrow"><div class="hmain">' + esc(v.address) + (sub.length ? '<div class="hsub">' + sub.join(' · ') + '</div>' : '')
       + '</div><button type="button" class="pill" data-act="restore" data-id="' + esc(v.id) + '">복원</button></div>';
   }).join('');
 }

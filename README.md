@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v54) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v54", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v55) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v55", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -777,6 +777,22 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-46. 당일 추가 배지 조건 · 수거 카드 전화번호 한 줄 고정 · 지도 선택 핀 파랑 강조 + 핀 번호 배지 (v55)
+
+- **`당일 추가` 배지는 실제로 같은 날(KST) 들어온 건에만** — 추가 항목(`w.addedItem.*`, JSON 가져오기 · 직접 추가 · 전화 접수)이면 내부 `v.added` 는 지금처럼 `true` 로 유지하지만(삭제 · 수정 · 전화번호 변경 · 날짜 이동 · `updateAddedItem` 등 내부 로직은 `v.added` 그대로), 수거 카드의 초록 `당일 추가` 배지와 숨김 항목 목록의 `당일 추가` 표시는 새 헬퍼 `isSameDayAdded(v)` 로 판정합니다.
+  - `v.added` 가 참이고, `v.day` 가 `YYYY-MM-DD` 이며, `v.createdAt` 을 **한국 시각(Asia/Seoul, +09:00) 달력 날짜 `YYYY-MM-DD`** 로 바꾼 값이 `v.day` 와 정확히 같을 때만 `true` 입니다.
+  - 16:20 전화 접수 마감 기점(`receivedDayOf`)이 아니라 **실제 KST 달력 날짜** 기준입니다 — 예: 수요일에 들어온 수요일 수거 건 = `당일 추가`, 월요일 수거 예정으로 미리 올린 다음 주 건(등록일 ≠ 수거일) = 배지 없음.
+  - `createdAt` 이 없거나 빈값 · 해석 불가면 `false`(배지 숨김). `…Z` 나 `±HH:MM` 오프셋이 붙은 ISO 시각도 절대 시각을 KST(+09:00)로 바꿔 비교합니다(예: `2026-12-29T16:00:00Z` = KST `2026-12-30`).
+  - `viewOf()` 가 `createdAt` 을 뷰로 넘겨주며, 수거 카드(`rowHtml`) · 숨김 항목 목록(`renderHidden`) 두 곳 모두 같은 판정을 씁니다.
+- **수거 카드 메타 줄의 전화번호 한 줄 고정** — `옷장, 오단서랍, TV다이, 거울 · 010-XXXX-` / `XXXX` 처럼 `-` 뒤에서 끊기던 전화번호를 `.meta .phone{white-space:nowrap;}` 으로 한 줄에 온전히 표시합니다. 앞의 `·` 구분자도 `.phonepair{white-space:nowrap;}` 로 번호와 한 덩어리로, 이름 앞 `·` 도 `.namepair{white-space:nowrap;}` 로 이름과 한 덩어리로 묶어 줄 끝에 `·` 만 남지 않게 했고, 품목(`goods`)은 nowrap 으로 묶지 않아 카드 높이 · 줄바꿈은 그대로입니다(이름은 2~8자 짧은 값).
+- 같은 번호 끊김 방지를 다른 카드 뷰에도 적용: 검색 카드 전화 링크(`.stel`) · 접수 카드 전화(`.stel.iphone`) · 제니스 전화(`.zitem .stel.iphone`) · 숨김 목록 전화(`.hsub .hphone`) 에 `white-space:nowrap`.
+- **지도 아래 상세 카드 · 전체화면 지도 하단에 선택한 핀 번호 배지** — 수거 탭 지도 아래 상세 영역(주소 `#mapAddr` 앞 `#mapNum`)과 전체화면 지도 하단 상세 영역(주소 `#fsAddr` 앞 `#fsNum`)에 지금 선택된 핀의 번호를 `#2563EB` 파랑 동그란 배지(흰 글씨 · 흰 링)로 표시합니다. 번호는 지도 위 핀 숫자 · 목록 카드 번호와 같은 **현재 정렬 순서 번호**로, 핀을 그리는 규칙과 같은 `MAP_PIN_NUM` 번호표를 씁니다(제니스 · 추가 아파트 다이아몬드 핀도 번호 일치 · 좌표가 없어 핀이 없는 항목은 배지를 숨겨 깨지지 않게 방어).
+- **선택된 핀 시각적 대비 대폭 강화 (파랑 A안)** — 인라인 실시간 카카오 지도(`.kpin.sel`) · 오프라인 SVG 지도(`.ovpin.sel` · `.ovaptpin.sel`) · 전체화면 지도 모두에서 선택된 핀은 **선명한 파랑 `#2563EB` 배경 + 흰 글씨 + 굵은 흰 테두리(3px) + 파랑 링(후광) + 진한 그림자**로 바뀌고, SVG 는 선택된 핀을 맨 마지막에 그려 겹치는 핀에 절대 가리지 않으며 카카오 CustomOverlay 는 `zIndex` 를 최상단(100)으로 올립니다. 상세 카드 번호 배지도 같은 파랑이라 지도 위 선택 핀과 1:1로 이어 보입니다.
+- 기존 `v54` 가져오기 안전장치 · 이중 일일 자동 백업은 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v55` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -875,3 +891,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 42. **v52 팀별 송금 안내문자 양식 · 안내문자 버튼 · 금액 입력 천 단위 쉼표** — 5-43번. `설정` 에 팀별 `💬 송금 안내문자 양식`(`w.smsTemplate` / 초량 `t2.smsTemplate`)을 추가하고, 송금 + 금액 > 0 + 전화번호가 있는 건에만 `안내문자` 버튼(수거 카드 보조 줄 · 송금 대조 · 지도 상세/전체화면 · 제니스/아파트 세대)과 금액 저장 직후 토스트 `안내문자 ›` 액션을 붙였습니다. `{금액}`(콤마 포함) · `{품목}` · `{주소}` · `{이름}` 치환 후 Android `?body=` / iOS `&body=` 로 문자 앱을 열며, 양식이 비어 있으면 설정 양식 칸으로 이동합니다. 모든 금액 입력창(배출신고서 금액 포함)에 실시간 천 단위 쉼표를 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v51` → `v52`.
 43. **v53 송금 선택 시 입금자명 팝업 · 버전 배지** — 5-44번. 이름(`payer`·`note`)이 비어 있는 건에서 전체화면 지도·금액 입력 시트의 `송금`을 누르면 `입금자명 입력` 팝업(`#payerPop`)이 열려 그 자리에서 `payer` 를 저장(또는 `건너뛰기`)합니다. 이미 이름이 있거나 `현금`·`카드`면 팝업 없이 즉시 선택만 반영되며, 뒤로가기 1번이면 팝업만 닫힙니다. 헤더 제목 옆 · 로그인 게이트 하단 · 설정 맨 아래에 `<meta name="app-version">` 을 자동으로 읽는 버전 배지를 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v52` → `v53`.
 44. **v54 가져오기 안전장치 · 이중 일일 자동 백업** — 5-45번. 일반 화면 `백업 → 가져오기` 는 **병합 전용 · 기본 현재 팀만**으로 바꾸고 `전체 (통합)`·`덮어쓰기`는 `🔒 관리자 → 비상 전체 가져오기 (덮어쓰기 / 전체)` 로 옮겼습니다(실행 전 빨간 확인 창 `범일팀 N건 · 초량팀 M건이 교체·삭제될 수 있어요`). 업로드 JSON 의 키로 파일 팀을 자동 감지해 반대 팀이 선택돼 있으면 `이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?` 확인 모달로 원탭 전환·취소합니다. 모든 가져오기·자동 백업 복구 직전 현재 상태를 `local.undoBackup` 에 자동 저장하고 `방금 전으로 되돌리기` 로 복원합니다. 앱 실행 시 하루 1회 `local.dailyBackup.<KST 날짜>` 자동 저장(최신 14일 보관 · 지난 스냅샷 자동 삭제), `supabase/daily_backup_setup.sql` 1회 실행으로 Supabase pg_cron 매일 08:00 KST(`0 23 * * *` UTC) 서버 일일 백업(14일 보관 · 자동 삭제 · `list_daily_backups`/`get_daily_backup`/`run_daily_backup`)이 켜지고, `🔒 관리자 → 자동 백업 복구` 에서 `[내 폰]`/`[서버]` 목록 · `복구(전체/범일만/초량만)` · `지금 백업` 을 다룹니다. SQL 미설치여도 조용히 `서버 자동 백업 준비 전 (SQL 1회 실행 필요)` 한 줄 안내. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v53` → `v54`.
+45. **v55 당일 추가 배지 조건 · 카드 전화번호 한 줄 고정 · 지도 선택 핀 강조 + 핀 번호 배지** — 5-46번. 초록 `당일 추가` 배지를 내부 `v.added` 가 아니라 실제 KST 달력 날짜 기준(`isSameDayAdded(v)` — 등록일 `createdAt` 을 KST `YYYY-MM-DD` 로 바꾼 값 == 수거일 `v.day`)으로만 표시합니다(16:20 기점 아님 · `createdAt` 없음/해석 불가 → 숨김 · `Z`/오프셋 ISO 는 KST 변환). 수거 카드 메타 줄 전화번호는 `.meta .phone` + 앞의 `·` 를 `.phonepair` 로 묶어 `white-space:nowrap` 으로 한 줄 고정(검색 `.stel` · 접수/제니스 `.stel.iphone` · 숨김 목록 `.hphone` 도 nowrap). 지도 아래 상세 카드(`#mapNum`) · 전체화면 지도 하단(`#fsNum`)에 선택한 핀 번호를 `#2563EB` 파랑 배지로 표시하고, 선택된 핀은 `#2563EB` 파랑 배경 + 흰 글씨 + 굵은 흰 테두리 + 파랑 링 + 최상단 z-order(카카오 `zIndex` 100 · SVG 마지막 그리기)로 강조합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v54` → `v55`.
