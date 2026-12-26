@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v55) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v55", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v56) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v56", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -791,6 +791,20 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - 기존 `v54` 가져오기 안전장치 · 이중 일일 자동 백업은 그대로입니다.
 - 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v55` 로 올라갑니다.
 
+
+---
+
+## 5-47. 합산 정산 동기화 · 전체 미수 불러오기 (v56)
+
+- **합산 정산 일별 기록이 이제 두 팀 · 모든 폰에서 똑같이 동기화됩니다** — `정산 → 합산` 의 날짜별 입력값(`prev · bt · ct · bu · cu · pr`)을 로컬 전용 `combSettle.day.<YYYY-MM-DD>` 대신 **팀 스코프 동기화 키 `w.combDay.<YYYY-MM-DD>`(범일) / `t2.combDay.<YYYY-MM-DD>`(초량)** 에 `{ prev, bt, ct, bu, cu, pr, updatedAt }` JSON 으로 저장합니다. `w.*`/`t2.*` 키라 기존 `team_state` 3-way 병합 · JSON 백업(전체/범일팀만/초량팀만) · 내 폰 일일 자동 백업 · 서버 일일 자동 백업(`daily_backups`)에 **자동으로 포함**됩니다.
+- **추가 SQL 0건** — 기존 RLS(승인된 사용자는 양 팀 SELECT, INSERT/UPDATE 는 자기 팀 `team_state` 행만) 그대로: 범일팀 계정은 `beomil` 행의 `w.combDay.*`, 초량팀 계정은 `choryang` 행의 `t2.combDay.*` 에 씁니다. 읽을 때는 `w.combDay.*` 와 `t2.combDay.*` 중 **`updatedAt` 이 가장 최신인 기록**을 고르므로(같으면 내 팀 우선) 어느 팀 화면 · 어느 폰에서 수정해도 다른 팀 · 다른 폰에 최신 값이 그대로 보입니다.
+- **v55 이전 기록 보존** — 두 팀 키가 모두 없을 때만 옛 로컬 키 `combSettle.day.<날짜>` 로 폴백하고, 첫 저장 때 팀 키로 승격합니다(v55 호환 로컬 미러도 함께 기록 · 비우면 삭제). 초기화처럼 비우는 동작은 빈 값 + 새 `updatedAt` 기록(묘비)으로 남겨 다른 팀의 옛 기록이 되살아나지 않습니다.
+- **다른 팀 화면에서도 수정 가능** — `combCanEdit()` 는 72시간 오프라인 잠금(`fsLockedNow()`)만 확인합니다. 합산 정산 카드의 `보기 전용 (다른 팀)이에요 · 수정은 내 팀에서만 할 수 있어요` 배너가 사라지고, 다른 팀 화면에서도 입력 · `[두 팀 값 불러오기]` · `[전날 총/전주 미수 가져오기]` · `[초기화]` 가 활성화됩니다(저장은 내 팀 `team_state` 행으로). 다른 팀 데이터 자체의 보기 전용 가드(수거 · 접수 · 정산의 다른 카드)는 그대로입니다.
+- **`[두 팀 값 불러오기]` — 송금액=그날 하루치 / 미수=선택한 날 포함 이전 전체 누적** — `범일팀 송금액`·`초량팀 송금액` 은 기존처럼 **선택한 그날 하루치(`day === selectedDay`)** 송금 총액이고, `범일팀 미수`·`초량팀 미수` 는 **선택한 날짜 포함 그 이전 모든 날짜(`day <= selectedDay`)** 의 미입금 송금 건 합계(누적)입니다. 입금 확인 완료 · PP 무상 · 금액 미입력 · 숨김 · 미래 날짜는 제외하고 일반 + 추가 항목 + 제니스 + 아파트 세대를 id 당 1회만 집계하며 범일 `w.*` / 초량 `t2.*` 는 완전히 분리합니다(`settleTransferSummaryUpTo`). 계산식(`총 = prev + bt + ct`, `미수 = bu + cu + pr`, `입금(계좌) = 총 − 미수`)은 그대로입니다.
+- **안내 문구** — `[두 팀 값 불러오기]` 설명: `송금액은 선택한 그날 하루치, 미수는 선택한 날 포함 그 이전 전체 미입금(누적)`. 보조 설명: `범일팀 미수`/`초량팀 미수` = `그날까지 아직 안 들어온 전체 금액`, `이월 미수 중 미회수분` = `위 미수에 안 잡힌 수동 이월분만`, 송금액 = `그날 송금 건 금액 (하루치)`.
+- 기존 `v55` 당일 추가 배지 조건 · 전화번호 한 줄 고정 · 지도 핀 번호 배지는 그대로입니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v56` 로 올라갑니다.
+
 ---
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
@@ -892,3 +906,5 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 43. **v53 송금 선택 시 입금자명 팝업 · 버전 배지** — 5-44번. 이름(`payer`·`note`)이 비어 있는 건에서 전체화면 지도·금액 입력 시트의 `송금`을 누르면 `입금자명 입력` 팝업(`#payerPop`)이 열려 그 자리에서 `payer` 를 저장(또는 `건너뛰기`)합니다. 이미 이름이 있거나 `현금`·`카드`면 팝업 없이 즉시 선택만 반영되며, 뒤로가기 1번이면 팝업만 닫힙니다. 헤더 제목 옆 · 로그인 게이트 하단 · 설정 맨 아래에 `<meta name="app-version">` 을 자동으로 읽는 버전 배지를 표시합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v52` → `v53`.
 44. **v54 가져오기 안전장치 · 이중 일일 자동 백업** — 5-45번. 일반 화면 `백업 → 가져오기` 는 **병합 전용 · 기본 현재 팀만**으로 바꾸고 `전체 (통합)`·`덮어쓰기`는 `🔒 관리자 → 비상 전체 가져오기 (덮어쓰기 / 전체)` 로 옮겼습니다(실행 전 빨간 확인 창 `범일팀 N건 · 초량팀 M건이 교체·삭제될 수 있어요`). 업로드 JSON 의 키로 파일 팀을 자동 감지해 반대 팀이 선택돼 있으면 `이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?` 확인 모달로 원탭 전환·취소합니다. 모든 가져오기·자동 백업 복구 직전 현재 상태를 `local.undoBackup` 에 자동 저장하고 `방금 전으로 되돌리기` 로 복원합니다. 앱 실행 시 하루 1회 `local.dailyBackup.<KST 날짜>` 자동 저장(최신 14일 보관 · 지난 스냅샷 자동 삭제), `supabase/daily_backup_setup.sql` 1회 실행으로 Supabase pg_cron 매일 08:00 KST(`0 23 * * *` UTC) 서버 일일 백업(14일 보관 · 자동 삭제 · `list_daily_backups`/`get_daily_backup`/`run_daily_backup`)이 켜지고, `🔒 관리자 → 자동 백업 복구` 에서 `[내 폰]`/`[서버]` 목록 · `복구(전체/범일만/초량만)` · `지금 백업` 을 다룹니다. SQL 미설치여도 조용히 `서버 자동 백업 준비 전 (SQL 1회 실행 필요)` 한 줄 안내. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v53` → `v54`.
 45. **v55 당일 추가 배지 조건 · 카드 전화번호 한 줄 고정 · 지도 선택 핀 강조 + 핀 번호 배지** — 5-46번. 초록 `당일 추가` 배지를 내부 `v.added` 가 아니라 실제 KST 달력 날짜 기준(`isSameDayAdded(v)` — 등록일 `createdAt` 을 KST `YYYY-MM-DD` 로 바꾼 값 == 수거일 `v.day`)으로만 표시합니다(16:20 기점 아님 · `createdAt` 없음/해석 불가 → 숨김 · `Z`/오프셋 ISO 는 KST 변환). 수거 카드 메타 줄 전화번호는 `.meta .phone` + 앞의 `·` 를 `.phonepair` 로 묶어 `white-space:nowrap` 으로 한 줄 고정(검색 `.stel` · 접수/제니스 `.stel.iphone` · 숨김 목록 `.hphone` 도 nowrap). 지도 아래 상세 카드(`#mapNum`) · 전체화면 지도 하단(`#fsNum`)에 선택한 핀 번호를 `#2563EB` 파랑 배지로 표시하고, 선택된 핀은 `#2563EB` 파랑 배경 + 흰 글씨 + 굵은 흰 테두리 + 파랑 링 + 최상단 z-order(카카오 `zIndex` 100 · SVG 마지막 그리기)로 강조합니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v54` → `v55`.
+
+46. **v56 합산 정산 동기화 · 전체 미수 불러오기** — 5-47번. 합산 정산 일별 기록을 팀 스코프 동기화 키 `w.combDay.<YYYY-MM-DD>` / `t2.combDay.<YYYY-MM-DD>`(`{ prev, bt, ct, bu, cu, pr, updatedAt }`)로 저장해 `team_state` 3-way 병합 · JSON 백업 · 내 폰/서버 일일 자동 백업에 자동 포함합니다(추가 SQL 0건 — 기존 RLS 그대로, 범일 계정은 `beomil` 행 `w.combDay.*`, 초량 계정은 `choryang` 행 `t2.combDay.*`). 읽기는 두 팀 키 중 `updatedAt` 최신값 선택 + 옛 `combSettle.day.*` 폴백. `combCanEdit()` 는 72시간 오프라인 잠금만 확인해 다른 팀 화면에서도 수정 · 불러오기 · 초기화 가능(보기 전용 배너 제거). `[두 팀 값 불러오기]` 는 송금액=그날 하루치, 미수=선택한 날 포함 그 이전 전체 미입금 누적(`day <= selectedDay`)으로 바꾸고 안내 문구를 정리했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v55` → `v56`.

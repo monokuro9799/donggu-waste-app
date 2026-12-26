@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v55">
+<meta name="app-version" content="v56">
+<!-- v56: 합산 정산 서버 동기화 + 전체 미수 불러오기 — ① 합산 정산 일별 기록을 팀 스코프 동기화 키 w.combDay.<YYYY-MM-DD> / t2.combDay.<YYYY-MM-DD> ({ prev, bt, ct, bu, cu, pr, updatedAt })로 저장 — team_state 3-way 병합 · JSON 백업 · 내 폰/서버 일일 자동 백업에 자동 포함(추가 SQL 0건 · 기존 team_state RLS 그대로: 범일 계정은 beomil 행 w.combDay.*, 초량 계정은 choryang 행 t2.combDay.* 에 씀) · 읽기는 w.combDay.* 와 t2.combDay.* 중 updatedAt 이 가장 최신인 값 + v55 이전 로컬 키 combSettle.day.* 폴백(첫 저장 시 팀 키로 승격 · v55 호환 로컬 미러도 함께 기록) → 범일·초량 어느 팀 화면·어느 폰에서든 똑같은 합산 정산 숫자 · ② combCanEdit() 는 72시간 오프라인 잠금(fsLockedNow)만 체크 — 다른 팀 화면에서도 입력 · [두 팀 값 불러오기] · [전날 총/전주 미수 가져오기] · [초기화] 가능(보기 전용 배너 제거 · 저장은 내 팀 team_state 행으로 올라가 동기화) · 비우기/초기화는 빈 값 + 새 updatedAt 기록(묘비)으로 다른 팀 옛 기록이 되살아나지 않음 · ③ [두 팀 값 불러오기] — 송금액(범일팀·초량팀)은 선택한 그날 하루치(day === selectedDay) 그대로, 미수(범일팀·초량팀)는 선택한 날짜 포함 그 이전 모든 날짜(day <= selectedDay)의 미입금 송금 건 누적 합계(입금 확인 · PP 무상 · 금액 미입력 · 숨김 · 미래 날짜 제외 · 일반+제니스+추가 항목+아파트 세대 전부 · id 당 1회 · 범일 w.*/초량 t2.* 분리 · settleTransferSummaryUpTo) · ④ 안내 문구 — [두 팀 값 불러오기] 설명(송금액=그날 하루치 · 미수=선택한 날 포함 이전 전체 누적), 범일팀/초량팀 미수 보조 '그날까지 아직 안 들어온 전체 금액', 이월 미수 중 미회수분 보조 '위 미수에 안 잡힌 수동 이월분만' · 계산식(총 = prev + bt + ct · 미수 = bu + cu + pr · 입금(계좌) = 총 − 미수) 그대로 · 서비스 워커 CACHE v56 -->
 <!-- v55: 당일 추가 배지 조건 + 수거 카드 전화번호 한 줄 고정 — ① `당일 추가` 배지(초록)는 이제 **실제 한국 달력 날짜(KST) 기준으로 등록일(createdAt → KST YYYY-MM-DD)과 수거일(v.day)이 정확히 같을 때만** 표시한다(`isSameDayAdded(v)`) — 내부 `v.added`(추가 항목 구분 · 삭제·수정·전화번호 변경·날짜 이동·updateAddedItem)는 절대 바꾸지 않고 그대로 두고 **표시 조건만** 바꿈 · 16:20 전화 접수 마감 기점(receivedDayOf)이 아니라 달력 날짜 비교(수요일에 실제로 들어온 수요일 수거 건 = 당일 추가) · `createdAt` 없음/빈값/해석 불가 → 배지 숨김 · `…Z`/`±HH:MM` 오프셋 ISO 는 절대 시각을 KST(+09:00)로 변환해 비교(예: `2026-12-29T16:00:00Z` = KST `2026-12-30`) · 수거 카드 배지 · 숨김 항목 목록 두 곳 모두 `isSameDayAdded(v)` 사용 · ② 수거 카드 메타 줄의 전화번호(`.meta .phone`)를 `white-space:nowrap` 으로 한 줄 고정해 `010-XXXX-XXXX` 이 `-` 뒤에서 끊기지 않게 함 — 앞의 `·` 구분자도 `.phonepair`(nowrap)로 번호와 한 덩어리로 묶고 이름 앞 `·` 도 `.namepair`(nowrap)로 이름과 묶어 줄 끝에 `·` 만 남지 않게 함(품목은 nowrap 안 함 · 카드 높이·레이아웃 그대로) · 검색 카드 전화 링크(`.stel`) · 접수 카드 전화(`.stel.iphone`) · 숨김 목록 전화(`.hphone`)도 같은 nowrap · ③ 지도 아래 상세 카드(`#mapNum`) · 전체화면 지도 하단(`#fsNum`)에 선택한 핀 번호 배지(`.numbadge` · `#2563EB` 파랑 + 흰 글씨 + 흰 링 · 주소 앞 · `setMapNumBadge` · 지도 위 핀 숫자와 같은 `MAP_PIN_NUM` 현재 정렬 순서 번호 · 제니스/추가 아파트 핀도 번호 일치 · 핀 없는 항목은 숨김) · ④ 선택된 핀 시각적 대비 강화(파랑 A안) — 선택 핀은 `#2563EB` 배경 + 흰 글씨 + 굵은 흰 테두리(3px) + 파랑 링(`.selring`) + 진한 그림자, SVG 오프라인 지도는 선택 핀을 맨 마지막에 그려 겹침에 안 가리고 `.ovpin.sel .pinc`/`.ovaptpin.sel .aptdiamond` 흰 테두리 확대, 카카오 실시간 지도 핀(`.kpin.sel` · `kakaoPinHtml` 파랑/흰색 · CustomOverlay `zIndex` 100) 도 동일 · 서비스 워커 CACHE v55 -->
 <!-- v54: 가져오기 안전장치 + 이중 일일 자동 백업 — ① 일반 백업 시트(헤더 백업) 가져오기는 `병합`만 · 기본값 `현재 팀만 + 병합` (가져오기 대상 칩에서 전체(통합) 제거, 덮어쓰기 버튼 제거) · 전체(통합)·덮어쓰기는 🔒 관리자 → 설정 · 백업 탭의 `비상 전체 가져오기 (덮어쓰기 / 전체)` 섹션에서만(2차 비번 통과 후 · 실행 전 빨간 확인 창 `범일팀 N건 · 초량팀 M건이 교체·삭제될 수 있어요`) · ② 파일 팀 자동 감지 — 업로드 JSON 이 w.*만 / t2.*만인데 반대 팀이 선택돼 있으면 실행하지 않고 `"이 파일은 범일팀 데이터예요. 범일팀으로 바꿔서 병합할까요?"` 확인 모달(원탭 전환 후 병합 / 취소) · 미리보기 빨간 배너 · ③ 모든 가져오기(병합·덮어쓰기·복구)·자동 백업 복구 실행 직전 현재 상태(w.*+t2.*)를 로컬 전용 `local.undoBackup` 에 자동 저장 → 백업 화면 상단 `방금 전으로 되돌리기` 버튼(날짜·시각 · 확인 1회 · 성공 토스트) · ④ 내 폰 일일 자동 백업 — 앱 실행 시 오늘(KST YYYY-MM-DD) 스냅샷이 없으면 1회 자동 저장(빈 상태는 안 만듦) · `local.dailyBackup.<날짜>`(로컬 전용 · w.*/t2.* 아님 → 동기화·백업 제외) · 최신 14일 유지(지난 스냅샷 자동 삭제) · `지금 백업` 수동 버튼 · ⑤ 서버 일일 자동 백업 — `supabase/daily_backup_setup.sql` 1회 실행(SQL Editor) → `public.daily_backups` + `run_daily_backup()`(team_state 스냅샷 · 14일 지난 백업 자동 삭제) + `list_daily_backups()` / `get_daily_backup(p_date)` + pg_cron 매일 08:00 KST(`0 23 * * *` UTC) · ⑥ 🔒 관리자 → 설정 · 백업 → `자동 백업 복구` — [내 폰] / [서버] 날짜 내림차순 목록(`12/25 08:00 · 범일 341 / 초량 31 · 서버`) · 각 `[복구]` → 전체 / 범일만 / 초량만 선택 + 빨간 확인 창 1회(복구 직전 스냅샷 자동 저장) · `지금 백업`(로컬 즉시 + 서버 RPC 시도) · 서버 RPC 미설치(404)면 조용히 한 줄 `서버 자동 백업 준비 전 (SQL 1회 실행 필요)` · 서비스 워커 CACHE v54 -->
 <!-- v53: 송금 선택 시 입금자명 팝업 + 버전 배지 — ① 전체화면 지도([data-fs-pay]) · 금액 입력 시트([data-sheet="priceset"] data-method="transfer") 에서 `송금`을 누를 때 그 건에 이름(payer 또는 note)이 비어 있으면 소형 팝업 `#payerPop`(제목 '입금자명 입력' · 짧은 주소 #payerPopSub · #payerQuickInput · 건너뛰기/저장)을 띄운다 — 이미 이름이 있으면 팝업 없이 기존처럼 즉시 송금 선택만 반영 · 현금/카드는 팝업 없음 · ② 저장 = trim 한 값을 해당 건 payer 로 즉시 저장(item 노트 원본 w.pay.<id>.payer / 추가·접수 w.addedItem.<id>.payer — setItemPayer 그대로 · zenith w.zenithItem.<id>.payer · apt w.aptUnit.<id>.payer · 초량은 physKey 로 t2.* · v.note 불변) + 토스트 '입금자명 저장했어요' · 빈값은 건너뛰기와 동일 · ③ 건너뛰기 = 저장 없이 팝업만 닫고 송금 선택 상태 유지 · ④ 금액 입력 시트에서 저장/건너뛰기 후에도 입력 중이던 금액(#priceInput) · 송금 선택(ui.priceMethod) 그대로 → 저장 버튼만 누르면 됨 · ⑤ v44 뒤로가기 호환 — history 에 {wasteOverlay:'payerpop'} 한 겹을 쌓아 뒤로가기 1번이면 팝업만 닫고 아래 전체화면 지도·금액 시트는 유지(overlayLayerOpen/onOverlayPopState/Reconcile/__wasteHandleBack) · ⑥ 버전 배지 — `<meta name="app-version">` 값을 appVersionText() 로 읽어 헤더 제목 옆 #headVerBadge · 로그인 게이트 하단 #gateVerBadge · 설정 맨 아래 '버전 v53' 에 자동 표시(하드코딩 중복 없음 · 다음 판 자동 반영) · 서비스 워커 CACHE v53 -->
@@ -2216,7 +2217,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v55 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v56 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2324,7 +2325,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v55'; /* v55: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v56'; /* v56: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -8647,6 +8648,46 @@ function settleTransferSummary(startKey) {
 function settleTransferSummaryDay(dayKey) {
   return settleTransferSummaryForDays([parseDayKey(dayKey) ? dayKey : todayKey()]);
 }
+/* v56: 합산 정산 [두 팀 값 불러오기] — 미수 누적용. 현재 읽기 팀(withTeamRead)에서 날짜가 있는 모든 날짜 키를 모은다
+   (기본 항목 날짜는 addedIds · 제니스 zenithIds · 아파트 aptList · 추가 항목/제니스/아파트 메타·세대는 JSON 의 day). */
+function settleDataDayKeysForCum() {
+  var days = {};
+  lsKeys().forEach(function (k) {
+    var m = /^w\.(?:addedIds|zenithIds|aptList)\.(\d{4}-\d{2}-\d{2})$/.exec(k);
+    if (m && parseDayKey(m[1])) { days[m[1]] = 1; return; }
+    var m2 = /^w\.(?:addedItem|zenithItem|aptMeta|aptUnit)\.(.+)$/.exec(k);
+    if (!m2) return;
+    var o = parseJSON(sGet(k));
+    if (o && typeof o.day === 'string' && parseDayKey(o.day)) days[o.day] = 1;
+  });
+  return Object.keys(days);
+}
+/* v56: day <= dayKey(선택 날짜 포함) 모든 날짜의 송금 건 중 미입금 합계 — 입금 확인 · PP 무상 · 금액 미입력 · 숨김/삭제 · 미래 날짜 제외,
+   일반 + 제니스 + 추가 항목 + 아파트 세대 전부, id 당 1회만 집계(v20·v32 규칙 그대로). */
+function settleTransferSummaryUpTo(dayKey) {
+  var sel = parseDayKey(dayKey) ? dayKey : todayKey();
+  var days = settleDataDayKeysForCum().filter(function (d) { return d <= sel; }).sort();
+  var raw = settleTransferItemsForDays(days);
+  var seen = {}, list = [];
+  raw.forEach(function (it) {
+    if (it.id) { if (seen[it.id]) return; seen[it.id] = 1; }
+    list.push(it);
+  });
+  var s = { total: list.length, totalAmt: 0, paid: 0, paidAmt: 0, unpaid: 0, unpaidAmt: 0, excluded: 0, upTo: sel, days: days, items: list };
+  list.forEach(function (it) {
+    s.totalAmt += it.price;
+    if (it.paid) { s.paid++; s.paidAmt += it.price; } else { s.unpaid++; s.unpaidAmt += it.price; }
+  });
+  function countExcluded(v) {
+    if (settlePayKind(v) === 'transfer' && !transferCheckTarget(v)) s.excluded++;
+  }
+  days.forEach(function (day) {
+    intakeEntries(day).forEach(countExcluded);
+    zenithEntries(day).forEach(countExcluded);
+    aptMetasForDay(day).forEach(function (a) { aptUnits(a.id).forEach(countExcluded); });
+  });
+  return s;
+}
 function transferPayerOf(it) { return it.payer || it.note || '입금자 미입력'; }
 function transferShortRangeText(startKey) { /* v50: 이전 주 배너용 짧은 범위 M/D~M/D */
   var s = String(startKey).split('-'), e = String(settleWeekEndOf(startKey)).split('-');
@@ -8785,9 +8826,14 @@ function renderSettleTransfer() {
        · 금요일 = 전주 목요일(-1일)의 현재 총 미수를 그날의 전주 목요일 이월 미수 칸에 넣는다(못 받은 미수만 다음 주로 이월 · 통장 현금은 목요일 마감 0원 리셋).
        · 월~목 = 직전 영업일(월→금 · 화→월 · 수→화 · 목→수)의 총(총 입금돼야 할 금액)을 그날의 전날 총(누적 기준) 칸에 넣는다.
        · 수동 버튼 전용(자동 덮어쓰기 금지) · 직전 날 저장값이 없으면 안내만.
+   - v56: 일별 기록은 팀 스코프 동기화 키 w.combDay.<YYYY-MM-DD> · t2.combDay.<YYYY-MM-DD>(updatedAt 최신값 선택 ·
+     team_state 3-way 병합·백업 자동 포함 · 추가 SQL 0건 · 옛 combSettle.day.<날짜> 는 읽기 폴백 + v55 호환 미러).
+     combCanEdit() 는 72시간 오프라인 잠금만 체크(두 팀 화면 모두 수정 가능) · [두 팀 값 불러오기]는
+     송금액=그날 하루치 · 미수=선택한 날 포함 그 이전 전체 미입금 누적(settleTransferSummaryUpTo).
    - 다른 팀 데이터를 읽을 때는 withTeamRead 로 읽기 기준만 잠깐 바꾼다(팀 전환·cloudPull 없음 · 쓰기 없음). */
 var COMB_SETTLE_PREFIX = 'combSettle.';
-var COMB_DAY_PREFIX = 'combSettle.day.';
+var COMB_DAY_PREFIX = 'combSettle.day.'; /* v56: 옛 로컬 전용 키 — 읽기 폴백 + v55 호환 로컬 미러로만 유지(동기화 원본은 w.combDay.* / t2.combDay.*) */
+var COMB_DAY_SYNC_PREFIX = 'combDay.'; /* v56: 팀 스코프 동기화 키 w.combDay.<YYYY-MM-DD> · t2.combDay.<YYYY-MM-DD> */
 var COMB_FIELDS = ['prev', 'bt', 'ct', 'bu', 'cu', 'pr'];
 var COMB_FIELD_IDS = { prev: 'combPrev', bt: 'combBeomilTransfer', ct: 'combChoryangTransfer', bu: 'combBeomilUnpaid', cu: 'combChoryangUnpaid', pr: 'combPrevRemain' };
 var COMB_WEEKDAY_OFFSETS = [0, 3, 4, 5, 6]; /* 금 · 월 · 화 · 수 · 목 */
@@ -8796,20 +8842,78 @@ var COMB_NOTE = { day: '', html: '', cls: '' };
 
 function combSettleKey(weekStart) { return COMB_SETTLE_PREFIX + weekStart; } /* v33 주별 키 형식 — 읽거나 지우지 않는다 */
 function combDayKey(dayKey) { return COMB_DAY_PREFIX + dayKey; }
+function combDaySyncKey(team, dayKey) { return (team === 'choryang' ? 't2.' : 'w.') + COMB_DAY_SYNC_PREFIX + dayKey; }
 function combSettleNorm(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 9); }
 function combSettleNum(v) { var n = parseInt(combSettleNorm(v), 10); return (isFinite(n) && n > 0) ? n : 0; }
-function combDayHasSaved(dayKey) { return rawGet(combDayKey(dayKey)) !== null; }
-function combDayRead(dayKey) {
-  var o = parseJSON(rawGet(combDayKey(dayKey)));
+/* v56: 합산 정산은 두 팀 공용 — 어느 팀 화면에서 고쳐도 내가 쓸 수 있는 팀의 team_state 행(w.combDay.* / t2.combDay.*)에 올라간다.
+   로그인 전(오프라인 계속)에는 현재 화면의 팀(activeTeam) 키에 로컬 저장. */
+function combDayWriteTeam() {
+  var mt = (typeof myEditableTeam === 'function') ? myEditableTeam() : '';
+  if (mt === 'beomil' || mt === 'choryang') return mt;
+  return activeTeam() === 'choryang' ? 'choryang' : 'beomil';
+}
+function combDayNormFields(o) {
   var out = {};
   COMB_FIELDS.forEach(function (f) { out[f] = combSettleNorm(o && o[f]); });
   return out;
 }
+function combDayAnyField(o) {
+  if (!o) return false;
+  for (var i = 0; i < COMB_FIELDS.length; i++) { if (o[COMB_FIELDS[i]] !== '') return true; }
+  return false;
+}
+function combDayUpdatedAtOf(o) {
+  if (!o) return 0;
+  var v = o.updatedAt;
+  if (typeof v === 'number' && isFinite(v)) return v;
+  if (typeof v === 'string' && v) { var t = Date.parse(v); return isFinite(t) ? t : 0; }
+  return 0;
+}
+/* v56: w.combDay.<날짜> 와 t2.combDay.<날짜> 중 updatedAt 이 가장 최신인 기록을 고른다(같으면 내 팀 우선).
+   두 팀 키가 모두 없을 때만 옛 로컬 키 combSettle.day.<날짜> 로 폴백(v55 이전 기록 보존 · 첫 저장 시 팀 키로 승격). */
+function combDayRecord(dayKey) {
+  var own = combDayWriteTeam();
+  var order = own === 'choryang' ? ['choryang', 'beomil'] : ['beomil', 'choryang'];
+  var best = null;
+  for (var i = 0; i < order.length; i++) {
+    var t = order[i];
+    var o = parseJSON(rawGet(combDaySyncKey(t, dayKey)));
+    if (!o) continue;
+    var at = combDayUpdatedAtOf(o);
+    if (!best || at > best.at) best = { src: t, at: at, vals: combDayNormFields(o) };
+  }
+  if (!best) {
+    var lo = parseJSON(rawGet(combDayKey(dayKey)));
+    if (lo) best = { src: 'legacy', at: 0, vals: combDayNormFields(lo) };
+  }
+  return best;
+}
+function combDayHasSaved(dayKey) {
+  var r = combDayRecord(dayKey);
+  return !!(r && combDayAnyField(r.vals));
+}
+function combDayRead(dayKey) {
+  var r = combDayRecord(dayKey);
+  return r ? r.vals : combDayNormFields(null);
+}
+/* v56: 팀 스코프 키에 { prev, bt, ct, bu, cu, pr, updatedAt } 로 저장 → team_state 동기화 · JSON 백업 · 일일 자동 백업에 자동 포함.
+   비우기 · 초기화도 빈 값 + 새 updatedAt 기록(묘비)으로 남겨 다른 팀 · 다른 폰의 옛 기록이 되살아나지 않게 한다.
+   옛 combSettle.day.<날짜> 키는 v55 호환 로컬 미러로 같이 쓰고(값이 있으면), 비우면 지운다. */
 function combDaySave(dayKey, vals) {
-  var o = {}, any = false;
-  COMB_FIELDS.forEach(function (f) { o[f] = combSettleNorm(vals && vals[f]); if (o[f] !== '') any = true; });
+  var o = combDayNormFields(vals);
+  var any = combDayAnyField(o);
+  var prev = combDayRecord(dayKey);
+  var at = Date.now();
+  if (prev && prev.at && at <= prev.at) at = prev.at + 1;
+  var rec = {};
+  COMB_FIELDS.forEach(function (f) { rec[f] = o[f]; });
+  rec.updatedAt = at;
+  var pk = combDaySyncKey(combDayWriteTeam(), dayKey);
+  rawSet(pk, JSON.stringify(rec));
+  if (typeof noteLocalWrite === 'function') noteLocalWrite(pk); /* v56: 내 팀 team_state 행으로 동기화 예약 */
   if (any) rawSet(combDayKey(dayKey), JSON.stringify(o));
   else rawDel(combDayKey(dayKey));
+  return rec;
 }
 function combSettleRead(weekStart) { /* v33 주별 키 형식 보존(옛 기록) — 화면 계산에는 일별 키만 쓴다 */
   var o = parseJSON(rawGet(combSettleKey(weekStart)));
@@ -8842,11 +8946,12 @@ function comboAccountEqHtml(c) {
 }
 function combLockedMsg() {
   if (typeof fsLockedNow === 'function' && fsLockedNow()) return '72시간 오프라인 잠금 상태예요 · 잠금을 풀면 수정할 수 있어요';
-  return '보기 전용 (다른 팀)이에요 · 수정은 내 팀에서만 할 수 있어요';
+  return '지금은 합산 정산을 수정할 수 없어요';
 }
+/* v56: 합산 정산은 두 팀 공용 — 다른 팀 화면에서도 입력 · 불러오기 · 초기화 가능(저장은 내 팀 team_state 행으로 올라가 양쪽에 동기화).
+   72시간 오프라인 잠금 상태에서만 막는다. */
 function combCanEdit() {
   if (typeof fsLockedNow === 'function' && fsLockedNow()) return false;
-  if (typeof readOnlyBlockedTeam === 'function' && readOnlyBlockedTeam(physKey('w.price.x'))) return false;
   return true;
 }
 function combFieldById(id) {
@@ -8972,19 +9077,19 @@ function combSettleHtml(startKey) {
     + '<button type="button" class="pill combprevbtn" id="combPrevBtn" data-comb-settle="prev" aria-label="' + esc(fullDayLabel(day) + ' ' + prevBtnLabel) + '"' + dis + '>' + esc(prevBtnLabel) + '</button>'
     + '<button type="button" class="pill combresetbtn" id="combResetBtn" data-comb-settle="reset" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 입력 초기화') + '"' + dis + '>초기화</button>'
     + '</div>'
-    + '<p class="combhint" id="combHint">두 팀 값 불러오기 = 선택한 그날 하루치 범일·초량 송금 건에서 송금액·미수를 채워요. 자동 덮어쓰기 없음 · 칸은 직접 고쳐도 돼요 · PP(무상) 제외</p>';
+    + '<p class="combhint" id="combHint">두 팀 값 불러오기 = 송금액은 선택한 그날 하루치, 미수는 선택한 날 포함 그 이전 전체 미입금(누적)으로 채워요. 자동 덮어쓰기 없음 · 칸은 직접 고쳐도 돼요 · PP(무상) 제외</p>';
   if (!editable) html += '<p class="combhint combsettlelock" id="combLockHint">' + esc(combLockedMsg()) + '</p>';
   html += '<div class="combreceipt" id="combReceipt">'
     + '<div class="combsec" id="combSecDeposit"><p class="combsectitle">① 입금돼야 할 금액</p>'
     + combSettleRowHtml('prev', prevFieldLabel, combPrevFieldSub(day), vals.prev, dis)
-    + combSettleRowHtml('bt', '범일팀 송금액', '이 날 송금 건 금액', vals.bt, dis)
-    + combSettleRowHtml('ct', '초량팀 송금액', '이 날 송금 건 금액', vals.ct, dis)
+    + combSettleRowHtml('bt', '범일팀 송금액', '그날 송금 건 금액 (하루치)', vals.bt, dis)
+    + combSettleRowHtml('ct', '초량팀 송금액', '그날 송금 건 금액 (하루치)', vals.ct, dis)
     + '<div class="combresult"><span class="combreslab">총 입금돼야 할 금액</span><span class="combresval" id="combTotalDeposit">' + comboMoneyHtml(c.deposit) + '</span></div>'
     + '<p class="combeq" id="combDepositEq">' + comboDepositEqHtml(c) + '</p></div>'
     + '<div class="combsec" id="combSecUnpaid"><p class="combsectitle">② 현재 총 미수</p>'
-    + combSettleRowHtml('bu', '범일팀 미수', '아직 안 들어온 금액', vals.bu, dis)
-    + combSettleRowHtml('cu', '초량팀 미수', '아직 안 들어온 금액', vals.cu, dis)
-    + combSettleRowHtml('pr', '이월 미수 중 미회수분', '선택 · 아직 안 들어온 금액', vals.pr, dis)
+    + combSettleRowHtml('bu', '범일팀 미수', '그날까지 아직 안 들어온 전체 금액', vals.bu, dis)
+    + combSettleRowHtml('cu', '초량팀 미수', '그날까지 아직 안 들어온 전체 금액', vals.cu, dis)
+    + combSettleRowHtml('pr', '이월 미수 중 미회수분', '위 미수에 안 잡힌 수동 이월분만', vals.pr, dis)
     + '<div class="combresult"><span class="combreslab">현재 총 미수</span><span class="combresval" id="combTotalUnpaid">' + comboUnpaidHtml(c.unpaid) + '</span></div>'
     + '<p class="combeq" id="combUnpaidEq">' + comboUnpaidEqHtml(c) + '</p></div>'
     + '<div class="combsec combfinal" id="combSecAccount"><p class="combsectitle">③ 계좌에 있어야 할 돈</p>'
@@ -9035,6 +9140,13 @@ function combTeamDaySummary(team, dayKey) {
     return { total: s.total, totalAmt: s.totalAmt, paid: s.paid, paidAmt: s.paidAmt, unpaid: s.unpaid, unpaidAmt: s.unpaidAmt, excluded: s.excluded };
   });
 }
+/* v56: 선택한 날짜 포함 그 이전 전체 미입금 (누적) */
+function combTeamUnpaidUpTo(team, dayKey) {
+  return withTeamRead(team, function () {
+    var s = settleTransferSummaryUpTo(dayKey);
+    return { total: s.total, totalAmt: s.totalAmt, paid: s.paid, paidAmt: s.paidAmt, unpaid: s.unpaid, unpaidAmt: s.unpaidAmt, excluded: s.excluded, upTo: s.upTo, days: s.days };
+  });
+}
 function onCombSettleInput(t) {
   var f = combFieldByEl(t); if (!f) return;
   var clean = fmtMoneyInputEl(t); /* v52: 합산 정산 금액 입력도 실시간 천 단위 쉼표 · 저장은 숫자 문자열 */
@@ -9057,30 +9169,32 @@ function combLoadFromTeams(startKey) {
   var day = combSelectedDay(start);
   var hasB = combTeamHasLocal('beomil');
   var hasC = combTeamHasLocal('choryang');
-  var b = combTeamDaySummary('beomil', day);
+  var b = combTeamDaySummary('beomil', day); /* v56: 송금액 = 선택한 그날 하루치(day === selectedDay) */
   var c = combTeamDaySummary('choryang', day);
-  var vals = combDayRead(day); /* 전날(전주) 이월 미수 · 미회수분은 그대로 두고 그날 팀 송금액·미수만 채운다 */
-  if (hasB) { vals.bt = String(b.totalAmt); vals.bu = String(b.unpaidAmt); }
-  if (hasC) { vals.ct = String(c.totalAmt); vals.cu = String(c.unpaidAmt); }
+  var bu = combTeamUnpaidUpTo('beomil', day); /* v56: 미수 = 선택한 날 포함 그 이전 전체 미입금(day <= selectedDay) 누적 */
+  var cu = combTeamUnpaidUpTo('choryang', day);
+  var vals = combDayRead(day); /* 전날(전주) 이월 미수 · 미회수분은 그대로 두고 범일팀·초량팀 송금액(그날)·미수(그날까지 누적)만 채운다 */
+  if (hasB) { vals.bt = String(b.totalAmt); vals.bu = String(bu.unpaidAmt); }
+  if (hasC) { vals.ct = String(c.totalAmt); vals.cu = String(cu.unpaidAmt); }
   combDaySave(day, vals);
   var calc = combSettleCalc(vals);
-  function teamTxt(name, has, s) {
+  function teamTxt(name, has, s, u) {
     if (!has) return name + ' 데이터 없음(이 기기에 없음)';
-    return name + ' ' + s.total + '건 · 송금 ' + won(s.totalAmt) + ' · 미수 ' + won(s.unpaidAmt) + (s.excluded ? ' (금액 미입력 ' + s.excluded + '건 제외)' : '');
+    return name + ' ' + s.total + '건 · 송금(그날) ' + won(s.totalAmt) + ' · 미수(그날까지 누적) ' + u.unpaid + '건 ' + won(u.unpaidAmt) + (u.excluded ? ' (금액 미입력 ' + u.excluded + '건 제외)' : '');
   }
   var warn = (!hasB || !hasC);
   var msg;
   if (!hasB && !hasC) msg = '두 팀 데이터가 이 기기에 없어 불러오지 못했어요';
   else if (!hasB) msg = '불러왔어요 · 범일팀 데이터가 이 기기에 없어 범일팀 칸은 그대로 뒀어요';
   else if (!hasC) msg = '불러왔어요 · 초량팀 데이터가 이 기기에 없어 초량팀 칸은 그대로 뒀어요';
-  else msg = '두 팀 송금액·미수를 불러왔어요 · 직접 고쳐도 돼요';
+  else msg = '두 팀 송금액·누적 미수를 불러왔어요 · 직접 고쳐도 돼요';
   COMB_NOTE.day = day;
   COMB_NOTE.cls = warn ? 'warn' : '';
-  COMB_NOTE.html = '불러오기 결과 (' + esc(fullDayLabel(day)) + ') — ' + teamTxt('범일팀', hasB, b) + ' / ' + teamTxt('초량팀', hasC, c)
+  COMB_NOTE.html = '불러오기 결과 (' + esc(fullDayLabel(day)) + ') — ' + teamTxt('범일팀', hasB, b, bu) + ' / ' + teamTxt('초량팀', hasC, c, cu)
     + (warn ? ' · 다른 팀 데이터가 이 기기에 없으면 그 팀 계정으로 한 번 동기화한 뒤 다시 불러와 주세요' : '');
   renderSettleCombined();
   toast(msg);
-  return { start: start, day: day, vals: vals, calc: calc, beomil: b, choryang: c, hasBeomil: hasB, hasChoryang: hasC, note: COMB_NOTE.html, msg: msg };
+  return { start: start, day: day, vals: vals, calc: calc, beomil: b, choryang: c, beomilUnpaidUpTo: bu, choryangUnpaidUpTo: cu, hasBeomil: hasB, hasChoryang: hasC, note: COMB_NOTE.html, msg: msg };
 }
 /* v34/v36: 직전 영업일 → 그날 첫 번째 칸(prev) (수동 버튼 · 저장값 없으면 안내만)
    v36 주간 누적 규칙 — 금요일: 전주 목요일의 현재 총 미수 → '전주 목요일 이월 미수' · 월~목: 직전 영업일의 총(총 입금돼야 할 금액) → '전날 총 (누적 기준)' */
@@ -9113,7 +9227,7 @@ function combResetSettle(startKey) {
   if (!combCanEdit()) { toast(combLockedMsg()); return false; }
   var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
   var day = combSelectedDay(start);
-  rawDel(combDayKey(day));
+  combDaySave(day, {}); /* v56: 빈 값 + 새 updatedAt(묘비) — 다른 팀·다른 폰의 옛 기록도 지워진 상태로 동기화 · 옛 로컬 키도 지움 */
   if (COMB_NOTE.day === day) { COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; }
   renderSettleCombined();
   toast(fullDayLabel(day) + ' 합산 정산 입력을 초기화했어요');
