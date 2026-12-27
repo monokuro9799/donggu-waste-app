@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v57) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v57", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v58) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v58", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -824,6 +824,22 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-49. 최상단 공지 배너 · 관리자 ON/OFF 토글 (v58)
+
+- **최상단 공지 배너** — 관리자가 공지사항에 `상단 배너로 띄우기`를 켜면 맨 위(`#updateBanner` 바로 아래 · 헤더 바로 위)에 딥블루→블루 그라디언트의 슬림 한 줄 배너가 뜹니다. 앞쪽 `📢 공지` 배지 · 오른쪽 `×` 닫기 버튼이 있고, 문구는 `textContent` 로만 채워 사용자가 적은 문구가 HTML 로 해석되지 않습니다(XSS 0).
+- **자동 마키(짧으면 고정 · 길면 천천히 흐르게)** — 배너 문구의 실제 렌더 너비와 컨테이너 너비를 재어 한 줄에 들어오면 고정 표시하고, 넘치면 왼쪽으로 천천히 흐르는 무한 마키(약 42px/s · 글자 길이에 비례한 재생 시간 · 반복 사이 48px 여백)로 바뀝니다. 마우스·터치 포커스를 올리면 잠시 멈추고, `prefers-reduced-motion: reduce` 에서는 흐르지 않습니다. 창 크기 변경(`resize` · `ResizeObserver`) · 큰 글씨 모드 토글 때마다 다시 측정합니다.
+- **배너 탭 → 공지 상세** — 배너 본문을 누르면 게시판 시트가 열리며 그 공지 상세로 바로 이동합니다.
+- **`×` 로 닫기(그 공지 버전만)** — 닫으면 그 공지의 버전(`id|updated_at`)만 기기 로컬 `w.cfg.noticeBannerClosed.<uid>` 에 기록해 숨깁니다. 새 공지가 배너로 올라오거나 같은 공지를 수정(`updated_at` 변경)하면 자동으로 다시 뜹니다. 계정별 독립 · 클라우드 동기화/백업 제외 · 로그아웃·원격 와이프 시 `boardResetState` 가 배너 상태와 DOM 을 숨깁니다.
+- **여러 공지에 켜져 있으면 최신 1건** — `updated_at`(없으면 `created_at`)이 가장 최신인 공지 1건만 표시합니다.
+- **저장 방식(추가 SQL 0건)** — 기존 `board_posts` 공지의 `body` 맨 끝에 ASCII 마커 `[[TOPBANNER:1]]`(문구 없음) 또는 `[[TOPBANNER:1|배너 문구]]` 를 붙여 ON/OFF 와 문구를 저장합니다. 화면 표시·수정 폼·상세 보기에서는 마커를 떼어내 본문에 절대 노출하지 않으며, `is_notice = true` 수정은 기존 RLS(`board_is_admin`) 그대로라 관리자만 켜고 끌 수 있습니다. 일반글(`is_notice = false`)은 마커가 있어도 배너로 띄우지 않습니다. 배너 문구는 최대 100자이며 `[`·`]`·줄바꿈은 공백으로 정리됩니다.
+- **관리자 공지 작성/수정 폼** — `공지사항으로 고정` 을 체크하면 `댓글 허용` 아래에 `📢 상단 배너로 띄우기` 토글이 나타나고, 켜면 `배너 문구 (선택)` 한 줄 입력칸(비워 두면 공지 제목을 그대로 사용 · 안내 플레이스홀더)이 보입니다. 공지 체크를 끄면 배너 줄과 문구 칸이 숨겨지고 저장 시 마커가 제거됩니다.
+- **공지 상세의 원탭 토글(관리자 전용)** — 수정 폼을 열지 않고도 상세 하단 **`배너 켜기` / `배너 끄기`** 버튼으로 그 공지의 `body` 마커만 PATCH 해 즉시 상단 배너를 바꾸고 토스트로 안내합니다(`상단 배너를 켰어요` / `상단 배너를 껐어요`). 일반글·비관리자는 차단됩니다.
+- **게시판 목록 `상단` 배지** — 배너가 켜진 공지에는 `공지` 배지 옆에 작은 파란 `상단` 배지가 붙고, 상세 헤더에도 표시됩니다.
+- **첫 화면 반영** — 로그인·포그라운드 복귀(`boardRefreshBadge`) 때 `is_notice=eq.true` 공지의 `id,title,body,updated_at,created_at` 만 가벼운 GET 1회로 추가로 받아 최신 배너를 첫 화면부터 표시합니다(게시판을 열면 전체 목록으로도 갱신).
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v58` 로 올라갑니다.
+
+---
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -926,3 +942,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 46. **v56 합산 정산 동기화 · 전체 미수 불러오기** — 5-47번. 합산 정산 일별 기록을 팀 스코프 동기화 키 `w.combDay.<YYYY-MM-DD>` / `t2.combDay.<YYYY-MM-DD>`(`{ prev, bt, ct, bu, cu, pr, updatedAt }`)로 저장해 `team_state` 3-way 병합 · JSON 백업 · 내 폰/서버 일일 자동 백업에 자동 포함합니다(추가 SQL 0건 — 기존 RLS 그대로, 범일 계정은 `beomil` 행 `w.combDay.*`, 초량 계정은 `choryang` 행 `t2.combDay.*`). 읽기는 두 팀 키 중 `updatedAt` 최신값 선택 + 옛 `combSettle.day.*` 폴백. `combCanEdit()` 는 72시간 오프라인 잠금만 확인해 다른 팀 화면에서도 수정 · 불러오기 · 초기화 가능(보기 전용 배너 제거). `[두 팀 값 불러오기]` 는 송금액=그날 하루치, 미수=선택한 날 포함 그 이전 전체 미입금 누적(`day <= selectedDay`)으로 바꾸고 안내 문구를 정리했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v55` → `v56`.
 47. **v57 실화면 점검 8건 일괄 수정** — 5-48번. ① 누락된 SVG symbol 3종(`#glyph-check` · `#glyph-chevron-down` · `#glyph-plus`) 추가로 완료 체크 ✓ · 태그/상태 ▾ · 직접 추가 + 아이콘 정상 표시 ② 전체화면 실시간 지도(`.fswrap.live`)에서 `© OpenStreetMap` 숨김 ③ 411~439px(실기기 412dp)에서도 수거 카드 보조 버튼 5개가 한 줄(총 2줄)에 들어가도록 여백 축소 + `white-space:nowrap` ④ 접수 탭 문자 카드 `문의 0` 중복 제거(접수 N / [−] 문의 N [+]) · 버튼 줄 하단 정렬로 전화·문자 카드 높이 균형 ⑤ 정산 → 합산 서브탭의 다른 팀 화면 상단 배너를 중립 안내(`두 팀 공용 · 저장은 내 팀으로 동기화돼요`)로 변경(요약·송금·신고서·수거·접수는 보기 전용 경고 유지) ⑥ 지도 아래 3줄 안내문 → 기본 한 줄 + `도움말 ?` 토글(`w.cfg.mapHintOpen`) ⑦ 카카오 실시간 지도 겹치는 핀 결정적 나선형 최대 14px 펼침(선택 핀 고정 · zIndex 100 · idle 재계산 · 15m 이내 근접 좌표 보정 헬퍼 · 오프라인 SVG 는 relaxPositions 그대로) ⑧ 전체화면 지도 `수거 체크` 미체크 상태에 또렷한 테두리 + 빈 체크박스 아이콘(완료 시 초록 강조 유지). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v56` → `v57`.
+48. **v58 최상단 공지 배너(자동 마키) · 관리자 ON/OFF 토글** — 5-49번. 공지(`is_notice=true`) `body` 끝 ASCII 마커 `[[TOPBANNER:1]]` / `[[TOPBANNER:1|배너 문구]]` 로 배너 ON/OFF·문구를 저장하고(추가 SQL 0건 · `board_posts` RLS 그대로 · 화면·폼·상세에 마커 미노출), 맨 위(`#updateBanner` 아래 · 헤더 위)에 슬림 배너를 띄웁니다. 문구가 짧으면 고정, 넘치면 왼쪽으로 천천히 흐르는 자동 마키(약 42px/s · 길이 비례 · hover/focus 일시정지 · reduced-motion 존중 · resize/ResizeObserver/큰 글씨 재측정) · 배너 탭 → 공지 상세 · `×` → 그 버전(`id|updated_at`)만 기기 로컬 `w.cfg.noticeBannerClosed.<uid>` 에 기록해 숨김(수정·새 공지면 자동 재표시 · 계정별 독립) · 여러 공지면 최신 1건. 관리자 작성/수정 폼 `📢 상단 배너로 띄우기` 토글 + `배너 문구 (선택)` 입력, 공지 상세 [배너 켜기/끄기] 원탭 버튼, 목록 `상단` 배지. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v57` → `v58`.

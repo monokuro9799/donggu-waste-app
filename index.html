@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v57">
+<meta name="app-version" content="v58">
+<!-- v58: 최상단 공지 배너(자동 마키) + 관리자 공지 ON/OFF 토글 — ① 추가 SQL 0건: 공지(is_notice=true) body 맨 끝 ASCII 마커 [[TOPBANNER:1]] / [[TOPBANNER:1|배너 문구]] 로 ON/OFF·문구 저장(표시·수정 폼·상세에서는 마커를 떼어 본문에 절대 미노출 · is_notice=true 수정은 기존 board_posts RLS(board_is_admin) 그대로라 관리자만 조작 가능) · ② 최상단 배너는 #updateBanner 바로 아래 / <header class="head"> 바로 위(사용자 캡처의 파란 자리) — 딥블루→블루 그라디언트 슬림 한 줄 · 앞쪽 `📢 공지` 배지 · 오른쪽 × 닫기 · 문구는 textContent 로만 채워 XSS 0 · ③ 자동 마키: 실제 렌더 너비(#noticeBannerText getBoundingClientRect)와 컨테이너(#noticeBannerView clientWidth)를 재어 짧으면 고정, 넘치면 왼쪽으로 천천히 무한 마키(약 42px/s · 길이 비례 duration · 두 바퀴 사이 48px · hover/focus 시 일시정지 · prefers-reduced-motion:reduce 존중 · resize/ResizeObserver/큰 글씨 토글 때 재측정) · ④ 배너 본문 탭 → openBoard(id) 로 해당 공지 상세 바로 열기 · × → 그 공지 버전(`id|updated_at`)만 w.cfg.noticeBannerClosed.<uid> 에 기록해 숨김(새 공지·수정 시 자동 재표시 · 계정별 독립 · 클라우드/백업 제외 · 로그아웃·원격 와이프 시 boardResetState 가 숨김) · ⑤ 여러 공지에 켜져 있으면 updated_at(없으면 created_at) 최신 1건만 표시 · ⑥ 관리자 공지 작성/수정 폼: `공지사항으로 고정` 체크 시 `📢 상단 배너로 띄우기` 토글 + `배너 문구 (선택)` 한 줄 입력(비워 두면 제목 폴백, maxlength 100) · ⑦ 공지 상세(관리자): `배너 켜기` / `배너 끄기` 원탭 버튼(마커만 PATCH · 즉시 상단 배너 반영 + 토스트) · ⑧ 게시판 목록의 배너 공지에 `공지` 옆 작은 `상단` 배지 + 상세 헤더에도 표시 · ⑨ 로그인/포그라운드 복귀(boardRefreshBadge) 시 is_notice=eq.true 공지의 id,title,body,updated_at,created_at 만 가벼운 GET 1회 추가로 첫 화면부터 배너 표시
 <!-- v57: 실화면 점검 8건 일괄 수정 — ① 누락됐던 SVG symbol 3종(#glyph-check · #glyph-chevron-down · #glyph-plus) 추가로 완료 체크 ✓ · 태그/상태 ▾ · 직접 추가 + 아이콘 정상 표시 · ② 전체화면 실시간 지도(.fswrap.live)에서 © OpenStreetMap 문구 숨김(오프라인 지도는 그대로 표시) · ③ 411~439px(실기기 412dp 등)에서도 수거 카드 보조 버튼 5개(상태·지도·복사·메모·수정)가 한 줄(총 2줄)에 들어가도록 여백 축소 + 줄바꿈 방지 · 360~410px 기존 2줄 유지 · ④ 접수 탭 문자 카드의 중복 문의 0 제거(접수 N · [−] 문의 N [+]) + 버튼 줄 하단 정렬로 전화·문자 카드 높이 균형 · ⑤ 정산 → 합산 서브탭(다른 팀 화면)에서 상단 #readonlyBar 를 중립 안내(두 팀 공용 · 저장은 내 팀으로 동기화돼요)로 변경 — 요약·송금·신고서·수거·접수는 기존 보기 전용 경고 유지 · ⑥ 지도 아래 3줄 안내문 → 기본 한 줄 + [도움말 ?] 토글(펼침 상태 w.cfg.mapHintOpen 로 기억) · ⑦ 지도 밀집 핀 가독성 — 오프라인 SVG 는 relaxPositions 그대로, 카카오 실시간 지도(인라인·전체화면)는 화면에서 겹치는 핀을 결정적 나선형으로 최대 12px 소폭 펼침(선택 핀은 고정 · zIndex 100 · idle 때 재계산) + 15m 이내 근접 좌표 보정 헬퍼 · ⑧ 전체화면 지도 [수거 체크] 미체크 상태에 또렷한 테두리 + 빈 체크박스 아이콘(완료 시 초록 강조 유지) · 서비스 워커 CACHE v57 -->
 <!-- v56: 합산 정산 서버 동기화 + 전체 미수 불러오기 — ① 합산 정산 일별 기록을 팀 스코프 동기화 키 w.combDay.<YYYY-MM-DD> / t2.combDay.<YYYY-MM-DD> ({ prev, bt, ct, bu, cu, pr, updatedAt })로 저장 — team_state 3-way 병합 · JSON 백업 · 내 폰/서버 일일 자동 백업에 자동 포함(추가 SQL 0건 · 기존 team_state RLS 그대로: 범일 계정은 beomil 행 w.combDay.*, 초량 계정은 choryang 행 t2.combDay.* 에 씀) · 읽기는 w.combDay.* 와 t2.combDay.* 중 updatedAt 이 가장 최신인 값 + v55 이전 로컬 키 combSettle.day.* 폴백(첫 저장 시 팀 키로 승격 · v55 호환 로컬 미러도 함께 기록) → 범일·초량 어느 팀 화면·어느 폰에서든 똑같은 합산 정산 숫자 · ② combCanEdit() 는 72시간 오프라인 잠금(fsLockedNow)만 체크 — 다른 팀 화면에서도 입력 · [두 팀 값 불러오기] · [전날 총/전주 미수 가져오기] · [초기화] 가능(보기 전용 배너 제거 · 저장은 내 팀 team_state 행으로 올라가 동기화) · 비우기/초기화는 빈 값 + 새 updatedAt 기록(묘비)으로 다른 팀 옛 기록이 되살아나지 않음 · ③ [두 팀 값 불러오기] — 송금액(범일팀·초량팀)은 선택한 그날 하루치(day === selectedDay) 그대로, 미수(범일팀·초량팀)는 선택한 날짜 포함 그 이전 모든 날짜(day <= selectedDay)의 미입금 송금 건 누적 합계(입금 확인 · PP 무상 · 금액 미입력 · 숨김 · 미래 날짜 제외 · 일반+제니스+추가 항목+아파트 세대 전부 · id 당 1회 · 범일 w.*/초량 t2.* 분리 · settleTransferSummaryUpTo) · ④ 안내 문구 — [두 팀 값 불러오기] 설명(송금액=그날 하루치 · 미수=선택한 날 포함 이전 전체 누적), 범일팀/초량팀 미수 보조 '그날까지 아직 안 들어온 전체 금액', 이월 미수 중 미회수분 보조 '위 미수에 안 잡힌 수동 이월분만' · 계산식(총 = prev + bt + ct · 미수 = bu + cu + pr · 입금(계좌) = 총 − 미수) 그대로 · 서비스 워커 CACHE v56 -->
 <!-- v55: 당일 추가 배지 조건 + 수거 카드 전화번호 한 줄 고정 — ① `당일 추가` 배지(초록)는 이제 **실제 한국 달력 날짜(KST) 기준으로 등록일(createdAt → KST YYYY-MM-DD)과 수거일(v.day)이 정확히 같을 때만** 표시한다(`isSameDayAdded(v)`) — 내부 `v.added`(추가 항목 구분 · 삭제·수정·전화번호 변경·날짜 이동·updateAddedItem)는 절대 바꾸지 않고 그대로 두고 **표시 조건만** 바꿈 · 16:20 전화 접수 마감 기점(receivedDayOf)이 아니라 달력 날짜 비교(수요일에 실제로 들어온 수요일 수거 건 = 당일 추가) · `createdAt` 없음/빈값/해석 불가 → 배지 숨김 · `…Z`/`±HH:MM` 오프셋 ISO 는 절대 시각을 KST(+09:00)로 변환해 비교(예: `2026-12-29T16:00:00Z` = KST `2026-12-30`) · 수거 카드 배지 · 숨김 항목 목록 두 곳 모두 `isSameDayAdded(v)` 사용 · ② 수거 카드 메타 줄의 전화번호(`.meta .phone`)를 `white-space:nowrap` 으로 한 줄 고정해 `010-XXXX-XXXX` 이 `-` 뒤에서 끊기지 않게 함 — 앞의 `·` 구분자도 `.phonepair`(nowrap)로 번호와 한 덩어리로 묶고 이름 앞 `·` 도 `.namepair`(nowrap)로 이름과 묶어 줄 끝에 `·` 만 남지 않게 함(품목은 nowrap 안 함 · 카드 높이·레이아웃 그대로) · 검색 카드 전화 링크(`.stel`) · 접수 카드 전화(`.stel.iphone`) · 숨김 목록 전화(`.hphone`)도 같은 nowrap · ③ 지도 아래 상세 카드(`#mapNum`) · 전체화면 지도 하단(`#fsNum`)에 선택한 핀 번호 배지(`.numbadge` · `#2563EB` 파랑 + 흰 글씨 + 흰 링 · 주소 앞 · `setMapNumBadge` · 지도 위 핀 숫자와 같은 `MAP_PIN_NUM` 현재 정렬 순서 번호 · 제니스/추가 아파트 핀도 번호 일치 · 핀 없는 항목은 숨김) · ④ 선택된 핀 시각적 대비 강화(파랑 A안) — 선택 핀은 `#2563EB` 배경 + 흰 글씨 + 굵은 흰 테두리(3px) + 파랑 링(`.selring`) + 진한 그림자, SVG 오프라인 지도는 선택 핀을 맨 마지막에 그려 겹침에 안 가리고 `.ovpin.sel .pinc`/`.ovaptpin.sel .aptdiamond` 흰 테두리 확대, 카카오 실시간 지도 핀(`.kpin.sel` · `kakaoPinHtml` 파랑/흰색 · CustomOverlay `zIndex` 100) 도 동일 · 서비스 워커 CACHE v55 -->
@@ -1915,6 +1916,34 @@
   }
   html.large-text .bposttitle,html.large-text .bdetailbody,html.large-text .bcommentbody,html.large-text .boardcheck{font-size:16.5px;}
   html.large-text .bpostmeta,html.large-text .bdetailmeta,html.large-text .bcommentmeta{font-size:14px;}
+  /* v58: 최상단 공지 배너 — 짧으면 고정 · 길면 천천히 흐르는 자동 마키 */
+  .noticebanner{display:flex;align-items:stretch;gap:2px;margin:0 0 8px;padding:0;border-radius:14px;min-width:0;max-width:100%;background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 100%);color:#FFFFFF;box-shadow:0 2px 10px rgb(37 99 235 / .22);overflow:hidden;}
+  .noticebanner[hidden]{display:none;}
+  .nbopen{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 2px 6px 10px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+  .nbbadge{flex:none;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:rgb(255 255 255 / .2);color:#FFFFFF;font-size:11px;font-weight:800;line-height:1.5;white-space:nowrap;letter-spacing:-0.01em;}
+  .nbview{position:relative;flex:1 1 auto;min-width:0;overflow:hidden;display:block;}
+  .nbtrack{display:inline-flex;align-items:center;max-width:none;white-space:nowrap;will-change:transform;vertical-align:top;}
+  .nbchunk{flex:none;display:inline-block;white-space:nowrap;padding-right:48px;}
+  .nbdup{display:none;}
+  .nbtext{display:inline-block;font-size:13px;font-weight:700;line-height:1.35;letter-spacing:-0.01em;white-space:nowrap;}
+  .noticebanner.flowing .nbdup{display:inline-block;}
+  .noticebanner.flowing .nbtrack{animation:nbmarquee var(--nb-dur,12s) linear infinite;}
+  .noticebanner.flowing:hover .nbtrack,.noticebanner.flowing:focus-within .nbtrack{animation-play-state:paused;}
+  .nbclose{flex:none;width:38px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:rgb(255 255 255 / .92);font:inherit;font-size:20px;font-weight:700;line-height:1;cursor:pointer;padding:0;}
+  .nbclose:active{background:rgb(255 255 255 / .16);}
+  @keyframes nbmarquee{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+  @media (prefers-reduced-motion: reduce){ .noticebanner.flowing .nbtrack{animation:none;} }
+  html.large-text .nbtext{font-size:16px;}
+  html.large-text .nbbadge{font-size:13px;padding:3px 9px;}
+  html.large-text .nbopen{min-height:48px;}
+  html.large-text .nbclose{width:44px;min-height:48px;font-size:23px;}
+  /* v58: 게시판 — `상단` 배지 · 관리자 [배너 켜기/끄기] 버튼 · 배너 문구 입력칸 */
+  .bnotice.btop{background:#2563EB;}
+  .sbtn.nbbtntoggle.on{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1.5px #93C5FD;}
+  @media (prefers-color-scheme: dark){ .sbtn.nbbtntoggle.on{background:#1E2A44;color:#93C5FD;box-shadow:inset 0 0 0 1.5px #3B5078;} }
+  .boardbannerfield{margin:0;}
+  .boardbannerfield[hidden]{display:none;}
+  html.large-text .boardbannerfield input{font-size:18px;}
 
   /* v37: 버튼 눌림 애니메이션 — 순수 CSS (JS/라이브러리 없음) */
   .pill,.btn,.btn-add,.btn-note,.sbtn,.ztab,.zgchip,.ssub,.wday,.rowact button,.nav button,.settlesubtab,.iday,.iweeknav,.modebtn,.headbtn,.payfilterchip,.tfchip,.combdayrow,.settlealert,.settleweekbtn,.combacts .pill,.switchrow,.updatebtn,.iaddr,.btn-intake-add,.zdong,.zhobtn,.zdonebtn,.editbtn,.zdeltn,.zaddbtn,.aptaddbtn,.aaddbtn,.seg button,.tagchip,.feechip,.teamopt,.teamchip,.tcheck{transition:transform .08s ease, opacity .08s ease;}
@@ -1955,6 +1984,19 @@
 </defs></svg>
 <div class="wrap">
   <div class="updatebar" id="updateBanner" role="status" hidden><span id="updateBannerText">새 버전이 있어요</span><button type="button" class="updatebtn" id="updateReloadBtn" data-version-reload="1">지금 새로고침</button></div>
+  <!-- v58: 최상단 공지 배너 — 관리자가 공지에 `상단 배너로 띄우기`를 켜면 맨 위에 표시(짧으면 고정 · 길면 천천히 흐르는 자동 마키) · 본문 탭 → 공지 상세 · × → 이 버전만 닫기(w.cfg.noticeBannerClosed.<uid>) -->
+  <div class="noticebanner" id="noticeBanner" role="region" aria-label="상단 공지 배너" hidden>
+    <button type="button" class="nbopen" id="noticeBannerOpen" data-notice-banner-open="1">
+      <span class="nbbadge" aria-hidden="true">📢 공지</span>
+      <span class="nbview" id="noticeBannerView">
+        <span class="nbtrack" id="noticeBannerTrack">
+          <span class="nbchunk"><span class="nbtext" id="noticeBannerText"></span></span>
+          <span class="nbchunk nbdup" id="noticeBannerDup" aria-hidden="true"><span class="nbtext" id="noticeBannerText2"></span></span>
+        </span>
+      </span>
+    </button>
+    <button type="button" class="nbclose" id="noticeBannerClose" data-notice-banner-close="1" aria-label="이 공지 배너 닫기">×</button>
+  </div>
   <header class="head">
     <div class="headleft">
       <button type="button" class="teamswitch" id="teamBtn" data-teamtoggle="1" aria-haspopup="menu" aria-expanded="false" aria-controls="teamDrop" aria-label="팀 변경 (현재 범일팀)"><span id="teamBtnLabel">범일팀</span><span class="caret" aria-hidden="true">▾</span></button>
@@ -2257,7 +2299,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v57 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v58 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2365,7 +2407,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v57'; /* v57: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v58'; /* v58: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -16241,6 +16283,7 @@ function applyLargeText() {
     if (de.classList) { if (on) de.classList.add('large-text'); else de.classList.remove('large-text'); }
     if (de.setAttribute) de.setAttribute('data-large-text', on ? '1' : '0');
   }
+  try { layoutNoticeBanner(); } catch (eLT) {} /* v58: 글씨 크기 변경 → 상단 공지 배너 마키 다시 측정 */
   return on;
 }
 function setLargeText(on) {
@@ -16459,11 +16502,21 @@ function openFeeSheet() {
 var CFG_BOARD_READS = 'w.cfg.boardReads.';   /* + uid → JSON [post_id, ...] 기기 로컬 캐시 (w.cfg.* → 클라우드·백업 제외) */
 var CFG_BOARD_UNREAD = 'w.cfg.boardUnread.'; /* + uid → 마지막으로 확인한 안 읽은 글 개수 (즉시 표시용 캐시) */
 var BOARD_SETUP_MSG = 'DB 설정 필요 (board_setup.sql 1회 실행)';
+/* v58: 최상단 공지 배너 — 추가 SQL 0건. 공지(is_notice=true) body 맨 끝에 ASCII 마커를 붙여 ON/OFF 를 표현한다.
+   · 마커: [[TOPBANNER:1]] (문구 없음 → 공지 제목 사용) 또는 [[TOPBANNER:1|배너 문구]]
+   · 표시·수정 폼·상세에서는 boardBannerSplitBody().body 로 마커를 떼어내 본문에 절대 노출하지 않는다
+   · 일반글(is_notice=false)은 마커가 있어도 배너로 띄우지 않는다 */
+var CFG_NOTICE_BANNER = 'w.cfg.noticeBannerClosed.'; /* + uid → 마지막으로 닫은 배너 버전('id|updated_at') 기기 로컬 */
+var BOARD_BANNER_TAG = '[[TOPBANNER:1';
+var BOARD_BANNER_MAX = 100;
+var BOARD_BANNER_SPEED = 42;  /* 자동 마키 속도 px/s (35~55 범위) */
+var BOARD_BANNER_GAP = 48;    /* 한 바퀴 사이 여백 px */
 var BOARD = {
   open: false, view: 'list', detailId: null, editId: null,
   posts: [], meta: [], comments: {}, reads: {}, isAdmin: null,
   loaded: false, loading: false, busy: false, error: '', setup: false, noLogin: false,
-  form: { notice: false, allowComments: true }
+  banners: [], bannerPost: null, bannerFlow: false,
+  form: { notice: false, allowComments: true, banner: false, bannerText: '' }
 };
 function boardSession() {
   var sess = syncSession();
@@ -16587,12 +16640,181 @@ function renderBoardBadge(n) {
   }
   if (btn && btn.setAttribute) btn.setAttribute('aria-label', cnt > 0 ? ('게시판 · 안 읽은 글 ' + cnt + '개') : '게시판');
 }
+/* ---------------- v58: 최상단 공지 배너 (마커 파싱 · 최신 1건 선택 · 닫기 기록 · 자동 마키 레이아웃) ---------------- */
+function boardBannerCleanText(t) {
+  var s = String(t == null ? '' : t);
+  s = s.replace(/[\[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (s.length > BOARD_BANNER_MAX) s = s.slice(0, BOARD_BANNER_MAX).trim();
+  return s;
+}
+function boardBannerSplitBody(body) {
+  /* body 맨 끝의 마커 1개만 인정 → { on, text, body(마커 제거 본문) }. 중간에 같은 문자열이 있으면 일반 텍스트로 보존 */
+  var raw = String(body == null ? '' : body);
+  var out = { on: false, text: '', body: raw };
+  var idx = raw.lastIndexOf(BOARD_BANNER_TAG);
+  if (idx < 0) return out;
+  var m = /^\[\[TOPBANNER:1(?:\|([^\]\r\n]*))?\]\][ \t]*(?:\r?\n)?$/.exec(raw.slice(idx));
+  if (!m) return out;
+  out.on = true;
+  out.text = boardBannerCleanText(m[1] || '');
+  out.body = raw.slice(0, idx).replace(/(?:[ \t]*\r?\n)+[ \t]*$/, '').replace(/[ \t]+$/, '');
+  return out;
+}
+function boardBodySetBanner(body, on, text) {
+  /* 마커 제거 후 원하는 상태로 다시 붙인다 — body 줄바꿈은 그대로 보존 */
+  var base = boardBannerSplitBody(body).body;
+  if (!on) return base;
+  var t = boardBannerCleanText(text);
+  return base + '\n\n[[TOPBANNER:1' + (t ? '|' + t : '') + ']]';
+}
+function boardBannerVersion(post) {
+  return String((post && post.id) || '') + '|' + String((post && (post.updated_at || post.created_at)) || '');
+}
+function boardPostBanner(post) {
+  /* 공지 + 마커 ON 일 때만 배너 후보. 문구가 비면 공지 제목으로 폴백. 일반글은 절대 배너 불가 */
+  if (!post || post.is_notice !== true) return null;
+  var sp = boardBannerSplitBody(post.body || '');
+  if (!sp.on) return null;
+  var title = String(post.title || '').replace(/\s+/g, ' ').trim();
+  var text = sp.text || title;
+  if (!text) return null;
+  return { id: String(post.id), text: text, custom: !!sp.text, version: boardBannerVersion(post), updatedAt: String(post.updated_at || post.created_at || ''), post: post };
+}
+function boardPickBanner(posts) {
+  /* 배너가 켜진 공지 여러 건이면 updated_at(없으면 created_at) 최신 1건만 (동시각이면 created_at → id 사전순) */
+  var list = posts || [], best = null, bestU = -1, bestC = -1;
+  for (var i = 0; i < list.length; i++) {
+    var b = boardPostBanner(list[i]);
+    if (!b) continue;
+    var u = Date.parse(String(list[i].updated_at || list[i].created_at || '')) || 0;
+    var c = Date.parse(String(list[i].created_at || '')) || 0;
+    if (!best || u > bestU || (u === bestU && (c > bestC || (c === bestC && String(b.id) > String(best.id))))) {
+      best = b; bestU = u; bestC = c;
+    }
+  }
+  return best;
+}
+function boardBannersFromPosts(posts) {
+  var out = [];
+  for (var i = 0; i < (posts || []).length; i++) { if (posts[i] && posts[i].is_notice === true) out.push(posts[i]); }
+  return out;
+}
+function boardBannerClosedKey(uid) { return CFG_NOTICE_BANNER + String(uid || ''); }
+function boardBannerIsClosed(uid, version) {
+  if (!version) return false;
+  return String(rawGet(boardBannerClosedKey(uid)) || '') === String(version);
+}
+function boardBannerVisible() {
+  var sess = boardSession();
+  if (!sess) return null;
+  var b = boardPickBanner(BOARD.banners);
+  if (!b) return null;
+  if (boardBannerIsClosed(String(sess.user_id), b.version)) return null;
+  return b;
+}
+function boardBannerDomText(el, txt) {
+  if (el) el.textContent = txt; /* v58: textContent 만 사용 — 사용자 입력 문구를 HTML 로 해석하지 않는다(XSS 0) */
+}
+function layoutNoticeBanner() {
+  /* 짧으면 고정(textW <= viewW) · 넘치면 왼쪽으로 흐르는 무한 마키(속도 BOARD_BANNER_SPEED px/s · 길이 비례) */
+  var el = $('noticeBanner');
+  if (!el || el.hidden) { BOARD.bannerFlow = false; return { flow: false, textW: 0, viewW: 0, dur: 0 }; }
+  var view = $('noticeBannerView'), tx = $('noticeBannerText');
+  if (!view || !tx) { BOARD.bannerFlow = false; return { flow: false, textW: 0, viewW: 0, dur: 0 }; }
+  var textW = 0, viewW = 0;
+  try {
+    if (typeof tx.getBoundingClientRect === 'function') { var r = tx.getBoundingClientRect(); textW = (r && r.width) || 0; }
+    if (!textW && tx.scrollWidth) textW = tx.scrollWidth;
+    viewW = view.clientWidth || 0;
+  } catch (e) { textW = 0; viewW = 0; }
+  var flow = (textW > 0 && viewW > 0 && textW > viewW + 0.5);
+  BOARD.bannerFlow = flow;
+  if (flow) {
+    el.classList.add('flowing');
+    var dist = Math.round(textW + BOARD_BANNER_GAP);
+    var dur = Math.max(4, Math.round((dist / BOARD_BANNER_SPEED) * 10) / 10);
+    try {
+      if (el.style && typeof el.style.setProperty === 'function') el.style.setProperty('--nb-dur', dur + 's');
+      else if (el.style) el.style['--nb-dur'] = dur + 's';
+    } catch (e2) {}
+    return { flow: true, textW: Math.round(textW), viewW: viewW, dur: dur };
+  }
+  el.classList.remove('flowing');
+  try {
+    if (el.style && typeof el.style.removeProperty === 'function') el.style.removeProperty('--nb-dur');
+    else if (el.style) { delete el.style['--nb-dur']; }
+  } catch (e3) {}
+  return { flow: false, textW: Math.round(textW), viewW: viewW, dur: 0 };
+}
+function initNoticeBannerLayout() {
+  /* 창 크기 변경 · 컨테이너 크기 변화(ResizeObserver) · 큰 글씨 토글(applyLargeText) 때마다 다시 측정 */
+  try {
+    if (typeof window !== 'undefined' && window && typeof window.addEventListener === 'function' && !window.__nbResizeBound) {
+      window.__nbResizeBound = true;
+      window.addEventListener('resize', function () { layoutNoticeBanner(); });
+      window.addEventListener('orientationchange', function () { layoutNoticeBanner(); });
+    }
+  } catch (e) {}
+  try {
+    var view = $('noticeBannerView');
+    if (typeof ResizeObserver !== 'undefined' && typeof ResizeObserver === 'function' && view && !view.__nbRO) {
+      view.__nbRO = new ResizeObserver(function () { layoutNoticeBanner(); });
+      view.__nbRO.observe(view);
+    }
+  } catch (e2) {}
+}
+function applyNoticeBanner() {
+  /* BOARD.banners(공지 목록) → 최신 1건 · 닫은 버전 아님 → 맨 위 배너 DOM 갱신 */
+  var el = $('noticeBanner');
+  if (!el) return;
+  var b = boardBannerVisible();
+  BOARD.bannerPost = b ? b.post : null;
+  if (!b) {
+    BOARD.bannerFlow = false;
+    el.hidden = true;
+    el.setAttribute('aria-hidden', 'true');
+    el.classList.remove('flowing');
+    el.removeAttribute('data-post');
+    boardBannerDomText($('noticeBannerText'), '');
+    boardBannerDomText($('noticeBannerText2'), '');
+    var op0 = $('noticeBannerOpen'); if (op0) op0.setAttribute('aria-label', '공지 배너');
+    return;
+  }
+  el.hidden = false;
+  el.setAttribute('aria-hidden', 'false');
+  el.setAttribute('data-post', b.id);
+  boardBannerDomText($('noticeBannerText'), b.text);
+  boardBannerDomText($('noticeBannerText2'), b.text);
+  var op = $('noticeBannerOpen'); if (op) op.setAttribute('aria-label', '공지 배너: ' + b.text + ' · 눌러서 공지 보기');
+  layoutNoticeBanner();
+}
+function boardSetBannerPosts(posts) {
+  BOARD.banners = boardBannersFromPosts(posts);
+  applyNoticeBanner();
+}
+function boardCloseNoticeBanner() {
+  /* × — 이 공지 버전(id|updated_at)만 이 기기에 기록해 숨긴다. 새 공지 · 수정(updated_at 변경)이면 다시 뜬다 */
+  var sess = boardSession();
+  if (!sess) { applyNoticeBanner(); return false; }
+  var b = boardBannerVisible();
+  if (!b) return false;
+  rawSet(boardBannerClosedKey(String(sess.user_id)), b.version);
+  applyNoticeBanner();
+  return true;
+}
+function boardOpenNoticeBanner() {
+  var b = boardBannerVisible();
+  if (!b) return;
+  openBoard(b.id); /* v58: 배너 탭 → 게시판 시트에서 해당 공지 상세를 바로 연다 */
+}
 function boardResetState() {
   BOARD.posts = []; BOARD.meta = []; BOARD.comments = {}; BOARD.reads = {};
   BOARD.isAdmin = null; BOARD.loaded = false; BOARD.loading = false; BOARD.busy = false;
   BOARD.error = ''; BOARD.setup = false; BOARD.noLogin = false;
   BOARD.detailId = null; BOARD.editId = null; BOARD.view = 'list';
-  BOARD.form = { notice: false, allowComments: true };
+  BOARD.banners = []; BOARD.bannerPost = null; BOARD.bannerFlow = false; /* v58: 로그아웃·원격 와이프 → 상단 배너도 숨김 */
+  BOARD.form = { notice: false, allowComments: true, banner: false, bannerText: '' };
+  applyNoticeBanner();
 }
 function boardOnAuthChange() {
   /* 로그인 · 로그아웃 · 원격 와이프 · 초기 로드: 계정별 상태를 비우고 현재 계정 캐시로 배지를 먼저 그린 뒤 서버 확인 */
@@ -16613,19 +16835,24 @@ function boardRefreshBadge() {
   return syncEnsureSession().then(function (s) {
     return Promise.all([
       syncHttp('GET', '/rest/v1/board_posts?select=id,is_notice,created_at&order=created_at.desc', s.access_token),
-      syncHttp('GET', '/rest/v1/board_reads?select=post_id&user_id=eq.' + encodeURIComponent(uid), s.access_token)
+      syncHttp('GET', '/rest/v1/board_reads?select=post_id&user_id=eq.' + encodeURIComponent(uid), s.access_token),
+      syncHttp('GET', '/rest/v1/board_posts?select=id,title,body,updated_at,created_at,is_notice&is_notice=eq.true&order=updated_at.desc', s.access_token) /* v58: 상단 공지 배너 후보(공지만 · 가벼운 1회) */
     ]);
   }).then(function (rs) {
     var cur = boardSession();
     if (!cur || String(cur.user_id) !== uid) return 0; /* 도중에 계정이 바뀌면 무시 — 계정별 독립 */
-    var pr = rs[0], rr = rs[1];
+    var pr = rs[0], rr = rs[1], br = rs[2];
     if (boardIsMissingRes(pr) || boardIsMissingRes(rr)) {
       BOARD.setup = true; BOARD.meta = []; BOARD.posts = []; BOARD.comments = {};
+      BOARD.banners = []; applyNoticeBanner(); /* v58: 테이블 없음 → 배너도 숨김 */
       boardSaveCachedUnread(uid, 0); renderBoardBadge(0);
       if (BOARD.open) renderBoard();
       return 0;
     }
     if (!pr || !pr.ok || !rr || !rr.ok) return boardUnreadCount();
+    if (br && br.ok && Array.isArray(br.data)) BOARD.banners = boardBannersFromPosts(br.data);
+    else if (boardIsMissingRes(br)) BOARD.banners = [];
+    applyNoticeBanner(); /* v58: 로그인·포그라운드 복귀 시 최신 공지 배너 반영 */
     var rows = Array.isArray(pr.data) ? pr.data : [];
     var rrows = Array.isArray(rr.data) ? rr.data : [];
     var reads = {};
@@ -16662,6 +16889,7 @@ function boardLoadAll() {
     var pp = rs[0], pc = rs[1], pr = rs[2], pa = rs[3];
     if (boardIsMissingRes(pp) || boardIsMissingRes(pc) || boardIsMissingRes(pr) || boardIsMissingRes(pa)) {
       BOARD.setup = true; BOARD.loaded = true; BOARD.posts = []; BOARD.meta = []; BOARD.comments = {};
+      BOARD.banners = []; applyNoticeBanner(); /* v58: 테이블 없음 → 배너 숨김 */
       BOARD.error = ''; BOARD.isAdmin = false;
       boardSaveCachedUnread(uid, 0); renderBoardBadge(0);
       if (BOARD.open) renderBoard();
@@ -16692,10 +16920,12 @@ function boardLoadAll() {
     BOARD.reads = reads;
     BOARD.isAdmin = !!(pa && pa.ok && (pa.data === true || pa.data === 'true' || (pa.data && pa.data.board_is_admin === true)));
     BOARD.loaded = true; BOARD.setup = false; BOARD.error = '';
+    BOARD.banners = boardBannersFromPosts(BOARD.posts); /* v58: 전체 목록 → 최신 공지 배너 후보 갱신 */
     boardSaveLocalReads(uid, reads);
     var n = boardUnreadCount();
     boardSaveCachedUnread(uid, n);
     renderBoardBadge(n);
+    applyNoticeBanner();
     if (BOARD.open) renderBoard();
     return true;
   }, function (err) {
@@ -16705,7 +16935,8 @@ function boardLoadAll() {
     return false;
   });
 }
-function openBoard() {
+function openBoard(openPostId) {
+  /* v58: openPostId 가 있으면(상단 배너 탭) 목록 로드 후 그 공지 상세를 바로 연다 */
   if (boardBlockLocked()) return;
   openSheet('board', null);
   BOARD.open = true; BOARD.view = 'list'; BOARD.detailId = null; BOARD.editId = null;
@@ -16715,7 +16946,17 @@ function openBoard() {
   if (!sess) { BOARD.noLogin = true; renderBoard(); return; }
   if (!BOARD.loaded) BOARD.reads = boardLoadLocalReads(String(sess.user_id));
   renderBoard();
-  boardLoadAll();
+  var pr = boardLoadAll();
+  if (openPostId) {
+    var oid = String(openPostId);
+    var goOpen = function () {
+      if (!BOARD.open || BOARD.view === 'write' || BOARD.view === 'edit') return;
+      if (boardPostById(oid)) boardOpenPost(oid);
+    };
+    if (boardPostById(oid)) goOpen();
+    else if (pr && typeof pr.then === 'function') pr.then(goOpen, function () {});
+  }
+  return pr;
 }
 function boardScrollTop() {
   try {
@@ -16769,9 +17010,11 @@ function boardRowHtml(p) {
   var name = p.author_name || '이름 없음';
   var team = p.author_team ? String(p.author_team) : '';
   var showCc = !(isNotice && p.allow_comments === false && ccount === 0);
+  var btop = isNotice && !!boardPostBanner(p); /* v58: 배너가 켜진 공지에만 작은 `상단` 배지 */
   return '<article class="bpost' + (isNotice ? ' notice' : '') + (unread ? ' unread' : '') + '" data-sheet="boardpost" data-post="' + esc(p.id) + '" role="button" tabindex="0">'
     + '<div class="bposttop">'
     + (isNotice ? '<span class="bnotice">공지</span>' : '')
+    + (btop ? '<span class="bnotice btop">상단</span>' : '')
     + (unread ? '<span class="bunread" aria-label="안 읽음"></span>' : '')
     + '<span class="bposttitle">' + esc(p.title || '') + '</span>'
     + '</div>'
@@ -16785,9 +17028,9 @@ function boardDetailHtml(p) {
   var allow = !p.is_notice || p.allow_comments !== false; /* 일반글은 항상 댓글 허용, 공지는 allow_comments 일 때만 */
   var out = [];
   out.push('<article class="bdetail' + (p.is_notice ? ' notice' : '') + '" id="boardDetail">');
-  out.push('<div class="bdetailhead">' + (p.is_notice ? '<span class="bnotice">공지</span>' : '') + '<h3 class="bdetailtitle" id="boardDetailTitle">' + esc(p.title || '') + '</h3></div>');
+  out.push('<div class="bdetailhead">' + (p.is_notice ? '<span class="bnotice">공지</span>' : '') + ((p.is_notice && boardPostBanner(p)) ? '<span class="bnotice btop">상단</span>' : '') + '<h3 class="bdetailtitle" id="boardDetailTitle">' + esc(p.title || '') + '</h3></div>');
   out.push('<p class="bdetailmeta" id="boardDetailMeta">' + esc(p.author_name || '이름 없음') + (p.author_team ? ' · ' + esc(p.author_team) : '') + ' · ' + esc(boardFmtTime(p.created_at)) + ((p.updated_at && p.updated_at !== p.created_at) ? ' · 수정됨' : '') + '</p>');
-  out.push('<div class="bdetailbody" id="boardDetailBody">' + esc(p.body || '') + '</div>');
+  out.push('<div class="bdetailbody" id="boardDetailBody">' + esc(boardBannerSplitBody(p.body || '').body) + '</div>'); /* v58: 마커는 본문에 노출하지 않는다 */
   out.push('</article>');
   out.push('<section class="bcomments" id="boardComments" aria-label="댓글">');
   out.push('<p class="bcommenthead">댓글 <b>' + comments.length + '</b></p>');
@@ -16821,6 +17064,10 @@ function boardDetailFootHtml(p) {
   var canEdit = !!(my && (String(p.author_id) === my.uid || boardIsAdmin()));
   var foot = '<button type="button" class="sbtn" id="boardBackBtn" data-sheet="boardback">← 목록</button>';
   if (canEdit) {
+    if (p.is_notice && boardIsAdmin()) { /* v58: 공지 상세에서 수정 폼 없이 원탭으로 상단 배너 켜기/끄기 */
+      var bOn = !!boardPostBanner(p);
+      foot += '<button type="button" class="sbtn nbbtntoggle' + (bOn ? ' on' : '') + '" id="boardBannerToggle" data-sheet="boardbannertoggle" data-post="' + esc(p.id) + '" aria-pressed="' + (bOn ? 'true' : 'false') + '" aria-label="' + (bOn ? '상단 배너 끄기' : '상단 배너 켜기') + '">' + (bOn ? '배너 끄기' : '배너 켜기') + '</button>';
+    }
     foot += '<button type="button" class="sbtn" data-sheet="boardedit" data-post="' + esc(p.id) + '">수정</button>'
       + '<button type="button" class="sbtn deletebtn" data-sheet="boarddelete" data-post="' + esc(p.id) + '">삭제</button>';
   }
@@ -16844,23 +17091,38 @@ function renderBoardForm() {
   if (title) title.textContent = editing ? '✏️ 글 수정' : '✏️ 새 글';
   var notice = editing ? !!p.is_notice : !!BOARD.form.notice;
   var allow = editing ? (p.allow_comments !== false) : (BOARD.form.allowComments !== false);
+  var bSp = editing ? boardBannerSplitBody(p.body || '') : { on: false, text: '' }; /* v58: 마커 분리 — 폼에는 본문만 */
+  var bannerOn = editing ? (!!p.is_notice && !!bSp.on) : !!BOARD.form.banner;
+  var bannerText = editing ? (bSp.text || '') : (BOARD.form.bannerText || '');
   var body = $('sheetBody'), foot = $('sheetFoot');
   if (!body || !foot) return;
   body.innerHTML = ''
     + '<div class="boardform" id="boardForm">'
     + '<div class="field"><label for="boardTitle">제목 *</label><input id="boardTitle" type="text" maxlength="100" autocomplete="off" placeholder="제목을 입력하세요" value="' + esc(editing ? (p.title || '') : '') + '"></div>'
-    + '<div class="field"><label for="boardBody">내용 *</label><textarea id="boardBody" rows="8" placeholder="내용을 입력하세요">' + esc(editing ? (p.body || '') : '') + '</textarea></div>'
-    + (isAdmin ? boardNoticeOptsHtml(notice, allow) : '')
+    + '<div class="field"><label for="boardBody">내용 *</label><textarea id="boardBody" rows="8" placeholder="내용을 입력하세요">' + esc(editing ? boardBannerSplitBody(p.body || '').body : '') + '</textarea></div>'
+    + (isAdmin ? boardNoticeOptsHtml(notice, allow, bannerOn, bannerText) : '')
     + '<p class="fielderr" id="boardFormErr" hidden></p>'
     + '</div>';
   foot.innerHTML = '<button type="button" class="sbtn" data-sheet="boardcancel">취소</button>'
     + '<button type="button" class="sbtn primary" id="boardSaveBtn" data-sheet="boardsave">' + (editing ? '저장' : '등록') + '</button>';
 }
-function boardNoticeOptsHtml(notice, allow) {
+function boardNoticeOptsHtml(notice, allow, banner, bannerText) {
+  /* v58: 공지사항일 때만 보이는 옵션 — 댓글 허용 · 상단 배너로 띄우기 · 배너 문구(선택, 배너 ON 일 때 표시) */
+  var showBannerText = !!notice && !!banner;
   return '<div class="boardopts" id="boardNoticeOpts">'
     + '<label class="boardcheck"><input id="boardIsNotice" type="checkbox"' + (notice ? ' checked' : '') + '> 공지사항으로 고정</label>'
     + '<label class="boardcheck" id="boardAllowRow"' + (notice ? '' : ' hidden') + '><input id="boardAllowComments" type="checkbox"' + (allow ? ' checked' : '') + '> 댓글 허용</label>'
+    + '<label class="boardcheck" id="boardBannerRow"' + (notice ? '' : ' hidden') + '><input id="boardBannerOn" type="checkbox"' + (banner ? ' checked' : '') + '> 📢 상단 배너로 띄우기</label>'
+    + '<div class="field boardbannerfield" id="boardBannerTextField"' + (showBannerText ? '' : ' hidden') + '><label for="boardBannerText">배너 문구 (선택)</label><input id="boardBannerText" type="text" maxlength="' + BOARD_BANNER_MAX + '" autocomplete="off" placeholder="비워 두면 공지 제목을 그대로 띄워요" value="' + esc(bannerText || '') + '"></div>'
     + '</div>';
+}
+function boardSyncNoticeOpts() {
+  /* 폼의 체크 상태에 따라 댓글 허용 · 상단 배너 토글 · 배너 문구 칸 표시 전환 */
+  var nEl = $('boardIsNotice'), aRow = $('boardAllowRow'), bRow = $('boardBannerRow'), bField = $('boardBannerTextField'), bOn = $('boardBannerOn');
+  var isNotice = !!(nEl && nEl.checked);
+  if (aRow) aRow.hidden = !isNotice;
+  if (bRow) bRow.hidden = !isNotice;
+  if (bField) bField.hidden = !(isNotice && !!(bOn && bOn.checked));
 }
 function boardOpenPost(id) {
   var p = boardPostById(id);
@@ -16899,7 +17161,7 @@ function boardStartWrite() {
   if (!boardSession()) { toast('로그인 후 이용할 수 있어요'); return; }
   if (BOARD.setup) { toast(BOARD_SETUP_MSG); return; }
   BOARD.view = 'write'; BOARD.editId = null;
-  BOARD.form = { notice: false, allowComments: true };
+  BOARD.form = { notice: false, allowComments: true, banner: false, bannerText: '' };
   renderBoard(); boardScrollTop();
   var t = $('boardTitle'); if (t && t.focus) { try { t.focus(); } catch (e) {} }
 }
@@ -16909,7 +17171,8 @@ function boardStartEdit(id) {
   var my = boardMe();
   if (!(my && (String(p.author_id) === my.uid || boardIsAdmin()))) { toast('작성자 본인 또는 관리자만 수정할 수 있어요'); return; }
   BOARD.view = 'edit'; BOARD.editId = String(p.id);
-  BOARD.form = { notice: !!p.is_notice, allowComments: p.allow_comments !== false };
+  var spE = boardBannerSplitBody(p.body || '');
+  BOARD.form = { notice: !!p.is_notice, allowComments: p.allow_comments !== false, banner: !!spE.on, bannerText: spE.text || '' };
   renderBoard(); boardScrollTop();
 }
 function boardBackToList() {
@@ -16941,22 +17204,27 @@ function boardSaveFromForm() {
     return;
   }
   var isAdmin = boardIsAdmin();
-  var nEl = $('boardIsNotice'), aEl = $('boardAllowComments');
-  var isNotice = false, allowComments = true;
+  var nEl = $('boardIsNotice'), aEl = $('boardAllowComments'), bnEl = $('boardBannerOn'), btEl = $('boardBannerText');
+  var isNotice = false, allowComments = true, bannerOn = false;
   if (isAdmin) {
     isNotice = !!(nEl && nEl.checked);
     allowComments = isNotice ? !!(aEl && aEl.checked) : true;
+    bannerOn = isNotice && !!(bnEl && bnEl.checked); /* v58: 일반글은 배너 불가 */
   }
+  var bannerText = (isAdmin && bannerOn && btEl) ? String(btEl.value || '') : '';
+  /* v58: 배너 ON 이면 body 끝에 마커를 붙이고, OFF 면 기존 마커를 뗀다(일반글은 손대지 않음) */
+  var bodyToSave = body;
+  if (isAdmin && (isNotice || boardBannerSplitBody(body).on)) bodyToSave = boardBodySetBanner(body, bannerOn, bannerText);
   BOARD.busy = true;
   var req;
   if (editing) {
-    var patch = { title: title, body: body, updated_at: new Date().toISOString() };
+    var patch = { title: title, body: bodyToSave, updated_at: new Date().toISOString() };
     if (isAdmin) { patch.is_notice = !!isNotice; patch.allow_comments = isNotice ? !!allowComments : true; }
     req = syncEnsureSession().then(function (s) {
       return syncHttp('PATCH', '/rest/v1/board_posts?id=eq.' + encodeURIComponent(String(p.id)), s.access_token, patch, { 'Prefer': 'return=representation' });
     });
   } else {
-    var ins = { author_id: my.uid, author_name: my.name, author_team: my.teamLabel, is_notice: isAdmin ? !!isNotice : false, allow_comments: (isAdmin && isNotice) ? !!allowComments : true, title: title, body: body };
+    var ins = { author_id: my.uid, author_name: my.name, author_team: my.teamLabel, is_notice: isAdmin ? !!isNotice : false, allow_comments: (isAdmin && isNotice) ? !!allowComments : true, title: title, body: bodyToSave };
     req = syncEnsureSession().then(function (s) {
       return syncHttp('POST', '/rest/v1/board_posts', s.access_token, ins, { 'Prefer': 'return=representation' });
     });
@@ -16975,7 +17243,7 @@ function boardSaveFromForm() {
     var row = null;
     if (Array.isArray(res.data) && res.data.length) row = res.data[0];
     else if (res.data && typeof res.data === 'object' && res.data.id) row = res.data;
-    toast(editing ? '글을 수정했어요' : (isNotice ? '공지사항을 올렸어요' : '글을 올렸어요'));
+    toast(editing ? (bannerOn ? '글을 수정했어요 · 상단 배너에 반영했어요' : '글을 수정했어요') : (isNotice ? (bannerOn ? '공지사항을 올렸어요 · 상단 배너에 표시돼요' : '공지사항을 올렸어요') : '글을 올렸어요'));
     return boardLoadAll().then(function () {
       var targetId = (row && row.id) ? String(row.id) : (editing && p ? String(p.id) : '');
       if (targetId && boardPostById(targetId)) {
@@ -16993,6 +17261,39 @@ function boardSaveFromForm() {
     var m2 = boardErrText(null, err);
     toast(m2);
     var e3 = $('boardFormErr'); if (e3) { e3.hidden = false; e3.textContent = m2; }
+    return false;
+  });
+}
+function boardToggleBanner(id) {
+  /* v58: 공지 상세 [배너 켜기/끄기] — body 마커만 PATCH(제목·본문 유지) · 관리자만 · 공지사항만 */
+  if (boardBlockLocked()) return Promise.resolve(false);
+  var p = boardPostById(id || BOARD.detailId); if (!p) return Promise.resolve(false);
+  if (!p.is_notice) { toast('공지사항만 상단 배너로 띄울 수 있어요'); return Promise.resolve(false); }
+  if (!boardIsAdmin()) { toast('관리자만 상단 배너를 켜고 끌 수 있어요'); return Promise.resolve(false); }
+  if (BOARD.busy) return Promise.resolve(false);
+  var sp = boardBannerSplitBody(p.body || '');
+  var nextOn = !sp.on;
+  var newBody = boardBodySetBanner(p.body || '', nextOn, sp.text);
+  BOARD.busy = true;
+  var nowIso = new Date().toISOString();
+  return syncEnsureSession().then(function (s) {
+    return syncHttp('PATCH', '/rest/v1/board_posts?id=eq.' + encodeURIComponent(String(p.id)), s.access_token,
+      { body: newBody, updated_at: nowIso }, { 'Prefer': 'return=representation' });
+  }).then(function (res) {
+    BOARD.busy = false;
+    if (boardIsMissingRes(res)) { BOARD.setup = true; if (BOARD.open) renderBoard(); return false; }
+    if (!res || !res.ok) { toast(boardErrText(res, null)); return false; }
+    var row = (Array.isArray(res.data) && res.data.length) ? res.data[0] : ((res.data && res.data.id) ? res.data : null);
+    p.body = (row && typeof row.body === 'string') ? row.body : newBody;
+    if (row && row.updated_at) p.updated_at = row.updated_at; else p.updated_at = nowIso;
+    BOARD.banners = boardBannersFromPosts(BOARD.posts);
+    applyNoticeBanner();
+    if (BOARD.open) renderBoard();
+    toast(nextOn ? '상단 배너를 켰어요' : '상단 배너를 껐어요');
+    return true;
+  }, function (err) {
+    BOARD.busy = false;
+    toast(boardErrText(null, err));
     return false;
   });
 }
@@ -17048,6 +17349,8 @@ function boardDeletePost(id) {
     delete BOARD.comments[pid];
     delete BOARD.reads[pid];
     BOARD.meta = boardMetaFromPosts(BOARD.posts);
+    BOARD.banners = boardBannersFromPosts(BOARD.posts); /* v58: 공지 삭제 → 배너 후보·화면 갱신 */
+    applyNoticeBanner();
     var sess = boardSession();
     if (sess) {
       var uid = String(sess.user_id);
@@ -17218,10 +17521,11 @@ document.addEventListener('change', function (e) {
   if (t.id === 'importFile') { onImportFileChange(t); return; }
   if (t.id === 'boardIsNotice') {
     BOARD.form.notice = !!t.checked;
-    var bAllowRow = $('boardAllowRow'); if (bAllowRow) bAllowRow.hidden = !t.checked;
+    boardSyncNoticeOpts(); /* v58: 공지 체크에 맞춰 댓글 허용 · 상단 배너 토글 · 배너 문구 칸 표시 */
     return;
   }
   if (t.id === 'boardAllowComments') { BOARD.form.allowComments = !!t.checked; return; }
+  if (t.id === 'boardBannerOn') { BOARD.form.banner = !!t.checked; boardSyncNoticeOpts(); return; } /* v58 */
   if (t.id === 'iaDate' || t.getAttribute('data-ia-date')) { onIntakeDateInput('ia', t.value); return; }
   if (t.id === 'ieDate' || t.getAttribute('data-ie-date')) { onIntakeDateInput('ie', t.value); return; }
   if (t.id === 'tlDate' || (t.getAttribute && t.getAttribute('data-tl-date'))) { onTeamLeaveDateInput(t.value); return; }
@@ -17302,6 +17606,12 @@ document.addEventListener('click', function (e) {
 
   el = t.closest('[data-ovhint-toggle]');
   if (el) { toggleMapHint(); return; } /* v57: 지도 아래 도움말 펼치기/접기 */
+
+  el = t.closest('[data-notice-banner-close]');
+  if (el) { boardCloseNoticeBanner(); return; } /* v58: 상단 공지 배너 × 닫기(이 버전만) */
+
+  el = t.closest('[data-notice-banner-open]');
+  if (el) { boardOpenNoticeBanner(); return; } /* v58: 상단 공지 배너 탭 → 공지 상세 */
 
   el = t.closest('[data-confirm]');
   if (el) { confirmModalAct(el.getAttribute('data-confirm')); return; } /* v54: 빨간 확인 창 확인/취소 */
@@ -17835,6 +18145,7 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'boardsave') { boardSaveFromForm(); return; }
   if (act === 'boardcancel') { boardCancelForm(); return; }
   if (act === 'boardretry') { boardLoadAll(); return; }
+  if (act === 'boardbannertoggle') { boardToggleBanner(el.getAttribute('data-post') || BOARD.detailId); return; } /* v58: 공지 상세 배너 켜기/끄기 */
   if (act === 'savekakaojs') { saveKakaoJsKeyFromSheet(false); return; }
   if (act === 'clearkakaojs') { saveKakaoJsKeyFromSheet(true); return; }
   if (act === 'savesupabase') { saveSupabaseFromSheet(false); return; }
@@ -18108,6 +18419,7 @@ function initDay() {
 function boot() {
   applyLargeText();
   applyMapHintToggle(); /* v57: 지도 아래 안내문 접힘/펼침 상태 복원(w.cfg.mapHintOpen) */
+  initNoticeBannerLayout(); /* v58: 상단 공지 배너 — resize·ResizeObserver 재측정 등록 */
   applyVersionBadges(); /* v53: 헤더·로그인 게이트 버전 배지(meta app-version 자동 읽기) */
   dailyBackupAutoBoot(); /* v54: 앱 실행 시 오늘(KST) 내 폰 자동 백업 1회(빈 상태는 만들지 않음 · 최신 14일 보관) */
   initDay();
