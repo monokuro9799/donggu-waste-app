@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v68)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v69)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -32,6 +32,7 @@
  *  - v51: 정산 → 송금 요일별 필터 칩(#transferDayChips)을 #settleTransfer 카드에서 꺼내 #settleWeekBar 의 ‹ 이전 주 / 다음 주 › 바로 아래 줄로 이동(송금 서브 탭일 때만 · 요약·합산·신고서는 기존 주간 바 그대로 · 접수 탭 idaystrip 같은 가로 타일 · 서브 탭 전환 시 즉시 재렌더) — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v51 로 올림
  *  - v52: 팀별 송금 안내문자 양식(w.smsTemplate / 초량 t2.smsTemplate) + {금액} 자동 치환 안내문자 버튼(smsBodyHref Android ?body= / iOS &body= · 금액 저장 직후 토스트 액션 · 양식 없으면 설정 양식 칸으로 이동) + 금액 입력 실시간 천 단위 쉼표(배출신고서 금액 포함) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v52 로 올림
  *  - v53: 송금 선택 시 입금자명 팝업(이름 없는 건에서만 — 전체화면 지도·금액 입력 시트 · 저장/건너뛰기 · v44 뒤로가기 1번으로 팝업만 닫기) + 버전 배지(헤더 제목 옆·로그인 게이트 하단·설정 맨 아래 — <meta name="app-version"> 자동 읽기) — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v53 로 올림
+ *  - v69: ① 정산 → 송금 `미매칭 입금 메모` sticky 1줄 접힘 바(#unmatchedMemoBar · position:sticky;top:0 · `📝 미매칭 입금 메모 N건 ▾` · 펼침 입력+[추가] · [✓ 확인]/[× 삭제] · w.unmatchedPayMemos/t2.unmatchedPayMemos) · ② 마지막 입금 확인 메모(#lastPaidBar) 요일 칩별 정확 표시(선택 날짜 === savedDay 입력칸 · 다음 영업일 `이전 입금 확인: name` · 다른 날짜 빈칸) · ③ 배출신고서 [차량 문제 ▾] 점검항목 1~6번 개별 입력(REPORT.checkIssues · 임시저장/복원/공유 · .hwp/.hwpx 마지막 장에만 문제 글자 9pt·앞 장 빈칸·정상 행 ○ · HWP5 PARA_LINE_SEG 재계산) · ④ 배출신고서 본표 주소 칸(열 0) 가운데 정렬(paraShape 13 / paraPr 13 · 모든 장) · ⑤ 범일팀 전용 고정 아파트 BEOMIL_FIXED_APTS(화: 좌천서린·한성기린 / 목: 삼정·한성기린·미라주 · 미라주 103동 뒤 줄바꿈) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v69 로 올림
  *  - v68: 정산 → 송금 정리 — 송금 탭에서 외상 완전 분리(순수 계좌이체 건만 표시 · 외상 요약 칩/행/이전 주 배너 외상/요일 칩·상태 필터 외상 건수/하단 외상 수금 안내 제거 · 수거 탭 #unpaidCreditBar · 정산 → 요약의 외상/외상 수금 칩 · 외부 문서 외상 0회는 유지) · 송금 건 카드 보조 줄 `이름` 버튼과 입금자명 배지 탭으로 기존 #payerPop 재사용(현재 payer 또는 note 미리 채움 · 빈칸 저장 시 payer 삭제 · 저장 즉시 송금 탭 재렌더 + 토스트 · setItemPayer/setPayerForKind 경로 그대로 · v44 뒤로가기 payerpop 유지) · 배출신고서 차량 점검 ○ 모든 장 표시(reportBuildHwpBytes/reportBuildHwpxBytes checkOk → 모든 장 점검결과 6칸 ○ · 미체크 바이트 동일 · 안내 모든 장 점검결과 ○ 표시) · 합산 정산 누적 미수 누락 수정(settleCumDayKeysForTeam 팀 프리픽스 물리 키 직접 스캔 + 범일 BASE_DAYS 날짜 포함 + 항목별 키 id→날짜 역추적 · combTeamUnpaidUpTo 순수 송금 미입금만 · 안내 `미수(그날까지 누적 · 미입금 송금만)`) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v68 로 올림
  *  - v67: 배출신고서 차량번호 팀별 기본값 — 팀 스코프 키 w.reportVehicle(초량 t2.reportVehicle · reportVehicleLoad/reportVehicleSave/reportVehicleDefaultForTeam) · 범일 미저장 시 기존 2452 / 초량 미저장 시 빈칸 · #rptVehicle input 즉시 저장(임시저장 없이 모든 날짜·재열기·내보내기·자동 추출로 되돌리기 유지) · reportDraftLoad/Save·reportBuildDoc·reportApplyDay·reportResetRows 모두 팀 기본값 사용 · 초량 드래프트에 남은 범일 2452 정리 — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v67 로 올림
  *  - v66: 정산 → 요약 요일별·전체 필터 칩(#summaryDayChips · v51 송금 요일 칩과 같은 .tdchip 가로 타일 · 평일 5일 + 주말은 정산 건수/외상 수금·이동 기록이 있을 때만 · 공휴일 빨간 글씨 · 날짜 선택 시 합계 카드·일별 행 하이라이트·점검 모달·정산 복사 하루치 · 0건 토·일 행/칩 제거) + 정산 → 송금 상단 '마지막 입금 확인' 메모(#lastPaidBar · w.lastPaidMemo / 초량 t2.lastPaidMemo = { name, savedDay } · 당일 입력칸 · 다음 영업일에 `이전 입금 확인: 이름` · 그 이후 자동 숨김 · [저장]/[지우기]) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v66 으로 올림
@@ -49,7 +50,7 @@
  *  - v54: 가져오기 안전장치 + 이중 일일 자동 백업 — ① 일반 백업 시트 가져오기는 병합 전용 · 기본 현재 팀만(전체(통합)·덮어쓰기는 🔒 관리자 → 비상 전체 가져오기 · 실행 전 빨간 확인 창) · 파일 팀 불일치 자동 감지 확인 모달 · ② 모든 가져오기/자동 백업 복구 직전 local.undoBackup 자동 저장 + [방금 전으로 되돌리기] · ③ 내 폰 일일 자동 백업(local.dailyBackup.<KST 날짜> · 앱 실행 시 하루 1회 자동 · 최신 14일 보관 · w.* · t2.* 아님 → 동기화·백업 제외) · ④ 서버 일일 자동 백업(Supabase pg_cron 매일 08:00 KST = '0 23 * * *' UTC · daily_backup_setup.sql 1회 실행 · 14일 보관 자동 삭제) · ⑤ 🔒 관리자 → 자동 백업 복구([내 폰]/[서버] 목록 · [복구] 전체/범일만/초량만 · [지금 백업]) — index.html 로컬 로직·CSS·supabase/daily_backup_setup.sql 추가(저장 키 w.* · t2.* 변경 없음), CACHE 이름만 v54 로 올림
  *  - 버전을 올릴 때 CACHE 이름의 v54 를 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v68';
+var CACHE = 'donggu-waste-pickup-v69';
 var PRECACHE = [
   './',
   './index.html',

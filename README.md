@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v68) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v68", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v69) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v69", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -947,6 +947,33 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **합산 정산 누적 미수 — 모든 과거 날짜 누락 없이 · 순수 송금 미입금만** — `settleDataDayKeysForCum()` 이 `settleCumDayKeysForTeam(teamReadTeam())` 으로 바뀌어 현재 읽기 팀 프리픽스(`w.` / `t2.`)의 물리 키를 직접 스캔합니다(`rawGet` 사용으로 이중 라우팅 방지). 범일팀은 기본 노트(`BASE_DAYS`) 날짜도 포함하고, `addedIds`·`zenithIds`·`aptList`·`addedItem`·`zenithItem`·`aptMeta`·`aptUnit`·고정 아파트 메타에 더해 `pay`·`price`·`payMethod`·`edit`·`tag`·`memo`·`done`·`status`·`transferPaid`·`creditPaid`·`priceAck`·`hide` 등 항목별 키의 id 로 아이템 날짜를 역추적합니다. `[두 팀 값 불러오기]` 의 미수(`bu`/`cu`)는 `v68` 부터 순수 송금 미입금만 집계하며(외상 제외), 안내 문구도 `미수(그날까지 누적 · 미입금 송금만)` 으로 명확히 표시합니다.
 - 기존 v58~v67 기능 회귀 0 · 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v68` 로 올라갑니다.
 
+## 5-60. 정산 → 송금 미매칭 입금 메모 · 마지막 입금 확인 요일별 · 신고서 차량 문제 · 주소 가운데 정렬 · 범일 고정 아파트 (v69)
+
+- **정산 → 송금 `미매칭 입금 메모` (sticky 1줄 접힘 바)** — `송금` 탭 목록 위(마지막 입금 확인 바로 아래·제목 위)에 화면을 내려도 위에 붙어 따라오는 `position: sticky; top: 0` 접힘 바 `#unmatchedMemoBar`(`.unmatchedmemo`)를 추가했습니다.
+  - 기본은 접힌 1줄 `📝 미매칭 입금 메모 N건 ▾` (0건이면 `📝 미매칭 입금 메모 ▾` · 확인 안 한 메모가 있으면 노란 강조).
+  - 펼치면 입력줄 `[ 이름 · 금액 등 메모 (예: 12/28 박영희 25,000) ]` + `[추가]` 버튼과, 쌓인 메모 목록 각 줄의 `[✓ 확인]` / `[× 삭제]` 버튼이 나옵니다. 확인한 메모는 취소선 + 맨 아래로 내려가고, 다시 누르면 되돌립니다.
+  - 저장 키는 **`w.unmatchedPayMemos`** (초량팀 **`t2.unmatchedPayMemos`** — 기존 `sGet/sSet/sDel` 팀 라우팅 그대로) JSON 배열 `[{ id, text, done, at }]`. 팀별 분리 · 동기화 · JSON 백업 자동 포함 · 추가 SQL 0건.
+  - 화면 전용 메모라 외부 출력물(`배출신고서` · `정산 복사`)에는 전혀 들어가지 않습니다.
+- **`마지막 입금 확인` 메모(#lastPaidBar) 요일 칩별 정확 표시** — `v66` 에서 어느 요일 칩을 눌러도 같은 이름이 뜨던 문제를 고쳤습니다.
+  - `ui.transferDayFilter` 가 특정 날짜(`YYYY-MM-DD`)일 때: 그 날짜 === `savedDay` → 입력칸에 이름 표시(수정 가능) · 그 날짜 === `savedDay` 의 바로 다음 영업일(`금→월`·`월→화`·`화→수`·`수→목`·`목→금`) → **`이전 입금 확인: {name}`** 강조 · **그 외 다른 날짜(화/수/목 등) → 빈칸**(이름이 다른 요일에 절대 뜨지 않음).
+  - `ui.transferDayFilter === ''`(전체)일 때: KST 오늘이 `savedDay` 또는 `savedDay` 의 바로 다음 영업일일 때만 표시하고 그 이후엔 자동으로 비웁니다.
+  - 저장 시 `savedDay` 는 날짜 칩이 선택돼 있으면 그 날짜, 전체면 KST 오늘입니다(`lastPaidRefDay()`). 기존 단순 문자열 `w.lastPaidMemo` 도 그대로 읽습니다.
+- **배출신고서 `[차량 문제 ▾]` — 점검항목 1~6번 개별 이상 입력 (마지막 장에만 표시)** — 미리보기 모달의 `차량 점검 이상 없음` 토글 바로 아래에 접힘 토글 `[차량 문제 ▾]`(`#rptIssueToggle` · 기본 접힘)을 추가했습니다. 입력한 문제가 있으면 `차량 문제 N건 ▾` 로 강조됩니다.
+  - 펼치면 점검항목 1~6번 라벨(원본 양식 그대로 `REPORT_CHECK_LABELS`)과 항목별 텍스트 입력칸(`REPORT.checkIssues` = `{ '0'..'5' }`)이 나옵니다.
+  - `REPORT.checkIssues` 는 팀별 `reportDraft`(`w.reportDraft.<날짜>` / 초량 `t2.reportDraft.<날짜>`)에 `checkIssues` 로 함께 저장·복원·공유되며, `[자동 추출로 되돌리기]`·날짜 이동 시 초기화됩니다.
+  - **`.hwp` / `.hwpx` 생성 규칙** — 문제가 적힌 행(`checkIssues[i]`):
+    - **마지막 장**(`pageIdx === pages.length - 1`) → `점검결과` 칸에 적은 글자 그대로(가운데 정렬 · 9pt `charShape 2` / `charPr 2` · HWP5 `PARA_HEADER.nChars` · `PARA_TEXT` · `PARA_CHAR_SHAPE` · `PARA_LINE_SEG`(줄 높이·베이스라인·줄간격·줄바꿈 줄 수)까지 갱신).
+    - **앞 장** → `○` 와 모순되지 않게 빈칸.
+  - 정상 행은 `checkOk` 일 때 모든 장 `○`(v68 그대로). 1장짜리 문서는 그 1장이 마지막 장이라 바로 표시되고, `checkIssues` 가 전부 비어 있으면 v68 산출물과 바이트 동일합니다.
+- **배출신고서 본표 `주소` 칸 가운데 정렬** — `배출자 인적사항` 표의 `주소` 열(col 0)을 `.hwp`(paraShape 13) · `.hwpx`(paraPr 13) 모두 모든 장 가운데 정렬로 바꿨습니다. 성명·품명·규격·수량·금액·비고 등 다른 열 정렬은 그대로입니다.
+- **범일팀 전용 고정 아파트 `BEOMIL_FIXED_APTS` — 화·목** — 초량팀 고정 아파트와 같은 가상 고정 아파트 방식(`fixed_<key>_<날짜>` · `w.aptMeta`/`w.aptList` 미사용 · 세대는 `w.aptUnit.*` / `w.aptIds.<고정 aptId>` 저장 · 설정·삭제 불가 · 초량팀 미노출)으로 4곳을 추가했습니다.
+  1. **좌천서린** (`jwacheon_seorin` · 화요일) — `좌천서린엘마르더뷰` · 짧은 이름 `좌천서린` · `부산 동구 망양로 850` · `35.13580710765812, 129.04719499124462` · `101~104동`
+  2. **한성기린** (`hanseong_girin` · **화·목요일**) — `한성기린프라자` · 짧은 이름 `한성기린` · `부산 동구 중앙대로 514` · `35.13898286159117, 129.05692748256592` · `101동 (총 1개 동)`
+  3. **삼정** (`samjeong_greencore` · 목요일) — `범일역 삼정그린코아더시티` · 짧은 이름 `삼정` · `부산 동구 범일로90번길 17` · `35.1382761947069, 129.061543158429` · `101동 (총 1개 동)`
+  4. **미라주** (`miraju` · 목요일) — `부산항 일동미라주 더오션` · 짧은 이름 `미라주` · `부산 동구 자성로 2` · `35.13172851113, 129.05245707811` · `101·102·103·201·202동` (1지구·2지구를 따로 넣지 않고 한 번에 · **화면 동 칩/헤더 표시에서 `101 · 102 · 103동` 뒤 줄바꿈하고 다음 줄 `201 · 202동`** — `dongBreakAfter: '103'` · `.zdongbreak`)
+  - `fixedAptMetaFromId` 정규식·`fixedAptDefByKey`·`beomilFixedAptsForDay`·`aptMetasForDay`·지도 핀·수거/접수 카드·정산·신고서 경로 모두 연동됩니다.
+- 기존 v58~v68 기능 회귀 0 · 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v69` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1060,3 +1087,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 56. **v66 정산 → 요약 요일별·전체 필터 칩 · 송금 탭 마지막 입금 확인 메모** — 5-57번. `정산 → 요약` 에도 `#settleWeekBar` 의 `‹ 이전 주 / 다음 주 ›` 바로 아래 줄에 v51 송금 요일 칩과 같은 `.tdchip` 가로 타일(`#summaryDayChips`)을 추가합니다(`ui.summaryDayFilter` · 송금 `ui.transferDayFilter` 와 독립 · 평일 5일 + 주말은 정산 건수/외상 수금·이동 기록이 있을 때만 · 공휴일 빨간 글씨). 날짜를 고르면 요약 합계 카드가 `일간 정산 합계 · M/D (요일)`(오늘 배지 · 공휴일 배지) · 그 날짜 기준 금액/건수/칩/`외상 수금`/`수금일 정산` · 점검 모달 날짜 필터 · `정산 복사` 하루치(`settleDayCopyText` · 외부 복사 `외상` 0회 · `미수 N`)로 바뀌고, 일별 합계 행은 `.settlerow.sel` 하이라이트 + 행 탭으로 필터 전환(다시 탭하면 전체)입니다. 0건 `토`/`일` 행과 요일 칩은 정산 탭(`요약`·`송금`)에서 표시하지 않고(데이터 있는 주말만 자동 표시), `정산 → 송금` 상단에 `#lastPaidBar`(`마지막 입금 확인` 메모 · `w.lastPaidMemo` / 초량 `t2.lastPaidMemo` = `{ name, savedDay }` · 당일 입력칸 · 바로 다음 영업일에 `이전 입금 확인: 이름` · 그 이후 자동 숨김 · `[저장]`/`[지우기]` · 외부 문서·정산 복사 영향 0)를 추가했습니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v65` → `v66`.
 57. **v67 배출신고서 차량번호 팀별 기본값** — 5-58번. 팀 스코프 `w.reportVehicle`(초량 `t2.reportVehicle`)을 추가해 범일팀은 미저장 시 기존 `2452`, 초량팀은 미저장 시 빈칸을 씁니다. `#rptVehicle` 입력 즉시 `reportVehicleSave(v)` 로 저장되어 `[임시저장]` 없이도 모든 날짜·재열기·내보내기·`[자동 추출로 되돌리기]`에 유지되고, `reportDraftLoad`·`reportDraftSave`·`reportBuildDoc`·`reportApplyDay`·`reportResetRows` 모두 `reportVehicleDefaultForTeam()` 을 사용합니다. 사용자가 수동으로 다르게 적은 임시저장본 차량번호는 유지하고, 초량팀 예전 임시저장본에 남은 범일 기본값 `2452` 는 팀 차량번호(없으면 빈칸)로 정리합니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v66` → `v67`.
 58. **v68 정산 → 송금 정리 — 외상 분리 · 이름만 수정** — 5-59번. `정산 → 송금` 에서 외상 건을 완전히 분리해 순수 계좌이체 건만 표시하고(외상 요약 칩·외상 행·이전 주 배너 외상·요일 칩/상태 필터 외상 건수·하단 외상 수금 안내 제거), 송금 건 카드에 `이름` 버튼과 탭 가능한 입금자명 배지를 추가해 기존 `#payerPop` 으로 이름만 수정할 수 있게 했습니다(현재 payer 또는 note 미리 채움 · 빈칸 저장 시 payer 삭제 · 저장 즉시 송금 탭 재렌더 · 토스트 · `v.note`/결제/금액/상태/날짜 불변). 수거 탭 `#unpaidCreditBar` · 정산 → 요약의 외상/외상 수금 칩 · 외부 문서 `외상` 0회는 유지합니다. 배출신고서 차량 점검 `○` 도 1장뿐 아니라 모든 장에 표시되도록 바꿨고(`checkOk` · 미체크 시 바이트 동일 · 안내 `모든 장 점검결과 ○ 표시`), 합산 정산 누적 미수는 팀 프리픽스·기본 노트 날짜까지 모든 날짜를 누락 없이 모으고 순수 송금 미입금만 집계합니다(`settleCumDayKeysForTeam` · `combTeamUnpaidUpTo`), 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v67` → `v68`.
+59. **v69 정산 → 송금 미매칭 입금 메모 · 마지막 입금 확인 요일별 · 신고서 차량 문제 · 주소 가운데 정렬 · 범일 고정 아파트** — 5-60번. `정산 → 송금` 에 `position: sticky` 1줄 접힘 바 `📝 미매칭 입금 메모`(`w.unmatchedPayMemos`/`t2.unmatchedPayMemos` · `[✓ 확인]`/`[× 삭제]`)를 추가하고, `마지막 입금 확인` 메모를 요일 칩 날짜에 맞춰(적은 날 입력칸 · 다음 영업일 `이전 입금 확인` · 다른 날짜 빈칸) 표시합니다. 배출신고서 모달에는 `[차량 문제 ▾]` 점검항목 1~6번 입력(`REPORT.checkIssues`)을 더해 `.hwp`/`.hwpx` 마지막 장 점검결과 칸에 적은 글자 그대로(앞 장 빈칸 · 정상 행 `○` · `PARA_LINE_SEG` 갱신) 들어가고, 본표 `주소` 칸은 모든 장 가운데 정렬(paraShape 13 / paraPr 13)로 바꿨습니다. 범일팀 전용 고정 아파트 `BEOMIL_FIXED_APTS`(화: 좌천서린·한성기린 / 목: 삼정·한성기린·미라주 · 미라주 103동 뒤 줄바꿈)를 추가했습니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v68` → `v69`.

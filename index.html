@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v68">
+<meta name="app-version" content="v69">
+<!-- v69: ① 정산 → 송금 미매칭 입금 메모 (sticky 접힘 바 · #unmatchedMemoBar · position:sticky;top:0 — 기본 접힘 1줄 `📝 미매칭 입금 메모 N건 ▾`(0건이면 `📝 미매칭 입금 메모 ▾`) · 펼치면 입력줄 [추가] + 목록 각 줄 [✓ 확인]/[× 삭제](확인된 건 취소선 + 맨 아래로) · 저장 키 w.unmatchedPayMemos / 초량 t2.unmatchedPayMemos JSON [{id,text,done,at}] · 외부 문서·정산 복사 영향 0 · 추가 SQL 0건) ② 마지막 입금 확인 메모(#lastPaidBar) 요일 칩별 정확 표시 (ui.transferDayFilter 날짜 === savedDay → 입력칸 name · nextBizDayKey(savedDay) → `이전 입금 확인: name` 강조 · 다른 날짜 → 빈칸(name 절대 미노출) · 전체('')는 오늘 기준 today/nextBiz 만 표시 · 저장 savedDay = 선택 날짜 또는 KST 오늘) ③ 배출신고서 [차량 문제 ▾] 점검항목 1~6번 개별 입력 (REPORT.checkIssues · 기본 접힘 · 입력 있으면 `차량 문제 N건 ▾` 강조 · reportDraft 저장·복원·공유 · .hwp/.hwpx: 정상 행 checkOk ○(모든 장) · 문제 행은 마지막 장에만 적은 글자 그대로(가운데 · 9pt charShape 2 / charPr 2 · HWP5 PARA_HEADER.nChars·PARA_TEXT·PARA_CHAR_SHAPE·PARA_LINE_SEG 갱신) · 앞 장 빈칸 · 1장이면 그 장이 마지막 · checkIssues 전부 비면 v68 바이트 동일) ④ 배출신고서 본표 `주소` 칸(열 0) 가운데 정렬 (paraShape 13 / paraPr 13 · .hwp/.hwpx 모든 장 · 다른 열 정렬 그대로) ⑤ 범일팀 전용 고정 아파트 BEOMIL_FIXED_APTS — 화요일 좌천서린(101~104동)·한성기린(101동), 목요일 삼정(101동)·한성기린·미라주(101·102·103·201·202동 · 103 뒤 줄바꿈) · 가상 고정 메타 fixed_<key>_<날짜> (w.aptMeta/w.aptList 미사용 · 세대 w.aptUnit/w.aptIds · 설정·삭제 불가) · 초량팀 미노출 · 화면 동 칩·헤더(dongBreakAfter) 줄바꿈 ⑥ 추가 SQL 0건 · 기존 v58~v68 회귀 0 · CACHE v69 -->
 <!-- v68: 정산 → 송금 정리 — ① 송금 탭에서 외상 완전 분리: 순수 계좌이체(transfer) 건만 표시(#settleTransfer · settleTransferHtml) · 주황 외상 요약 칩(#transferSumCredit) 제거 · 외상 행(data-credit-row/creditrow) 제거 · 이전 주 미입금 배너 외상 문구 제거(송금 미입금만) · 요일 칩(#transferDayChips) 건수·상태 필터(전체/미입금/입금 확인) 건수에서 외상 제외 · 하단 `※ 이 주간 외상 수금` 안내(#transferCreditCollectedNote) 제거 · settleGotoPrevUnpaid 토스트도 송금 미입금만 — 수거 탭 #unpaidCreditBar · 수거/접수/수정 모달 외상 배지·수금 버튼 · 정산 → 요약의 외상/외상 수금 칩과 일별 표 · 외부 문서 외상 0회 는 그대로 유지 ② 송금 건 카드 이름만 수정: 보조 버튼 줄(전화/문자/안내문자 옆)에 작은 `이름` 버튼(data-transfer-payer) + 입금자명 배지(.tpayer.tpayername) 자체도 탭 → 기존 #payerPop 재사용(openPayerPopEdit · 현재 payer 우선 없으면 note 미리 채움 · 저장 시 setPayerForKind/setItemPayer 경로 그대로 — 일반/추가/제니스/아파트·초량 t2.*·v.note 불변·결제/금액/상태/날짜 불변 · 빈칸 저장은 payer 삭제 · 즉시 renderSettle 재렌더 + 토스트 `입금자명 저장했어요` · v44 뒤로가기 {wasteOverlay:'payerpop'} 그대로) ③ 배출신고서 차량 점검 ○ — reportBuildHwpBytes/reportBuildHwpxBytes 모두 `pageIdx === 0 && doc.checkOk` → `!!doc.checkOk`: 체크 시 1장~마지막 장 모든 장 하단 점검표 점검결과 6칸에 가운데 정렬 ○(10pt) · 미체크 시 바이트 동일 · 미리보기 체크박스 안내 `차량 점검 이상 없음 (모든 장 점검결과 ○ 표시)` ④ 합산 정산 미수 누락 수정: settleDataDayKeysForCum → settleCumDayKeysForTeam(teamReadTeam) — 팀 프리픽스(w./t2.) 물리 키 직접 스캔 + 범일 BASE_DAYS(기본 노트) 날짜 포함 + addedItem/zenithItem/aptMeta/aptUnit/고정 아파트 + pay·price·payMethod·edit·tag·memo·done·status·transferPaid·creditPaid·priceAck·hide 등 항목별 키 id → 아이템 날짜 역추적 · combTeamUnpaidUpTo/combLoadFromTeams 미수는 순수 송금 미입금만(외상 제외) · 안내 `미수(그날까지 누적 · 미입금 송금만)` ⑤ 추가 SQL 0건 · 기존 v58~v67 회귀 0 · CACHE v68 -->
 <!-- v67: 배출신고서 차량번호 팀별 기본값 — ① 팀 스코프 키 w.reportVehicle(초량 t2.reportVehicle) · reportVehicleLoad/reportVehicleSave/reportVehicleDefaultForTeam/reportDraftVehicleOf — 범일 미저장 시 기존 2452 유지 · 초량 미저장 시 빈칸(범일 2452 안 박힘) ② #rptVehicle input 즉시 reportVehicleSave(v) 저장 — [임시저장] 없이도 그 팀의 모든 날짜·재열기·내보내기·자동 추출로 되돌리기에 유지 ③ reportDraftLoad/reportDraftSave/reportBuildDoc/reportApplyDay/reportResetRows 모두 reportVehicleDefaultForTeam() 사용 · 초량 예전 드래프트의 범일 기본값 2452 는 버그 값으로 보고 팀 차량번호/빈칸으로 정리(수동으로 다른 값은 유지) ④ 추가 SQL 0건 · 기존 동기화·백업 자동 포함 · CACHE v67 -->
 <!-- v66: 정산 → 요약에도 전체 + 요일별 필터 칩(#summaryDayChips) — ① #settleWeekBar ‹ 이전 주 / 다음 주 › 바로 아래 줄에 v51 송금 요일 칩과 같은 .tdchip 가로 타일(.transferdaychips.summarydaychips) 표시(요약 서브 탭일 때만 · ui.summaryDayFilter ''=전체 | 'YYYY-MM-DD' · 송금 탭 ui.transferDayFilter 와 독립) — 전체(주간 총 건수) + 평일 5일 금·월·화·수·목(요일 · M/D · 건수 · 공휴일 krHolidayName 빨간 글씨) + 주말 토/일은 그 날짜에 정산 건수(count>0) 또는 외상 수금·이동 기록(collected/moved/creditLog)이 있을 때만 자동 표시 · 같은 칩 다시 누르면 전체 ② 요약 상단 합계 카드: 전체('')는 기존과 100% 동일 · 특정 날짜 선택 시 제목 `일간 정산 합계 · M/D (요일)`(오늘이면 `오늘` 배지 · 공휴일 빨간 글씨 + 공휴일명 배지) · 금액/총 건수/미입력·금액 확인 필요/현금·카드·송금·외상·외상 수금·수금일 정산 칩 모두 그 날짜 기준(settleDayTotals · settleDayAudit) · 점검 모달도 그 날짜만 필터(ui.settleAuditDay) ③ 정산 복사: 날짜 선택 중이면 settleDayCopyText 그 날 하루치 요약 복사(외부 복사 텍스트 '외상' 0회 · 미수 N 표기 유지) ④ 금~목 일별 합계 행: 선택된 날짜 행 .settlerow.sel 은은한 하이라이트 · 행 탭 = 그 날짜 요약 필터 전환(다시 탭하면 전체) · 0건 토·일 행 제거(정산 건수·외상 수금/이동 기록이 있는 주말만 표시) ⑤ 요약·송금 요일 칩 모두 0건 토·일 미노출(`전체 | 금 | 월 | 화 | 수 | 목` 6개) · 주간 이동(이전 주/다음 주/이번 주/배너)·팀 전환 시 요약 요일 필터 전체 초기화 ⑥ 정산 → 송금 상단 `마지막 입금 확인` 메모(#lastPaidBar · `w.lastPaidMemo` / 초량 `t2.lastPaidMemo` = `{ name, savedDay }` JSON(옛 문자열 호환) · 당일(savedDay == KST 오늘)은 입력칸 · 바로 다음 영업일(금→월·월→화·화→수·수→목·목→금)은 `이전 입금 확인: 이름` 으로 눈에 띄게 · 그 이후 날짜에는 자동 숨김(기본 빈 입력칸) · [저장]/[지우기] · 빈칸 저장 시 삭제 · 자동 덮어쓰기 없음 · 외부 문서·정산 복사 영향 0) · 추가 SQL 0건 · 기존 v58~v65 회귀 0 · CACHE v66 -->
@@ -945,6 +946,7 @@
   .zdonggrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px;min-width:0;}
   .zdong{min-height:44px;min-width:0;padding:0 4px;border:0;border-radius:12px;background:var(--fill);color:var(--text);font:inherit;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
   .zdong[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .zdongbreak{grid-column:1 / -1;height:0;margin:0;padding:0;} /* v69: 미라주 103동 뒤 줄바꿈 → 다음 줄 201동부터 */
   .zdong:active{transform:scale(.97);}
   .zline{display:flex;gap:6px;align-items:stretch;min-width:0;}
   .zline .zinput{width:auto;flex:1 1 auto;}
@@ -1366,6 +1368,24 @@
   @media (prefers-color-scheme: dark){
     .rptcheck.on{background:rgb(22 163 74 / .22);box-shadow:inset 0 0 0 1.5px #86EFAC;}
   }
+  /* v69: 배출신고서 차량 문제 — 접힘 토글 [차량 문제 ▾] + 점검항목 1~6번 입력 */
+  .rptissuetoggle{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:800;line-height:1.3;text-align:left;cursor:pointer;box-sizing:border-box;}
+  .rptissuetoggle.has{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1.5px #F59E0B;}
+  .rptissuechev{flex:none;font-size:12px;}
+  .rptissuebox{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;background:var(--card);min-width:0;}
+  .rptissuehint{margin:0 0 2px;font-size:11.5px;font-weight:600;line-height:1.45;color:var(--quiet);}
+  .rptissueitem{display:grid;grid-template-columns:22px 1fr;column-gap:6px;row-gap:3px;align-items:center;min-width:0;padding:6px 0;border-top:1px solid var(--fill);}
+  .rptissueitem.rptissuefirst{border-top:0;}
+  .rptissuenum{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--fill);color:var(--quiet);font-size:11.5px;font-weight:800;}
+  .rptissuelab{min-width:0;font-size:12px;font-weight:700;line-height:1.35;color:var(--text);overflow-wrap:anywhere;word-break:keep-all;}
+  .rptissueinput{grid-column:1 / -1;width:100%;min-width:0;min-height:40px;padding:8px 10px;border:0;border-radius:10px;background:var(--fill);color:var(--text);font:inherit;font-size:14.5px;line-height:1.3;}
+  .rptissueinput::placeholder{color:var(--faint);font-weight:600;}
+  html.large-text .rptissuetoggle{font-size:15px;min-height:48px;}
+  html.large-text .rptissuelab{font-size:14.5px;}
+  html.large-text .rptissueinput{font-size:16px;min-height:44px;}
+  @media (prefers-color-scheme: dark){
+    .rptissuetoggle.has{background:rgb(217 119 6 / .2);color:#FCD34D;box-shadow:inset 0 0 0 1.5px rgb(245 158 11 / .55);}
+  }
   .rptwarn{margin:0;padding:8px 10px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:12.5px;font-weight:700;line-height:1.4;}
   .rptwarn:empty{display:none;}
   /* v48: 배출신고서 미리보기 — 물건없음 자동 제외 건수 안내(0건이면 :empty 로 숨김) */
@@ -1667,6 +1687,40 @@
     .lastpaidbar .lastpaidprev{color:#FCD34D;} /* v66 */
     .lastpaidbar .lastpaidprev b{color:#FDE68A;} /* v66 */
     .lastpaidbar .lastpaidprev .lpbadge{background:#D97706;color:#FFFFFF;} /* v66 */
+  }
+  /* v69: 정산 → 송금 — 미매칭 입금 메모 (sticky 1줄 접힘 바 · 화면 내려도 상단에 붙어 따라옴) */
+  .unmatchedmemo{position:sticky;top:0;z-index:40;margin:0 0 10px;border-radius:14px;background:var(--card);box-shadow:0 0 0 1.5px rgb(37 99 235 / .28),0 4px 14px rgb(17 18 20 / .1);min-width:0;}
+  .unmatchedmemo.open{box-shadow:0 0 0 1.5px rgb(37 99 235 / .45),0 8px 22px rgb(17 18 20 / .18);}
+  .unmatchedmemo .ummtoggle{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:transparent;color:var(--text);font:inherit;font-size:13.5px;font-weight:800;line-height:1.3;text-align:left;cursor:pointer;}
+  .unmatchedmemo .ummtoggle .ummico{flex:none;font-size:14.5px;}
+  .unmatchedmemo .ummtext{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .unmatchedmemo .ummchev{flex:none;margin-left:auto;font-size:12px;color:var(--quiet);}
+  .unmatchedmemo.has-undone .ummtoggle{background:#FFF8E6;border-radius:14px 14px 0 0;box-shadow:inset 0 -1px 0 rgb(245 158 11 / .3);}
+  .unmatchedmemo.open.has-undone .ummtoggle{border-radius:14px 14px 0 0;}
+  .unmatchedmemo .ummbody{display:flex;flex-direction:column;gap:8px;padding:8px 12px 12px;min-width:0;}
+  .unmatchedmemo .ummaddrow{display:flex;gap:6px;align-items:center;min-width:0;}
+  .unmatchedmemo .ummaddinput{flex:1 1 auto;min-width:0;min-height:40px;padding:0 10px;border:0;border-radius:10px;background:var(--fill);color:var(--text);font:inherit;font-size:13.5px;font-weight:700;line-height:1.3;}
+  .unmatchedmemo .ummaddinput::placeholder{color:var(--faint);font-weight:600;}
+  .unmatchedmemo .ummaddbtn{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--key);color:var(--on-key);font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;}
+  .unmatchedmemo .ummlist{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow-y:auto;min-width:0;}
+  .unmatchedmemo .ummempty{margin:0;padding:10px 6px;border-radius:10px;background:var(--fill);font-size:12.5px;font-weight:600;line-height:1.4;color:var(--quiet);text-align:center;}
+  .unmatchedmemo .ummrow{display:flex;align-items:center;gap:6px;min-width:0;padding:7px 8px;border-radius:12px;background:var(--fill);}
+  .unmatchedmemo .ummrow.done{opacity:.72;}
+  .unmatchedmemo .ummrow.done .ummrowtext{text-decoration:line-through;}
+  .unmatchedmemo .ummrowtext{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:700;line-height:1.35;color:var(--text);overflow-wrap:anywhere;}
+  .unmatchedmemo .ummrowacts{flex:none;display:flex;gap:4px;align-items:center;}
+  .unmatchedmemo .pill.ummcheck,.unmatchedmemo .pill.ummdel{flex:none;min-height:36px;padding:0 9px;font-size:12px;font-weight:800;white-space:nowrap;}
+  .unmatchedmemo .pill.ummcheck{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px rgb(17 18 20 / .14);}
+  .unmatchedmemo .pill.ummcheck.on{background:#16A34A;color:#FFFFFF;box-shadow:none;}
+  .unmatchedmemo .pill.ummdel{background:#FEF2F2;color:#DC2626;box-shadow:inset 0 0 0 1px #FCA5A5;}
+  html.large-text .unmatchedmemo .ummtoggle{font-size:15.5px;min-height:48px;}
+  html.large-text .unmatchedmemo .ummaddinput{font-size:16px;min-height:44px;}
+  html.large-text .unmatchedmemo .ummaddbtn{min-height:44px;font-size:15px;}
+  html.large-text .unmatchedmemo .ummrowtext{font-size:16px;}
+  html.large-text .unmatchedmemo .pill.ummcheck,html.large-text .unmatchedmemo .pill.ummdel{min-height:42px;font-size:14.5px;}
+  @media (prefers-color-scheme: dark){
+    .unmatchedmemo.has-undone .ummtoggle{background:rgb(217 119 6 / .18);box-shadow:inset 0 -1px 0 rgb(245 158 11 / .35);}
+    .unmatchedmemo .pill.ummdel{background:rgb(220 38 38 / .2);color:#FCA5A5;}
   }
   .paidchip{min-height:32px;padding:0 10px;font-size:12px;font-weight:800;background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
   .paidchip.on{background:#2563EB;color:#FFFFFF;box-shadow:none;}
@@ -2457,7 +2511,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v68 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v69 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2559,6 +2613,7 @@ var K = {
   creditPaidAt: function (id) { return 'w.creditPaidAt.' + id; }, /* v62: 외상 수금한 시각(paidAt · KST ISO) */
   creditLog: function (dayKey) { return 'w.creditLog.' + dayKey; }, /* v62: 그 날(수금일) 받은 외상 수금 목록 JSON[{id,kind,day,method,price,at,payer,address,goods}] */
   lastPaidMemo: 'w.lastPaidMemo', /* v66: 송금 탭 상단 '마지막 입금 확인' 메모 한 줄 — 팀 스코프(초량 t2.lastPaidMemo 자동) · 단순 문자열 */
+  unmatchedPayMemos: 'w.unmatchedPayMemos', /* v69: 정산 → 송금 미매칭 입금 메모 JSON[{id,text,done,at}] — 팀 라우팅으로 범일 w.* / 초량 t2.* 자동 분리 */
   reportMileage: function (day) { return 'w.reportMileage.' + day; }, /* v41: 배출신고서 주행거리 — 팀 스코프 동기화(초량 t2.* 자동) */
   reportDraft: function (day) { return 'w.reportDraft.' + day; }, /* v41: 배출신고서 임시저장 — 팀 스코프 동기화(초량 t2.* 자동) */
   reportVehicle: 'w.reportVehicle', /* v67: 배출신고서 팀별 기본 차량번호 — 팀 스코프(초량 t2.reportVehicle 자동) */
@@ -2573,7 +2628,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v68'; /* v68: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v69'; /* v69: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -2713,7 +2768,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -3137,7 +3192,7 @@ function aptStopsForDay(day) {
       units: a.total, total: a.total,
       doneUnits: a.doneCount, doneCount: a.doneCount,
       remainingUnits: a.leftCount, leftCount: a.leftCount,
-      dongBreakdown: a.dongBreakdown || {}, dongText: a.dongsText || '',
+      dongBreakdown: a.dongBreakdown || {}, dongText: a.dongsText || '', dongBreakAfter: a.dongBreakAfter || '', dongHtml: a.dongsHtml || '',
       done: allDone, status: allDone ? 'done' : 'none', missing: false, hidden: false,
       tag: '일반', memo: '', phone: '', goods: '', added: false, edited: false, override: false,
       addressChanged: false, doneAt: '', statusAt: '', mapsUrl: ''
@@ -7270,7 +7325,7 @@ function intakeDayStripInfo(k) {
     leaveBadge: teamLeaveChipBadge(k), /* v36: 연차·조퇴 짧은 배지 1개 */
     /* v32: 좁은 5등분 요일 칸에는 '수 / 12/23 / 16/40건'만 — '일반 16 · 제니스 14 · 아파트 3' 서브텍스트가 칸 밖으로 넘쳐 잘리던 것 제거(건수는 바로 아래 제목·탭에 크게 표시 · aria-label 에는 유지) */
     hint: '',
-    ariaExtra: (closed ? ' 마감' : '') + (isWed && zn > 0 ? ' · 제니스 ' + zn + '건' : '') + (aps.length > 0 ? ' · 아파트 ' + aptTotal + '건' : '') + (teamLeaveBannerText(k) ? ' · ' + teamLeaveBannerText(k) : '')
+    ariaExtra: (closed ? ' 마감' : '') + (isWed && zn > 0 ? ' · 제니스 ' + zn + '건' : '') + (aptTotal > 0 ? ' · 아파트 ' + aptTotal + '건' : '') + (teamLeaveBannerText(k) ? ' · ' + teamLeaveBannerText(k) : '') /* v69: 고정 아파트가 세대 0건이어도 '아파트 0건' 안 붙임 */
   };
 }
 function renderIntakeChips() {
@@ -9089,14 +9144,26 @@ function nextBizDayKey(dayKey) {
   }
   return d;
 }
+/* v69: 마지막 입금 확인 메모 기준 날짜 — 송금 탭 요일 칩(ui.transferDayFilter 날짜)이 있으면 그 날짜 · 없으면(전체) KST 오늘 */
+function lastPaidRefDay() {
+  var dayF = ui.transferDayFilter || '';
+  if (dayF && parseDayKey(dayF)) return dayF;
+  return todayKey();
+}
 function lastPaidMemoVisible() {
   var r = lastPaidRecord();
   var tk = todayKey();
-  if (!r) return { mode: 'none', name: '', savedDay: '' };
-  if (!r.savedDay) return { mode: 'today', name: r.name, savedDay: '' }; /* 기존 문자열 호환 */
-  if (r.savedDay === tk) return { mode: 'today', name: r.name, savedDay: r.savedDay };
-  if (nextBizDayKey(r.savedDay) === tk) return { mode: 'prev', name: r.name, savedDay: r.savedDay };
-  return { mode: 'none', name: '', savedDay: r.savedDay }; /* 그 이후 날짜 → 자동 숨김 */
+  var dayF = (ui.transferDayFilter && parseDayKey(ui.transferDayFilter)) ? ui.transferDayFilter : '';
+  var ref = dayF || tk; /* v69: 전체('')면 오늘 · 날짜 칩이면 그 날짜 */
+  if (!r) return { mode: 'none', name: '', savedDay: '', refDay: ref };
+  if (!r.savedDay) {
+    /* 기존 문자열 호환 — 날짜 정보가 없으면 전체/오늘에서만 당일 메모로 표시 · 다른 날짜 칩에서는 숨김 */
+    if (dayF && dayF !== tk) return { mode: 'none', name: '', savedDay: '', refDay: ref };
+    return { mode: 'today', name: r.name, savedDay: '', refDay: ref };
+  }
+  if (r.savedDay === ref) return { mode: 'today', name: r.name, savedDay: r.savedDay, refDay: ref };
+  if (nextBizDayKey(r.savedDay) === ref) return { mode: 'prev', name: r.name, savedDay: r.savedDay, refDay: ref };
+  return { mode: 'none', name: '', savedDay: r.savedDay, refDay: ref }; /* 그 외 다른 날짜(화/수/목 등) → 이름 절대 미노출 */
 }
 function saveLastPaidMemo() {
   var inp = $('lastPaidInput');
@@ -9104,7 +9171,7 @@ function saveLastPaidMemo() {
   if (blockReadOnlyWrite(physKey(K.lastPaidMemo))) return null;
   var st = lastPaidMemoVisible();
   if (v) {
-    sSet(K.lastPaidMemo, JSON.stringify({ name: v, savedDay: todayKey() }));
+    sSet(K.lastPaidMemo, JSON.stringify({ name: v, savedDay: lastPaidRefDay() })); /* v69: 날짜 칩에 적으면 그 날짜 · 전체면 KST 오늘 */
     toast('마지막 입금 확인 저장했어요');
   } else if (st.mode === 'prev') {
     toast('오늘 마지막 입금 확인 이름을 입력해 주세요');
@@ -9137,6 +9204,110 @@ function lastPaidBarHtml() {
     + '<button type="button" class="pill lastpaidsave" id="lastPaidSave" data-last-paid-save="1">저장</button>'
     + (showClear ? '<button type="button" class="pill lastpaidclear" id="lastPaidClear" data-last-paid-clear="1" aria-label="마지막 입금 확인 메모 지우기">지우기</button>' : '')
     + '</div></div>';
+}
+/* ---------------- v69: 정산 → 송금 미매칭 입금 메모 (sticky 1줄 접힘 바) ----------------
+   - 저장: K.unmatchedPayMemos ('w.unmatchedPayMemos' · 초량 t2.unmatchedPayMemos 자동 팀 라우팅) JSON 배열 [{ id, text, done, at }]
+   - 기본 접힘 1줄: `📝 미매칭 입금 메모 N건 ▾` (0건이면 `📝 미매칭 입금 메모 ▾`)
+   - 펼침: 이름·금액 입력줄 + [추가] · 쌓인 메모 각 줄 [✓ 확인] / [× 삭제] (확인된 건 취소선 + 맨 아래로)
+   - 화면 전용 메모 — 외부 문서(배출신고서) · 정산 복사 · 동기화/백업 외 영향 0 (추가 SQL 0건) */
+function unmatchedMemoList() {
+  var arr = parseJSON(sGet(K.unmatchedPayMemos));
+  if (!Array.isArray(arr)) return [];
+  var out = [];
+  arr.forEach(function (o, i) {
+    if (!o || typeof o !== 'object') return;
+    var text = String(o.text == null ? '' : o.text).replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!text) return;
+    out.push({ id: String(o.id || ('um' + i)), text: text, done: !!o.done, at: String(o.at || '') });
+  });
+  return out;
+}
+function unmatchedMemoSave(arr) {
+  if (blockReadOnlyWrite(physKey(K.unmatchedPayMemos))) return false;
+  var list = [];
+  (arr || []).forEach(function (o) {
+    if (!o || !String(o.text || '').trim()) return;
+    list.push({ id: String(o.id || ''), text: String(o.text).trim().slice(0, 80), done: !!o.done, at: String(o.at || '') });
+  });
+  if (list.length) sSet(K.unmatchedPayMemos, JSON.stringify(list));
+  else sDel(K.unmatchedPayMemos);
+  return true;
+}
+function unmatchedMemoId() {
+  var id = 'um' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  var guard = 0;
+  while (guard < 20 && unmatchedMemoList().filter(function (o) { return o.id === id; }).length) { guard++; id = 'um' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36); }
+  return id;
+}
+function unmatchedMemoSorted(list) {
+  var undone = [], done = [];
+  (list || []).forEach(function (o) { (o.done ? done : undone).push(o); });
+  function byAt(a, b) { return String(a.at) < String(b.at) ? -1 : (String(a.at) > String(b.at) ? 1 : 0); }
+  return undone.sort(byAt).concat(done.sort(byAt)); /* 확인 안 한 메모가 위 · 확인된 건 취소선 + 맨 아래로 */
+}
+function unmatchedMemoBarHtml() {
+  var list = unmatchedMemoList();
+  var open = !!ui.unmatchedPayMemoOpen;
+  var undone = list.filter(function (o) { return !o.done; }).length;
+  var title = list.length ? ('미매칭 입금 메모 ' + list.length + '건') : '미매칭 입금 메모';
+  var html = '<div class="unmatchedmemo' + (open ? ' open' : '') + (undone ? ' has-undone' : '') + '" id="unmatchedMemoBar" role="group" aria-label="미매칭 입금 메모">'
+    + '<button type="button" class="ummtoggle" id="unmatchedMemoToggle" data-unmatched-memo-toggle="1" aria-expanded="' + open + '" aria-controls="unmatchedMemoBody">'
+    + '<span class="ummico" aria-hidden="true">📝</span>'
+    + '<span class="ummtext" id="unmatchedMemoTitle">' + esc(title) + '</span>'
+    + '<span class="ummchev" aria-hidden="true">' + (open ? '▴' : '▾') + '</span></button>';
+  if (!open) { html += '</div>'; return html; }
+  html += '<div class="ummbody" id="unmatchedMemoBody">'
+    + '<div class="ummaddrow">'
+    + '<input type="text" class="ummaddinput" id="unmatchedMemoInput" maxlength="80" autocomplete="off" placeholder="이름 · 금액 등 메모 (예: 12/28 박영희 25,000)" aria-label="미매칭 입금 메모 입력">'
+    + '<button type="button" class="ummaddbtn" id="unmatchedMemoAdd" data-unmatched-memo-add="1">추가</button></div>';
+  if (!list.length) html += '<p class="ummempty" id="unmatchedMemoEmpty">아직 적은 메모가 없어요. 이름이 안 맞는 입금을 적어 두고 나중에 확인하세요.</p>';
+  else {
+    html += '<div class="ummlist" id="unmatchedMemoList">';
+    unmatchedMemoSorted(list).forEach(function (o) {
+      html += '<div class="ummrow' + (o.done ? ' done' : '') + '" data-unmatched-memo-row="' + esc(o.id) + '">'
+        + '<span class="ummrowtext">' + esc(o.text) + '</span>'
+        + '<span class="ummrowacts">'
+        + '<button type="button" class="pill ummcheck' + (o.done ? ' on' : '') + '" data-unmatched-memo-check="' + esc(o.id) + '" aria-pressed="' + o.done + '" aria-label="' + esc(o.text + (o.done ? ' 확인 취소' : ' 확인')) + '">' + (o.done ? '✓ 확인됨' : '✓ 확인') + '</button>'
+        + '<button type="button" class="pill ummdel" data-unmatched-memo-del="' + esc(o.id) + '" aria-label="' + esc(o.text + ' 삭제') + '">× 삭제</button>'
+        + '</span></div>';
+    });
+    html += '</div>';
+  }
+  html += '</div></div>';
+  return html;
+}
+function toggleUnmatchedMemoBar() { ui.unmatchedPayMemoOpen = !ui.unmatchedPayMemoOpen; renderSettle(); }
+function addUnmatchedMemo() {
+  var inp = $('unmatchedMemoInput');
+  var text = inp ? String(inp.value == null ? '' : inp.value).replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+  if (!text) { toast('메모할 내용을 입력해 주세요'); if (inp && inp.focus) { try { inp.focus(); } catch (e) {} } return ''; }
+  var list = unmatchedMemoList();
+  list.push({ id: unmatchedMemoId(), text: text, done: false, at: kstIsoNow() });
+  if (!unmatchedMemoSave(list)) return '';
+  ui.unmatchedPayMemoOpen = true;
+  renderSettle();
+  toast('미매칭 입금 메모를 추가했어요');
+  return text;
+}
+function toggleUnmatchedMemoDone(id) {
+  if (!id) return false;
+  var list = unmatchedMemoList(), hit = false, now = false;
+  list.forEach(function (o) { if (o.id === id) { hit = true; o.done = !o.done; now = o.done; } });
+  if (!hit) return false;
+  unmatchedMemoSave(list);
+  renderSettle();
+  toast(now ? '확인한 메모로 표시했어요' : '확인을 되돌렸어요');
+  return true;
+}
+function deleteUnmatchedMemo(id) {
+  if (!id) return false;
+  var list = unmatchedMemoList();
+  var rest = list.filter(function (o) { return o.id !== id; });
+  if (rest.length === list.length) return false;
+  unmatchedMemoSave(rest);
+  renderSettle();
+  toast('메모를 지웠어요');
+  return true;
 }
 function toggleTransferPaid(id) {
   if (!id) return;
@@ -9641,7 +9812,7 @@ function settleTransferHtml(startKey) {
   /* v50: 직전 주(금~목 -7일) 미입금 — 1건 이상일 때만 앰버 배너 버튼(제목 바로 아래 · 요약 칩 위) · v68: 송금 미입금만 */
   var prevStart = addDays(start, -7);
   var prev = settleTransferSummary(prevStart);
-  var html = lastPaidBarHtml() + '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>'; /* v66: 송금 탭 상단 마지막 입금 확인 메모 */
+  var html = lastPaidBarHtml() + unmatchedMemoBarHtml() + '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>'; /* v66: 송금 탭 상단 마지막 입금 확인 메모 · v69: 미매칭 입금 메모 sticky 바 */
   if (prev.unpaid > 0) {
     var prevRange = transferShortRangeText(prevStart);
     var prevPlain = '미입금 ' + prev.unpaid + '건 ' + won(prev.unpaidAmt);
@@ -10446,7 +10617,31 @@ var REPORT_FEE_MATCH = {
   '의자': ['의자', '']
 };
 var REPORT_FEE_NONE = { '블라인드': 1, '장난감': 1 };
-var REPORT = { day: null, vehicle: REPORT_VEHICLE_DEFAULT, prev: '', cur: '', rows: [], draftState: '', draftAt: '', checkOk: false }; /* v68: 차량 점검 이상 없음 → 모든 장 점검결과 6칸 ○ */
+var REPORT_CHECK_LABELS = [
+  '브레이크·주차브레이크·조향장치 정상 작동',
+  '타이어·휠 손상, 공기압 및 체결 상태',
+  '전조등·후미등·제동등·방향지시등 정상 작동',
+  '후방카메라·모니터 및 후진 경고음 정상 작동',
+  '하역장치 및 유압장치의 기능',
+  '안전벨트·사이드미러·와이퍼 등 운전 안전장치 정상 여부'
+]; /* v69: 배출신고서 차량 점검 항목 1~6번 라벨 (원본 양식 점검표 그대로) */
+var REPORT_HWP_CHARSIZE = [1000, 1000, 900, 900, 900, 1200, 1500, 1200, 1100, 2200, 1400, 1300]; /* v69: HWP 템플릿 CHAR_SHAPE 12종 기본 크기(1/100pt) — 문제 글자 9pt(charShape 2) */
+function reportEmptyCheckIssues() { return { '0': '', '1': '', '2': '', '3': '', '4': '', '5': '' }; }
+function reportNormCheckIssues(o) {
+  var out = reportEmptyCheckIssues();
+  if (!o || typeof o !== 'object') return out;
+  for (var i = 0; i < 6; i++) {
+    var v = o[String(i)];
+    out[String(i)] = String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+  return out;
+}
+function reportCheckIssueCount(o) {
+  var n = reportNormCheckIssues(o), c = 0;
+  for (var i = 0; i < 6; i++) if (n[String(i)]) c++;
+  return c;
+}
+var REPORT = { day: null, vehicle: REPORT_VEHICLE_DEFAULT, prev: '', cur: '', rows: [], draftState: '', draftAt: '', checkOk: false, checkIssues: reportEmptyCheckIssues(), checkIssueOpen: false }; /* v68: 차량 점검 이상 없음 → 모든 장 점검결과 6칸 ○ · v69: 차량 문제 항목별 메모(checkIssues) */
 var REPORT_B64_TABLE = null;
 var REPORT_TPL_CACHE = null;
 
@@ -10547,6 +10742,7 @@ function reportDraftLoad(dayKey) {
     vehicle: reportDraftVehicleOf(o), /* v67: 팀 차량번호 기본값 · 초량의 버그 2452 정리 */
     rows: rows,
     checkOk: !!o.checkOk, /* v60: 없으면 false — v59 이전 임시저장과 호환 */
+    checkIssues: reportNormCheckIssues(o.checkIssues), /* v69: 차량 문제 항목별 내용 복원 (없으면 빈칸) */
     savedAt: String(o.savedAt || '')
   };
 }
@@ -10561,7 +10757,7 @@ function reportDraftSave(dayKey) {
     for (var kk in r) { if (Object.prototype.hasOwnProperty.call(r, kk)) x[kk] = r[kk]; }
     rows.push(x);
   });
-  sSet(K.reportDraft(dayKey), JSON.stringify({ vehicle: vehicle, rows: rows, checkOk: !!REPORT.checkOk, savedAt: savedAt })); /* v60: 점검 ○ 토글 상태도 함께 임시저장 */
+  sSet(K.reportDraft(dayKey), JSON.stringify({ vehicle: vehicle, rows: rows, checkOk: !!REPORT.checkOk, checkIssues: reportNormCheckIssues(REPORT.checkIssues), savedAt: savedAt })); /* v60: 점검 ○ 토글 상태도 함께 임시저장 · v69: 차량 문제(checkIssues) */
   REPORT.vehicle = vehicle;
   reportRefreshDraftList(); /* v49: 저장된 신고서 목록 즉시 갱신 */
   return savedAt;
@@ -10612,7 +10808,7 @@ function reportDraftShare(dayKey, ext) {
   var kind = (ext === 'hwpx') ? 'hwpx' : 'hwp'; /* v59: 기본 한글(.hwp) · 보조 신형(.hwpx) */
   var doc, bytes;
   try {
-    doc = reportBuildDoc(dayKey, draft.rows, draft.vehicle, m.prev, m.cur, draft.checkOk); /* v60: 임시저장된 점검 ○ 상태 반영 */
+    doc = reportBuildDoc(dayKey, draft.rows, draft.vehicle, m.prev, m.cur, draft.checkOk, draft.checkIssues); /* v60: 임시저장된 점검 ○ 상태 반영 · v69: 차량 문제 */
     bytes = kind === 'hwpx' ? reportBuildHwpxBytes(doc) : reportBuildHwpBytes(doc);
   } catch (e) {
     toast('배출신고서를 만들지 못했어요: ' + (e && e.message ? e.message : e));
@@ -10670,13 +10866,16 @@ function reportApplyDay(day) {
     REPORT.draftState = 'loaded';
     REPORT.draftAt = draft.savedAt;
     REPORT.checkOk = !!draft.checkOk; /* v60: 임시저장된 차량 점검 ○ 상태 복원 */
+    REPORT.checkIssues = reportNormCheckIssues(draft.checkIssues); /* v69: 차량 문제 복원 */
   } else {
     REPORT.vehicle = reportVehicleDefaultForTeam(); /* v67: 범일 2452 / 초량 저장값 또는 '' */
     REPORT.rows = reportRowsForDay(day);
     REPORT.draftState = '';
     REPORT.draftAt = '';
     REPORT.checkOk = false;
+    REPORT.checkIssues = reportEmptyCheckIssues();
   }
+  REPORT.checkIssueOpen = false; /* v69: 날짜 바뀌면 차량 문제 칸 접힘으로 */
   var m = reportLoadMileage(day);
   REPORT.prev = m.prev; REPORT.cur = m.cur;
 }
@@ -10974,7 +11173,7 @@ function reportWarnHtml() {
   if (!parts.length) return '';
   return '⚠ ' + parts.join(' · ') + ' — 맨 뒤로 보냈어요. 금액·비고를 채워 주세요.';
 }
-function reportBuildDoc(dayKey, rows, vehicle, prev, cur, checkOk) {
+function reportBuildDoc(dayKey, rows, vehicle, prev, cur, checkOk, checkIssues) {
   var day = parseDayKey(dayKey) ? dayKey : todayKey();
   /* v42: 내보내기 문서에서도 계좌가 아닌 행은 성명을 빈칸으로 — REPORT.rows 원본은 건드리지 않는다 */
   var exportRows = (rows || []).map(function (r) {
@@ -10994,6 +11193,7 @@ function reportBuildDoc(dayKey, rows, vehicle, prev, cur, checkOk) {
     vehicle: String(vehicle == null ? '' : vehicle).trim() || reportVehicleDefaultForTeam(), /* v67 */
     prev: reportDigits(prev), cur: reportDigits(cur), dayMile: reportDayMileage(prev, cur),
     checkOk: !!checkOk, /* v68: 점검결과 ○ — 모든 장(1장~마지막 장) */
+    checkIssues: reportNormCheckIssues(checkIssues), /* v69: 차량 문제 항목별 내용 — 마지막 장 점검결과 칸에 적은 글자 그대로 */
     pages: outPages, grand: reportTotalsOf(rows || [])
   };
 }
@@ -11180,7 +11380,7 @@ function reportFindTables(block) {
   }
   return out;
 }
-function reportSetCellXml(blk, text, paraPr, charPr) {
+function reportSetCellXml(blk, text, paraPr, charPr, fixLineSeg) {
   var pRe = /<hp:p\b[^>]*>[\s\S]*?<\/hp:p>/;
   var pm = pRe.exec(blk);
   if (!pm) return blk;
@@ -11193,9 +11393,17 @@ function reportSetCellXml(blk, text, paraPr, charPr) {
   var esc = reportXmlEsc(text);
   if (tRe.test(p)) p = p.replace(tRe, function () { return '<hp:t>' + esc + '</hp:t>'; });
   else p = p.replace(/(<hp:run\b[^>]*>)/, '$1<hp:t>' + esc + '</hp:t>');
+  if (fixLineSeg && text) {
+    /* v69: 차량 문제 글자 — 칸 안쪽 폭(셀 폭 - 좌우 여백)으로 줄바꿈한 hp:linesegarray 삽입 (9pt 기준) */
+    var wm = /<hp:cellSz\b[^>]*\bwidth="(\d+)"/.exec(blk);
+    var lm = /<hp:cellMargin\b[^>]*\bleft="(\d+)"/.exec(blk);
+    var rm = /<hp:cellMargin\b[^>]*\bright="(\d+)"/.exec(blk);
+    var iw = wm ? (parseInt(wm[1], 10) - (lm ? parseInt(lm[1], 10) : 0) - (rm ? parseInt(rm[1], 10) : 0)) : 24532;
+    if (iw > 0) p = p.replace(/<\/hp:p>$/, function () { return reportXmlCheckLineSegHtml(text, iw, charPr) + '</hp:p>'; });
+  }
   return blk.slice(0, pm.index) + p + blk.slice(pm.index + pm[0].length);
 }
-function reportCellSet(tblXml, row, col, text, paraPr, charPr) {
+function reportCellSet(tblXml, row, col, text, paraPr, charPr, fixLineSeg) {
   var re = /<hp:tc\b[^>]*>[\s\S]*?<\/hp:tc>/g, m;
   while ((m = re.exec(tblXml))) {
     var blk = m[0];
@@ -11203,7 +11411,7 @@ function reportCellSet(tblXml, row, col, text, paraPr, charPr) {
     if (!ca) continue;
     var cm = /colAddr="(\d+)"/.exec(ca[0]), rm = /rowAddr="(\d+)"/.exec(ca[0]);
     if (!cm || !rm || parseInt(cm[1], 10) !== col || parseInt(rm[1], 10) !== row) continue;
-    var nb = reportSetCellXml(blk, text, paraPr, charPr);
+    var nb = reportSetCellXml(blk, text, paraPr, charPr, fixLineSeg);
     return tblXml.slice(0, m.index) + nb + tblXml.slice(re.lastIndex);
   }
   return tblXml;
@@ -11241,7 +11449,7 @@ function reportFillMain(tbl, rows) {
     if (!row) break;
     var r = 2 + i;
     var n = parseInt(normPrice(row.amount), 10) || 0;
-    tbl = reportCellSet(tbl, r, 0, String(row.address || ''), null);
+    tbl = reportCellSet(tbl, r, 0, String(row.address || ''), '13'); /* v69: 주소 칸 가운데 정렬(paraPr 13) — 다른 열 정렬은 그대로 */
     tbl = reportCellSet(tbl, r, 1, String(row.name || ''), null);
     tbl = reportCellSet(tbl, r, 2, String(row.item || ''), null);
     tbl = reportCellSet(tbl, r, 3, String(row.spec || ''), null);
@@ -11262,9 +11470,21 @@ function reportFillTotals(tbl, page) {
 function reportFillChecklist(tbl) {
   return reportCellSet(tbl, 1, 0, '1. 브레이크·주차브레이크·조향장치 정상 작동', '1'); /* 2장부터 리터럴 "1." */
 }
-function reportFillCheckResults(tbl) {
-  /* v60: 첫 장 점검결과 6칸(행 1~6 · 열 1)에 ○ — 가운데 정렬(paraPr 13) · 글자 크기는 원본 셀 그대로(charPr 0 · 10pt) */
-  for (var r = 1; r <= 6; r++) tbl = reportCellSet(tbl, r, 1, '○', '13');
+function reportFillCheckResults(tbl, opt) {
+  /* v60/v68: 점검결과 6칸(행 1~6 · 열 1)에 ○ — 가운데 정렬(paraPr 13) · 글자 크기는 원본 셀 그대로(charPr 0 · 10pt)
+     v69: opt.issues[i] 에 차량 문제가 적힌 행은 마지막 장(opt.lastPage)에만 적은 글자 그대로(가운데 · 9pt charPr 2),
+          앞 장은 ○ 와 모순되지 않게 빈칸(원본 빈 셀 그대로) · 정상 행은 opt.checkOk 일 때 ○ · opt 없으면 v68 과 바이트 동일 */
+  var issues = (opt && opt.issues) ? reportNormCheckIssues(opt.issues) : null;
+  var checkOk = opt ? !!opt.checkOk : true;
+  var lastPage = opt ? (opt.lastPage !== false) : true;
+  for (var r = 1; r <= 6; r++) {
+    var txt = issues ? issues[String(r - 1)] : '';
+    if (txt) {
+      if (lastPage) tbl = reportCellSet(tbl, r, 1, txt, '13', '2', true);
+    } else if (checkOk) {
+      tbl = reportCellSet(tbl, r, 1, '○', '13');
+    }
+  }
   return tbl;
 }
 function reportRenumberIds(inner) {
@@ -11318,7 +11538,11 @@ function reportBuildSectionXml(doc) {
     if (t8.length >= 1) {
       var xml8 = t8[0].xml, ch8 = false;
       if (pi > 0) { xml8 = reportFillChecklist(xml8); ch8 = true; }
-      if (doc.checkOk) { xml8 = reportFillCheckResults(xml8); ch8 = true; } /* v68: 차량 점검 이상 없음 → 모든 장 점검결과 6칸 ○ */
+      /* v69: 차량 점검 — checkOk 면 정상 행 ○(모든 장) · 차량 문제(checkIssues)가 적힌 행은 마지막 장에만 적은 글자 그대로(앞 장은 빈칸) */
+      if (doc.checkOk || reportCheckIssueCount(doc.checkIssues) > 0) {
+        xml8 = reportFillCheckResults(xml8, { issues: doc.checkIssues, checkOk: !!doc.checkOk, lastPage: (pi === doc.pages.length - 1) });
+        ch8 = true;
+      }
       if (ch8) els[8] = reportReplaceTable(els[8], t8[0], xml8);
     }
     for (var j = 0; j < els.length; j++) out.push(els[j]);
@@ -11431,7 +11655,63 @@ function reportHwpFindCell(tbl, col, row) {
   for (var i = 0; i < tbl.cells.length; i++) if (tbl.cells[i].col === col && tbl.cells[i].row === row) return tbl.cells[i];
   return null;
 }
-function reportHwpSetParaText(block, hdr, text, paraShape, charShape) {
+/* v69: 바뀐 점검결과 칸의 HWP5 PARA_LINE_SEG(줄당 36B) 재계산 — HWPUNIT(1/100pt) 기준
+   [0] textPos · [1] vertPos · [2] height · [3] textHeight · [4] baseline · [5] spacing · [6] horzPos · [7] width · [8] flags
+   글자 크기(9pt=900)에 맞춰 높이·베이스라인(0.85)·줄간격(0.6)을 맞추고, 칸 안쪽 폭(oldSeg[7]) 기준으로 줄바꿈한 줄 수만큼 세그먼트를 만든다. */
+function reportTextLineStarts(text, width, base) {
+  /* v69: 차량 문제 글자 줄바꿈 계산 — 한글·기호 1em · 영문·숫자 0.55em 기준으로 칸 안쪽 폭(width)에 맞춘 줄 시작 인덱스 배열 */
+  var s = String(text == null ? '' : text).replace(/[\u0000-\u001F]/g, ' ');
+  var lines = [0], used = 0, i;
+  for (i = 0; i < s.length; i++) {
+    var ch = s.charCodeAt(i);
+    var cw = (ch >= 0x1100) ? base : Math.round(base * 0.55);
+    if (used > 0 && used + cw > width) { lines.push(i); used = 0; }
+    used += cw;
+  }
+  return lines;
+}
+function reportXmlCheckLineSegHtml(text, width, charShape) {
+  /* v69: HWPX 점검결과 문제 칸 줄배치 캐시(<hp:linesegarray>) — 9pt 기준 줄 높이·베이스라인·줄간격·줄바꿈.
+     일부 뷰어가 줄배치 없는 칸을 1줄로만 계산해 행 높이가 줄거나 글자가 칸 밖으로 넘치는 것을 막는다. */
+  var csid = (charShape != null) ? parseInt(charShape, 10) : 2;
+  var base = REPORT_HWP_CHARSIZE[csid] || 900;
+  var w = width > 0 ? width : 24532;
+  var lines = reportTextLineStarts(text, w, base);
+  var baseline = Math.round(base * 0.85), spacing = Math.round(base * 0.6);
+  var h = '<hp:linesegarray>', y = 0;
+  for (var i = 0; i < lines.length; i++) {
+    h += '<hp:lineseg textpos="' + lines[i] + '" vertpos="' + y + '" vertsize="' + base + '" textheight="' + base + '" baseline="' + baseline + '" spacing="' + spacing + '" horzpos="0" horzsize="' + w + '" flags="393216"/>';
+    y += base + spacing;
+  }
+  return h + '</hp:linesegarray>';
+}
+function reportHwpLineSegRecs(text, oldSeg, charShape) {
+  var csid = (charShape != null) ? parseInt(charShape, 10) : 0;
+  var base = REPORT_HWP_CHARSIZE[csid] || 1000;
+  var width = 24532, origFlags = 0x00060000;
+  if (oldSeg && oldSeg.length >= 36) {
+    width = reportR32(oldSeg, 28) || width;
+    origFlags = reportR32(oldSeg, 32) || origFlags;
+  }
+  var lines = reportTextLineStarts(text, width, base), i;
+  var height = base, baseline = Math.round(base * 0.85), spacing = Math.round(base * 0.6);
+  var out = new Uint8Array(lines.length * 36), y = 0;
+  for (i = 0; i < lines.length; i++) {
+    var o = i * 36;
+    reportW32(out, o + 0, lines[i]);
+    reportW32(out, o + 4, y);
+    reportW32(out, o + 8, height);
+    reportW32(out, o + 12, height);
+    reportW32(out, o + 16, baseline);
+    reportW32(out, o + 20, spacing);
+    reportW32(out, o + 24, 0);
+    reportW32(out, o + 28, width);
+    reportW32(out, o + 32, origFlags);
+    y += height + spacing;
+  }
+  return out;
+}
+function reportHwpSetParaText(block, hdr, text, paraShape, charShape, fixLineSeg) {
   var pi = block.indexOf(hdr);
   if (pi < 0) return;
   var L = hdr.level, j = pi + 1;
@@ -11459,11 +11739,21 @@ function reportHwpSetParaText(block, hdr, text, paraShape, charShape) {
     reportW32(cp, 0, 0); reportW32(cp, 4, csid >>> 0);
     block[ci].payload = cp;
   }
+  if (fixLineSeg) {
+    /* v69: PARA_LINE_SEG 재계산 + PARA_HEADER 줄 세그먼트 개수(offset 16 WORD) 갱신 */
+    for (k = pi + 1; k < block.length && block[k].level > L; k++) {
+      if (block[k].tag === 0x45) {
+        block[k].payload = reportHwpLineSegRecs(s, block[k].payload, charShape);
+        reportW16(p, 16, Math.max(1, block[k].payload.length / 36));
+        break;
+      }
+    }
+  }
 }
-function reportHwpSetCellText(block, tbl, col, row, text, paraShape, charShape) {
+function reportHwpSetCellText(block, tbl, col, row, text, paraShape, charShape, fixLineSeg) {
   var c = reportHwpFindCell(tbl, col, row);
   if (!c || !c.paras.length) return;
-  reportHwpSetParaText(block, c.paras[0], text, paraShape, charShape);
+  reportHwpSetParaText(block, c.paras[0], text, paraShape, charShape, fixLineSeg);
 }
 function reportHwpDecodeText(payload) {
   var out = '', i = 0, n = payload.length >> 1;
@@ -11536,7 +11826,7 @@ function reportHwpFillBlocks(blocks, doc, pi) {
     var row = pg.rows[i];
     if (!row) break;
     var rr = 2 + i, n = parseInt(normPrice(row.amount), 10) || 0;
-    reportHwpSetCellText(b4, main, 0, rr, String(row.address || ''));
+    reportHwpSetCellText(b4, main, 0, rr, String(row.address || ''), 13); /* v69: 주소 칸 가운데 정렬(paraShape 13) — 다른 열 정렬은 그대로 */
     reportHwpSetCellText(b4, main, 1, rr, String(row.name || ''));
     reportHwpSetCellText(b4, main, 2, rr, String(row.item || ''));
     reportHwpSetCellText(b4, main, 3, rr, String(row.spec || ''));
@@ -11553,9 +11843,20 @@ function reportHwpFillBlocks(blocks, doc, pi) {
   if (pi > 0) {
     reportHwpSetCellText(b8, t8, 0, 1, '1. 브레이크·주차브레이크·조향장치 정상 작동', 1);
   }
-  if (doc.checkOk) {
-    /* v68: 차량 점검 이상 없음 → 모든 장(1장~마지막 장) 점검결과 6칸(열 1 · 행 1~6) ○ — 가운데 정렬(paraShape 13) · 글자 크기는 원본 셀 그대로(charShape 0 · 10pt) */
-    for (r = 1; r <= 6; r++) reportHwpSetCellText(b8, t8, 1, r, '○', 13);
+  /* v69: 차량 점검 결과 — checkOk 면 정상 행 ○(모든 장 · paraShape 13 가운데 · 원본 글자 크기) ·
+     차량 문제(checkIssues[i])가 적힌 행은 마지막 장(pi === doc.pages.length - 1)에만 적은 글자 그대로(가운데 · 9pt charShape 2 · PARA_LINE_SEG 재계산),
+     앞 장은 ○ 와 모순되지 않게 빈칸(원본 빈 셀 그대로) */
+  var iss69 = reportNormCheckIssues(doc.checkIssues);
+  if (doc.checkOk || reportCheckIssueCount(iss69) > 0) {
+    var lastPg69 = (pi === doc.pages.length - 1);
+    for (r = 1; r <= 6; r++) {
+      var itxt69 = iss69[String(r - 1)];
+      if (itxt69) {
+        if (lastPg69) reportHwpSetCellText(b8, t8, 1, r, itxt69, 13, 2, true);
+      } else if (doc.checkOk) {
+        reportHwpSetCellText(b8, t8, 1, r, '○', 13);
+      }
+    }
   }
 }
 function reportHwpTplCfb() {
@@ -11818,13 +12119,13 @@ function reportExportFileName(dayKey, ext) {
   return '대형폐기물_배출신고서_' + reportTeamFileLabel() + '_' + dayKey + '.' + e;
 }
 function reportExportBytes(ext) {
-  var doc = reportBuildDoc(REPORT.day, REPORT.rows, REPORT.vehicle, REPORT.prev, REPORT.cur, REPORT.checkOk);
+  var doc = reportBuildDoc(REPORT.day, REPORT.rows, REPORT.vehicle, REPORT.prev, REPORT.cur, REPORT.checkOk, REPORT.checkIssues); /* v69: 차량 문제 */
   return (ext === 'hwpx') ? reportBuildHwpxBytes(doc) : reportBuildHwpBytes(doc);
 }
 function reportExportFromModal(ext) {
   if (!REPORT.day) { toast('날짜를 먼저 골라 주세요'); return false; }
   var kind = (ext === 'hwpx') ? 'hwpx' : 'hwp';
-  var doc = reportBuildDoc(REPORT.day, REPORT.rows, REPORT.vehicle, REPORT.prev, REPORT.cur, REPORT.checkOk);
+  var doc = reportBuildDoc(REPORT.day, REPORT.rows, REPORT.vehicle, REPORT.prev, REPORT.cur, REPORT.checkOk, REPORT.checkIssues); /* v69: 차량 문제 */
   var bytes;
   try { bytes = kind === 'hwpx' ? reportBuildHwpxBytes(doc) : reportBuildHwpBytes(doc); }
   catch (e) { toast('배출신고서를 만들지 못했어요: ' + (e && e.message ? e.message : e)); return false; }
@@ -11920,6 +12221,24 @@ function renderReportModal() {
     + '<input type="checkbox" id="rptCheckOk" class="rptcheckinput" data-sheet="reportcheck" data-rpt-check="1"' + (REPORT.checkOk ? ' checked' : '') + ' aria-label="차량 점검 이상 없음 (모든 장 점검결과 ○ 표시)">'
     + '<span class="rptchecktext">차량 점검 이상 없음 (모든 장 점검결과 ○ 표시)</span>'
     + '</label>'
+    + (function () { /* v69: 차량 문제 — 접힘 토글 [차량 문제 ▾] · 펼치면 점검항목 1~6번 개별 입력 */
+      var _ic = reportNormCheckIssues(REPORT.checkIssues);
+      var _in = reportCheckIssueCount(_ic);
+      var _io = !!REPORT.checkIssueOpen;
+      var _h = '<button type="button" class="rptissuetoggle' + (_in ? ' has' : '') + '" id="rptIssueToggle" data-sheet="reportissuetoggle" aria-expanded="' + _io + '" aria-controls="rptIssueBox">'
+        + '<span id="rptIssueToggleText">차량 문제' + (_in ? ' ' + _in + '건' : '') + '</span>'
+        + '<span class="rptissuechev" aria-hidden="true">' + (_io ? '▴' : '▾') + '</span></button>';
+      _h += '<div class="rptissuebox" id="rptIssueBox"' + (_io ? '' : ' hidden') + '>';
+      _h += '<p class="rptissuehint">문제가 있는 점검항목 번호에만 적어 주세요. 정상 항목은 비워 두세요 — 정상 칸은 ○, 적은 칸은 마지막 장 점검결과에 적은 그대로 들어가요.</p>';
+      for (var _ii = 0; _ii < 6; _ii++) {
+        _h += '<label class="rptissueitem' + (_ii === 0 ? ' rptissuefirst' : '') + '" for="rptIssue' + _ii + '">'
+          + '<span class="rptissuenum">' + (_ii + 1) + '</span>'
+          + '<span class="rptissuelab">' + esc(REPORT_CHECK_LABELS[_ii]) + '</span>'
+          + '<input type="text" class="rptissueinput" id="rptIssue' + _ii + '" data-rpt-issue="' + _ii + '" maxlength="60" autocomplete="off" value="' + esc(_ic[String(_ii)]) + '" placeholder="이상 없으면 비워 두세요 (예: 타이어 공기압 부족)" aria-label="점검 ' + (_ii + 1) + '번 ' + esc(REPORT_CHECK_LABELS[_ii]) + ' 차량 문제"></label>';
+      }
+      _h += '</div>';
+      return _h;
+    })()
     + '<p class="rptmissnote" id="rptMissNote">' + esc(reportMissNoteText()) + '</p>' /* v48: 물건없음 N건 제외 (0건이면 빈칸 → 숨김) */
     + '<p class="rptwarn" id="rptWarn">' + esc(reportWarnHtml()) + '</p>'
     + '<div class="rptacts"><button type="button" class="pill" id="rptResetBtn" data-sheet="reportreset" aria-label="자동 추출 결과로 되돌리기">자동 추출로 되돌리기</button>'
@@ -11958,6 +12277,7 @@ function reportResetRows() {
   REPORT.vehicle = reportVehicleDefaultForTeam(); /* v67: 팀 기본 차량번호 유지(범일 2452 / 초량 저장값·빈칸) */
   REPORT.rows = reportRowsForDay(REPORT.day);
   REPORT.checkOk = false; /* v60: 자동 추출로 되돌리면 점검 ○ 토글도 해제 */
+  REPORT.checkIssues = reportEmptyCheckIssues(); REPORT.checkIssueOpen = false; /* v69: 차량 문제도 초기화 */
   renderReportModal();
   toast('자동 추출 결과로 되돌렸어요');
 }
@@ -11991,10 +12311,21 @@ function reportRowIndexOfEl(el) {
 function reportIsReportInput(el) {
   if (!el) return false;
   if (el.id === 'rptPrev' || el.id === 'rptCur' || el.id === 'rptVehicle') return true;
+  if (el.getAttribute && el.getAttribute('data-rpt-issue') != null) return true; /* v69: 차량 문제 입력 */
   return !!(reportFieldByEl(el) || reportRowIndexOfEl(el) >= 0);
 }
 function onReportFieldInput(t) {
   if (!t) return;
+  var _issIdx = (t.getAttribute && t.getAttribute('data-rpt-issue'));
+  if (_issIdx != null && _issIdx !== '') { /* v69: 차량 문제 항목별 입력 → REPORT.checkIssues */
+    var _ii = parseInt(_issIdx, 10);
+    if (_ii >= 0 && _ii < 6) {
+      REPORT.checkIssues = reportNormCheckIssues(REPORT.checkIssues);
+      REPORT.checkIssues[String(_ii)] = String(t.value == null ? '' : t.value).replace(/\s+/g, ' ').trim().slice(0, 60);
+      reportRefreshCheckIssueUI();
+    }
+    return;
+  }
   var id = t.id || '';
   if (id === 'rptPrev' || id === 'rptCur' || id === 'rptVehicle') {
     var v = String(t.value == null ? '' : t.value).replace(/[^0-9]/g, '').slice(0, id === 'rptVehicle' ? 6 : 7); /* v67: 차량번호는 6자리까지 */
@@ -12048,6 +12379,22 @@ function onReportCheckToggle(el) {
   REPORT.checkOk = !!el.checked;
   var row = $('rptCheckRow');
   if (row && row.classList) { if (REPORT.checkOk) row.classList.add('on'); else row.classList.remove('on'); }
+}
+/* v69: 차량 문제 — [차량 문제 ▾] 접기/펼치기 · 버튼 라벨(입력 건수 강조) 갱신 */
+function reportRefreshCheckIssueUI() {
+  var btn = $('rptIssueToggle'); if (!btn) return;
+  var n = reportCheckIssueCount(REPORT.checkIssues);
+  var cls = 'rptissuetoggle' + (n ? ' has' : '');
+  if (btn.setAttribute) { btn.setAttribute('class', cls); btn.setAttribute('aria-expanded', !!REPORT.checkIssueOpen); }
+  try { btn.className = cls; } catch (e) {}
+  btn.innerHTML = '<span id="rptIssueToggleText">차량 문제' + (n ? ' ' + n + '건' : '') + '</span>'
+    + '<span class="rptissuechev" aria-hidden="true">' + (REPORT.checkIssueOpen ? '▴' : '▾') + '</span>';
+}
+function toggleReportCheckIssues() {
+  REPORT.checkIssueOpen = !REPORT.checkIssueOpen;
+  var box = $('rptIssueBox');
+  if (box) box.hidden = !REPORT.checkIssueOpen;
+  reportRefreshCheckIssueUI();
 }
 
 function reportReleaseSheet() { var sh = $('sheet'); if (sh && sh.classList && sh.classList.remove) sh.classList.remove('reportsheet'); }
@@ -12400,26 +12747,41 @@ var CHORYANG_FIXED_APTS = [
   { key: 'demer', days: [4], name: '드메르', shortName: '드메르', address: '부산 동구 충장대로 190', lat: 35.1185755, lng: 129.0478056, placeId: '150209191', startDong: null, endDong: null, dongs: ['A', 'B'] },
   { key: 'hyeopseong_huefore', days: [1, 3], name: '협성휴포레부산진역아파트', shortName: '협성휴포레', address: '부산 동구 중앙대로 357', lat: 35.1276248, lng: 129.0469079, placeId: '27218907', startDong: 101, endDong: 104, dongs: null } /* v62: 초량팀 월·수요일 — 101~104동(아파트 101~103동 + 오피스텔 104동) */
 ];
+/* ---------------- v69: 범일팀 요일 고정 아파트 ----------------
+   - 화요일: 좌천서린(101~104동) · 한성기린(101동 · 단일동)
+   - 목요일: 삼정(101동 · 단일동) · 한성기린(101동) · 미라주(101·102·103·201·202동 · 103동 뒤 줄바꿈) — 표시 순서는 사용자 요청 순(삼정·한성기린·미라주)
+   - 범일팀 전용 — w.aptMeta / w.aptList 에 저장하지 않는 가상 고정 아파트(초량팀 고정 아파트와 같은 방식)
+   - 세대는 w.aptUnit.* · w.aptIds.<고정 aptId> 에 저장 · 설정·삭제 불가 · 초량팀 미노출 */
+var BEOMIL_FIXED_APTS = [
+  { key: 'jwacheon_seorin', team: 'beomil', days: [2], name: '좌천서린엘마르더뷰', shortName: '좌천서린', address: '부산 동구 망양로 850', lat: 35.13580710765812, lng: 129.04719499124462, placeId: '', startDong: 101, endDong: 104, dongs: null },
+  { key: 'samjeong_greencore', team: 'beomil', days: [4], name: '범일역 삼정그린코아더시티', shortName: '삼정', address: '부산 동구 범일로90번길 17', lat: 35.1382761947069, lng: 129.061543158429, placeId: '', startDong: 101, endDong: 101, dongs: null },
+  { key: 'hanseong_girin', team: 'beomil', days: [2, 4], name: '한성기린프라자', shortName: '한성기린', address: '부산 동구 중앙대로 514', lat: 35.13898286159117, lng: 129.05692748256592, placeId: '', startDong: 101, endDong: 101, dongs: null },
+  { key: 'miraju', team: 'beomil', days: [4], name: '부산항 일동미라주 더오션', shortName: '미라주', address: '부산 동구 자성로 2', lat: 35.13172851113, lng: 129.05245707811, placeId: '', startDong: null, endDong: null, dongs: [101, 102, 103, 201, 202], dongBreakAfter: '103' } /* v69: 숫자 동은 number(101~202) — normAptDong·aptDongCompare 호환 */
+];
 function fixedAptIdFor(key, day) { return 'fixed_' + key + '_' + day; }
 function fixedAptDefByKey(key) {
   var found = null;
   CHORYANG_FIXED_APTS.forEach(function (d) { if (!found && d.key === key) found = d; });
+  BEOMIL_FIXED_APTS.forEach(function (d) { if (!found && d.key === key) found = d; });
   return found;
 }
+function fixedAptTeamOf(d) { return (d && d.team === 'beomil') ? 'beomil' : 'choryang'; }
 function fixedAptMetaFromId(id) {
-  var m = /^fixed_(beomyang_reus|choryang_bestium|marina_g7|demer|hyeopseong_huefore)_(\d{4}-\d{2}-\d{2})$/.exec(String(id || ''));
+  var m = /^fixed_(beomyang_reus|choryang_bestium|marina_g7|demer|hyeopseong_huefore|jwacheon_seorin|hanseong_girin|samjeong_greencore|miraju)_(\d{4}-\d{2}-\d{2})$/.exec(String(id || ''));
   if (!m) return null;
-  if (teamReadTeam() !== 'choryang') return null; /* 초량팀 전용 — 범일팀에는 절대 나타나지 않는다 */
   var day = m[2];
   if (!parseDayKey(day)) return null;
   var def = fixedAptDefByKey(m[1]);
-  if (!def || def.days.indexOf(dayOfWeek(day)) < 0) return null;
+  if (!def) return null;
+  if (fixedAptTeamOf(def) !== teamReadTeam()) return null; /* 팀 전용 — 초량 고정은 초량팀만 · 범일 고정은 범일팀만 */
+  if (def.days.indexOf(dayOfWeek(day)) < 0) return null;
   var raw = parseJSON(sGet(K.aptMeta(id))) || {};
   return {
     id: id, day: day, name: def.name, shortName: def.shortName || def.name,
     startDong: def.startDong == null ? null : def.startDong,
     endDong: def.endDong == null ? null : def.endDong,
     dongs: def.dongs ? def.dongs.slice() : null,
+    dongBreakAfter: def.dongBreakAfter || '', /* v69: 동 표시 줄바꿈 기준 동 (미라주 103동 뒤 → 201동부터 다음 줄) */
     address: def.address, lat: def.lat, lng: def.lng, placeId: def.placeId || '',
     closed: !!raw.closed, createdAt: '', fixed: true
   };
@@ -12428,6 +12790,16 @@ function choryangFixedAptsForDay(day) {
   if (teamReadTeam() !== 'choryang' || !parseDayKey(day)) return [];
   var dow = dayOfWeek(day), out = [];
   CHORYANG_FIXED_APTS.forEach(function (d) {
+    if (d.days.indexOf(dow) < 0) return;
+    var a = fixedAptMetaFromId(fixedAptIdFor(d.key, day));
+    if (a) out.push(a);
+  });
+  return out;
+}
+function beomilFixedAptsForDay(day) {
+  if (teamReadTeam() !== 'beomil' || !parseDayKey(day)) return [];
+  var dow = dayOfWeek(day), out = [];
+  BEOMIL_FIXED_APTS.forEach(function (d) {
     if (d.days.indexOf(dow) < 0) return;
     var a = fixedAptMetaFromId(fixedAptIdFor(d.key, day));
     if (a) out.push(a);
@@ -12540,8 +12912,9 @@ function aptUnits(aptId) {
 }
 function aptMetasForDay(day) {
   var out = [], seen = {};
-  /* v43: 초량팀 수요일(범양레우스·초량베스티움) / 목요일(마리나G7·드메르) 고정 아파트를 맨 앞에 합친다 · v62: 월·수요일 협성휴포레(101~104동) */
+  /* v43: 초량팀 수요일(범양레우스·초량베스티움) / 목요일(마리나G7·드메르) 고정 아파트를 맨 앞에 합친다 · v62: 월·수요일 협성휴포레(101~104동) · v69: 범일팀 화(좌천서린·한성기린)·목(삼정·한성기린·미라주) */
   choryangFixedAptsForDay(day).forEach(function (a) { seen[a.id] = 1; out.push(a); });
+  beomilFixedAptsForDay(day).forEach(function (a) { seen[a.id] = 1; out.push(a); });
   aptListIds(day).forEach(function (id) {
     if (seen[id]) return;
     var a = aptMeta(id);
@@ -12601,12 +12974,38 @@ function aptBuildingList(a, units) {
   (units || []).forEach(function (u) { addD(u.dong); });
   return list.sort(aptDongCompare);
 }
+/* v69: 동 표시 줄바꿈 — dongBreakAfter(예: 미라주 103동) 뒤에서 줄을 나눈다 (101·102·103동 / 201·202동) */
+function aptDongLines(a) {
+  if (!a || !a.dongs || !a.dongs.length) return null;
+  var br = String(a.dongBreakAfter || '');
+  if (!br) return null;
+  var first = [], second = [], hit = false;
+  a.dongs.forEach(function (d) { var sd = String(d); if (!hit) { first.push(sd); if (sd === br) hit = true; } else second.push(sd); });
+  if (!hit || !first.length || !second.length) return null;
+  return [first, second];
+}
 function aptMetaRangeText(a) {
   if (a && a.dongs && a.dongs.length) {
+    var lines = aptDongLines(a);
+    if (lines) return lines.map(function (ln) { return ln.join(' · ') + '동'; }).join(' ') + ' (총 ' + a.dongs.length + '개 동)';
     if (a.dongs.length === 1) return a.dongs[0] + '동 (총 1개 동)';
     return a.dongs.join('·') + '동 (총 ' + a.dongs.length + '개 동)';
   }
   return aptRangeLabel(a.startDong, a.endDong);
+}
+function aptMetaRangeHtml(a) {
+  if (a && a.dongs && a.dongs.length) {
+    var lines = aptDongLines(a);
+    if (lines) return lines.map(function (ln) { return esc(ln.join(' · ') + '동'); }).join('<br>') + ' (총 ' + a.dongs.length + '개 동)';
+    if (a.dongs.length === 1) return esc(a.dongs[0] + '동 (총 1개 동)');
+    return esc(a.dongs.join('·') + '동 (총 ' + a.dongs.length + '개 동)');
+  }
+  return esc(aptRangeLabel(a.startDong, a.endDong));
+}
+function aptDongBreakHtml(a, d) {
+  var br = (a && a.dongBreakAfter) ? String(a.dongBreakAfter) : '';
+  if (br && String(d) === br) return '<span class="zdongbreak" aria-hidden="true"></span>';
+  return '';
 }
 function aptAsSearchView(a, u) {
   var addr = a.name + ' ' + (a.address ? a.address + ' ' : '') + u.dong + '동 ' + u.ho + '호';
@@ -12813,7 +13212,7 @@ function aptHeaderHtml(a) {
     + (a.fixed ? ' <span class="badge fixedbadge" id="aptFixedBadge">고정</span>' : '')
     + ' ' + esc(fullDayLabel(a.day)) + ' · <b class="zcount" id="aptCount">' + units.length + '건</b>'
     + (units.length ? ' · 수거 ' + doneN + ' · 남음 ' + (units.length - doneN) : '')
-    + ' · ' + esc(aptMetaRangeText(a)) + '</p>';
+    + ' · ' + aptMetaRangeHtml(a) + '</p>'; /* v69: 동 범위 줄바꿈(미라주 103동 뒤) */
   if (a.closed) html += '<div class="ibanner closedbanner" id="aptClosedBanner"><span>이 날짜 ' + esc(a.name) + ' 접수는 마감됐어요</span></div>';
   var del = !a.fixed && ui.aptDelId === a.id;
   html += '<div class="aheadacts">'
@@ -12886,7 +13285,7 @@ function syncAptAddFormUI() {
 function aptAddDongBtnsHtml(a, cur) {
   if (!a) return '';
   return aptBuildingList(a, aptUnits(a.id)).map(function (d) {
-    return '<button type="button" class="zdong" data-apt-add-dong="' + d + '" aria-pressed="' + (d === cur) + '">' + d + '동</button>';
+    return '<button type="button" class="zdong" data-apt-add-dong="' + d + '" aria-pressed="' + (d === cur) + '">' + d + '동</button>' + aptDongBreakHtml(a, d);
   }).join('');
 }
 function aptUnitAddSheetHtml(a, dong) {
@@ -13065,7 +13464,7 @@ function deleteAptPageById(aptId) {
 function aptDongBtnsHtml(a, cur) {
   if (!a) return '';
   return aptBuildingList(a, aptUnits(a.id)).map(function (d) {
-    return '<button type="button" class="zdong" data-sheet="auedongset" data-dong="' + d + '" aria-pressed="' + (d === cur) + '">' + d + '동</button>';
+    return '<button type="button" class="zdong" data-sheet="auedongset" data-dong="' + d + '" aria-pressed="' + (d === cur) + '">' + d + '동</button>' + aptDongBreakHtml(a, d);
   }).join('');
 }
 function syncUnitSheetUI(prefix) {
@@ -13213,6 +13612,18 @@ function aptDongsText(dmap) {
   if (parts.length > 8) parts = parts.slice(0, 7).concat(['… ' + ks.length + '개 동']);
   return parts.join(' · ');
 }
+function aptDongsTextHtml(dmap, breakAfter) {
+  /* v69: 수거 목록 아파트 동 표시 — dongBreakAfter(미라주 103동) 뒤 줄바꿈 */
+  var ks = Object.keys(dmap || {}).map(function (k) { return /^\d+$/.test(k) ? parseInt(k, 10) : k; }).sort(aptDongCompare);
+  var parts = ks.map(function (d) { return { d: String(d), t: String(d) + '동 ' + dmap[String(d)] }; });
+  if (parts.length > 8) parts = parts.slice(0, 7).concat([{ d: '', t: '… ' + ks.length + '개 동' }]);
+  var br = String(breakAfter || '');
+  if (!br) return esc(parts.map(function (x) { return x.t; }).join(' · '));
+  var l1 = [], l2 = [], hit = false;
+  parts.forEach(function (x) { if (!hit) { l1.push(x.t); if (x.d === br) hit = true; } else l2.push(x.t); });
+  if (hit && l1.length && l2.length) return esc(l1.join(' · ')) + '<br>' + esc(l2.join(' · '));
+  return esc(parts.map(function (x) { return x.t; }).join(' · '));
+}
 function pickupAptSummaries(day) {
   var out = [];
   if (!parseDayKey(day)) return out;
@@ -13248,7 +13659,7 @@ function pickupAptSummaries(day) {
       naverQuery: dispAddr ? (dispAddr + ' ' + a.name) : a.name,
       total: units.length, doneCount: doneN, leftCount: units.length - doneN,
       allDone: units.length > 0 && doneN === units.length,
-      dongsText: aptDongsText(dmap), dongBreakdown: dmap,
+      dongsText: aptDongsText(dmap), dongsHtml: aptDongsTextHtml(dmap, a.dongBreakAfter), dongBreakAfter: a.dongBreakAfter || '', dongBreakdown: dmap,
       coord: c ? { lat: c.lat, lng: c.lng } : null
     });
   });
@@ -13276,7 +13687,7 @@ function aptStopRowHtml(v, seqNo) {
     + '<button type="button" class="addr aptaddr" data-act="map" data-id="' + esc(v.id) + '">' + esc(v.aptName) + '</button>'
     + (v.roadAddress ? '<p class="meta aptroad">' + esc(v.roadAddress) + '</p>' : '')
     + '<p class="aptstat">' + esc(metaTxt) + (v.done ? ' <span class="badge aptdone">완료</span>' : '') + '</p>'
-    + (v.dongText ? '<p class="aptdongs">' + esc(v.dongText) + '</p>' : '')
+    + (v.dongText ? '<p class="aptdongs">' + (v.dongHtml || esc(v.dongText)) + '</p>' : '') /* v69: 미라주 103동 뒤 줄바꿈 */
     + '<div class="acts">'
     + '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>'
     + '<button type="button" class="pill primary aptsumjump" data-aptsum-open="' + esc(v.aptKey) + '" data-apt-day="' + esc(v.day) + '" aria-label="' + esc(v.aptName + ' ' + metaTxt + ' 호수 목록 보기') + '">호수 목록 보기 →</button>'
@@ -19058,6 +19469,19 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-last-paid-clear]');
   if (el) { clearLastPaidMemo(); return; }
 
+  /* v69: 정산 → 송금 미매칭 입금 메모 — 접기/펼치기 · 추가 · 확인 토글 · 삭제 */
+  el = t.closest('[data-unmatched-memo-toggle]');
+  if (el) { toggleUnmatchedMemoBar(); return; }
+
+  el = t.closest('[data-unmatched-memo-add]');
+  if (el) { addUnmatchedMemo(); return; }
+
+  el = t.closest('[data-unmatched-memo-check]');
+  if (el) { toggleUnmatchedMemoDone(el.getAttribute('data-unmatched-memo-check')); return; }
+
+  el = t.closest('[data-unmatched-memo-del]');
+  if (el) { deleteUnmatchedMemo(el.getAttribute('data-unmatched-memo-del')); return; }
+
   el = t.closest('[data-settle-week]');
   if (el) { settleShiftWeek(parseInt(el.getAttribute('data-settle-week'), 10) || 0); return; }
 
@@ -19446,6 +19870,7 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'reportexport') { reportExportFromModal(el.getAttribute('data-report-ext') || 'hwp'); return; }
   if (act === 'reportreset') { reportResetRows(); return; }
   if (act === 'reportcheck') { onReportCheckToggle(el); return; } /* v60: 차량 점검 이상 없음 토글 */
+  if (act === 'reportissuetoggle') { toggleReportCheckIssues(); return; } /* v69: 차량 문제 접기/펼치기 */
   /* v36: 팀별 연차·조퇴 표시 시트 */
   if (act === 'tlkind') { teamLeavePickKind(el.getAttribute('data-kind')); return; }
   if (act === 'tlhalf') { teamLeaveSyncInputs(); ui.tlHalf = el.getAttribute('data-half') === '오후' ? '오후' : '오전'; renderTeamLeaveSheet(); return; }
