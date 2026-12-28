@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v63">
+<meta name="app-version" content="v64">
+<!-- v64: 접수 탭 일반·추가 카드(intakeRowHtml)에도 `안내문자` 버튼 추가 — ① 접수 탭 카드 목록(일반 접수 + 추가/전화 접수 항목 모두 intakeRowHtml 한 곳)의 `.irowmid` 전화번호 줄(전화 링크 + `문자` 버튼 바로 옆)에 `smsGuideBtnHtml('item', v, v.address)` 버튼(`안내문자`) 추가(수거 카드 하단 보조 줄·제니스/아파트 세대 카드의 v52 안내문자 버튼과 같은 버튼) ② 노출 조건은 v52 `smsGuideEligible('item', v)` 그대로 — 전화번호 있음 + 계좌이체 송금(`settlePayKind(v) === 'transfer'`) + 금액 > 0 + PP 무상 아님. 현금·카드·외상·금액 0·번호 미입력·PP 무상이면 버튼 없음(기존 전화/문자/가격 필/송금 칩 그대로) ③ 클릭은 기존 `[data-sms-guide]` → `openSmsGuide('item', id)` 위임 그대로 재사용 — 설정의 팀별 송금 안내문자 양식으로 치환한 문자 앱 열기(문자 양식이 없으면 설정 양식 칸 안내) ④ CSS: `.irowmid .pill.smsguidebtn` — flex:none · font-size 12.5px · padding 0 10px · font-weight 800(410px 이하 11.5px · 큰 글씨 14.5px/44px) — 전화·문자·안내문자·가격 필 줄바꿈(flex-wrap) 대응 ⑤ 수거 탭 상단 미수 외상 바 #unpaidCreditBar 헤더 줄의 [송금 탭 ›] 버튼 제거 — 제목(⚠ 이전 미수 외상 N건 · X원 ▾) 전체가 펼치기/접기 토글(`#unpaidCreditToggle` · data-unpaid-credit-toggle) 하나만 남는다(펼치면 건별 [현금]/[카드] 바로 표시 · gotoUnpaidCreditTransfer 함수·data-unpaid-credit-goto 위임·.ucbsettle CSS 제거) ⑥ 외부 문서/출력물에 '외상' 금지(v63) · 기존 v58~v63 기능 회귀 0 · 추가 SQL 0건 · CACHE v64 -->
 <!-- v63: 미수 외상 다른 날 수거 탭 상단 지속 표시 (#unpaidCreditBar) — ① 수거 탭 날짜 칩(#dayChips)·공휴일/연차 배너 바로 아래 #unpaidCreditWrap 에 수금 전 미수 외상 건이 있으면 주황 슬림 카드 #unpaidCreditBar 표시(0건이면 완전히 숨김): `⚠ 이전 미수 외상 N건 · X원 ▾` + `[송금 탭 ›]` · 누르면 펼침/접힘(기본 접힘 1줄 · html.large-text 대응) ② 표시 대상 = 현재 팀(w.* / t2.*)의 payMethod credit · 수금 전(!creditPaid) · 원래 수거일(v.day) < 보고 있는 수거 탭 날짜(selectedDay) — 물건없음·숨김·PP 무상 제외 · 일반+제니스+추가 아파트 세대 포함(v62 settleCreditItemsForDays 재사용) ③ 펼치면 건별 원래 수거일 M/D (요일) · 주소(또는 동호) · 이름 · 품목 · 금액 + [전화]/[문자] + [현금]/[카드] 원탭 수금(v62 collectCreditItem 그대로 — KST 오늘 paidDay/paidAt · w.creditLog.<수금일> 기록 · 수금일 정산 현금/카드 반영) ④ 받은 날 기준 타임라인: 수금 전에는 v.day < selectedDay 인 모든 날(2일 뒤·1주 뒤) 계속 노출, [현금]/[카드] 누른 순간 selectedDay === paidDay 인 그 날 배너에서 즉시 사라지고 그날 `외상 수금` 표시줄·정산에만 남으며 selectedDay > paidDay(다음날부터)는 배너·표시줄 모두 완전히 사라짐(그날 자기 건만) · selectedDay < paidDay 도 배너 없음(원래 수거일 카드의 초록 `M/D 수금` 배지 유지) ⑤ 날짜 이동(이전/다음 주·날짜 칩)·수금 완료 시 renderDay 마다 즉시 재계산 · 접수/정산 탭에는 배너 없음(수거 탭만 · 송금 탭 기존 외상 목록 유지) ⑥ 외부로 나가는 문서·출력물에 `외상` 금지: 배출신고서 미리보기 안내 `외상 N건 제외` → `미수금 N건 제외`(생성 .hwp/.hwpx 본문은 미수 건 제외라 `외상` 0회 · 수금 건은 현금/카드로만) · 정산 복사 텍스트 `외상` → `미수` · 송금 안내문자는 외상 건 대상 아님(0회) ⑦ 추가 SQL 0건 · CACHE v63 -->
 <!-- v62: 외상(후불) — ① 결제 방법에 `외상` 추가 (payMethod `credit` · 가격 입력 시트 `현금/카드/송금/외상` · 전체화면 지도 카드 결제 방법 · 수거 수정 모달 결제 방법 — 평소 수거 카드에는 새 버튼 0개) · ② 외상 건만 수거 카드·접수 카드·제니스/아파트 세대 카드에 주황 `외상` 배지 + 가격 필 `외상 15,000원`(주황 테두리) · 일반 건 배지 변화 0 · ③ 정산 → 송금 탭에 외상 건 함께 노출: 요약에 주황 `외상 N건 · X원` 칩(외상 있을 때만 · 송금 총/확인/미입금 과 분리) · `전체`/`미입금` 목록과 건수에 외상 포함 · `입금 확인` 은 송금만 · 이전 주 배너·요일 칩에 외상 건수·금액 합산 · ④ 외상 행 수금 버튼은 `[현금]` · `[카드]` 딱 2개 — 누르는 순간 그 날짜(KST 오늘)를 paidDay `w.creditPaid.<id>` · paidAt `w.creditPaidAt.<id>` 에 자동 기록하고, 그 날 받은 외상 목록을 `w.creditLog.<수금일>` 에 쌓는다 · 그 건의 payMethod 는 즉시 cash/card 로 바뀌고(외상 목록에서 내려감 · 송금 안내문자 버튼 없음 · 입금 대기 토글 없음) · ⑤ 받은 날(수금일) 자동 반영: 수거·접수 탭 가격 합계 아래 `외상 수금 N건 · X원 (현금/카드) · 원래 수거일 M/D` 표시줄 · 수금일 정산의 현금/카드 합계와 일별 합계 칩(`외상 수금 X원`)에 자동 포함 · 원래 수거일 정산 합계에서는 그 금액이 빠지고 대신 `외상 N건 · X원 수금일 정산` 칩 표시(건수·수거 카드·접수 건수는 원래 수거일 유지 · 같은 날 수금이면 원래 날짜 그대로 현금/카드) · 송금 탭 하단 `※ 이 주간 외상 수금 N건 · X원` 안내 · 원래 수거일 카드의 주황 `외상` 배지는 `M/D 수금` 초록 배지로 바뀜 · ⑥ 정산 요약 칩·정산 복사에도 외상 수금 반영(현금/카드에 포함 · 미수 외상은 별도 `외상` 칩) · 접수 결제 필터에 `외상` 칩은 외상 건이 있을 때만 자동 표시 · ⑦ 합산 정산 [두 팀 값 불러오기] 미수(누적)에 미수 외상 포함(외상 N건 포함 표시) · 계좌이체 송금액(그날 하루치)에는 안 섞음 · ⑧ 배출신고서는 미수 상태 외상 건을 자동 제외(`외상 N건 제외` 안내 · 임시저장 복원 시 외상으로 바뀐 id 행 제외) — 수금하면 원래 수거일 배출신고서에 현금/카드 행으로 포함 · 추가 SQL 0건(w.* 키 구조 그대로 · w.creditPaid/creditPaidAt/creditLog 자동 동기화·백업) · ⑨ 초량팀 월·수요일 고정 아파트 `협성휴포레부산진역아파트`(협성휴포레 · 101~104동 · 부산 동구 중앙대로 357 · 35.1276248, 129.0469079 · placeId 27218907 · CHORYANG_FIXED_APTS key `hyeopseong_huefore` days [1,3] · 초량팀 전용 · 범일팀 미노출) 추가 · 서비스 워커 CACHE v62 -->
 <!-- v61: ① 한글(.hwp) 다중 페이지 끝 표시(IS_LAST) 버그 수정 — reportBuildSectionHwpBytes 가 최상위(lv=0) PARA_HEADER 의 nChars 최상위 비트 0x80000000(IS_LAST)을 마지막 장 마지막 문단(block8)만 1, 나머지 모든 lv=0 PARA_HEADER 는 0 으로 정리 (원본 1장 템플릿 block8 의 끝 비트를 장마다 복제해 한컴오피스 iOS 뷰어가 1장 끝에서 문단 리스트가 끝난 것으로 보고 2장 이후를 읽지 않던 버그 · 1장 문서는 기존과 바이트 동일) ② 시작 로그인 게이트(#authGate) 회원가입 모드 비밀번호 확인 — #gatePw2Field / #gatePw2(로그인 모드 숨김 · 회원가입 모드에서만 표시 · [회원가입] 1번 = 회원가입 모드 전환 · #gatePw autocomplete new-password 전환) · 두 칸이 비었거나 서로 다르면 회원가입 요청을 보내지 않고 안내 문구 + 확인 칸 포커스 · 360/390/412px·큰 글씨 대응 · 추가 SQL 0건 · 서비스 워커 CACHE v61 -->
@@ -439,6 +440,7 @@
   @media (max-width:410px){
     .acts.acts-guide .pill.smsguidebtn{font-size:11.5px;min-height:32px;}
     .zunit .pill.smsguidebtn{font-size:11.5px;padding:0 8px;}
+    .irowmid .pill.smsguidebtn{font-size:11.5px;padding:0 8px;} /* v64 */
   }
   html.large-text .acts.acts-guide .pill{font-size:14.5px;min-height:40px;}
   .acts.acts-main .pricepill{background:#111214 !important;color:#FFFFFF !important;box-shadow:none !important;}
@@ -1094,6 +1096,7 @@
   .paysel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;}
   .zitem .pricepill{flex:none;font-size:12.5px;padding:0 10px;}
   .irowmid .pricepill{flex:none;font-size:12.5px;}
+  .irowmid .pill.smsguidebtn{flex:none;font-size:12.5px;padding:0 10px;font-weight:800;} /* v64: 접수 카드(일반·추가) 송금 안내문자 버튼 */
   .payhint{margin:0 0 6px;font-size:12px;color:var(--quiet);}
   /* 접수 탭 결제 수단·미수거 필터 칩 */
   .payfiltercard{margin:10px 0 2px;padding:10px 12px;}
@@ -1699,7 +1702,6 @@
   .unpaidcreditbar .ucbtxt b{font-weight:800;}
   .unpaidcreditbar .ucbchev{flex:none;font-size:14px;line-height:1;transition:transform .12s ease-out;}
   .unpaidcreditbar .ucbtoggle[aria-expanded="true"] .ucbchev{transform:rotate(180deg);}
-  .unpaidcreditbar .pill.ucbsettle{flex:none;min-height:36px;padding:0 10px;font-size:12.5px;font-weight:800;background:#FFFFFF;color:#C2410C;box-shadow:inset 0 0 0 1px #FDBA74;}
   .unpaidcreditbar .ucblist{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #FED7AA;min-width:0;}
   .unpaidcreditbar .ucblist[hidden]{display:none;}
   .unpaidcreditbar .ucbrow{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px;border-radius:12px;background:#FFFFFF;box-shadow:inset 0 0 0 1px #FED7AA;}
@@ -1715,7 +1717,6 @@
   .unpaidcreditbar .pill.ucbcollect{background:#16A34A;color:#FFFFFF;box-shadow:none;border:0;font-weight:800;}
   .unpaidcreditbar .pill.ucbcollect-card{background:#0D9488;}
   html.large-text .unpaidcreditbar .ucbtoggle{font-size:16px;min-height:48px;}
-  html.large-text .unpaidcreditbar .pill.ucbsettle{font-size:15px;min-height:44px;}
   html.large-text .unpaidcreditbar .ucbday{font-size:15px;}
   html.large-text .unpaidcreditbar .ucbpayer{font-size:16.5px;}
   html.large-text .unpaidcreditbar .ucbamt{font-size:17px;}
@@ -1724,7 +1725,6 @@
   @media (prefers-color-scheme: dark){
     .unpaidcreditbar{background:rgb(234 88 12 / .14);box-shadow:inset 0 0 0 1px rgb(249 115 22 / .45);}
     .unpaidcreditbar .ucbtoggle{color:#FDBA74;}
-    .unpaidcreditbar .pill.ucbsettle{background:transparent;color:#FDBA74;box-shadow:inset 0 0 0 1px rgb(249 115 22 / .55);}
     .unpaidcreditbar .ucblist{border-top-color:rgb(249 115 22 / .35);}
     .unpaidcreditbar .ucbrow{background:rgb(0 0 0 / .18);box-shadow:inset 0 0 0 1px rgb(249 115 22 / .3);}
     .unpaidcreditbar .ucbday{color:#FDBA74;}
@@ -1888,6 +1888,7 @@
   html.large-text .imeta{font-size:16px;}
   html.large-text .irow .stel.iphone,html.large-text .zitem .stel.iphone{font-size:16px;}
   html.large-text .pricepill,html.large-text .zitem .pricepill,html.large-text .irowmid .pricepill{font-size:14.5px;}
+  html.large-text .irowmid .pill.smsguidebtn{font-size:14.5px;min-height:44px;} /* v64 */
   html.large-text .pill.iphone.missingphone,html.large-text .zitem .pill.iphone.missingphone{font-size:14px;}
   html.large-text .iacts .pill{font-size:14.5px;}
   html.large-text .payfilterchip{font-size:15.5px;min-height:44px;}
@@ -2414,7 +2415,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v63 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v64 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2528,7 +2529,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v63'; /* v63: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v64'; /* v64: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -7302,7 +7303,7 @@ function intakeRowHtml(v) {
     + '<div class="irowtop">' + flags + '</div>'
     + '<button type="button" class="iaddr" data-intake-map="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 지도에서 보기">' + esc(v.address) + '</button>'
     + (meta.length ? '<p class="imeta">' + meta.join('<span class="sep">·</span>') + '</p>' : '')
-    + '<div class="irowmid">' + phoneHtml + priceBtn + transferChipForView(v) + '</div>'
+    + '<div class="irowmid">' + phoneHtml + smsGuideBtnHtml('item', v, v.address) + priceBtn + transferChipForView(v) + '</div>' /* v64: 접수 카드(일반·추가) 송금 안내문자 버튼 */
     + '<div class="iacts">'
     + '<button type="button" class="pill editbtn" data-intake-edit="' + esc(v.id) + '"><span class="editico" aria-hidden="true">✎</span>수정</button>'
     + '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>'
@@ -9242,8 +9243,7 @@ function unpaidCreditBarHtml(s) {
     + '<span class="ucbwarn" aria-hidden="true">⚠</span>'
     + '<span class="ucbtxt">이전 미수 외상 <b id="unpaidCreditCount">' + s.count + '건</b> · <b id="unpaidCreditAmt">' + esc(won(s.total)) + '</b></span>'
     + '<span class="ucbchev" aria-hidden="true">▾</span></button>'
-    + '<button type="button" class="pill ucbsettle" data-unpaid-credit-goto="1" aria-label="정산 송금 탭으로 이동">송금 탭 ›</button>'
-    + '</div>'
+    + '</div>' /* v64: 송금 탭 이동 버튼 제거 — 제목 줄 전체가 토글 */
     + '<div class="ucblist" id="unpaidCreditList"' + (open ? '' : ' hidden') + '>' + s.items.map(unpaidCreditRowHtml).join('') + '</div>'
     + '</section>';
 }
@@ -9261,20 +9261,6 @@ function toggleUnpaidCreditBar() {
   var box = $('unpaidCreditWrap');
   if (box) box.innerHTML = unpaidCreditBarHtml(s);
   return !!ui.unpaidCreditOpen;
-}
-function gotoUnpaidCreditTransfer() {
-  var todayWs = settleWeekStartOf(todayKey());
-  var s = unpaidCreditSummaryBefore(ui.day);
-  var inToday = s.items.some(function (it) { return settleWeekStartOf(it.day) === todayWs; });
-  ui.mode = 'settle'; ssSet('w.mode', 'settle');
-  ui.settleSubTab = 'transfer';
-  ui.settleStart = (inToday || !s.count) ? todayWs : settleWeekStartOf(s.items[s.items.length - 1].day);
-  ui.transferFilter = 'all';
-  ui.transferDayFilter = '';
-  applyModeUI();
-  renderSettle();
-  try { var el = $('settleTransfer'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
-  return true;
 }
 function settleTransferItemsForDays(days) {
   var out = [];
@@ -18738,11 +18724,9 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-transfer-paid]');
   if (el) { toggleTransferPaid(el.getAttribute('data-transfer-paid')); return; }
 
-  /* v63: 수거 탭 상단 미수 외상 바 — 펼치기/접기 · 송금 탭 이동 */
+  /* v63/v64: 수거 탭 상단 미수 외상 바 — 펼치기/접기 (v64: 송금 탭 이동 버튼 제거 · 제목 줄 전체가 토글) */
   el = t.closest('[data-unpaid-credit-toggle]');
   if (el) { toggleUnpaidCreditBar(); return; }
-  el = t.closest('[data-unpaid-credit-goto]');
-  if (el) { gotoUnpaidCreditTransfer(); return; }
 
   /* v62: 외상 수금 [현금]/[카드] */
   el = t.closest('[data-credit-collect]');
