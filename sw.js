@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v58)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v59)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -32,6 +32,7 @@
  *  - v51: 정산 → 송금 요일별 필터 칩(#transferDayChips)을 #settleTransfer 카드에서 꺼내 #settleWeekBar 의 ‹ 이전 주 / 다음 주 › 바로 아래 줄로 이동(송금 서브 탭일 때만 · 요약·합산·신고서는 기존 주간 바 그대로 · 접수 탭 idaystrip 같은 가로 타일 · 서브 탭 전환 시 즉시 재렌더) — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v51 로 올림
  *  - v52: 팀별 송금 안내문자 양식(w.smsTemplate / 초량 t2.smsTemplate) + {금액} 자동 치환 안내문자 버튼(smsBodyHref Android ?body= / iOS &body= · 금액 저장 직후 토스트 액션 · 양식 없으면 설정 양식 칸으로 이동) + 금액 입력 실시간 천 단위 쉼표(배출신고서 금액 포함) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v52 로 올림
  *  - v53: 송금 선택 시 입금자명 팝업(이름 없는 건에서만 — 전체화면 지도·금액 입력 시트 · 저장/건너뛰기 · v44 뒤로가기 1번으로 팝업만 닫기) + 버전 배지(헤더 제목 옆·로그인 게이트 하단·설정 맨 아래 — <meta name="app-version"> 자동 읽기) — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v53 로 올림
+ *  - v59: 한글(.hwp) 배출신고서 — 구버전 한글(2010 등)에서도 열리는 HWP5(.hwp) 내보내기(원본 .hwp 템플릿 OLE2/CFB 재조립 · 클라이언트 JS만 · raw deflate 저장 블록) · 기본 버튼 한글(.hwp) 내보내기 + 보조 신형(.hwpx) · 파일명 대형폐기물_배출신고서_<범일|초량>_YYYY-MM-DD.hwp(.hwpx) · 저장된 신고서 공유 .hwp 기본 — index.html 로컬 로직·CSS 변경, 캐시 정책 변경 없이 CACHE 이름만 v59 로 올림
  *  - v58: 최상단 공지 배너(자동 마키) + 관리자 공지 ON/OFF 토글 — 공지(is_notice=true) body 끝 ASCII 마커 [[TOPBANNER:1]] / [[TOPBANNER:1|배너 문구]] · #updateBanner 바로 아래/<header> 위 슬림 배너(짧으면 고정 · 넘치면 왼쪽으로 천천히 흐르는 무한 마키 ~42px/s · hover/focus 일시정지 · prefers-reduced-motion 존중) · 배너 탭 → 공지 상세 · × → 그 버전(id|updated_at)만 w.cfg.noticeBannerClosed.<uid> 에 기록해 숨김(수정·새 공지면 재표시) · 작성/수정 폼 `📢 상단 배너로 띄우기` + `배너 문구(선택 · 비우면 제목)` · 상세 [배너 켜기/끄기] 원탭 · 목록 `상단` 배지 · 추가 SQL 0건(board_posts RLS 그대로) · 로그인/복귀 시 is_notice=eq.true 경량 GET 1회 — index.html 로컬 로직·CSS 변경, 캐시 정책 변경 없이 CACHE 이름만 v58 로 올림
  *  - v57: 실화면 점검 8건 일괄 수정 — 누락된 SVG symbol 3종(#glyph-check·#glyph-chevron-down·#glyph-plus) 추가 · 전체화면 실시간 지도 © OpenStreetMap 숨김 · 411~439px(412dp)에서도 수거 카드 보조 버튼 5개 한 줄(2줄) · 접수 탭 문자 카드 문의 0 중복 제거·좌우 카드 높이 균형 · 정산→합산 서브탭 상단 배너 중립 안내(두 팀 공용) · 지도 아래 안내문 한 줄+[도움말 ?] 토글(w.cfg.mapHintOpen) · 카카오 실시간 지도 겹치는 핀 결정적 나선형 소폭 펼침(최대 14px · 선택 핀 고정 · idle 재계산) + 15m 이내 근접 좌표 보정 · 전체화면 [수거 체크] 미체크 테두리+빈 체크박스 아이콘 — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v57 으로 올림
  *  - v56: 합산 정산 서버 동기화 + 전체 미수 불러오기 — 일별 합산 정산을 팀 스코프 동기화 키 w.combDay.<날짜> / t2.combDay.<날짜>(updatedAt 최신값 선택 · 옛 combSettle.day.<날짜> 폴백 · team_state 3-way 병합·백업 자동 포함 · 추가 SQL 0건)로 저장 · combCanEdit() 는 72시간 오프라인 잠금만 체크(다른 팀 화면에서도 수정·불러오기·초기화) · [두 팀 값 불러오기]는 송금액=그날 하루치 / 미수=선택한 날 포함 그 이전 전체 누적(day <= selectedDay) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v56 으로 올림
@@ -39,7 +40,7 @@
  *  - v54: 가져오기 안전장치 + 이중 일일 자동 백업 — ① 일반 백업 시트 가져오기는 병합 전용 · 기본 현재 팀만(전체(통합)·덮어쓰기는 🔒 관리자 → 비상 전체 가져오기 · 실행 전 빨간 확인 창) · 파일 팀 불일치 자동 감지 확인 모달 · ② 모든 가져오기/자동 백업 복구 직전 local.undoBackup 자동 저장 + [방금 전으로 되돌리기] · ③ 내 폰 일일 자동 백업(local.dailyBackup.<KST 날짜> · 앱 실행 시 하루 1회 자동 · 최신 14일 보관 · w.* · t2.* 아님 → 동기화·백업 제외) · ④ 서버 일일 자동 백업(Supabase pg_cron 매일 08:00 KST = '0 23 * * *' UTC · daily_backup_setup.sql 1회 실행 · 14일 보관 자동 삭제) · ⑤ 🔒 관리자 → 자동 백업 복구([내 폰]/[서버] 목록 · [복구] 전체/범일만/초량만 · [지금 백업]) — index.html 로컬 로직·CSS·supabase/daily_backup_setup.sql 추가(저장 키 w.* · t2.* 변경 없음), CACHE 이름만 v54 로 올림
  *  - 버전을 올릴 때 CACHE 이름의 v54 를 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v58';
+var CACHE = 'donggu-waste-pickup-v59';
 var PRECACHE = [
   './',
   './index.html',

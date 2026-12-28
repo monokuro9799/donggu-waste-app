@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v58) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v58", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v59) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v59", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -27,7 +27,7 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 | `supabase/daily_backup_setup.sql` | (선택 · v54) **서버 일일 자동 백업(pg_cron)** 1회성 SQL — Supabase SQL Editor 에 딱 1번 실행. `public.daily_backups`(backup_date PK · created_at · beomil_count · choryang_count · payload jsonb · note) + `run_daily_backup(p_note)`(현재 `team_state` 전체를 jsonb 스냅샷으로 저장 · `backup_date < 오늘 KST - 14` 자동 삭제) + `list_daily_backups()`(payload 제외 메타만) · `get_daily_backup(p_date)`(복구용 1건) + pg_cron `donggu_daily_backup_08kst` 매일 08:00 KST(`0 23 * * *` UTC) · RLS ON + RPC 전용(승인된 사용자만) · 멱등 |
 | `icons/` | `icon-192.png` · `icon-512.png` · `icon-512-maskable.png` · `apple-touch-icon.png` |
 | `capacitor.config.json` | Capacitor 설정 (`appId: com.donggu.wastepickup`, `webDir: www`) |
-| `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android` · v35 `filesystem` · `share` — APK 에서 .hwpx 저장/공유) |
+| `package.json` | Capacitor 의존성 (`@capacitor/core` · `cli` · `android` · v35 `filesystem` · `share` — APK 에서 .hwp/.hwpx 저장/공유) |
 | `.github/workflows/pages.yml` | `main` push 시 GitHub Pages 자동 배포 |
 | `.github/workflows/build-apk.yml` | `main` push / 수동 실행 시 **고정 서명키**로 서명된 debug APK 빌드(`versionCode` = 100 + 실행 번호 자동 증가, `versionName` = `version.json`) → 아티팩트 `donggu-waste-pickup.apk` (90일 보관) — 빌드 중 런처 아이콘을 웹앱 아이콘으로 교체 |
 | `.github/scripts/patch_android_manifest.py` | 빌드 중 `AndroidManifest.xml` 에 `INTERNET` · `ACCESS_FINE_LOCATION` · `ACCESS_COARSE_LOCATION` 권한 + `tel:`/`https:`/`nmap:` queries · 네이버지도 패키지(`<package android:name="com.nhn.android.nmap" />`) 추가, `MainActivity.java` 에 첫 실행 위치 권한 요청 + v40 `intent://`·`nmap://` → 네이버지도 앱 연결 및 `browser_fallback_url` 웹 폴백 추가 |
@@ -840,6 +840,16 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 ---
 
+## 5-50. 한글(.hwp) 배출신고서 — 구버전 한글에서도 열리는 HWP5 내보내기 (v59)
+
+- 사무실 구버전 한글(2010 등)은 `.hwpx`(OWPML ZIP)를 못 열어, **12/23 원본 양식(`hwp5 5.0.3.3`) 그대로의 `.hwp` 파일**을 클라이언트 JS만으로 조립해 내보냅니다(서버/API 0건 · 외부 CDN 0건 · 0원).
+- **내보내기 버튼** — 배출신고서 모달 하단의 기본 버튼이 **`한글(.hwp) 내보내기`**(MIME `application/x-hwp`)이고, 그 위 작은 보조 버튼 **`신형(.hwpx)`** 로 기존 `.hwpx` 도 그대로 내보낼 수 있습니다.
+- **파일명에 팀 구분** — 범일팀 `대형폐기물_배출신고서_범일_YYYY-MM-DD.hwp`, 초량팀 `대형폐기물_배출신고서_초량_YYYY-MM-DD.hwp` (`.hwpx` 보조 내보내기도 `_범일_` / `_초량_`). 저장된 신고서 목록의 `공유` 버튼도 `.hwp` 로 바로 공유합니다.
+- **양식 100% 보존** — 원본 `.hwp`(15,872 bytes)의 `FileHeader` · `DocInfo`(함초롬돋움/함초롬바탕 · 표 서식) · 기타 스트림 · CFB 디렉터리 트리를 그대로 재사용하고, `BodyText/Section0` 레코드 트리에서 셀 글자(`PARA_TEXT` · `nChars` · 글자 모양 · 문단 모양)만 바꿔 OLE2/CFB 컨테이너로 다시 씁니다. 압축은 raw deflate 저장 블록(RFC1951 type 00)이라 `DecompressionStream` 이나 외부 라이브러리 없이 동작합니다.
+- **여러 장** — 1장 10건 규칙 그대로, 2장부터 원본 9문단 블록을 복제하고 첫 문단에서 `secd`/`cold` 컨트롤을 빼고 쪽 나눔(break kind `0x04`)을 켭니다. 점검 1번 항목은 2장부터 리터럴 `1.` 문단(paraShape 1)으로, 합계 4칸은 가운데 정렬(paraShape 13) · 13pt(charShape 11), `당일 주행거리` 칸만 가운데 정렬입니다.
+- **검증** — rhwp v0.8.7 로 생성 파일을 열어 `info`(페이지/문단 수) · `export-tables` · `export-text` · `export-pdf` 렌더를 확인했습니다.
+- 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v59` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -943,3 +953,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 46. **v56 합산 정산 동기화 · 전체 미수 불러오기** — 5-47번. 합산 정산 일별 기록을 팀 스코프 동기화 키 `w.combDay.<YYYY-MM-DD>` / `t2.combDay.<YYYY-MM-DD>`(`{ prev, bt, ct, bu, cu, pr, updatedAt }`)로 저장해 `team_state` 3-way 병합 · JSON 백업 · 내 폰/서버 일일 자동 백업에 자동 포함합니다(추가 SQL 0건 — 기존 RLS 그대로, 범일 계정은 `beomil` 행 `w.combDay.*`, 초량 계정은 `choryang` 행 `t2.combDay.*`). 읽기는 두 팀 키 중 `updatedAt` 최신값 선택 + 옛 `combSettle.day.*` 폴백. `combCanEdit()` 는 72시간 오프라인 잠금만 확인해 다른 팀 화면에서도 수정 · 불러오기 · 초기화 가능(보기 전용 배너 제거). `[두 팀 값 불러오기]` 는 송금액=그날 하루치, 미수=선택한 날 포함 그 이전 전체 미입금 누적(`day <= selectedDay`)으로 바꾸고 안내 문구를 정리했습니다. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v55` → `v56`.
 47. **v57 실화면 점검 8건 일괄 수정** — 5-48번. ① 누락된 SVG symbol 3종(`#glyph-check` · `#glyph-chevron-down` · `#glyph-plus`) 추가로 완료 체크 ✓ · 태그/상태 ▾ · 직접 추가 + 아이콘 정상 표시 ② 전체화면 실시간 지도(`.fswrap.live`)에서 `© OpenStreetMap` 숨김 ③ 411~439px(실기기 412dp)에서도 수거 카드 보조 버튼 5개가 한 줄(총 2줄)에 들어가도록 여백 축소 + `white-space:nowrap` ④ 접수 탭 문자 카드 `문의 0` 중복 제거(접수 N / [−] 문의 N [+]) · 버튼 줄 하단 정렬로 전화·문자 카드 높이 균형 ⑤ 정산 → 합산 서브탭의 다른 팀 화면 상단 배너를 중립 안내(`두 팀 공용 · 저장은 내 팀으로 동기화돼요`)로 변경(요약·송금·신고서·수거·접수는 보기 전용 경고 유지) ⑥ 지도 아래 3줄 안내문 → 기본 한 줄 + `도움말 ?` 토글(`w.cfg.mapHintOpen`) ⑦ 카카오 실시간 지도 겹치는 핀 결정적 나선형 최대 14px 펼침(선택 핀 고정 · zIndex 100 · idle 재계산 · 15m 이내 근접 좌표 보정 헬퍼 · 오프라인 SVG 는 relaxPositions 그대로) ⑧ 전체화면 지도 `수거 체크` 미체크 상태에 또렷한 테두리 + 빈 체크박스 아이콘(완료 시 초록 강조 유지). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v56` → `v57`.
 48. **v58 최상단 공지 배너(자동 마키) · 관리자 ON/OFF 토글** — 5-49번. 공지(`is_notice=true`) `body` 끝 ASCII 마커 `[[TOPBANNER:1]]` / `[[TOPBANNER:1|배너 문구]]` 로 배너 ON/OFF·문구를 저장하고(추가 SQL 0건 · `board_posts` RLS 그대로 · 화면·폼·상세에 마커 미노출), 맨 위(`#updateBanner` 아래 · 헤더 위)에 슬림 배너를 띄웁니다. 문구가 짧으면 고정, 넘치면 왼쪽으로 천천히 흐르는 자동 마키(약 42px/s · 길이 비례 · hover/focus 일시정지 · reduced-motion 존중 · resize/ResizeObserver/큰 글씨 재측정) · 배너 탭 → 공지 상세 · `×` → 그 버전(`id|updated_at`)만 기기 로컬 `w.cfg.noticeBannerClosed.<uid>` 에 기록해 숨김(수정·새 공지면 자동 재표시 · 계정별 독립) · 여러 공지면 최신 1건. 관리자 작성/수정 폼 `📢 상단 배너로 띄우기` 토글 + `배너 문구 (선택)` 입력, 공지 상세 [배너 켜기/끄기] 원탭 버튼, 목록 `상단` 배지. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v57` → `v58`.
+49. **v59 한글(.hwp) 배출신고서 — 구버전 한글에서도 열리는 HWP5 내보내기** — 5-50번. 사무실 구버전 한글(2010 등)이 `.hwpx` 를 못 여는 문제를 원본 `.hwp` 양식(`hwp5 5.0.3.3`) 그대로의 HWP5 바이너리 내보내기로 해결했습니다. 원본 `.hwp` 템플릿(base64 내장)의 `FileHeader`·`DocInfo`·기타 스트림·CFB 디렉터리 트리를 재사용하고 `BodyText/Section0` 레코드만 클라이언트 JS 로 다시 조립(OLE2/CFB · raw deflate 저장 블록 · 외부 라이브러리 0건). 배출신고서 모달 하단 기본 버튼을 `한글(.hwp) 내보내기`(application/x-hwp)로 바꾸고 보조 버튼 `신형(.hwpx)` 를 남겼으며, 파일명에 팀 구분을 넣어 범일팀 `대형폐기물_배출신고서_범일_YYYY-MM-DD.hwp` · 초량팀 `대형폐기물_배출신고서_초량_YYYY-MM-DD.hwp` 로 저장/공유합니다(저장된 신고서 목록 `공유` 도 `.hwp` 기본). 1장 10건 · 2장 이상 쪽 나눔 · 점검 1번 리터럴 `1.` · 합계 4칸 13pt 가운데 정렬 · 당일 주행거리 가운데 정렬 규칙 유지. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v58` → `v59`.
