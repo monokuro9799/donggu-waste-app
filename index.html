@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v60">
+<meta name="app-version" content="v61">
+<!-- v61: ① 한글(.hwp) 다중 페이지 끝 표시(IS_LAST) 버그 수정 — reportBuildSectionHwpBytes 가 최상위(lv=0) PARA_HEADER 의 nChars 최상위 비트 0x80000000(IS_LAST)을 마지막 장 마지막 문단(block8)만 1, 나머지 모든 lv=0 PARA_HEADER 는 0 으로 정리 (원본 1장 템플릿 block8 의 끝 비트를 장마다 복제해 한컴오피스 iOS 뷰어가 1장 끝에서 문단 리스트가 끝난 것으로 보고 2장 이후를 읽지 않던 버그 · 1장 문서는 기존과 바이트 동일) ② 시작 로그인 게이트(#authGate) 회원가입 모드 비밀번호 확인 — #gatePw2Field / #gatePw2(로그인 모드 숨김 · 회원가입 모드에서만 표시 · [회원가입] 1번 = 회원가입 모드 전환 · #gatePw autocomplete new-password 전환) · 두 칸이 비었거나 서로 다르면 회원가입 요청을 보내지 않고 안내 문구 + 확인 칸 포커스 · 360/390/412px·큰 글씨 대응 · 추가 SQL 0건 · 서비스 워커 CACHE v61 -->
 <!-- v60: 배출신고서 첫 장 점검결과 ○ 체크 — 미리보기 모달 차량번호·주행거리 카드 안 단일 체크 토글 '차량 점검 이상 없음 (첫 장 점검결과 ○ 표시)' (기본 미체크 · 터치 영역 48px+ · 360/390/412px·큰 글씨 줄바꿈 대응 · 임시저장/복원/공유·불러오기·자동 추출로 되돌리기에 REPORT.checkOk 저장·초기화 · draft { vehicle, rows, checkOk, savedAt } — 없으면 false 하위호환) · 문서 생성은 첫 장(pageIdx 0)이고 checkOk=true 일 때만 하단 점검표 6행 점검결과 칸에 ○ (가운데 정렬 paraShape 13 / paraPr 13 · 글자 크기는 원본 셀 그대로 charShape 0 / charPr 0 = 10pt) — .hwp(HWP5) 와 .hwpx 보조 경로 모두 · 2장부터는 빈칸 · checkOk=false 면 기존과 바이트 동일 · 추가 SQL 0건 · 서비스 워커 CACHE v60 -->
 <!-- v59: 한글(.hwp) 배출신고서 — 구버전 한글(2010 등)에서도 열리는 HWP5(.hwp) 내보내기 · 원본 .hwp 템플릿(15,872 bytes) 재조립(클라이언트 JS만 · 서버/API 0건 · CDN 0건 · 0원) · 내보내기 기본 버튼 한글(.hwp) 내보내기(application/x-hwp) + 보조 버튼 신형(.hwpx) · 파일명 팀 구분 대형폐기물_배출신고서_<범일|초량>_YYYY-MM-DD.hwp(.hwpx) · 저장된 신고서 목록 공유도 .hwp 기본 · 1장 10건/2장부터 쪽 나눔·점검 리터럴 1./합계 4칸 13pt 가운데 정렬/당일 주행거리 가운데 정렬 유지 · 서비스 워커 CACHE v59 -->
 <!-- v58: 최상단 공지 배너(자동 마키) + 관리자 공지 ON/OFF 토글 — ① 추가 SQL 0건: 공지(is_notice=true) body 맨 끝 ASCII 마커 [[TOPBANNER:1]] / [[TOPBANNER:1|배너 문구]] 로 ON/OFF·문구 저장(표시·수정 폼·상세에서는 마커를 떼어 본문에 절대 미노출 · is_notice=true 수정은 기존 board_posts RLS(board_is_admin) 그대로라 관리자만 조작 가능) · ② 최상단 배너는 #updateBanner 바로 아래 / <header class="head"> 바로 위(사용자 캡처의 파란 자리) — 딥블루→블루 그라디언트 슬림 한 줄 · 앞쪽 `📢 공지` 배지 · 오른쪽 × 닫기 · 문구는 textContent 로만 채워 XSS 0 · ③ 자동 마키: 실제 렌더 너비(#noticeBannerText getBoundingClientRect)와 컨테이너(#noticeBannerView clientWidth)를 재어 짧으면 고정, 넘치면 왼쪽으로 천천히 무한 마키(약 42px/s · 길이 비례 duration · 두 바퀴 사이 48px · hover/focus 시 일시정지 · prefers-reduced-motion:reduce 존중 · resize/ResizeObserver/큰 글씨 토글 때 재측정) · ④ 배너 본문 탭 → openBoard(id) 로 해당 공지 상세 바로 열기 · × → 그 공지 버전(`id|updated_at`)만 w.cfg.noticeBannerClosed.<uid> 에 기록해 숨김(새 공지·수정 시 자동 재표시 · 계정별 독립 · 클라우드/백업 제외 · 로그아웃·원격 와이프 시 boardResetState 가 숨김) · ⑤ 여러 공지에 켜져 있으면 updated_at(없으면 created_at) 최신 1건만 표시 · ⑥ 관리자 공지 작성/수정 폼: `공지사항으로 고정` 체크 시 `📢 상단 배너로 띄우기` 토글 + `배너 문구 (선택)` 한 줄 입력(비워 두면 제목 폴백, maxlength 100) · ⑦ 공지 상세(관리자): `배너 켜기` / `배너 끄기` 원탭 버튼(마커만 PATCH · 즉시 상단 배너 반영 + 토스트) · ⑧ 게시판 목록의 배너 공지에 `공지` 옆 작은 `상단` 배지 + 상세 헤더에도 표시 · ⑨ 로그인/포그라운드 복귀(boardRefreshBadge) 시 is_notice=eq.true 공지의 id,title,body,updated_at,created_at 만 가벼운 GET 1회 추가로 첫 화면부터 배너 표시
@@ -1262,6 +1263,7 @@
   .authcheck{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;}
   .authcheck input{width:20px;height:20px;margin:0;accent-color:var(--key);}
   .authmsg{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgb(200 55 75 / .1);color:var(--red);font-size:12.5px;font-weight:600;line-height:1.45;}
+  .authhint{margin:6px 0 0;font-size:11.5px;line-height:1.4;font-weight:600;color:var(--quiet);word-break:keep-all;} /* v61: 회원가입 비밀번호 확인 안내 */
   .authlinks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;}
   .authlink{padding:8px 4px;border:0;background:transparent;color:var(--quiet);font:inherit;font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
   body.authgate-open{overflow:hidden;}
@@ -1864,6 +1866,7 @@
   html.large-text .toast{font-size:15.5px;}
   html.large-text .authbrand h2{font-size:22px;}
   html.large-text .authbrand p,html.large-text .authmsg{font-size:14.5px;}
+  html.large-text .authhint{font-size:13.5px;}
   html.large-text .authcheck{font-size:15.5px;}
   html.large-text .authlink{font-size:14.5px;}
   html.large-text .teamchip{font-size:15.5px;min-height:46px;}
@@ -2253,6 +2256,7 @@
     <div class="teamchips" id="gateTeams" role="group" aria-label="로그인할 팀 선택"></div>
     <div class="field"><label for="gateName">이름</label><input id="gateName" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="예: 홍길동"></div>
     <div class="field"><label for="gatePw">비밀번호</label><input id="gatePw" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="6자 이상"></div>
+    <div class="field" id="gatePw2Field" hidden><label for="gatePw2">비밀번호 확인</label><input id="gatePw2" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="비밀번호를 한 번 더 입력"><p class="authhint" id="gatePw2Hint">비밀번호를 한 번 더 입력한 뒤 [회원가입]을 눌러 주세요.</p></div> <!-- v61: 회원가입 모드에서만 표시 -->
     <label class="authcheck" for="gateAutoLogin"><input id="gateAutoLogin" type="checkbox" checked> 자동 로그인</label>
     <p class="authmsg" id="gateMsg" role="alert" hidden></p>
     <div class="setbtns"><button type="button" class="sbtn primary" id="gateLoginBtn" data-gateact="login">로그인</button><button type="button" class="sbtn" id="gateSignupBtn" data-gateact="signup">회원가입</button></div>
@@ -2313,7 +2317,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v60 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v61 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2421,7 +2425,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v60'; /* v60: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v61'; /* v61: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -10938,6 +10942,19 @@ function reportBuildSectionHwpBytes(doc) {
       }
     }
     reportHwpFillBlocks(blocks, doc, pi);
+    /* v61: 최상위(lv=0) PARA_HEADER 의 IS_LAST(0x80000000) 정리 — 원본 1장 템플릿 block8 에 붙어 있던 끝 비트를 장마다 복제해,
+       한컴오피스 iOS 뷰어(엄격한 HWP5 파서)가 1장 끝에서 문단 리스트가 끝난 것으로 보고 2장 이후를 읽지 않던 버그(v60) 수정.
+       문단 리스트 맨 마지막(마지막 장의 마지막 문단 block8)만 1, 나머지 모든 lv=0 PARA_HEADER 는 0. 1장 문서는 기존과 동일(마지막 1개만 1). */
+    var lastPage = (pi === doc.pages.length - 1);
+    for (bi = 0; bi < blocks.length; bi++) {
+      for (k = 0; k < blocks[bi].length; k++) {
+        r = blocks[bi][k];
+        if (r.tag === 0x42 && r.level === 0) {
+          var nc = reportR32(r.payload, 0);
+          reportW32(r.payload, 0, ((nc & 0x7FFFFFFF) | ((lastPage && bi === blocks.length - 1) ? 0x80000000 : 0)) >>> 0);
+        }
+      }
+    }
     for (bi = 0; bi < blocks.length; bi++) for (k = 0; k < blocks[bi].length; k++) outRecs.push(blocks[bi][k]);
   }
   return reportHwpEncodeRecs(outRecs);
@@ -16508,7 +16525,7 @@ function adminDeleteUserFromSheet(uid) {
    - Supabase URL/Anon Key 가 설정되고 현재 세션이 없을 때 앱을 열면 전체 화면 로그인 카드 표시
    - 미설정(로컬 전용)이거나 '오프라인으로 계속'(sessionStorage skip)이면 게이트를 띄우지 않고 바로 앱
    - 자동 로그인 ON: localStorage w.sync.session · OFF: sessionStorage 에만 저장 ---- */
-var AUTHGATE = { busy: false };
+var AUTHGATE = { busy: false, mode: 'login' }; /* v61: mode 'login' | 'signup' — signup 일 때만 비밀번호 확인(#gatePw2Field) 표시 */
 /* v26: 로그인 로딩 오버레이 (#loginOverlay)
    로그인 버튼 → 인증('로그인 중…') → 승인/차단 체크 · 기기 등록 · 초기 목록 동기화('목록을 불러오는 중…') 동안 회전 스피너 표시.
    성공해 화면 전환이 끝나면 자동 숨김, 실패·오류면 즉시 닫고 기존 오류 메시지(gateMsg · 토스트)를 보여 준다. */
@@ -16564,6 +16581,7 @@ function showAuthGate() {
   hideLoginLoading();
   var al = $('gateAutoLogin'); if (al) al.checked = autoLoginPref();
   var gt = $('gateTeams'); if (gt) gt.innerHTML = gateTeamChipsHtml();
+  gateSetMode('login'); /* v61: 게이트를 열 때마다 로그인 모드(비밀번호 확인 숨김)로 초기화 */
   gateMsg('');
   updateSyncBadge();
   try { if (document.body && document.body.classList) document.body.classList.add('authgate-open'); } catch (e) {}
@@ -16592,14 +16610,46 @@ function onGateAutoLoginChange() {
   var sess = syncSession();
   if (sess) saveSyncSession(sess); /* 켜고 끔에 따라 저장소 즉시 이동 */
 }
+/* v61: 로그인 ↔ 회원가입 모드 전환 — 로그인 모드에서는 비밀번호 확인(#gatePw2Field) 숨김, 회원가입 모드에서만 표시.
+   #gatePw 자동완성도 로그인 current-password / 회원가입 new-password 로 바뀐다. */
+function gateSetMode(mode) {
+  var m = (mode === 'signup') ? 'signup' : 'login';
+  AUTHGATE.mode = m;
+  var f2 = $('gatePw2Field'), pw2 = $('gatePw2'), pwEl = $('gatePw');
+  if (f2) f2.hidden = (m !== 'signup');
+  if (pw2 && m !== 'signup') pw2.value = '';
+  if (pwEl && pwEl.setAttribute) pwEl.setAttribute('autocomplete', m === 'signup' ? 'new-password' : 'current-password');
+  var b1 = $('gateLoginBtn'), b2 = $('gateSignupBtn');
+  if (b1 && b1.classList) { if (m === 'login') b1.classList.add('primary'); else b1.classList.remove('primary'); }
+  if (b2 && b2.classList) { if (m === 'signup') b2.classList.add('primary'); else b2.classList.remove('primary'); }
+  if (b1 && b1.setAttribute) b1.setAttribute('aria-pressed', m === 'login' ? 'true' : 'false');
+  if (b2 && b2.setAttribute) b2.setAttribute('aria-pressed', m === 'signup' ? 'true' : 'false');
+  gateMsg('');
+  return m;
+}
 function gateSubmit(kind) {
   if (AUTHGATE.busy) return Promise.resolve(false);
-  var nameEl = $('gateName'), pwEl = $('gatePw'), alEl = $('gateAutoLogin');
+  var nameEl = $('gateName'), pwEl = $('gatePw'), pw2El = $('gatePw2'), alEl = $('gateAutoLogin');
   var name = String(nameEl ? nameEl.value : '').trim();
   var pw = String(pwEl ? pwEl.value : '');
   var team = (ui.gateTeam === 'choryang') ? 'choryang' : 'beomil';
   var auto = alEl ? !!alEl.checked : true;
   gateMsg('');
+  /* v61: 회원가입은 비밀번호를 두 번 입력 — 두 칸이 비었거나 서로 다르면 회원가입 요청을 보내지 않고 안내 + 확인 칸 포커스 */
+  if (kind === 'signup') {
+    var pw2 = String(pw2El ? pw2El.value : '');
+    if (!pw || !pw2) {
+      gateMsg(!pw ? '비밀번호를 입력해 주세요.' : '비밀번호 확인을 한 번 더 입력해 주세요.');
+      var fe = !pw ? pwEl : pw2El;
+      if (fe && fe.focus) fe.focus();
+      return Promise.resolve(false);
+    }
+    if (pw !== pw2) {
+      gateMsg('비밀번호가 서로 달라요. 다시 확인해 주세요.');
+      if (pw2El && pw2El.focus) pw2El.focus();
+      return Promise.resolve(false);
+    }
+  }
   ui.syncName = name; ui.syncTeam = team;
   setAutoLoginPref(auto);
   gateBusy(true);
@@ -16609,6 +16659,7 @@ function gateSubmit(kind) {
     gateBusy(false);
     hideLoginLoading();
     if (pwEl) pwEl.value = '';
+    if (pw2El) pw2El.value = '';
     hideAuthGate();
     ssDel(AUTH_SKIP_KEY);
     return true;
@@ -16619,6 +16670,7 @@ function gateSubmit(kind) {
     if (syncSession()) {
       /* 로그인·세션 저장은 됐고 첫 동기화만 실패: 게이트는 닫고 앱 사용 */
       if (pwEl) pwEl.value = '';
+      if (pw2El) pw2El.value = '';
       hideAuthGate();
       toast((err && err.message) || '로그인했어요');
       return false;
@@ -16634,8 +16686,8 @@ function onAuthGateClick(e) {
   el = t.closest('[data-gateact]');
   if (!el) return;
   var act = el.getAttribute('data-gateact');
-  if (act === 'login') { gateSubmit('login'); return; }
-  if (act === 'signup') { gateSubmit('signup'); return; }
+  if (act === 'login') { if (AUTHGATE.mode === 'signup') { gateSetMode('login'); return; } gateSubmit('login'); return; } /* v61: 회원가입 모드에서 [로그인] = 로그인 모드로 전환 */
+  if (act === 'signup') { if (AUTHGATE.mode !== 'signup') { gateSetMode('signup'); if ($('gatePw2') && $('gatePw2').focus) $('gatePw2').focus(); return; } gateSubmit('signup'); return; } /* v61: [회원가입] 1번 = 회원가입 모드(비밀번호 확인 표시) · 2번 = 가입 요청 */
   if (act === 'skip') { gateSkip(); return; }
   if (act === 'fee') { openFeeSheet(); return; }
 }
@@ -18781,9 +18833,9 @@ document.addEventListener('keydown', function (e) {
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.sheetMode) { closeSheet(); return; }
   if ((e.key === 'Escape' || e.key === 'Esc') && ui.mapFull) { closeMapFull(); return; }
   var t = e.target;
-  if (e.key === 'Enter' && t && (t.id === 'gateName' || t.id === 'gatePw')) {
+  if (e.key === 'Enter' && t && (t.id === 'gateName' || t.id === 'gatePw' || t.id === 'gatePw2')) {
     var gateNow = $('authGate');
-    if (gateNow && !gateNow.hidden) { if (e.preventDefault) e.preventDefault(); gateSubmit('login'); return; }
+    if (gateNow && !gateNow.hidden) { if (e.preventDefault) e.preventDefault(); gateSubmit((t.id === 'gatePw2' || AUTHGATE.mode === 'signup') ? 'signup' : 'login'); return; }
   }
   if (e.key === 'Enter' && t && t.id === 'adminPwInput' && ui.sheetMode === 'adminlock') {
     if (e.preventDefault) e.preventDefault();

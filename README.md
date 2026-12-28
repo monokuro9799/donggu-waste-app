@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v60) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v60", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v61) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v61", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -858,6 +858,13 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - 체크 상태(`REPORT.checkOk`)는 `임시저장`(`w.reportDraft.<날짜>` / 초량 `t2.reportDraft.<날짜>`)에 `checkOk` 로 함께 저장되고 다시 열거나 날짜를 옮기면 복원되며, 저장된 신고서 목록의 `공유` 와 모달 내보내기에도 반영됩니다. `자동 추출로 되돌리기` 는 체크도 해제합니다. `checkOk` 가 없는 v59 이전 임시저장본은 미체크(`false`)로 읽습니다.
 - 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v60` 로 올라갑니다.
 
+## 5-52. 다중 페이지 .hwp 끝 표시(IS_LAST) 버그 수정 · 회원가입 비밀번호 확인 (v61)
+
+- **한글(.hwp) 여러 장 버그 수정** — 아이폰 한컴오피스 뷰어에서 2장 이상인 `.hwp` 가 1장만 보이던 문제를 고쳤습니다. 원인은 `reportBuildSectionHwpBytes` 가 원본 1장 템플릿의 9문단을 장마다 복제할 때, 최상위 문단(`lv=0`) `PARA_HEADER` 의 `nChars` 최상위 비트 `0x80000000`(**`IS_LAST`, 문단 리스트의 마지막 문단 표시**)을 중간 장의 끝 문단에 그대로 남긴 것입니다. 엄격한 HWP5 파서(한컴오피스 iOS 뷰어)는 1장 끝에서 문단 리스트가 끝난 것으로 보고 2장 이후를 읽지 않았습니다.
+- 수정 후에는 **마지막 장의 마지막 최상위 문단(block8)만 `IS_LAST=1`** 이고, 나머지 모든 `lv=0` `PARA_HEADER` 는 `0` 입니다. 1장짜리 문서는 기존과 바이트가 같습니다. `divideSort`(1장 첫 문단 `0x03`, 2장~ 첫 문단 `0x04` 쪽 나눔, 나머지 `0x00`) · 셀 내부 `lv=2` 문단의 `IS_LAST` · `controlMask` 와 `PARA_TEXT` 제어 문자 · `PARA_CHAR_SHAPE`/`PARA_LINE_SEG` 개수 · 표 컨트롤 `instanceID` 도 전수 감사해 정상임을 확인했습니다.
+- **회원가입 비밀번호 확인** — 시작 로그인 게이트(`#authGate`)에서 `[회원가입]` 을 누르면 회원가입 모드로 바뀌면서 **`비밀번호 확인`(`#gatePw2`)** 입력란이 나타납니다(로그인 모드에서는 숨김). 회원가입 모드에서는 `#gatePw` 도 `autocomplete="new-password"` 로 바뀌고, 두 칸이 비었거나 서로 다르면 회원가입 요청을 보내지 않고 안내 문구(`비밀번호가 서로 달라요. 다시 확인해 주세요.` 등)를 표시한 뒤 확인 칸에 포커스를 둡니다. 360/390/412px · 큰 글씨 모드에서도 넘치지 않습니다.
+- 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v61` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -963,3 +970,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 48. **v58 최상단 공지 배너(자동 마키) · 관리자 ON/OFF 토글** — 5-49번. 공지(`is_notice=true`) `body` 끝 ASCII 마커 `[[TOPBANNER:1]]` / `[[TOPBANNER:1|배너 문구]]` 로 배너 ON/OFF·문구를 저장하고(추가 SQL 0건 · `board_posts` RLS 그대로 · 화면·폼·상세에 마커 미노출), 맨 위(`#updateBanner` 아래 · 헤더 위)에 슬림 배너를 띄웁니다. 문구가 짧으면 고정, 넘치면 왼쪽으로 천천히 흐르는 자동 마키(약 42px/s · 길이 비례 · hover/focus 일시정지 · reduced-motion 존중 · resize/ResizeObserver/큰 글씨 재측정) · 배너 탭 → 공지 상세 · `×` → 그 버전(`id|updated_at`)만 기기 로컬 `w.cfg.noticeBannerClosed.<uid>` 에 기록해 숨김(수정·새 공지면 자동 재표시 · 계정별 독립) · 여러 공지면 최신 1건. 관리자 작성/수정 폼 `📢 상단 배너로 띄우기` 토글 + `배너 문구 (선택)` 입력, 공지 상세 [배너 켜기/끄기] 원탭 버튼, 목록 `상단` 배지. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v57` → `v58`.
 49. **v59 한글(.hwp) 배출신고서 — 구버전 한글에서도 열리는 HWP5 내보내기** — 5-50번. 사무실 구버전 한글(2010 등)이 `.hwpx` 를 못 여는 문제를 원본 `.hwp` 양식(`hwp5 5.0.3.3`) 그대로의 HWP5 바이너리 내보내기로 해결했습니다. 원본 `.hwp` 템플릿(base64 내장)의 `FileHeader`·`DocInfo`·기타 스트림·CFB 디렉터리 트리를 재사용하고 `BodyText/Section0` 레코드만 클라이언트 JS 로 다시 조립(OLE2/CFB · raw deflate 저장 블록 · 외부 라이브러리 0건). 배출신고서 모달 하단 기본 버튼을 `한글(.hwp) 내보내기`(application/x-hwp)로 바꾸고 보조 버튼 `신형(.hwpx)` 를 남겼으며, 파일명에 팀 구분을 넣어 범일팀 `대형폐기물_배출신고서_범일_YYYY-MM-DD.hwp` · 초량팀 `대형폐기물_배출신고서_초량_YYYY-MM-DD.hwp` 로 저장/공유합니다(저장된 신고서 목록 `공유` 도 `.hwp` 기본). 1장 10건 · 2장 이상 쪽 나눔 · 점검 1번 리터럴 `1.` · 합계 4칸 13pt 가운데 정렬 · 당일 주행거리 가운데 정렬 규칙 유지. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v58` → `v59`.
 50. **v60 배출신고서 첫 장 점검결과 ○ 체크** — 5-51번. 배출신고서 미리보기 모달의 차량번호·주행거리 카드 안에 단일 체크 토글 `차량 점검 이상 없음 (첫 장 점검결과 ○ 표시)`(기본 미체크 · 터치 영역 48px+ · 큰 글씨 대응)을 추가했습니다. 체크하면 내보내는 문서의 첫 장에만 하단 차량 점검표 점검결과 6칸에 `○`(가운데 정렬 · 원본 글자 크기 10pt)가 들어가고 2장부터는 빈칸이며, 체크하지 않으면 기존과 바이트 동일합니다. `.hwp`·`.hwpx` 동일 규칙. 체크 상태는 임시저장(`w.reportDraft.<날짜>` 의 `checkOk`)에 함께 저장·복원되고 저장된 신고서 목록 `공유`·모달 내보내기에 반영되며 `자동 추출로 되돌리기` 는 해제합니다(추가 SQL 0건). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v59` → `v60`.
+51. **v61 다중 페이지 .hwp 끝 표시(IS_LAST) 버그 수정 · 회원가입 비밀번호 확인** — 5-52번. ① `.hwp` 다중 페이지에서 중간 장 끝 문단에 남아 있던 `PARA_HEADER.nChars` 최상위 비트(`0x80000000`, `IS_LAST`)를 마지막 장 마지막 최상위 문단만 1이 되도록 정리해, 한컴오피스 iOS 뷰어에서 여러 장짜리 `.hwp` 가 1장만 보이던 문제를 수정했습니다(1장 문서는 기존과 바이트 동일 · `divideSort`·`lv=2` `IS_LAST`·`controlMask`·레코드 개수·표 컨트롤 `instanceID` 전수 감사 정상). ② 시작 로그인 게이트(`#authGate`) 회원가입 모드에 `비밀번호 확인`(`#gatePw2`) 입력란을 추가했습니다(로그인 모드 숨김 · `autocomplete="new-password"` · 두 칸이 비거나 다르면 회원가입 요청 차단 + 안내 + 확인 칸 포커스). 추가 SQL 0건. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v60` → `v61`.
