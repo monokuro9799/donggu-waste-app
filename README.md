@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v66) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v66", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v67) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v67", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -925,6 +925,14 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **송금 탭 `마지막 입금 확인` 메모** — `정산 → 송금` 카드 맨 위에 `#lastPaidBar`(라벨 `마지막 입금 확인` · 입력칸 `#lastPaidInput` · `[저장]` · 표시 중인 기록이 있으면 `[지우기]`)가 표시됩니다. 저장 키는 팀 스코프 `w.lastPaidMemo`(초량 `t2.lastPaidMemo`) 이고 값은 `{ name, savedDay }` JSON(옛 단순 문자열도 호환)이라 기존 동기화·백업에 자동 포함됩니다(추가 SQL 0건 · 자동 덮어쓰기 없음 · 빈칸 저장이나 `[지우기]` 로 삭제). **표시 규칙**: 저장한 당일(`savedDay` = KST 오늘)에는 입력칸에 그 이름이 보이고, **바로 다음 영업일**(금→월 · 월→화 · 화→수 · 수→목 · 목→금)에는 `이전 입금 확인: 홍길동` 처럼 눈에 띄게 표시되며, 그 이후 날짜에는 자동으로 숨겨져 새 메모를 적기 전까지 기본 빈 입력칸만 보입니다. 외부 문서(배출신고서) · 정산 복사에는 영향이 없습니다.
 - 기존 v58~v65 기능 회귀 0 · 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v66` 로 올라갑니다.
 
+## 5-58. 배출신고서 차량번호 팀별 기본값 (v67)
+
+- **팀별 기본 차량번호 키** — `w.reportVehicle` (초량팀은 `t2.reportVehicle`, 기존 `sGet/sSet/sDel` 팀 라우팅·동기화·백업 자동 포함 · 추가 SQL 0건). 헬퍼 `reportVehicleLoad()` · `reportVehicleSave(v)` · `reportVehicleDefaultForTeam()` · `reportDraftVehicleOf(o)`.
+- **기본값 규칙** — 범일팀(`beomil`)은 저장값이 없으면 기존처럼 `'2452'`. 초량팀(`choryang`)은 저장값이 없으면 빈칸 `''` (범일 기본값 `2452` 가 잘못 박히지 않음).
+- **입력 즉시 저장** — 미리보기 모달의 `#rptVehicle` 차량번호를 고치면 `input` 이벤트에서 바로 `reportVehicleSave(v)` 로 저장합니다. `[임시저장]`을 누르지 않아도 그 팀의 모든 날짜 이동·재열기·내보내기(`.hwp`/`.hwpx`)·`[자동 추출로 되돌리기]`에 계속 유지됩니다.
+- **전 경로 적용** — `reportDraftLoad`(`vehicle`), `reportDraftSave`, `reportBuildDoc`, `reportApplyDay`, `reportResetRows` 모두 `reportVehicleDefaultForTeam()` 을 사용합니다. 임시저장본에 사용자가 직접 다르게 적은 차량번호는 그대로 유지하고, 초량팀 예전 임시저장본에 버그로 남아 있던 범일 기본값 `2452` 는 팀 차량번호(없으면 빈칸)로 정리합니다.
+- 기존 v58~v66 기능 회귀 0 · 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v67` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1036,3 +1044,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 54. **v64 접수 카드 `안내문자` 버튼 · 미수 외상 바 `[송금 탭 ›]` 버튼 제거** — 5-55번. ① 접수 탭 카드 목록(일반 + 추가/전화 접수 모두 커버하는 `intakeRowHtml`)의 전화번호 줄(`전화` 링크 · `문자` 버튼 옆)에 `안내문자` 버튼(`smsGuideBtnHtml('item', v, v.address)`)을 추가했습니다. 노출 조건은 v52 그대로(전화번호 있음 + 계좌이체 송금 + 금액 > 0 + PP 무상 아님)라 현금·카드·외상·0원·번호 미입력·PP 무상 건에는 나오지 않고, 클릭 시 기존 `[data-sms-guide]` → `openSmsGuide('item', id)` 위임으로 팀별 송금 안내문자 양식이 치환된 문자 앱을 엽니다. ② 수거 탭 상단 미수 외상 바(`#unpaidCreditBar`) 헤더의 `[송금 탭 ›]` 버튼을 제거해 제목 줄(`⚠ 이전 미수 외상 N건 · X원 ▾`) 전체가 펼치기/접기 토글 하나만 남습니다(`gotoUnpaidCreditTransfer` · `[data-unpaid-credit-goto]` 위임 · `.ucbsettle` CSS 제거 · 펼치면 건별 `[현금]`/`[카드]` 바로 표시). 360/390/412px · 일반/큰 글씨 겹침·잘림·가로 넘침 0. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v63` → `v64`.
 55. **v65 초량팀 배출신고서 하단 문구 초량, 수정동 구분** — 5-56번. 원본 배출신고서 양식 합계표 왼쪽 칸(0,0)의 하단 문구 `범일, 좌천동 대형폐기물`(13자)을 초량팀은 `초량, 수정동 대형폐기물`(같은 13자 · 원본 `, ` 스타일 그대로)로 바꿔 내보냅니다. 범일팀은 원본 문구 그대로(바이트 회귀 0 · v64 산출물과 SHA-256 동일). `.hwp`(`reportHwpFillBlocks` block7 셀 (0,0) · `PrvText` 스트림) · `.hwpx`(`reportBuildSectionXml` els[7]) 모두 모든 페이지에 적용되고, 모달 `[한글(.hwp) 내보내기]` · `[신형(.hwpx)]` · 저장된 신고서 `[공유]` 자동 적용. 미리보기 모달에는 하단 문구 표시 없음(변경 없음). 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v64` → `v65`.
 56. **v66 정산 → 요약 요일별·전체 필터 칩 · 송금 탭 마지막 입금 확인 메모** — 5-57번. `정산 → 요약` 에도 `#settleWeekBar` 의 `‹ 이전 주 / 다음 주 ›` 바로 아래 줄에 v51 송금 요일 칩과 같은 `.tdchip` 가로 타일(`#summaryDayChips`)을 추가합니다(`ui.summaryDayFilter` · 송금 `ui.transferDayFilter` 와 독립 · 평일 5일 + 주말은 정산 건수/외상 수금·이동 기록이 있을 때만 · 공휴일 빨간 글씨). 날짜를 고르면 요약 합계 카드가 `일간 정산 합계 · M/D (요일)`(오늘 배지 · 공휴일 배지) · 그 날짜 기준 금액/건수/칩/`외상 수금`/`수금일 정산` · 점검 모달 날짜 필터 · `정산 복사` 하루치(`settleDayCopyText` · 외부 복사 `외상` 0회 · `미수 N`)로 바뀌고, 일별 합계 행은 `.settlerow.sel` 하이라이트 + 행 탭으로 필터 전환(다시 탭하면 전체)입니다. 0건 `토`/`일` 행과 요일 칩은 정산 탭(`요약`·`송금`)에서 표시하지 않고(데이터 있는 주말만 자동 표시), `정산 → 송금` 상단에 `#lastPaidBar`(`마지막 입금 확인` 메모 · `w.lastPaidMemo` / 초량 `t2.lastPaidMemo` = `{ name, savedDay }` · 당일 입력칸 · 바로 다음 영업일에 `이전 입금 확인: 이름` · 그 이후 자동 숨김 · `[저장]`/`[지우기]` · 외부 문서·정산 복사 영향 0)를 추가했습니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v65` → `v66`.
+57. **v67 배출신고서 차량번호 팀별 기본값** — 5-58번. 팀 스코프 `w.reportVehicle`(초량 `t2.reportVehicle`)을 추가해 범일팀은 미저장 시 기존 `2452`, 초량팀은 미저장 시 빈칸을 씁니다. `#rptVehicle` 입력 즉시 `reportVehicleSave(v)` 로 저장되어 `[임시저장]` 없이도 모든 날짜·재열기·내보내기·`[자동 추출로 되돌리기]`에 유지되고, `reportDraftLoad`·`reportDraftSave`·`reportBuildDoc`·`reportApplyDay`·`reportResetRows` 모두 `reportVehicleDefaultForTeam()` 을 사용합니다. 사용자가 수동으로 다르게 적은 임시저장본 차량번호는 유지하고, 초량팀 예전 임시저장본에 남은 범일 기본값 `2452` 는 팀 차량번호(없으면 빈칸)로 정리합니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v66` → `v67`.
