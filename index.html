@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v69">
+<meta name="app-version" content="v70">
+<!-- v70: ① 수거 카드 결제 배지 즉시 반영 — payBadgeKind(v) 로 payMethod(현금/카드/송금/외상 확정)를 payType 보다 우선 (수정 모달·금액 입력에서 송금으로 바꾸면 `송금 · 이름` 파란 배지 · 중복 `이름 · ○○` 제거 · `당일 전화 · 현금/카드` 제거 · 송금→현금/카드 로 바꾸면 파란 송금 배지 제거 · 외상은 외상 배지만 · PP 무상은 배지 없음 · payMethod 없으면 기존 payType 그대로) · 제니스·아파트 세대·검색의 payBadgeHtml payType 가드 제거 · intakeStats payMethod 우선 · ② 접수 추가·수정(#ia*·#ie*) · 제니스/아파트 세대 추가·수정(#zenith*·#ze*·#apt*·#aue*) 입력 순서 통일 — 주소(동·호수) → 버릴 물건 → 메모 → 일반/PP 태그 토글 → 결제 방식(직접 현금/카드 | 집에 없음 · 송금 가로 2칸) · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 · 전화 오전·오후 · 수거 날짜 · PP 선택 시 결제·이름·금액 숨김(무상) · 제니스/아파트 세대도 tag pp 저장·isPpView 연동(합계·신고서 제외) · ③ 수거 탭 [직접 추가](#btnAdd)가 접수 탭과 같은 접수 추가 창(openIntakeAdd('pickup')) — 기본 수거 날짜 = 현재 수거 탭 날짜(ui.day) · 저장 후 수거 목록·지도 핀·건수 즉시 갱신 · ④ 기존 v69 기능 회귀 0 · 추가 SQL 0건 · CACHE v70 -->
 <!-- v69: ① 정산 → 송금 미매칭 입금 메모 (sticky 접힘 바 · #unmatchedMemoBar · position:sticky;top:0 — 기본 접힘 1줄 `📝 미매칭 입금 메모 N건 ▾`(0건이면 `📝 미매칭 입금 메모 ▾`) · 펼치면 입력줄 [추가] + 목록 각 줄 [✓ 확인]/[× 삭제](확인된 건 취소선 + 맨 아래로) · 저장 키 w.unmatchedPayMemos / 초량 t2.unmatchedPayMemos JSON [{id,text,done,at}] · 외부 문서·정산 복사 영향 0 · 추가 SQL 0건) ② 마지막 입금 확인 메모(#lastPaidBar) 요일 칩별 정확 표시 (ui.transferDayFilter 날짜 === savedDay → 입력칸 name · nextBizDayKey(savedDay) → `이전 입금 확인: name` 강조 · 다른 날짜 → 빈칸(name 절대 미노출) · 전체('')는 오늘 기준 today/nextBiz 만 표시 · 저장 savedDay = 선택 날짜 또는 KST 오늘) ③ 배출신고서 [차량 문제 ▾] 점검항목 1~6번 개별 입력 (REPORT.checkIssues · 기본 접힘 · 입력 있으면 `차량 문제 N건 ▾` 강조 · reportDraft 저장·복원·공유 · .hwp/.hwpx: 정상 행 checkOk ○(모든 장) · 문제 행은 마지막 장에만 적은 글자 그대로(가운데 · 9pt charShape 2 / charPr 2 · HWP5 PARA_HEADER.nChars·PARA_TEXT·PARA_CHAR_SHAPE·PARA_LINE_SEG 갱신) · 앞 장 빈칸 · 1장이면 그 장이 마지막 · checkIssues 전부 비면 v68 바이트 동일) ④ 배출신고서 본표 `주소` 칸(열 0) 가운데 정렬 (paraShape 13 / paraPr 13 · .hwp/.hwpx 모든 장 · 다른 열 정렬 그대로) ⑤ 범일팀 전용 고정 아파트 BEOMIL_FIXED_APTS — 화요일 좌천서린(101~104동)·한성기린(101동), 목요일 삼정(101동)·한성기린·미라주(101·102·103·201·202동 · 103 뒤 줄바꿈) · 가상 고정 메타 fixed_<key>_<날짜> (w.aptMeta/w.aptList 미사용 · 세대 w.aptUnit/w.aptIds · 설정·삭제 불가) · 초량팀 미노출 · 화면 동 칩·헤더(dongBreakAfter) 줄바꿈 ⑥ 추가 SQL 0건 · 기존 v58~v68 회귀 0 · CACHE v69 -->
 <!-- v68: 정산 → 송금 정리 — ① 송금 탭에서 외상 완전 분리: 순수 계좌이체(transfer) 건만 표시(#settleTransfer · settleTransferHtml) · 주황 외상 요약 칩(#transferSumCredit) 제거 · 외상 행(data-credit-row/creditrow) 제거 · 이전 주 미입금 배너 외상 문구 제거(송금 미입금만) · 요일 칩(#transferDayChips) 건수·상태 필터(전체/미입금/입금 확인) 건수에서 외상 제외 · 하단 `※ 이 주간 외상 수금` 안내(#transferCreditCollectedNote) 제거 · settleGotoPrevUnpaid 토스트도 송금 미입금만 — 수거 탭 #unpaidCreditBar · 수거/접수/수정 모달 외상 배지·수금 버튼 · 정산 → 요약의 외상/외상 수금 칩과 일별 표 · 외부 문서 외상 0회 는 그대로 유지 ② 송금 건 카드 이름만 수정: 보조 버튼 줄(전화/문자/안내문자 옆)에 작은 `이름` 버튼(data-transfer-payer) + 입금자명 배지(.tpayer.tpayername) 자체도 탭 → 기존 #payerPop 재사용(openPayerPopEdit · 현재 payer 우선 없으면 note 미리 채움 · 저장 시 setPayerForKind/setItemPayer 경로 그대로 — 일반/추가/제니스/아파트·초량 t2.*·v.note 불변·결제/금액/상태/날짜 불변 · 빈칸 저장은 payer 삭제 · 즉시 renderSettle 재렌더 + 토스트 `입금자명 저장했어요` · v44 뒤로가기 {wasteOverlay:'payerpop'} 그대로) ③ 배출신고서 차량 점검 ○ — reportBuildHwpBytes/reportBuildHwpxBytes 모두 `pageIdx === 0 && doc.checkOk` → `!!doc.checkOk`: 체크 시 1장~마지막 장 모든 장 하단 점검표 점검결과 6칸에 가운데 정렬 ○(10pt) · 미체크 시 바이트 동일 · 미리보기 체크박스 안내 `차량 점검 이상 없음 (모든 장 점검결과 ○ 표시)` ④ 합산 정산 미수 누락 수정: settleDataDayKeysForCum → settleCumDayKeysForTeam(teamReadTeam) — 팀 프리픽스(w./t2.) 물리 키 직접 스캔 + 범일 BASE_DAYS(기본 노트) 날짜 포함 + addedItem/zenithItem/aptMeta/aptUnit/고정 아파트 + pay·price·payMethod·edit·tag·memo·done·status·transferPaid·creditPaid·priceAck·hide 등 항목별 키 id → 아이템 날짜 역추적 · combTeamUnpaidUpTo/combLoadFromTeams 미수는 순수 송금 미입금만(외상 제외) · 안내 `미수(그날까지 누적 · 미입금 송금만)` ⑤ 추가 SQL 0건 · 기존 v58~v67 회귀 0 · CACHE v68 -->
 <!-- v67: 배출신고서 차량번호 팀별 기본값 — ① 팀 스코프 키 w.reportVehicle(초량 t2.reportVehicle) · reportVehicleLoad/reportVehicleSave/reportVehicleDefaultForTeam/reportDraftVehicleOf — 범일 미저장 시 기존 2452 유지 · 초량 미저장 시 빈칸(범일 2452 안 박힘) ② #rptVehicle input 즉시 reportVehicleSave(v) 저장 — [임시저장] 없이도 그 팀의 모든 날짜·재열기·내보내기·자동 추출로 되돌리기에 유지 ③ reportDraftLoad/reportDraftSave/reportBuildDoc/reportApplyDay/reportResetRows 모두 reportVehicleDefaultForTeam() 사용 · 초량 예전 드래프트의 범일 기본값 2452 는 버그 값으로 보고 팀 차량번호/빈칸으로 정리(수동으로 다른 값은 유지) ④ 추가 SQL 0건 · 기존 동기화·백업 자동 포함 · CACHE v67 -->
@@ -2511,7 +2512,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v69 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v70 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2628,7 +2629,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v69'; /* v69: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v70'; /* v70: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -2768,7 +2769,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -3226,18 +3227,33 @@ function searchTokens(q) {
   return t ? t.split(' ') : [];
 }
 function isPhoneToken(t) { return /^[0-9()+\-]+$/.test(t); }
+/* v70: 결제 배지 판정 — payMethod(현금/카드/송금/외상 확정)가 있으면 payType 보다 우선한다(수정 모달·금액 입력에서 바꾼 결제 방법 즉시 반영).
+   - PP 무상 → 'pp' · 외상(payMethod credit) → 'credit' (외상 배지만)
+   - payMethod 'transfer' 또는 (payMethod 없이 payType 'transfer') → 'transfer' (파란 송금 배지 · 이름 배지 없음)
+   - payMethod 'cash'/'card' → payType 'cash_card' 면 'cash_card'(당일 전화 · 현금/카드 유지) · payType 'transfer' 였던 건은 ''(파란 송금 배지 제거)
+   - payMethod 없음 → 기존 payType 그대로 (cash_card / transfer / '') */
+function payBadgeKind(v) {
+  if (!v) return '';
+  if (isPpView(v)) return 'pp'; /* v32: PP는 무상 — 결제 배지 없음 */
+  if (isCreditView(v)) return 'credit'; /* v62: 외상 건은 외상 배지로 표시 — '현금/카드'·'송금' 결제 배지 숨김 */
+  var m = unitPayMethod(v.payMethod);
+  if (m === 'transfer') return 'transfer';
+  if (m === 'cash' || m === 'card') return (v.payType === 'cash_card') ? 'cash_card' : '';
+  if (v.payType === 'transfer') return 'transfer';
+  if (v.payType === 'cash_card') return 'cash_card';
+  return '';
+}
 function payBadgeText(v) {
-  if (!v || !v.payType) return '';
-  if (isPpView(v)) return ''; /* v32: PP는 무상 — 결제 배지 없음 */
-  if (isCreditView(v)) return ''; /* v62: 외상 건은 외상 배지로 표시 — '현금/카드'·'송금' 결제 배지 숨김 */
-  if (v.payType === 'cash_card') return '당일 전화 · 현금/카드';
-  if (v.payType === 'transfer') return '송금' + (v.payer ? ' · ' + v.payer : ' · 입금자 미입력');
+  var k = payBadgeKind(v);
+  if (k === 'cash_card') return '당일 전화 · 현금/카드';
+  if (k === 'transfer') return '송금' + (v.payer ? ' · ' + v.payer : ' · 입금자 미입력');
   return '';
 }
 function payBadgeHtml(v) {
-  var t = payBadgeText(v);
-  if (!t) return '';
-  return '<span class="badge ' + (v.payType === 'transfer' ? 'paytransfer' : 'paycash') + '">' + esc(t) + '</span>';
+  var k = payBadgeKind(v);
+  if (k === 'cash_card') return '<span class="badge paycash">' + esc('당일 전화 · 현금/카드') + '</span>';
+  if (k === 'transfer') return '<span class="badge paytransfer">' + esc(payBadgeText(v)) + '</span>';
+  return '';
 }
 /* v62: 외상(후불) 판정 · 주황 배지 — payMethod 'credit' 인 건만 표시(평소 건은 아무것도 그리지 않음) */
 function isCreditView(v) { return settlePayKind(v) === 'credit'; }
@@ -3248,8 +3264,10 @@ function creditBadgeHtml(v) {
 /* v47: 이름 / 입금자명 배지 — 송금 배지(payBadgeHtml)에 이미 이름이 붙는 송금 건과 PP 무상 건은 빼고, 현금·카드·미정 카드에 payer 를 보여 준다 */
 function payNameBadgeHtml(v) {
   if (!v || !v.payer) return '';
-  if (isPpView(v)) return ''; /* v32: PP 무상 — 결제·이름 배지 없음 */
-  if (v.payType === 'transfer') return ''; /* 송금 배지에 이미 이름이 붙는다 */
+  var k = payBadgeKind(v);
+  if (k === 'pp') return ''; /* v32: PP 무상 — 결제·이름 배지 없음 */
+  if (k === 'transfer') return ''; /* 송금 배지에 이미 이름이 붙는다 */
+  if (k === 'credit') return ''; /* v62/v70: 외상은 외상 배지만 (v70: payType cash_card 여도 payMethod credit 이면 이름 배지 없음) */
   return '<span class="badge payname">이름 · ' + esc(v.payer) + '</span>';
 }
 function searchBlobOf(v) {
@@ -4087,7 +4105,7 @@ function fmtMoneyInputEl(el) {
   }
   return digits;
 }
-var MONEY_INPUT_IDS = { priceInput: 1, fsPriceInput: 1, iePrice: 1, zenithPrice: 1, zePrice: 1, aptPriceInput: 1, auePrice: 1 };
+var MONEY_INPUT_IDS = { priceInput: 1, fsPriceInput: 1, iaPrice: 1, iePrice: 1, zenithPrice: 1, zePrice: 1, aptPriceInput: 1, auePrice: 1 }; /* v70: iaPrice(접수 추가 금액) */
 function isMoneyInputId(id) { return !!MONEY_INPUT_IDS[id]; }
 
 /* v52: 팀별 송금 안내문자 양식 (논리 키 w.smsTemplate — physKey 로 범일 w.* / 초량 t2.* 자동 분리) */
@@ -4130,7 +4148,7 @@ function smsBodyHref(phone, body, ua) {
 /* v52: 안내문자 버튼 노출 조건 — 전화번호 있음 + 송금(계좌) + 금액 > 0 + pp 아님 */
 function smsGuideEligible(kind, v) {
   if (!v) return false;
-  if (kind === 'item' && isPpView(v)) return false;
+  if (isPpView(v)) return false; /* v32/v70: PP 무상 — 종류(item·제니스·아파트) 무관 안내문자 대상 아님 */
   if (!digitsOf(v.phone || '')) return false;
   if (settlePayKind(v) !== 'transfer') return false;
   return (parseInt(normPrice(v.price), 10) || 0) > 0;
@@ -7069,8 +7087,9 @@ function intakeStats(dayKey) {
   var st = { total: entries.length, cash: 0, transfer: 0, noPhone: 0, closed: dayClosed(dayKey) };
   entries.forEach(function (v) {
     if (!isPpView(v)) { /* v32: PP는 무상 — 현금/송금 건수에서 제외 */
-      if (v.payType === 'cash_card') st.cash++;
-      else if (v.payType === 'transfer') st.transfer++;
+      var pk = intakePayKind(v); /* v70: payMethod 우선 — 수정 모달·금액 입력에서 바꾼 결제 방법을 즉시 반영 */
+      if (pk === 'cash' || pk === 'card' || pk === 'cash_card') st.cash++;
+      else if (pk === 'transfer') st.transfer++;
     }
     if (!v.phone) st.noPhone++;
   });
@@ -7891,23 +7910,29 @@ function onIntakeDateInput(prefix, val) {
   var ti = $(prefix === 'ie' ? 'ieDate' : 'iaDate');
   if (ti && ti.value !== v) ti.value = v;
 }
-function openIntakeAdd() {
+function openIntakeAdd(from) {
+  ui.intakeAddFrom = (from === 'pickup') ? 'pickup' : 'intake'; /* v70: 수거 탭 [직접 추가]도 같은 접수 추가 창 — 기본 수거 날짜 = 수거 탭 선택 날짜 */
   openSheet('intakeAdd', null);
-  ui.iaDay = ui.intakeDay || todayKey();
+  ui.iaDay = (ui.intakeAddFrom === 'pickup' && parseDayKey(ui.day)) ? ui.day : (ui.intakeDay || todayKey());
   ui.iaPay = 'cash_card';
+  ui.iaTag = '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.iaChannel = 'call';
   ui.iaPeriod = kstPeriodNow();
   $('sheetTitle').textContent = '새 접수 · ' + fullDayLabel(ui.iaDay);
+  /* v70 순서: 주소 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 전화 오전·오후 · 수거 날짜) */
   $('sheetBody').innerHTML = ''
     + '<div class="field"><label for="iaAddress">주소 *</label><input id="iaAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(addrAcHint('short')) + '"><div class="aclist" id="acList-iaAddress" role="listbox" aria-label="주소 자동완성" hidden></div></div>'
     + '<div class="field"><label for="iaGoods">버릴 물건 *</label><input id="iaGoods" type="text" placeholder="예: 냉장고, 책장2"></div>'
+    + '<div class="field"><label for="iaMemo">메모 (선택)</label><input id="iaMemo" type="text" placeholder="예: 문 앞에 둠, 2층"></div>'
+    + '<div class="field"><label>태그</label><div class="tagopts" id="iaTagOpts">' + intakeTagOptsHtml(ui.iaTag, 'iatag') + '</div></div>'
+    + '<p class="footnote" id="iaPpNote" hidden>pp는 무상 수거예요 · 결제·이름·금액 칸이 없어져요.</p>'
+    + '<div class="field" id="iaPayField"><label>결제 방식</label><div class="payseg" id="iaPayOpts" role="group" aria-label="결제 방식">' + unitPayBtnsHtml('', ui.iaPay, 'ia') + '</div></div>'
+    + '<div class="field" id="iaPayerField"><label for="iaPayer">이름 / 입금자명</label><input id="iaPayer" type="text" autocomplete="off" placeholder="예: 홍길동 (나중에 입력 가능)"></div>'
+    + '<div class="field" id="iaPriceField"><label for="iaPrice">금액 (원, 선택)</label><input id="iaPrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" placeholder="예: 15,000"></div>'
+    + '<div class="field"><label for="iaPhone">전화번호 (통화 후 입력 가능)</label><input id="iaPhone" type="tel" inputmode="tel" data-phone-input="1" placeholder="통화 후 입력 가능 (010-...)"></div>'
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="iaChnOpts">' + chnOptsHtml('ia', ui.iaChannel) + '</div></div>'
     + '<div class="field" id="iaPeriodField"><label>전화 오전·오후</label><div class="chnwrap" id="iaPeriodOpts" role="group" aria-label="전화 오전·오후">' + periodOptsHtml('ia', ui.iaPeriod) + '</div></div>'
     + '<div class="field"><label for="iaDate">수거 날짜</label><input id="iaDate" type="date" data-ia-date="1" value="' + esc(ui.iaDay) + '"><div id="iaDateInfo"></div></div>'
-    + '<div class="field"><label>결제 방식</label><div class="taglist" id="iaPayOpts">' + payOptsHtml('ia', ui.iaPay) + '</div></div>'
-    + '<div class="field" id="iaPayerField"><label for="iaPayer">이름 / 입금자명</label><input id="iaPayer" type="text" autocomplete="off" placeholder="예: 홍길동 (나중에 입력 가능)"></div>'
-    + '<div class="field"><label for="iaPhone">전화번호 (통화 후 입력 가능)</label><input id="iaPhone" type="tel" inputmode="tel" data-phone-input="1" placeholder="통화 후 입력 가능 (010-...)"></div>'
-    + '<div class="field"><label for="iaMemo">메모 (선택)</label><input id="iaMemo" type="text" placeholder="예: 문 앞에 둠, 2층"></div>'
     + '<p class="fielderr" id="iaErr" hidden></p>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn primary" data-sheet="saveintake">접수 저장</button>';
   renderIntakeDateInfo('ia');
@@ -7915,11 +7940,11 @@ function openIntakeAdd() {
   syncIntakePayUI();
 }
 function syncIntakePayUI() {
-  var box = $('iaPayOpts'); if (box) box.innerHTML = payOptsHtml('ia', ui.iaPay);
+  var box = $('iaPayOpts'); if (box) box.innerHTML = unitPayBtnsHtml('', ui.iaPay, 'ia'); /* v70: 가로 2칸 결제 버튼 */
   var pf = $('iaPayerField'); if (pf) pf.hidden = false; /* v47: 현금·카드·미정에서도 이름 / 입금자명 입력 */
 }
 function syncIntakeEditPayUI() {
-  var box = $('iePayOpts'); if (box) box.innerHTML = payOptsHtml('ie', ui.iePay);
+  var box = $('iePayOpts'); if (box) box.innerHTML = unitPayBtnsHtml('', ui.iePay, 'ie'); /* v70: 가로 2칸 결제 버튼 */
   var pf = $('iePayerField'); if (pf) pf.hidden = false; /* v47: 현금·카드·미정에서도 이름 / 입금자명 입력 */
 }
 function saveIntakeFromSheet() {
@@ -7940,8 +7965,11 @@ function saveIntakeFromSheet() {
     return;
   }
   if (err) err.hidden = true;
-  var payType = (ui.iaPay === 'transfer') ? 'transfer' : 'cash_card';
+  var iaTag = normTag(ui.iaTag); /* v70: 일반 / PP 태그 */
+  var iaPp = (iaTag === 'pp');
+  var payType = iaPp ? '' : ((ui.iaPay === 'transfer') ? 'transfer' : 'cash_card');
   var payer = $('iaPayer') ? String($('iaPayer').value || '').trim() : ''; /* v47: 현금·카드·송금 모두 이름 저장 */
+  var iaPrice = iaPp ? '' : normPrice($('iaPrice') ? $('iaPrice').value : ''); /* v70: 금액 (PP 무상은 저장 안 함) */
   var iaChn = (ui.iaChannel === 'sms') ? 'sms' : 'call';
   var iaCreatedAt = (iaChn === 'call') ? callCreatedAtIso(ui.iaPeriod) : kstIsoNow();
   var iaPick = acPickOf('iaAddress', address);
@@ -7949,16 +7977,31 @@ function saveIntakeFromSheet() {
     address: address,
     goods: goods,
     phone: ($('iaPhone') ? $('iaPhone').value : ''),
-    tag: '일반',
+    tag: iaTag,
     memo: ($('iaMemo') ? $('iaMemo').value : ''),
     lat: iaPick ? iaPick.lat : null,
     lng: iaPick ? iaPick.lng : null
   }, { payType: payType, payer: payer, intake: true, channel: iaChn, createdAt: iaCreatedAt });
   if (!item) return;
+  if (iaPrice) { setItemPrice(item.id, iaPrice); if (payType === 'transfer') setItemPayMethod(item.id, 'transfer'); } /* v70: 접수 추가 창 금액 */
+  var fromPickup = (ui.intakeAddFrom === 'pickup'); /* v70: 수거 탭 [직접 추가]에서 연 경우 */
+  ui.intakeAddFrom = '';
   closeSheet();
   ui.intakeDay = day;
   ui.weekStart = mondayOf(day);
   if (ui.zenithDongFilter != null) ui.zenithDongFilter = null;
+  if (fromPickup) {
+    /* v70: 수거 탭에서 추가 — 그 날짜로 이동하고 수거 목록·지도 핀·건수 즉시 갱신 */
+    ui.zenithDelId = null; ui.zenithDup = null;
+    if (!isZenithDay(day)) ui.zenithTab = 'general';
+    resetAptSubState();
+    if (ui.day !== day) { ui.day = day; ui.selectedId = null; ui.aptPinSel = null; ssSet('w.day', day); }
+    renderDay();
+    var newRow = $('row-' + item.id);
+    if (newRow && newRow.scrollIntoView) { try { newRow.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+    toast(fullDayLabel(day) + ' 수거 목록에 추가했어요');
+    return;
+  }
   renderIntake();
   toast(fullDayLabel(day) + ' 접수에 저장했어요');
 }
@@ -7969,31 +8012,60 @@ function openIntakeEdit(id) {
   ui.ieDay = v.day;
   ui.iePay = v.payType || 'cash_card';
   ui.iePayTouched = false;
+  ui.ieTag = isPpView(v) ? 'pp' : '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.ieChannel = v.channel === 'sms' ? 'sms' : 'call';
   ui.ieChannelTouched = false;
   var isAdded = !!v.added;
   var ieIsPp = isPpView(v); /* v32: PP는 무상 — 가격·결제 방식 칸 숨김 */
   $('sheetTitle').textContent = (isAdded ? '접수 수정 · ' : '수정 · ') + fullDayLabel(v.day);
-  var html = '<div class="field"><label for="ieAddress">주소 *</label><input id="ieAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(v.address) + '" placeholder="' + esc(addrAcHint('short')) + '"><div class="aclist" id="acList-ieAddress" role="listbox" aria-label="주소 자동완성" hidden></div></div>'
-    + '<div class="field"><label for="ieGoods">버릴 물건 *</label><input id="ieGoods" type="text" value="' + esc(v.goods) + '" placeholder="예: 냉장고, 책장2"></div>'
+  intakeEditRenderBody(v, ieIsPp);
+  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="saveintakeedit">저장</button>';
+}
+/* v70: 접수 수정 시트 본문 — 순서: 주소 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 수거 날짜)
+   일반/PP 태그를 바꿔도 vals(입력값)로 같은 양식을 다시 그린다 */
+function intakeEditBodyHtml(v, ieIsPp, vals) {
+  vals = vals || {};
+  var isAdded = !!v.added;
+  var bAddr = (vals.address != null) ? vals.address : v.address;
+  var bGoods = (vals.goods != null) ? vals.goods : v.goods;
+  var bMemo = (vals.memo != null) ? vals.memo : v.memo;
+  var bPhone = (vals.phone != null) ? vals.phone : v.phone;
+  var bPayer = (vals.payer != null) ? vals.payer : (v.payer || '');
+  var bPrice = (vals.priceRaw != null) ? vals.priceRaw : moneyComma(v.price || '');
+  var bDay = (vals.date && parseDayKey(vals.date)) ? vals.date : v.day;
+  return '<div class="field"><label for="ieAddress">주소 *</label><input id="ieAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(bAddr) + '" placeholder="' + esc(addrAcHint('short')) + '"><div class="aclist" id="acList-ieAddress" role="listbox" aria-label="주소 자동완성" hidden></div></div>'
+    + '<div class="field"><label for="ieGoods">버릴 물건 *</label><input id="ieGoods" type="text" value="' + esc(bGoods) + '" placeholder="예: 냉장고, 책장2"></div>'
+    + '<div class="field"><label for="ieMemo">메모 (선택)</label><input id="ieMemo" type="text" value="' + esc(bMemo) + '" placeholder="예: 문 앞에 둠, 2층"></div>'
+    + '<div class="field"><label>태그</label><div class="tagopts" id="ieTagOpts">' + intakeTagOptsHtml(ui.ieTag, 'ietag') + '</div></div>'
     + (ieIsPp
-      ? '<p class="footnote" id="iePpFree">pp는 무상 수거예요 · 가격 입력과 결제 방식 칸이 없어요.</p>'
-      : '<div class="field"><label for="iePrice">가격 (원, 선택)</label><input id="iePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" value="' + esc(moneyComma(v.price || '')) + '" placeholder="예: 15,000"></div>')
-    + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="ieChnOpts">' + chnOptsHtml('ie', ui.ieChannel) + '</div></div>'
-    + '<div class="field"><label for="ieDate">수거 날짜</label><input id="ieDate" type="date" data-ie-date="1" value="' + esc(v.day) + '"><div id="ieDateInfo"></div></div>'
+      ? '<p class="footnote" id="iePpFree">pp는 무상 수거예요 · 결제·이름·금액 칸이 없어져요.</p>'
+      : '')
     + (ieIsPp
       ? ''
-      : '<div class="field"><label>결제 방식</label><div class="taglist" id="iePayOpts">' + payOptsHtml('ie', ui.iePay) + '</div></div>'
-        + '<div class="field" id="iePayerField"><label for="iePayer">이름 / 입금자명</label><input id="iePayer" type="text" autocomplete="off" value="' + esc(v.payer || '') + '" placeholder="예: 홍길동 (나중에 입력 가능)"></div>')
-    + '<div class="field"><label for="iePhone">전화번호</label><input id="iePhone" type="tel" inputmode="tel" data-phone-input="1" value="' + esc(v.phone) + '" placeholder="통화 후 입력 가능 (010-...)"></div>'
-    + '<div class="field"><label for="ieMemo">메모 (선택)</label><input id="ieMemo" type="text" value="' + esc(v.memo) + '" placeholder="예: 문 앞에 둠, 2층"></div>'
+      : '<div class="field" id="iePayField"><label>결제 방식</label><div class="payseg" id="iePayOpts" role="group" aria-label="결제 방식">' + unitPayBtnsHtml('', ui.iePay, 'ie') + '</div></div>'
+        + '<div class="field" id="iePayerField"><label for="iePayer">이름 / 입금자명</label><input id="iePayer" type="text" autocomplete="off" value="' + esc(bPayer) + '" placeholder="예: 홍길동 (나중에 입력 가능)"></div>'
+        + '<div class="field" id="iePriceField"><label for="iePrice">금액 (원, 선택)</label><input id="iePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" value="' + esc(bPrice) + '" placeholder="예: 15,000"></div>')
+    + '<div class="field"><label for="iePhone">전화번호</label><input id="iePhone" type="tel" inputmode="tel" data-phone-input="1" value="' + esc(bPhone) + '" placeholder="통화 후 입력 가능 (010-...)"></div>'
+    + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="ieChnOpts">' + chnOptsHtml('ie', ui.ieChannel) + '</div></div>'
+    + '<div class="field"><label for="ieDate">수거 날짜</label><input id="ieDate" type="date" data-ie-date="1" value="' + esc(bDay) + '"><div id="ieDateInfo"></div></div>'
     + '<p class="fielderr" id="ieErr" hidden></p>'
     + (isAdded
       ? '<p class="footnote">저장하면 이 항목이 선택한 날짜 목록으로 옮겨져요. 새 날짜 수거 탭 목록에도 바로 나타나요.</p>'
       : '<p class="footnote">노트 원본 항목을 다른 날짜로 옮기면 이 날짜 목록에서는 숨기고 새 날짜에 접수로 복사해요.</p>');
-  $('sheetBody').innerHTML = html;
-  $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="saveintakeedit">저장</button>';
-  var iePEl = $('iePrice'); if (iePEl) iePEl.value = moneyComma(v.price || ''); /* v52 */
+}
+function intakeEditCaptureVals() {
+  return {
+    address: $('ieAddress') ? $('ieAddress').value : undefined,
+    goods: $('ieGoods') ? $('ieGoods').value : undefined,
+    memo: $('ieMemo') ? $('ieMemo').value : undefined,
+    phone: $('iePhone') ? $('iePhone').value : undefined,
+    payer: $('iePayer') ? $('iePayer').value : undefined,
+    priceRaw: $('iePrice') ? $('iePrice').value : undefined,
+    date: $('ieDate') ? $('ieDate').value : undefined
+  };
+}
+function intakeEditRenderBody(v, ieIsPp, vals) {
+  $('sheetBody').innerHTML = intakeEditBodyHtml(v, ieIsPp, vals);
   renderIntakeDateInfo('ie');
   syncIntakeChannelUI('ie');
   if (!ieIsPp) syncIntakeEditPayUI();
@@ -8058,7 +8130,7 @@ function setBasePayOverride(id, payType, payer) {
 function moveBaseItemToDay(v, newDay, fields) {
   var keepCoords = (String(fields.address).trim() === String(v.address).trim()) && hasCoords(v);
   var item = addItemToDay(newDay, {
-    address: fields.address, goods: fields.goods, phone: fields.phone, tag: v.tag, memo: fields.memo
+    address: fields.address, goods: fields.goods, phone: fields.phone, tag: (fields.tag != null ? fields.tag : v.tag), memo: fields.memo
   }, { intake: true, channel: fields.channel });
   if (!item) return null;
   var o = addedItem(item.id);
@@ -8103,7 +8175,8 @@ function saveIntakeEditFromSheet() {
     return;
   }
   if (err) err.hidden = true;
-  var iePp = isPpView(v); /* v32: PP는 무상 — 저장해도 가격·결제 값은 건드리지 않는다 */
+  var ieTag = normTag(ui.ieTag); /* v70: 태그 토글로 고른 일반 / PP */
+  var iePp = (ieTag === 'pp'); /* v32: PP는 무상 — 저장해도 가격·결제 값은 건드리지 않는다 */
   var payType = ui.iePay === 'transfer' ? 'transfer' : (ui.iePay === 'cash_card' ? 'cash_card' : '');
   var payer = $('iePayer') ? String($('iePayer').value || '').trim() : '';
   var payApply = !iePp && (ui.iePayTouched || !!v.payType);
@@ -8119,14 +8192,14 @@ function saveIntakeEditFromSheet() {
   var oldPayer = String(v.payer || '').trim();
   var payerChanged = !iePp && (payer !== oldPayer); /* v47: 결제 방식을 안 건드린 미정 건도 이름만 바꾸면 저장 */
   var fields = {
-    address: address, goods: goods, phone: phone, memo: memo,
+    address: address, goods: goods, phone: phone, memo: memo, tag: ieTag,
     payApply: payApply, payType: payType, payer: payer, /* v47: 현금·카드·미정도 payer 보존 */
     channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null
   };
   if (v.added) {
     if (day !== oldDay) moveAddedItemToDay(id, day);
     updateAddedItem(id, {
-      address: address, goods: goods, phone: fmtPhone(phone), memo: memo, tag: v.tag,
+      address: address, goods: goods, phone: fmtPhone(phone), memo: memo, tag: ieTag,
       day: day, payApply: payApply, payType: payType, payer: payer,
       channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null
     });
@@ -8138,7 +8211,7 @@ function saveIntakeEditFromSheet() {
       if (movedIt && !iePp) { setItemPrice(movedIt.id, iePrice); if (!iePrice) setItemPayMethod(movedIt.id, ''); }
       if (movedIt && !payApply && payerChanged) setItemPayer(movedIt.id, payer);
     } else {
-      saveEdit(id, { address: address, goods: goods, phone: phone, tag: v.tag, memo: memo, channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null });
+      saveEdit(id, { address: address, goods: goods, phone: phone, tag: ieTag, memo: memo, channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null });
       if (payApply) setBasePayOverride(id, payType, payer);
       else if (payerChanged) setItemPayer(id, payer);
       if (!iePp) { setItemPrice(id, iePrice); if (!iePrice) setItemPayMethod(id, ''); }
@@ -8204,6 +8277,7 @@ function zenithViewFromItem(o, id, forcedDay) {
     payType: unitPayType(o.payType),
     payer: String(o.payer == null ? '' : o.payer).trim(),
     channel: unitChannel(o.channel),
+    tag: normTag(o.tag || '일반'), /* v70: 일반/PP 태그 — pp 는 무상(isPpView) */
     price: normPrice(o.price),
     payMethod: unitPayMethod(o.payMethod),
     done: !!o.done, createdAt: o.createdAt || '',
@@ -8281,7 +8355,7 @@ function zenithSearchRowHtml(z) {
     + '<div class="srowtop"><span class="daybadge">' + esc(dayBadge(z.day)) + '</span>'
     + '<span class="badge zbadge">제니스 · ' + esc(fullDayLabel(z.day)) + '</span>'
     + '<span class="badge ' + stCls + '">' + (z.done ? '수거' : '미수거') + '</span>'
-    + (z.payType ? payBadgeHtml(z) : '') + unitChnTagHtml(z.channel || '')
+    + payBadgeHtml(z) + unitChnTagHtml(z.channel || '') /* v70: payBadgeHtml 가 payType/payMethod 를 함께 판정 */
     + '<span class="srowgo">제니스로 이동 ›</span></div>'
     + '<span class="saddr">' + esc(z.dong + '동 ' + z.ho + '호') + '</span>'
     + unitSearchMetaHtml(z)
@@ -8306,12 +8380,17 @@ function renderZenithDongs() {
   }).join('');
 }
 function syncZenithAddUI() {
+  var pp = (normTag(ui.zenithTag) === 'pp'); /* v70: PP 무상 — 결제·이름·금액 칸 숨김 */
+  var tg = $('zenithTagOpts'); if (tg) tg.innerHTML = intakeTagOptsHtml(ui.zenithTag, 'ztag');
   var po = $('zenithPayOpts'); if (po) po.innerHTML = unitPayBtnsHtml('data-zenith-pay', ui.zenithPay);
   var co = $('zenithChnOpts'); if (co) co.innerHTML = unitChnBtnsHtml('data-zenith-chn', ui.zenithChannel);
   var per = $('zenithPeriodOpts'); if (per) per.innerHTML = periodOptsHtml('zenith', ui.zenithPeriod);
   var perf = $('zenithPeriodField'); if (perf) perf.hidden = (ui.zenithChannel !== 'call');
-  var pf = $('zenithPayer'); if (pf) pf.hidden = (ui.zenithPay !== 'transfer');
-  var pfw = $('zenithPayerField'); if (pfw) pfw.hidden = (ui.zenithPay !== 'transfer');
+  var pf = $('zenithPayer'); if (pf) pf.hidden = false;
+  var pfw = $('zenithPayerField'); if (pfw) pfw.hidden = pp; /* v70: 이름/입금자명 — 일반이면 항상 표시(접수 창과 동일) */
+  var payf = $('zenithPayField'); if (payf) payf.hidden = pp;
+  var prf = $('zenithPriceField'); if (prf) prf.hidden = pp;
+  var pn = $('zenithPpNote'); if (pn) pn.hidden = !pp;
 }
 function renderZenithDup() {
   var box = $('zenithDup'); if (!box) return;
@@ -8345,8 +8424,9 @@ function zenithRowHtml(z) {
   return '<article class="zitem' + (z.done ? ' zdoneitem' : '') + (ui.jumpId === z.id ? ' jump' : '') + '" id="zrow-' + esc(z.id) + '" data-zenith-row="' + esc(z.id) + '" data-id="' + esc(z.id) + '" data-dong="' + z.dong + '">'
     + '<div class="zunit">'
     + '<button type="button" class="zhobtn" data-intake-map="' + esc(aptStopIdFor('zenith', '', z.day)) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 지도에서 보기') + '">' + esc(z.ho) + '호</button>'
-    + '<button type="button" class="pill pricepill' + (z.price ? ' has' + priceMethodClass(z.payMethod) : '') + '" data-zenith-price="' + esc(z.id) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 가격 ' + (fmtPriceLabel(z.price, z.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(z.price, z.payMethod) || '금액 입력') + '</button>'
-    + (z.payType ? payBadgeHtml(z) : '')
+    + (isPpView(z) ? '' : '<button type="button" class="pill pricepill' + (z.price ? ' has' + priceMethodClass(z.payMethod) : '') + '" data-zenith-price="' + esc(z.id) + '" aria-label="' + esc(z.dong + '동 ' + z.ho + '호 가격 ' + (fmtPriceLabel(z.price, z.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(z.price, z.payMethod) || '금액 입력') + '</button>') /* v70: PP 무상 — 가격 버튼 없음 */
+    + (isPpView(z) ? '<span class="badge ppfree">무상</span>' : '') /* v70: PP 무상 배지 */
+    + payBadgeHtml(z) /* v70 */
     + creditBadgeHtml(z) /* v62: 외상 배지 */
     + creditPaidBadgeHtml(z) /* v62: 수금 완료 배지 */
     + transferChipForView(z)
@@ -8403,17 +8483,21 @@ function toggleZenithDongFilter(d) {
 }
 function zenithAddSheetHtml() {
   var k = ui.intakeDay;
+  var pp = (normTag(ui.zenithTag) === 'pp');
+  /* v70 순서(접수 추가 창과 동일): 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 전화 오전·오후) */
   return '<p class="notesrc">제니스 아파트 (101~108동) · ' + esc(fullDayLabel(k)) + '</p>'
     + '<div class="field"><label>동</label><div class="zdonggrid" id="zenithDongs" role="group" aria-label="동 선택"></div></div>'
     + '<div class="field"><label for="zenithHo">호수 *</label><input id="zenithHo" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="6" autocomplete="off" placeholder="예: 1302" aria-label="호수"></div>'
-    + '<div class="field"><label>결제 방식</label><div class="payseg" id="zenithPayOpts" role="group" aria-label="결제 방식"></div></div>'
-    + '<div class="field" id="zenithPayerField"><label for="zenithPayer">입금자 이름</label><input id="zenithPayer" class="zinput" type="text" enterkeyhint="done" maxlength="30" autocomplete="off" placeholder="입금자 이름 (나중에 입력 가능)" aria-label="입금자 이름"></div>'
-    + '<div class="field"><label for="zenithPhone">전화번호</label><input id="zenithPhone" class="zinput" type="tel" inputmode="tel" enterkeyhint="done" maxlength="16" autocomplete="off" placeholder="통화 후 입력 가능 (010-...)" aria-label="전화번호"></div>'
-    + '<div class="field"><label>접수 경로</label><div class="chnwrap" id="zenithChnOpts" role="group" aria-label="접수 경로"></div></div>'
-    + '<div class="field" id="zenithPeriodField"><label>전화 오전·오후</label><div class="chnwrap" id="zenithPeriodOpts" role="group" aria-label="전화 오전·오후"></div></div>'
     + '<div class="field"><label for="zenithGoods">버릴 물건 (선택)</label><input id="zenithGoods" class="zinput" type="text" enterkeyhint="done" maxlength="60" autocomplete="off" placeholder="버릴 물건 (선택)" aria-label="버릴 물건 (선택)"></div>'
     + '<div class="field"><label for="zenithMemo">메모 (선택)</label><input id="zenithMemo" class="zinput" type="text" enterkeyhint="done" maxlength="60" autocomplete="off" placeholder="메모 (선택)" aria-label="메모 (선택)"></div>'
-    + '<div class="field"><label for="zenithPrice">가격 (원, 선택)</label><input id="zenithPrice" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="11" autocomplete="off" placeholder="가격 (원, 선택)" aria-label="가격 (원)"></div>'
+    + '<div class="field"><label>태그</label><div class="tagopts" id="zenithTagOpts">' + intakeTagOptsHtml(ui.zenithTag, 'ztag') + '</div></div>'
+    + '<p class="footnote" id="zenithPpNote"' + (pp ? '' : ' hidden') + '>pp는 무상 수거예요 · 결제·이름·금액 칸이 없어져요.</p>'
+    + '<div class="field" id="zenithPayField"' + (pp ? ' hidden' : '') + '><label>결제 방식</label><div class="payseg" id="zenithPayOpts" role="group" aria-label="결제 방식"></div></div>'
+    + '<div class="field" id="zenithPayerField"' + (pp ? ' hidden' : '') + '><label for="zenithPayer">이름 / 입금자명</label><input id="zenithPayer" class="zinput" type="text" enterkeyhint="done" maxlength="30" autocomplete="off" placeholder="예: 홍길동 (나중에 입력 가능)" aria-label="이름 / 입금자명"></div>'
+    + '<div class="field" id="zenithPriceField"' + (pp ? ' hidden' : '') + '><label for="zenithPrice">금액 (원, 선택)</label><input id="zenithPrice" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="11" autocomplete="off" placeholder="예: 15,000" aria-label="금액 (원)"></div>'
+    + '<div class="field"><label for="zenithPhone">전화번호</label><input id="zenithPhone" class="zinput" type="tel" inputmode="tel" enterkeyhint="done" maxlength="16" autocomplete="off" placeholder="통화 후 입력 가능 (010-...)" aria-label="전화번호"></div>'
+    + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="zenithChnOpts" role="group" aria-label="접수 구분"></div></div>'
+    + '<div class="field" id="zenithPeriodField"><label>전화 오전·오후</label><div class="chnwrap" id="zenithPeriodOpts" role="group" aria-label="전화 오전·오후"></div></div>'
     + '<div class="zdup" id="zenithDup" hidden></div>'
     + '<p class="zerr" id="zenithErr" hidden></p>';
 }
@@ -8422,6 +8506,7 @@ function openZenithAdd() {
   if (teamReadTeam() !== 'beomil') return; /* v43: 초량팀은 고정 제니스 접수 없음 */
   if (!isZenithDay(k)) { toast('제니스는 수요일만 접수해요'); return; }
   ui.zenithDong = 101;
+  ui.zenithTag = '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.zenithPay = 'transfer';
   ui.zenithChannel = 'call';
   ui.zenithPeriod = kstPeriodNow();
@@ -8494,6 +8579,8 @@ function addZenithFromForm(force) {
   var hoEl = $('zenithHo'), memoEl = $('zenithMemo'), goodsEl = $('zenithGoods'), phoneEl = $('zenithPhone'), payerEl = $('zenithPayer'), priceEl = $('zenithPrice');
   var dong = ui.zenithDong;
   if (ZENITH_DONGS.indexOf(dong) < 0) dong = 101;
+  var zTag = normTag(ui.zenithTag); /* v70: 일반 / PP 태그 */
+  var zPp = (zTag === 'pp');
   var ho = '', memo = '', goods = '', phone = '', payer = '', price = '', pay = ui.zenithPay === 'cash_card' ? 'cash_card' : 'transfer', chn = ui.zenithChannel === 'sms' ? 'sms' : 'call';
   var per = ui.zenithPeriod === 'pm' ? 'pm' : 'am';
   if (force && ui.zenithDup) {
@@ -8501,13 +8588,14 @@ function addZenithFromForm(force) {
     dong = d.dong; ho = d.ho; memo = d.memo || ''; goods = d.goods || ''; phone = d.phone || '';
     payer = d.payer || ''; price = d.price || ''; pay = d.pay === 'cash_card' ? 'cash_card' : 'transfer'; chn = d.chn === 'sms' ? 'sms' : 'call';
     per = d.per === 'pm' ? 'pm' : 'am';
+    zTag = normTag(d.tag || zTag); zPp = (zTag === 'pp');
   } else {
     ho = normHo(hoEl ? hoEl.value : '');
     memo = memoEl ? String(memoEl.value || '').trim() : '';
     goods = goodsEl ? String(goodsEl.value || '').trim() : '';
     phone = fmtPhone(phoneEl ? phoneEl.value : '');
-    payer = (pay === 'transfer' && payerEl) ? String(payerEl.value || '').trim() : '';
-    price = normPrice(priceEl ? priceEl.value : '');
+    payer = (zPp || !payerEl) ? '' : String(payerEl.value || '').trim(); /* v70: 현금/카드도 이름 보존(PP는 저장 안 함) */
+    price = zPp ? '' : normPrice(priceEl ? priceEl.value : '');
     if (!ho) {
       if (err) { err.textContent = '호수를 입력해 주세요. (예: 1302)'; err.hidden = false; }
       ui.zenithDup = null; renderZenithDup();
@@ -8516,7 +8604,7 @@ function addZenithFromForm(force) {
     }
     var dupEntry = zenithEntries(k).filter(function (z) { return z.dong === dong && z.ho === ho; })[0];
     if (dupEntry && !force) {
-      ui.zenithDup = { dong: dong, ho: ho, memo: memo, goods: goods, phone: phone, payer: payer, price: price, pay: pay, chn: chn, per: per };
+      ui.zenithDup = { dong: dong, ho: ho, memo: memo, goods: goods, phone: phone, payer: payer, price: price, pay: pay, chn: chn, per: per, tag: zTag };
       if (err) { err.hidden = true; err.textContent = ''; }
       renderZenithDup();
       return;
@@ -8524,8 +8612,11 @@ function addZenithFromForm(force) {
   }
   var id = newZenithId();
   var item = { id: id, day: k, dong: dong, ho: ho, memo: memo, goods: goods, phone: phone, payType: pay, channel: chn, done: false, createdAt: (chn === 'call') ? callCreatedAtIso(per) : kstIsoNow() };
-  if (pay === 'transfer') item.payer = payer; else item.callDay = true;
-  if (price) { item.price = price; if (pay === 'transfer') item.payMethod = 'transfer'; }
+  if (zPp) { item.tag = 'pp'; delete item.payType; } /* v70: PP 무상 — 결제·이름·금액 없이 tag pp */
+  else {
+    if (pay === 'transfer') item.payer = payer; else { item.callDay = true; if (payer) item.payer = payer; } /* v70: 현금/카드도 이름 보존 */
+    if (price) { item.price = price; if (pay === 'transfer') item.payMethod = 'transfer'; }
+  }
   sSet(K.zenithItem(id), JSON.stringify(item));
   var ids = zenithIds(k); ids.push(id); sSet(K.zenithIds(k), JSON.stringify(ids));
   ui.zenithDup = null; ui.zenithDelId = null;
@@ -8583,19 +8674,23 @@ function openZenithEdit(id) {
   var z = zenithViewById(id); if (!z) { toast('항목을 찾지 못했어요'); return; }
   openSheet('zenithEdit', id);
   ui.zeDong = z.dong; ui.zeDay = z.day;
+  ui.zeTag = isPpView(z) ? 'pp' : '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.zePay = z.payType === 'cash_card' ? 'cash_card' : 'transfer'; ui.zePayTouched = false;
   ui.zeChn = z.channel === 'sms' ? 'sms' : 'call'; ui.zeChnTouched = false;
   $('sheetTitle').textContent = '제니스 수정 · ' + fullDayLabel(z.day);
+  /* v70 순서(접수 수정 창과 동일): 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 수거 날짜) */
   $('sheetBody').innerHTML = '<p class="notesrc">제니스 아파트 (101~108동) · ' + esc(ZENITH_APTN) + ' (' + esc(ZENITH_ADDR) + ')</p>'
     + '<div class="field"><label>동</label><div class="zdonggrid" id="zeDongs">' + zeDongBtnsHtml(ui.zeDong) + '</div></div>'
     + '<div class="field"><label for="zeHo">호수 *</label><input id="zeHo" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" value="' + esc(z.ho) + '" placeholder="예: 1302"></div>'
     + '<div class="field"><label for="zeGoods">버릴 물건 (선택)</label><input id="zeGoods" type="text" maxlength="60" autocomplete="off" value="' + esc(z.goods) + '" placeholder="예: 냉장고, 책장"></div>'
-    + '<div class="field"><label for="zePrice">가격 (원, 선택)</label><input id="zePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" value="' + esc(moneyComma(z.price)) + '" placeholder="예: 15,000"></div>'
-    + '<div class="field"><label>결제 방식</label><div class="payseg" id="zePayOpts" role="group" aria-label="결제 방식">' + unitPayBtnsHtml('', ui.zePay, 'ze') + '</div></div>'
-    + '<div class="field" id="zePayerField"><label for="zePayer">입금자 이름</label><input id="zePayer" type="text" maxlength="30" autocomplete="off" value="' + esc(z.payer) + '" placeholder="입금자 이름 (나중에 입력 가능)"></div>'
+    + '<div class="field"><label for="zeMemo">메모 (선택)</label><input id="zeMemo" type="text" maxlength="60" autocomplete="off" value="' + esc(z.memo) + '" placeholder="메모 (선택)"></div>'
+    + '<div class="field"><label>태그</label><div class="tagopts" id="zeTagOpts">' + intakeTagOptsHtml(ui.zeTag, 'zetag') + '</div></div>'
+    + '<p class="footnote" id="zePpNote" hidden>pp는 무상 수거예요 · 결제·이름·금액 칸이 없어져요.</p>'
+    + '<div class="field" id="zePayField"><label>결제 방식</label><div class="payseg" id="zePayOpts" role="group" aria-label="결제 방식">' + unitPayBtnsHtml('', ui.zePay, 'ze') + '</div></div>'
+    + '<div class="field" id="zePayerField"><label for="zePayer">이름 / 입금자명</label><input id="zePayer" type="text" maxlength="30" autocomplete="off" value="' + esc(z.payer) + '" placeholder="예: 홍길동 (나중에 입력 가능)"></div>'
+    + '<div class="field" id="zePriceField"><label for="zePrice">금액 (원, 선택)</label><input id="zePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" value="' + esc(moneyComma(z.price)) + '" placeholder="예: 15,000"></div>'
     + '<div class="field"><label for="zePhone">전화번호</label><input id="zePhone" type="tel" inputmode="tel" data-phone-input="1" value="' + esc(z.phone) + '" placeholder="통화 후 입력 가능 (010-...)"></div>'
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="zeChnOpts" role="group" aria-label="접수 구분">' + unitChnBtnsHtml('', ui.zeChn, 'ze') + '</div></div>'
-    + '<div class="field"><label for="zeMemo">메모 (선택)</label><input id="zeMemo" type="text" maxlength="60" autocomplete="off" value="' + esc(z.memo) + '" placeholder="메모 (선택)"></div>'
     + '<div class="field"><label for="zeDate">수거 날짜 (수요일)</label><input id="zeDate" type="date" data-ze-date="1" value="' + esc(z.day) + '"><div id="zeDateInfo"></div></div>'
     + '<p class="fielderr" id="zeErr" hidden></p>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="savezenithedit">저장</button>';
@@ -8654,21 +8749,26 @@ function saveZenithEditFromSheet() {
   var goodsEl = $('zeGoods'), phoneEl = $('zePhone'), payerEl = $('zePayer');
   var goods = goodsEl ? String(goodsEl.value || '').trim() : z.goods;
   var phone = fmtPhone(phoneEl ? phoneEl.value : z.phone);
+  var zeTag = normTag(ui.zeTag); /* v70: 일반 / PP 태그 */
+  var zePp = (zeTag === 'pp');
   var pay = ui.zePay === 'cash_card' ? 'cash_card' : 'transfer';
   var payWas = (z.payType === 'cash_card' || z.payType === 'transfer');
   var payApply = payWas || ui.zePayTouched;
-  var payer = (pay === 'transfer' && payerEl) ? String(payerEl.value || '').trim() : '';
+  var payer = (!zePp && payerEl) ? String(payerEl.value || '').trim() : '';
   var chn = ui.zeChn === 'sms' ? 'sms' : 'call';
   var chnWas = (z.channel === 'call' || z.channel === 'sms');
   var chnApply = chnWas || ui.zeChnTouched;
   o.id = id; o.day = day; o.dong = dong; o.ho = ho; o.memo = memo; o.goods = goods; o.phone = phone;
-  if (payApply) { o.payType = pay; if (pay === 'transfer') o.payer = payer; else { delete o.payer; o.callDay = true; } }
-  else { delete o.payType; delete o.payer; }
+  if (zePp) o.tag = 'pp'; else delete o.tag; /* v70: PP 무상 — 결제·금액 값은 건드리지 않는다 */
+  if (!zePp) {
+    if (payApply) { o.payType = pay; if (pay === 'transfer') o.payer = payer; else { o.callDay = true; if (payer) o.payer = payer; else delete o.payer; } } /* v70: 현금/카드도 이름 보존 */
+    else { delete o.payType; delete o.payer; }
+    var zpriceEl = $('zePrice');
+    var zprice = normPrice(zpriceEl ? zpriceEl.value : z.price);
+    if (zprice) { o.price = zprice; if (pay === 'transfer') { if (!o.payMethod) o.payMethod = 'transfer'; } else if (o.payMethod === 'transfer') delete o.payMethod; }
+    else { delete o.price; delete o.payMethod; }
+  }
   if (chnApply) o.channel = chn; else delete o.channel;
-  var zpriceEl = $('zePrice');
-  var zprice = normPrice(zpriceEl ? zpriceEl.value : z.price);
-  if (zprice) { o.price = zprice; if (pay === 'transfer') { if (!o.payMethod) o.payMethod = 'transfer'; } else if (o.payMethod === 'transfer') delete o.payMethod; }
-  else { delete o.price; delete o.payMethod; }
   o.done = !!z.done; o.createdAt = o.createdAt || z.createdAt || '';
   sSet(K.zenithItem(id), JSON.stringify(o));
   closeSheet();
@@ -8756,8 +8856,8 @@ function priceTotalsFor(day) {
     else t.other += n;
   }
   intakeEntries(day).forEach(function (v) { if (isPpView(v)) return; add(v.price, v.payMethod, v); }); /* v32: PP 무상 — 합계 제외 */
-  zenithEntries(day).forEach(function (z) { add(z.price, z.payMethod, z); });
-  aptMetasForDay(day).forEach(function (a) { aptUnits(a.id).forEach(function (u) { add(u.price, u.payMethod, u); }); });
+  zenithEntries(day).forEach(function (z) { if (isPpView(z)) return; add(z.price, z.payMethod, z); }); /* v70: 제니스 PP 무상 제외 */
+  aptMetasForDay(day).forEach(function (a) { aptUnits(a.id).forEach(function (u) { if (isPpView(u)) return; add(u.price, u.payMethod, u); }); }); /* v70: 아파트 세대 PP 무상 제외 */
   /* v62: 이 날(수금일) 받은 외상 수금 중 다른 날 수거분 — 그 날 현금/카드 합계에 더한다 */
   creditLogForDay(day).forEach(function (r) {
     if (r.day === day) return;
@@ -12413,10 +12513,12 @@ function openPriceSheet(kind, id) {
     title = '가격 입력 · ' + (target ? target.address : '');
   } else if (kind === 'zenith') {
     var z = zenithViewById(id); if (!z) { toast('항목을 찾지 못했어요'); return; }
+    if (isPpView(z)) { toast('pp는 무상 수거라 가격이 없어요'); return; } /* v70: 제니스 PP 무상 가드 */
     curPrice = z.price || ''; curMethod = z.payMethod || ''; payType = z.payType || '';
     title = '가격 입력 · 제니스 ' + z.dong + '동 ' + z.ho + '호';
   } else {
     var found = aptViewById(id); if (!found) { toast('항목을 찾지 못했어요'); return; }
+    if (isPpView(found.unit)) { toast('pp는 무상 수거라 가격이 없어요'); return; } /* v70: 아파트 세대 PP 무상 가드 */
     curPrice = found.unit.price || ''; curMethod = found.unit.payMethod || ''; payType = found.unit.payType || '';
     title = '가격 입력 · ' + found.apt.name + ' ' + found.unit.dong + '동 ' + found.unit.ho + '호';
   }
@@ -12875,6 +12977,7 @@ function aptUnitViewFromItem(o, id) {
     payType: unitPayType(o.payType),
     payer: String(o.payer == null ? '' : o.payer).trim(),
     channel: unitChannel(o.channel),
+    tag: normTag(o.tag || '일반'), /* v70: 일반/PP 태그 — pp 는 무상(isPpView) */
     price: normPrice(o.price),
     payMethod: unitPayMethod(o.payMethod),
     done: !!o.done, createdAt: o.createdAt || '',
@@ -13022,7 +13125,7 @@ function aptSearchRowHtml(v) {
     + '<div class="srowtop"><span class="daybadge">' + esc(dayBadge(v.day)) + '</span>'
     + '<span class="badge abadge">' + esc(v.aptName) + ' · ' + esc(fullDayLabel(v.day)) + '</span>'
     + '<span class="badge ' + stCls + '">' + (v.done ? '수거' : '미수거') + '</span>'
-    + (v.payType ? payBadgeHtml(v) : '') + unitChnTagHtml(v.channel)
+    + payBadgeHtml(v) + unitChnTagHtml(v.channel) /* v70: payBadgeHtml 가 payType/payMethod 를 함께 판정 */
     + '<span class="srowgo">아파트로 이동 ›</span></div>'
     + '<span class="saddr">' + esc(v.dong + '동 ' + v.ho + '호') + '</span>'
     + unitSearchMetaHtml(v)
@@ -13232,8 +13335,9 @@ function aptUnitRowHtml(a, u) {
   return '<article class="zitem aunit' + (u.done ? ' zdoneitem' : '') + (ui.jumpId === u.id ? ' jump' : '') + '" id="arow-' + esc(u.id) + '" data-apt-unit-row="' + esc(u.id) + '" data-id="' + esc(u.id) + '" data-dong="' + u.dong + '">'
     + '<div class="zunit">'
     + '<button type="button" class="zhobtn" data-intake-map="' + esc(aptStopIdFor('apt', a.id, a.day)) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 지도에서 보기') + '">' + esc(u.ho) + '호</button>'
-    + '<button type="button" class="pill pricepill' + (u.price ? ' has' + priceMethodClass(u.payMethod) : '') + '" data-apt-unit-price="' + esc(u.id) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 가격 ' + (fmtPriceLabel(u.price, u.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(u.price, u.payMethod) || '금액 입력') + '</button>'
-    + (u.payType ? payBadgeHtml(u) : '')
+    + (isPpView(u) ? '' : '<button type="button" class="pill pricepill' + (u.price ? ' has' + priceMethodClass(u.payMethod) : '') + '" data-apt-unit-price="' + esc(u.id) + '" aria-label="' + esc(u.dong + '동 ' + u.ho + '호 가격 ' + (fmtPriceLabel(u.price, u.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(u.price, u.payMethod) || '금액 입력') + '</button>') /* v70: PP 무상 — 가격 버튼 없음 */
+    + (isPpView(u) ? '<span class="badge ppfree">무상</span>' : '') /* v70: PP 무상 배지 */
+    + payBadgeHtml(u) /* v70 */
     + creditBadgeHtml(u) /* v62: 외상 배지 */
     + creditPaidBadgeHtml(u) /* v62: 수금 완료 배지 */
     + transferChipForView(u, a.name + ' ' + u.dong + '동 ' + u.ho + '호')
@@ -13274,12 +13378,17 @@ function syncAptUnitForm() {
   }
 }
 function syncAptAddFormUI() {
+  var pp = (normTag(ui.aptAddTag) === 'pp'); /* v70: PP 무상 — 결제·이름·금액 칸 숨김 */
+  var tg = $('aptTagOpts'); if (tg) tg.innerHTML = intakeTagOptsHtml(ui.aptAddTag, 'atag');
   var po = $('aptPayOpts'); if (po) po.innerHTML = unitPayBtnsHtml('data-apt-pay', ui.aptAddPay);
   var co = $('aptChnOpts'); if (co) co.innerHTML = unitChnBtnsHtml('data-apt-chn', ui.aptAddChn);
   var per = $('aptPeriodOpts'); if (per) per.innerHTML = periodOptsHtml('apt', ui.aptAddPeriod);
   var perf = $('aptPeriodField'); if (perf) perf.hidden = (ui.aptAddChn !== 'call');
-  var pf = $('aptPayerInput'); if (pf) pf.hidden = (ui.aptAddPay !== 'transfer');
-  var pfw = $('aptPayerField'); if (pfw) pfw.hidden = (ui.aptAddPay !== 'transfer');
+  var pf = $('aptPayerInput'); if (pf) pf.hidden = false;
+  var pfw = $('aptPayerField'); if (pfw) pfw.hidden = pp; /* v70: 이름/입금자명 — 일반이면 항상 표시(접수 창과 동일) */
+  var payf = $('aptPayField'); if (payf) payf.hidden = pp;
+  var prf = $('aptPriceField'); if (prf) prf.hidden = pp;
+  var pn = $('aptPpNote'); if (pn) pn.hidden = !pp;
   syncAptUnitForm();
 }
 function aptAddDongBtnsHtml(a, cur) {
@@ -13289,17 +13398,21 @@ function aptAddDongBtnsHtml(a, cur) {
   }).join('');
 }
 function aptUnitAddSheetHtml(a, dong) {
+  var pp = (normTag(ui.aptAddTag) === 'pp');
+  /* v70 순서(접수 추가 창과 동일): 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 전화 오전·오후) */
   return '<p class="notesrc">' + esc(a.name) + ' · ' + esc(fullDayLabel(a.day)) + '</p>'
     + '<div class="field"><label>동</label><div class="zdonggrid" id="aptDongBtns" role="group" aria-label="동 선택">' + aptAddDongBtnsHtml(a, dong) + '</div></div>'
     + '<div class="field"><label for="aptHoInput">호수 *</label><input id="aptHoInput" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="6" autocomplete="off" placeholder="예: 1302" aria-label="호수"></div>'
-    + '<div class="field"><label>결제 방식</label><div class="payseg" id="aptPayOpts" role="group" aria-label="결제 방식"></div></div>'
-    + '<div class="field" id="aptPayerField"><label for="aptPayerInput">입금자 이름</label><input id="aptPayerInput" class="zinput" type="text" enterkeyhint="done" maxlength="30" autocomplete="off" placeholder="입금자 이름 (나중에 입력 가능)" aria-label="입금자 이름"></div>'
+    + '<div class="field"><label for="aptGoodsInput">버릴 물건 (선택)</label><input id="aptGoodsInput" class="zinput" type="text" enterkeyhint="done" maxlength="60" autocomplete="off" placeholder="버릴 물건 (선택)" aria-label="버릴 물건 (선택)"></div>'
+    + '<div class="field"><label for="aptMemoInput">메모 (선택)</label><input id="aptMemoInput" class="zinput" type="text" enterkeyhint="done" maxlength="60" autocomplete="off" placeholder="메모 (선택)" aria-label="메모 (선택)"></div>'
+    + '<div class="field"><label>태그</label><div class="tagopts" id="aptTagOpts">' + intakeTagOptsHtml(ui.aptAddTag, 'atag') + '</div></div>'
+    + '<p class="footnote" id="aptPpNote"' + (pp ? '' : ' hidden') + '>pp는 무상 수거예요 · 결제·이름·금액 칸이 없어져요.</p>'
+    + '<div class="field" id="aptPayField"' + (pp ? ' hidden' : '') + '><label>결제 방식</label><div class="payseg" id="aptPayOpts" role="group" aria-label="결제 방식"></div></div>'
+    + '<div class="field" id="aptPayerField"' + (pp ? ' hidden' : '') + '><label for="aptPayerInput">이름 / 입금자명</label><input id="aptPayerInput" class="zinput" type="text" enterkeyhint="done" maxlength="30" autocomplete="off" placeholder="예: 홍길동 (나중에 입력 가능)" aria-label="이름 / 입금자명"></div>'
+    + '<div class="field" id="aptPriceField"' + (pp ? ' hidden' : '') + '><label for="aptPriceInput">금액 (원, 선택)</label><input id="aptPriceInput" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="11" autocomplete="off" placeholder="예: 15,000" aria-label="금액 (원)"></div>'
     + '<div class="field"><label for="aptPhoneInput">전화번호</label><input id="aptPhoneInput" class="zinput" type="tel" inputmode="tel" enterkeyhint="done" data-phone-input="1" maxlength="16" autocomplete="off" placeholder="통화 후 입력 가능 (010-...)" aria-label="전화번호"></div>'
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="aptChnOpts" role="group" aria-label="접수 구분"></div></div>'
     + '<div class="field" id="aptPeriodField"><label>전화 오전·오후</label><div class="chnwrap" id="aptPeriodOpts" role="group" aria-label="전화 오전·오후"></div></div>'
-    + '<div class="field"><label for="aptGoodsInput">버릴 물건 (선택)</label><input id="aptGoodsInput" class="zinput" type="text" enterkeyhint="done" maxlength="60" autocomplete="off" placeholder="버릴 물건 (선택)" aria-label="버릴 물건 (선택)"></div>'
-    + '<div class="field"><label for="aptMemoInput">메모 (선택)</label><input id="aptMemoInput" class="zinput" type="text" enterkeyhint="done" maxlength="60" autocomplete="off" placeholder="메모 (선택)" aria-label="메모 (선택)"></div>'
-    + '<div class="field"><label for="aptPriceInput">가격 (원, 선택)</label><input id="aptPriceInput" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="11" autocomplete="off" placeholder="가격 (원, 선택)" aria-label="가격 (원)"></div>'
     + '<div class="zdup" id="aptUnitDup" hidden></div>'
     + '<p class="zerr" id="aptUnitErr" hidden></p>';
 }
@@ -13347,6 +13460,7 @@ function openAptUnitAdd(dong) {
   if (dong == null || (blds.length && blds.indexOf(dong) < 0)) dong = blds.length ? blds[0] : (a.dongs && a.dongs.length ? a.dongs[0] : a.startDong);
   ui.aptAddDong = dong;
   ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
+  ui.aptAddTag = '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.aptAddPay = 'transfer'; ui.aptAddChn = 'call'; ui.aptAddPeriod = kstPeriodNow();
   openSheet('aptUnitAdd', a.id);
   $('sheetTitle').textContent = a.name + ' 새 접수 · ' + fullDayLabel(a.day);
@@ -13362,6 +13476,8 @@ function addAptUnitFromForm(dong, force) {
   dong = normAptDong(dong);
   if (dong == null) dong = normAptDong(ui.aptAddDong);
   if (dong == null) return; /* v43: 문자 동은 'A'/'B' 문자열 그대로 저장 */
+  var aTag = normTag(ui.aptAddTag); /* v70: 일반 / PP 태그 */
+  var aPp = (aTag === 'pp');
   var ho = '', memo = '', goods = '', phone = '', payer = '', price = '', pay = ui.aptAddPay === 'cash_card' ? 'cash_card' : 'transfer', chn = ui.aptAddChn === 'sms' ? 'sms' : 'call';
   var per = ui.aptAddPeriod === 'pm' ? 'pm' : 'am';
   if (force && ui.aptUnitDup) {
@@ -13369,14 +13485,15 @@ function addAptUnitFromForm(dong, force) {
     dong = d.dong; ho = d.ho; memo = d.memo || ''; goods = d.goods || ''; phone = d.phone || '';
     payer = d.payer || ''; price = d.price || ''; pay = d.pay === 'cash_card' ? 'cash_card' : 'transfer'; chn = d.chn === 'sms' ? 'sms' : 'call';
     per = d.per === 'pm' ? 'pm' : 'am';
+    aTag = normTag(d.tag || aTag); aPp = (aTag === 'pp');
   } else {
     var hoEl = $('aptHoInput'), memoEl = $('aptMemoInput'), goodsEl = $('aptGoodsInput'), phoneEl = $('aptPhoneInput'), payerEl = $('aptPayerInput'), priceEl = $('aptPriceInput');
     ho = normHo(hoEl ? hoEl.value : '');
     memo = memoEl ? String(memoEl.value || '').trim() : '';
     goods = goodsEl ? String(goodsEl.value || '').trim() : '';
     phone = fmtPhone(phoneEl ? phoneEl.value : '');
-    payer = (pay === 'transfer' && payerEl) ? String(payerEl.value || '').trim() : '';
-    price = normPrice(priceEl ? priceEl.value : '');
+    payer = (aPp || !payerEl) ? '' : String(payerEl.value || '').trim(); /* v70: 현금/카드도 이름 보존(PP는 저장 안 함) */
+    price = aPp ? '' : normPrice(priceEl ? priceEl.value : '');
     if (!ho) {
       ui.aptUnitErr = '호수를 입력해 주세요. (예: 1302)';
       ui.aptUnitDup = null;
@@ -13386,7 +13503,7 @@ function addAptUnitFromForm(dong, force) {
     }
     var dupEntry = aptUnits(a.id).filter(function (u) { return u.dong === dong && u.ho === ho; })[0];
     if (dupEntry && !force) {
-      ui.aptUnitDup = { dong: dong, ho: ho, memo: memo, goods: goods, phone: phone, payer: payer, price: price, pay: pay, chn: chn, per: per };
+      ui.aptUnitDup = { dong: dong, ho: ho, memo: memo, goods: goods, phone: phone, payer: payer, price: price, pay: pay, chn: chn, per: per, tag: aTag };
       ui.aptUnitErr = '';
       syncAptUnitForm();
       return;
@@ -13394,8 +13511,11 @@ function addAptUnitFromForm(dong, force) {
   }
   var id = newAptUnitId();
   var item = { id: id, aptId: a.id, day: a.day, dong: dong, ho: ho, memo: memo, goods: goods, phone: phone, payType: pay, channel: chn, done: false, createdAt: (chn === 'call') ? callCreatedAtIso(per) : kstIsoNow() };
-  if (pay === 'transfer') item.payer = payer; else item.callDay = true;
-  if (price) { item.price = price; if (pay === 'transfer') item.payMethod = 'transfer'; }
+  if (aPp) { item.tag = 'pp'; delete item.payType; } /* v70: PP 무상 — 결제·이름·금액 없이 tag pp */
+  else {
+    if (pay === 'transfer') item.payer = payer; else { item.callDay = true; if (payer) item.payer = payer; } /* v70: 현금/카드도 이름 보존 */
+    if (price) { item.price = price; if (pay === 'transfer') item.payMethod = 'transfer'; }
+  }
   sSet(K.aptUnit(id), JSON.stringify(item));
   var ids = aptIds(a.id); ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids));
   if (!a.fixed) { /* v43: 가상 고정 아파트는 t2.aptList 를 건드리지 않는다 */
@@ -13471,28 +13591,38 @@ function syncUnitSheetUI(prefix) {
   var isZe = prefix === 'ze';
   var pay = isZe ? ui.zePay : ui.auePay;
   var chn = isZe ? ui.zeChn : ui.aueChn;
+  var tag = isZe ? ui.zeTag : ui.aueTag;
+  var pp = (normTag(tag) === 'pp'); /* v70: PP 무상 — 결제·이름·금액 칸 숨김 */
+  var tg = $(prefix + 'TagOpts'); if (tg) tg.innerHTML = intakeTagOptsHtml(tag, prefix + 'tag');
   var po = $(prefix + 'PayOpts'); if (po) po.innerHTML = unitPayBtnsHtml('', pay, prefix);
   var co = $(prefix + 'ChnOpts'); if (co) co.innerHTML = unitChnBtnsHtml('', chn, prefix);
-  var pf = $(prefix + 'PayerField'); if (pf) pf.hidden = (pay !== 'transfer');
+  var pf = $(prefix + 'PayerField'); if (pf) pf.hidden = pp; /* v70: 이름/입금자명 — 일반이면 항상 표시(접수 창과 동일) */
+  var payf = $(prefix + 'PayField'); if (payf) payf.hidden = pp;
+  var prf = $(prefix + 'PriceField'); if (prf) prf.hidden = pp;
+  var pn = $(prefix + 'PpNote'); if (pn) pn.hidden = !pp;
 }
 function openAptUnitEdit(unitId) {
   var found = aptViewById(unitId); if (!found) { toast('항목을 찾지 못했어요'); return; }
   var a = found.apt, u = found.unit;
   openSheet('aptUnitEdit', unitId);
   ui.aueDong = u.dong; ui.aueAptId = a.id;
+  ui.aueTag = isPpView(u) ? 'pp' : '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.auePay = u.payType === 'cash_card' ? 'cash_card' : 'transfer'; ui.auePayTouched = false;
   ui.aueChn = u.channel === 'sms' ? 'sms' : 'call'; ui.aueChnTouched = false;
   $('sheetTitle').textContent = a.name + ' 수정 · ' + u.dong + '동 ' + u.ho + '호';
+  /* v70 순서(접수 수정 창과 동일): 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 */
   $('sheetBody').innerHTML = '<p class="notesrc">' + esc(a.name) + ' · ' + esc(fullDayLabel(a.day)) + '</p>'
     + '<div class="field"><label>동</label><div class="zdonggrid" id="aueDongs">' + aptDongBtnsHtml(a, ui.aueDong) + '</div></div>'
     + '<div class="field"><label for="aueHo">호수 *</label><input id="aueHo" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" value="' + esc(u.ho) + '" placeholder="예: 1302"></div>'
     + '<div class="field"><label for="aueGoods">버릴 물건 (선택)</label><input id="aueGoods" type="text" maxlength="60" autocomplete="off" value="' + esc(u.goods) + '" placeholder="예: 냉장고, 책장"></div>'
-    + '<div class="field"><label for="auePrice">가격 (원, 선택)</label><input id="auePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" value="' + esc(moneyComma(u.price)) + '" placeholder="예: 15,000"></div>'
-    + '<div class="field"><label>결제 방식</label><div class="payseg" id="auePayOpts" role="group" aria-label="결제 방식">' + unitPayBtnsHtml('', ui.auePay, 'aue') + '</div></div>'
-    + '<div class="field" id="auePayerField"><label for="auePayer">입금자 이름</label><input id="auePayer" type="text" maxlength="30" autocomplete="off" value="' + esc(u.payer) + '" placeholder="입금자 이름 (나중에 입력 가능)"></div>'
+    + '<div class="field"><label for="aueMemo">메모 (선택)</label><input id="aueMemo" type="text" maxlength="60" autocomplete="off" value="' + esc(u.memo) + '" placeholder="메모 (선택)"></div>'
+    + '<div class="field"><label>태그</label><div class="tagopts" id="aueTagOpts">' + intakeTagOptsHtml(ui.aueTag, 'auetag') + '</div></div>'
+    + '<p class="footnote" id="auePpNote" hidden>pp는 무상 수거예요 · 결제·이름·금액 칸이 없어져요.</p>'
+    + '<div class="field" id="auePayField"><label>결제 방식</label><div class="payseg" id="auePayOpts" role="group" aria-label="결제 방식">' + unitPayBtnsHtml('', ui.auePay, 'aue') + '</div></div>'
+    + '<div class="field" id="auePayerField"><label for="auePayer">이름 / 입금자명</label><input id="auePayer" type="text" maxlength="30" autocomplete="off" value="' + esc(u.payer) + '" placeholder="예: 홍길동 (나중에 입력 가능)"></div>'
+    + '<div class="field" id="auePriceField"><label for="auePrice">금액 (원, 선택)</label><input id="auePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" value="' + esc(moneyComma(u.price)) + '" placeholder="예: 15,000"></div>'
     + '<div class="field"><label for="auePhone">전화번호</label><input id="auePhone" type="tel" inputmode="tel" data-phone-input="1" value="' + esc(u.phone) + '" placeholder="통화 후 입력 가능 (010-...)"></div>'
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="aueChnOpts" role="group" aria-label="접수 구분">' + unitChnBtnsHtml('', ui.aueChn, 'aue') + '</div></div>'
-    + '<div class="field"><label for="aueMemo">메모 (선택)</label><input id="aueMemo" type="text" maxlength="60" autocomplete="off" value="' + esc(u.memo) + '" placeholder="메모 (선택)"></div>'
     + '<p class="fielderr" id="aueErr" hidden></p>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="saveaptunitedit">저장</button>';
   var hoEl = $('aueHo'); if (hoEl) hoEl.value = u.ho;
@@ -13520,10 +13650,12 @@ function saveAptUnitEditFromSheet() {
   var dupEntry = aptUnits(a.id).filter(function (x) { return x.id !== id && x.dong === dong && x.ho === ho; })[0];
   if (dupEntry) { uerr(dong + '동 ' + ho + '호는 이미 있어요.'); return; }
   if (err) { err.hidden = true; err.textContent = ''; }
+  var aueTag = normTag(ui.aueTag); /* v70: 일반 / PP 태그 */
+  var auePp = (aueTag === 'pp');
   var pay = ui.auePay === 'cash_card' ? 'cash_card' : 'transfer';
   var payWas = (u.payType === 'cash_card' || u.payType === 'transfer');
   var payApply = payWas || ui.auePayTouched;
-  var payer = (pay === 'transfer' && payerEl) ? String(payerEl.value || '').trim() : '';
+  var payer = (!auePp && payerEl) ? String(payerEl.value || '').trim() : '';
   var chn = ui.aueChn === 'sms' ? 'sms' : 'call';
   var chnWas = (u.channel === 'call' || u.channel === 'sms');
   var chnApply = chnWas || ui.aueChnTouched;
@@ -13531,13 +13663,16 @@ function saveAptUnitEditFromSheet() {
   /* 수거 날짜가 바뀌어도 받은 날(createdAt)은 그대로 유지 */
   if (!o.createdAt) o.createdAt = String(u.day || a.day) + 'T00:00:00+09:00';
   o.id = id; o.aptId = a.id; o.day = a.day; o.dong = dong; o.ho = ho; o.memo = memo; o.goods = goods; o.phone = phone;
-  if (payApply) { o.payType = pay; if (pay === 'transfer') o.payer = payer; else { delete o.payer; o.callDay = true; } }
-  else { delete o.payType; delete o.payer; }
+  if (auePp) o.tag = 'pp'; else delete o.tag; /* v70: PP 무상 — 결제·금액 값은 건드리지 않는다 */
+  if (!auePp) {
+    if (payApply) { o.payType = pay; if (pay === 'transfer') o.payer = payer; else { o.callDay = true; if (payer) o.payer = payer; else delete o.payer; } } /* v70: 현금/카드도 이름 보존 */
+    else { delete o.payType; delete o.payer; }
+    var apriceEl = $('auePrice');
+    var aprice = normPrice(apriceEl ? apriceEl.value : u.price);
+    if (aprice) { o.price = aprice; if (pay === 'transfer') { if (!o.payMethod) o.payMethod = 'transfer'; } else if (o.payMethod === 'transfer') delete o.payMethod; }
+    else { delete o.price; delete o.payMethod; }
+  }
   if (chnApply) o.channel = chn; else delete o.channel;
-  var apriceEl = $('auePrice');
-  var aprice = normPrice(apriceEl ? apriceEl.value : u.price);
-  if (aprice) { o.price = aprice; if (pay === 'transfer') { if (!o.payMethod) o.payMethod = 'transfer'; } else if (o.payMethod === 'transfer') delete o.payMethod; }
-  else { delete o.price; delete o.payMethod; }
   o.done = !!u.done; o.createdAt = o.createdAt || u.createdAt || '';
   sSet(K.aptUnit(id), JSON.stringify(o));
   var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
@@ -14130,6 +14265,7 @@ function closeSheet() {
   if (PAYER_POP) closePayerPop(); /* v53: 시트를 닫으면 위의 입금자명 팝업도 함께 */
   var hadSheet = !!ui.sheetMode;
   if (ui.sheetMode === 'zenithAdd') { ui.zenithDup = null; }
+  if (ui.sheetMode === 'intakeAdd') ui.intakeAddFrom = ''; /* v70: 접수 추가 창 닫기 */
   if (ui.sheetMode === 'aptUnitAdd') { ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; }
   if (ui.sheetMode === 'board' && typeof BOARD !== 'undefined' && BOARD) { BOARD.open = false; BOARD.view = 'list'; BOARD.detailId = null; BOARD.editId = null; }
   /* 관리자 시트를 닫으면 메모리의 관리자 비밀번호도 즉시 파기 (단, 마스터 편집 ON 중에는 다른 팀 편집을 위해 메모리 잠금 유지) */
@@ -14154,6 +14290,15 @@ function formTagChipsHtml(cur) {
   var c = normTag(cur);
   return TAG_META.map(function (t) {
     return '<button type="button" class="tagopt" data-sheet="formtag" data-tag="' + esc(t.name) + '" aria-pressed="' + (t.name === c) + '"><i class="dot" style="background:' + t.color + '"></i>' + esc(t.name) + '</button>';
+  }).join('');
+}
+/* v70: 일반 / PP 태그 선택 토글 — 접수 추가·수정 · 제니스 · 아파트 세대 추가·수정 공용 (PP 는 무상) */
+function intakeTagOptsHtml(cur, actName) {
+  var c = normTag(cur);
+  var act = actName || 'iatag';
+  return TAG_META.map(function (t) {
+    var label = (t.name === 'pp') ? 'PP' : t.name;
+    return '<button type="button" class="tagopt" data-sheet="' + esc(act) + '" data-tag="' + esc(t.name) + '" aria-pressed="' + (t.name === c) + '"><i class="dot" style="background:' + t.color + '"></i>' + esc(label) + '</button>';
   }).join('');
 }
 
@@ -19985,6 +20130,29 @@ $('sheet').addEventListener('click', function (e) {
     var epf = $('efPayField'); if (epf) epf.hidden = (normTag(ui.formTag) === 'pp'); /* v62: pp 면 결제 방법 칸 숨김 */
     return;
   }
+  /* v70: 일반 / PP 태그 토글 — 접수 추가·수정 · 제니스 · 아파트 세대 추가·수정 (PP 는 무상: 결제·이름·금액 숨김) */
+  if (act === 'iatag') {
+    ui.iaTag = normTag(el.getAttribute('data-tag'));
+    var iatg = $('iaTagOpts'); if (iatg) iatg.innerHTML = intakeTagOptsHtml(ui.iaTag, 'iatag');
+    var iaPp = (ui.iaTag === 'pp');
+    var iapf = $('iaPayField'); if (iapf) iapf.hidden = iaPp;
+    var iapf2 = $('iaPayerField'); if (iapf2) iapf2.hidden = iaPp;
+    var iaprf = $('iaPriceField'); if (iaprf) iaprf.hidden = iaPp;
+    var iapn = $('iaPpNote'); if (iapn) iapn.hidden = !iaPp;
+    return;
+  }
+  if (act === 'ietag') {
+    if (ui.sheetMode !== 'intakeEdit') return;
+    var ietv = intakeViewById(ui.sheetId); if (!ietv) return;
+    var ietVals = intakeEditCaptureVals();
+    ui.ieTag = normTag(el.getAttribute('data-tag'));
+    intakeEditRenderBody(ietv, (ui.ieTag === 'pp'), ietVals);
+    return;
+  }
+  if (act === 'ztag') { ui.zenithTag = normTag(el.getAttribute('data-tag')); syncZenithAddUI(); return; }
+  if (act === 'atag') { ui.aptAddTag = normTag(el.getAttribute('data-tag')); syncAptAddFormUI(); return; }
+  if (act === 'zetag') { ui.zeTag = normTag(el.getAttribute('data-tag')); syncUnitSheetUI('ze'); return; }
+  if (act === 'auetag') { ui.aueTag = normTag(el.getAttribute('data-tag')); syncUnitSheetUI('aue'); return; }
   if (act === 'copyexec') { copyFromSheet(); return; }
   if (act === 'savememo') { saveMemoFromSheet(); return; }
   if (act === 'saveedit') { saveEditFromSheet(); return; }
@@ -20084,7 +20252,7 @@ document.addEventListener('click', function (e) {
   if (t.closest('[data-teamtoggle]') || t.closest('[data-team]') || t.closest('[data-teamdrop]')) return;
   if (teamDropOpen()) closeTeamDrop();
 });
-$('btnAdd').addEventListener('click', openAddSheet);
+$('btnAdd').addEventListener('click', function () { openIntakeAdd('pickup'); }); /* v70: 수거 탭 [직접 추가]도 접수 탭과 같은 접수 추가 창 · 기본 날짜 = 현재 수거 탭 날짜 */
 $('gview').addEventListener('click', function (e) { if (e.target === this) closeGoodsView(); });
 $('payerPop').addEventListener('click', function (e) { if (e && e.target === $('payerPop')) payerPopAct('skip'); }); /* v53: 팝업 바깥 탭 = 건너뛰기(송금 선택 유지) */
 $('confirmModal').addEventListener('click', function (e) { if (e && e.target === $('confirmModal')) confirmModalAct('cancel'); }); /* v54: 확인 창 바깥 탭 = 취소 */

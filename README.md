@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v69) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v69", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v70) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v70", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -974,6 +974,28 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
   - `fixedAptMetaFromId` 정규식·`fixedAptDefByKey`·`beomilFixedAptsForDay`·`aptMetasForDay`·지도 핀·수거/접수 카드·정산·신고서 경로 모두 연동됩니다.
 - 기존 v58~v68 기능 회귀 0 · 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v69` 로 올라갑니다.
 
+## 5-61. 수거 카드 결제 배지 즉시 반영 · 입력 창 순서 통일(일반/PP) · 수거 직접 추가 = 접수 추가 (v70)
+
+- **수거 카드 결제 배지가 바꾼 결제 방법을 즉시 반영** — `수정` 모달·`금액 입력` 등에서 `payMethod`(현금/카드/송금/외상 확정)를 바꾸면 이제 배지가 항상 `payMethod` 를 먼저 봅니다(`payBadgeKind(v)`).
+  - `payMethod 'transfer'` 또는 (`payMethod` 없이 `payType 'transfer'`) → 파란 **`송금 · {입금자}`** 배지(입금자가 없으면 `송금 · 입금자 미입력`), 중복 회색 `이름 · ○○` 배지와 `당일 전화 · 현금/카드` 배지는 사라집니다.
+  - `payType` 이 비어 있던(미정) 건을 `송금` 으로 바꿔도 파란 `송금 · ○○` 배지가 바로 뜨고 회색 `이름 · ○○` 배지는 없어집니다.
+  - `payType 'transfer'` 였던 건을 `현금/카드` 로 바꾸면 파란 `송금` 배지가 사라지고 `이름 · ○○` 배지만 남습니다.
+  - `payMethod 'credit'`(외상)은 주황 `외상` 배지만, `pp` 무상은 결제·이름 배지 없음, `payMethod` 가 없으면 기존 `payType` 동작 그대로입니다.
+  - `payType 'cash_card'` 이고 `payMethod 'cash'/'card'` 면 기존 `당일 전화 · 현금/카드` 배지를 유지합니다.
+  - 제니스·아파트 세대·검색 결과의 `payBadgeHtml` `payType` 가드도 제거했고, 접수 탭 상단 `현금·카드 / 송금` 건수(`intakeStats`)도 `payMethod` 를 우선합니다.
+- **접수 추가·수정 · 제니스 · 아파트 세대 추가·수정 입력 창 순서·모양 통일** — 아래 순서로 모두 같습니다.
+  1. 주소 (또는 아파트 **동 / 호수**)
+  2. **버릴 물건**
+  3. **메모**
+  4. **`일반` / `PP` 태그 선택 토글** — `PP` 를 고르면 기존 규칙대로 무상 처리(결제 방식·이름·금액 칸 숨김 · `tag: 'pp'`)
+  5. **결제 방식**(가로 2칸 `직접 현금/카드` | `집에 없음 · 송금`) → **이름 / 입금자명** → **금액**
+  6. **전화번호**
+  7. (`접수 구분` · `전화 오전·오후` · `수거 날짜`)
+  - `openIntakeAdd` 에 `금액`(원, 선택) 칸과 `일반/PP` 토글을 추가했습니다(저장 시 `w.price.<id>` · 송금이면 `w.payMethod.<id>='transfer'`).
+  - `openZenithAdd` / `openZenithEdit` / `openAptUnitAdd` / `openAptUnitEdit` 도 같은 순서·같은 2칸 결제 버튼으로 통일하고 `일반/PP` 태그를 추가했습니다 — `w.zenithItem.<id>.tag='pp'` / `w.aptUnit.<id>.tag='pp'`(초량 `t2.*`) 는 `isPpView` 로 무상 처리되어 가격·결제·합계·정산·배출신고서·안내문자에서 빠지고 카드에는 `무상` 배지가 붙습니다. 현금/카드로 받은 이름(`payer`)도 보존합니다.
+- **수거 탭 `+ 직접 추가` = 접수 탭과 같은 접수 추가 창** — `#btnAdd` 가 `openIntakeAdd('pickup')` 를 열고 기본 `수거 날짜` 는 현재 수거 탭에서 보고 있는 날짜(`ui.day`)입니다. 저장하면 그 날짜로 이동하고 수거 목록·지도 핀·건수가 즉시 갱신됩니다.
+- 기존 v58~v69 기능 회귀 0 · 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v70` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1088,3 +1110,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 57. **v67 배출신고서 차량번호 팀별 기본값** — 5-58번. 팀 스코프 `w.reportVehicle`(초량 `t2.reportVehicle`)을 추가해 범일팀은 미저장 시 기존 `2452`, 초량팀은 미저장 시 빈칸을 씁니다. `#rptVehicle` 입력 즉시 `reportVehicleSave(v)` 로 저장되어 `[임시저장]` 없이도 모든 날짜·재열기·내보내기·`[자동 추출로 되돌리기]`에 유지되고, `reportDraftLoad`·`reportDraftSave`·`reportBuildDoc`·`reportApplyDay`·`reportResetRows` 모두 `reportVehicleDefaultForTeam()` 을 사용합니다. 사용자가 수동으로 다르게 적은 임시저장본 차량번호는 유지하고, 초량팀 예전 임시저장본에 남은 범일 기본값 `2452` 는 팀 차량번호(없으면 빈칸)로 정리합니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v66` → `v67`.
 58. **v68 정산 → 송금 정리 — 외상 분리 · 이름만 수정** — 5-59번. `정산 → 송금` 에서 외상 건을 완전히 분리해 순수 계좌이체 건만 표시하고(외상 요약 칩·외상 행·이전 주 배너 외상·요일 칩/상태 필터 외상 건수·하단 외상 수금 안내 제거), 송금 건 카드에 `이름` 버튼과 탭 가능한 입금자명 배지를 추가해 기존 `#payerPop` 으로 이름만 수정할 수 있게 했습니다(현재 payer 또는 note 미리 채움 · 빈칸 저장 시 payer 삭제 · 저장 즉시 송금 탭 재렌더 · 토스트 · `v.note`/결제/금액/상태/날짜 불변). 수거 탭 `#unpaidCreditBar` · 정산 → 요약의 외상/외상 수금 칩 · 외부 문서 `외상` 0회는 유지합니다. 배출신고서 차량 점검 `○` 도 1장뿐 아니라 모든 장에 표시되도록 바꿨고(`checkOk` · 미체크 시 바이트 동일 · 안내 `모든 장 점검결과 ○ 표시`), 합산 정산 누적 미수는 팀 프리픽스·기본 노트 날짜까지 모든 날짜를 누락 없이 모으고 순수 송금 미입금만 집계합니다(`settleCumDayKeysForTeam` · `combTeamUnpaidUpTo`), 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v67` → `v68`.
 59. **v69 정산 → 송금 미매칭 입금 메모 · 마지막 입금 확인 요일별 · 신고서 차량 문제 · 주소 가운데 정렬 · 범일 고정 아파트** — 5-60번. `정산 → 송금` 에 `position: sticky` 1줄 접힘 바 `📝 미매칭 입금 메모`(`w.unmatchedPayMemos`/`t2.unmatchedPayMemos` · `[✓ 확인]`/`[× 삭제]`)를 추가하고, `마지막 입금 확인` 메모를 요일 칩 날짜에 맞춰(적은 날 입력칸 · 다음 영업일 `이전 입금 확인` · 다른 날짜 빈칸) 표시합니다. 배출신고서 모달에는 `[차량 문제 ▾]` 점검항목 1~6번 입력(`REPORT.checkIssues`)을 더해 `.hwp`/`.hwpx` 마지막 장 점검결과 칸에 적은 글자 그대로(앞 장 빈칸 · 정상 행 `○` · `PARA_LINE_SEG` 갱신) 들어가고, 본표 `주소` 칸은 모든 장 가운데 정렬(paraShape 13 / paraPr 13)로 바꿨습니다. 범일팀 전용 고정 아파트 `BEOMIL_FIXED_APTS`(화: 좌천서린·한성기린 / 목: 삼정·한성기린·미라주 · 미라주 103동 뒤 줄바꿈)를 추가했습니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v68` → `v69`.
+60. **v70 수거 카드 결제 배지 즉시 반영 · 입력 창 순서 통일(일반/PP) · 수거 직접 추가 = 접수 추가** — 5-61번. `payBadgeKind(v)` 로 `payMethod` 를 `payType` 보다 우선해 수정 모달·금액 입력에서 바꾼 결제 방법(송금/현금/카드/외상)을 수거·접수·검색·제니스·아파트 카드 배지에 즉시 반영하고(중복 `이름 · ○○` 제거), 접수 추가·수정 · 제니스 · 아파트 세대 추가·수정 창을 `주소(동·호수) → 버릴 물건 → 메모 → 일반/PP → 결제 방식(2칸) · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 · 오전/오후 · 수거 날짜` 순서로 통일했습니다. 수거 탭 `+ 직접 추가` 는 접수 탭과 같은 접수 추가 창(기본 날짜 = 수거 탭 선택 날짜)을 엽니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v69` → `v70`.
