@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v65">
+<meta name="app-version" content="v66">
+<!-- v66: 정산 → 요약에도 전체 + 요일별 필터 칩(#summaryDayChips) — ① #settleWeekBar ‹ 이전 주 / 다음 주 › 바로 아래 줄에 v51 송금 요일 칩과 같은 .tdchip 가로 타일(.transferdaychips.summarydaychips) 표시(요약 서브 탭일 때만 · ui.summaryDayFilter ''=전체 | 'YYYY-MM-DD' · 송금 탭 ui.transferDayFilter 와 독립) — 전체(주간 총 건수) + 평일 5일 금·월·화·수·목(요일 · M/D · 건수 · 공휴일 krHolidayName 빨간 글씨) + 주말 토/일은 그 날짜에 정산 건수(count>0) 또는 외상 수금·이동 기록(collected/moved/creditLog)이 있을 때만 자동 표시 · 같은 칩 다시 누르면 전체 ② 요약 상단 합계 카드: 전체('')는 기존과 100% 동일 · 특정 날짜 선택 시 제목 `일간 정산 합계 · M/D (요일)`(오늘이면 `오늘` 배지 · 공휴일 빨간 글씨 + 공휴일명 배지) · 금액/총 건수/미입력·금액 확인 필요/현금·카드·송금·외상·외상 수금·수금일 정산 칩 모두 그 날짜 기준(settleDayTotals · settleDayAudit) · 점검 모달도 그 날짜만 필터(ui.settleAuditDay) ③ 정산 복사: 날짜 선택 중이면 settleDayCopyText 그 날 하루치 요약 복사(외부 복사 텍스트 '외상' 0회 · 미수 N 표기 유지) ④ 금~목 일별 합계 행: 선택된 날짜 행 .settlerow.sel 은은한 하이라이트 · 행 탭 = 그 날짜 요약 필터 전환(다시 탭하면 전체) · 0건 토·일 행 제거(정산 건수·외상 수금/이동 기록이 있는 주말만 표시) ⑤ 요약·송금 요일 칩 모두 0건 토·일 미노출(`전체 | 금 | 월 | 화 | 수 | 목` 6개) · 주간 이동(이전 주/다음 주/이번 주/배너)·팀 전환 시 요약 요일 필터 전체 초기화 ⑥ 정산 → 송금 상단 `마지막 입금 확인` 메모(#lastPaidBar · `w.lastPaidMemo` / 초량 `t2.lastPaidMemo` = `{ name, savedDay }` JSON(옛 문자열 호환) · 당일(savedDay == KST 오늘)은 입력칸 · 바로 다음 영업일(금→월·월→화·화→수·수→목·목→금)은 `이전 입금 확인: 이름` 으로 눈에 띄게 · 그 이후 날짜에는 자동 숨김(기본 빈 입력칸) · [저장]/[지우기] · 빈칸 저장 시 삭제 · 자동 덮어쓰기 없음 · 외부 문서·정산 복사 영향 0) · 추가 SQL 0건 · 기존 v58~v65 회귀 0 · CACHE v66 -->
 <!-- v65: 초량팀 배출신고서(.hwp/.hwpx) 하단 문구 팀별 구분 — ① 원본 양식 합계표 왼쪽 칸(0,0)의 `범일, 좌천동 대형폐기물`(13자)을 초량팀은 `초량, 수정동 대형폐기물`(같은 13자 · 원본 쉼표·띄어쓰기 `, ` 스타일 그대로)로 치환 · 범일팀은 원본 문구 그대로(1장·다중 페이지 바이트 회귀 0) ② 모든 페이지(1장~N장) 적용 — .hwp `reportHwpFillBlocks` block7 합계표 셀(0,0) `reportHwpSetCellText`(PARA_HEADER nChars 14·PARA_TEXT 28B·PARA_CHAR_SHAPE·PARA_LINE_SEG 길이 그대로) · .hwp `PrvText` 미리보기 스트림 UTF-16LE 치환(`reportHwpSwapFooterPrv`) · .hwpx `reportBuildSectionXml` els[7] `<hp:t>` 치환 ③ 모달 [한글(.hwp) 내보내기] · [신형(.hwpx)] · 저장된 신고서 [공유](reportDraftShare) 모두 `reportBuildHwpBytes`/`reportBuildHwpxBytes` 공용 경로라 자동 적용 ④ 미리보기 모달(#reportModal)에는 하단 문구 표시 없음 ⑤ 추가 SQL 0건 · 기존 v58~v64 회귀 0 · CACHE v65 -->
 <!-- v64: 접수 탭 일반·추가 카드(intakeRowHtml)에도 `안내문자` 버튼 추가 — ① 접수 탭 카드 목록(일반 접수 + 추가/전화 접수 항목 모두 intakeRowHtml 한 곳)의 `.irowmid` 전화번호 줄(전화 링크 + `문자` 버튼 바로 옆)에 `smsGuideBtnHtml('item', v, v.address)` 버튼(`안내문자`) 추가(수거 카드 하단 보조 줄·제니스/아파트 세대 카드의 v52 안내문자 버튼과 같은 버튼) ② 노출 조건은 v52 `smsGuideEligible('item', v)` 그대로 — 전화번호 있음 + 계좌이체 송금(`settlePayKind(v) === 'transfer'`) + 금액 > 0 + PP 무상 아님. 현금·카드·외상·금액 0·번호 미입력·PP 무상이면 버튼 없음(기존 전화/문자/가격 필/송금 칩 그대로) ③ 클릭은 기존 `[data-sms-guide]` → `openSmsGuide('item', id)` 위임 그대로 재사용 — 설정의 팀별 송금 안내문자 양식으로 치환한 문자 앱 열기(문자 양식이 없으면 설정 양식 칸 안내) ④ CSS: `.irowmid .pill.smsguidebtn` — flex:none · font-size 12.5px · padding 0 10px · font-weight 800(410px 이하 11.5px · 큰 글씨 14.5px/44px) — 전화·문자·안내문자·가격 필 줄바꿈(flex-wrap) 대응 ⑤ 수거 탭 상단 미수 외상 바 #unpaidCreditBar 헤더 줄의 [송금 탭 ›] 버튼 제거 — 제목(⚠ 이전 미수 외상 N건 · X원 ▾) 전체가 펼치기/접기 토글(`#unpaidCreditToggle` · data-unpaid-credit-toggle) 하나만 남는다(펼치면 건별 [현금]/[카드] 바로 표시 · gotoUnpaidCreditTransfer 함수·data-unpaid-credit-goto 위임·.ucbsettle CSS 제거) ⑥ 외부 문서/출력물에 '외상' 금지(v63) · 기존 v58~v63 기능 회귀 0 · 추가 SQL 0건 · CACHE v64 -->
 <!-- v63: 미수 외상 다른 날 수거 탭 상단 지속 표시 (#unpaidCreditBar) — ① 수거 탭 날짜 칩(#dayChips)·공휴일/연차 배너 바로 아래 #unpaidCreditWrap 에 수금 전 미수 외상 건이 있으면 주황 슬림 카드 #unpaidCreditBar 표시(0건이면 완전히 숨김): `⚠ 이전 미수 외상 N건 · X원 ▾` + `[송금 탭 ›]` · 누르면 펼침/접힘(기본 접힘 1줄 · html.large-text 대응) ② 표시 대상 = 현재 팀(w.* / t2.*)의 payMethod credit · 수금 전(!creditPaid) · 원래 수거일(v.day) < 보고 있는 수거 탭 날짜(selectedDay) — 물건없음·숨김·PP 무상 제외 · 일반+제니스+추가 아파트 세대 포함(v62 settleCreditItemsForDays 재사용) ③ 펼치면 건별 원래 수거일 M/D (요일) · 주소(또는 동호) · 이름 · 품목 · 금액 + [전화]/[문자] + [현금]/[카드] 원탭 수금(v62 collectCreditItem 그대로 — KST 오늘 paidDay/paidAt · w.creditLog.<수금일> 기록 · 수금일 정산 현금/카드 반영) ④ 받은 날 기준 타임라인: 수금 전에는 v.day < selectedDay 인 모든 날(2일 뒤·1주 뒤) 계속 노출, [현금]/[카드] 누른 순간 selectedDay === paidDay 인 그 날 배너에서 즉시 사라지고 그날 `외상 수금` 표시줄·정산에만 남으며 selectedDay > paidDay(다음날부터)는 배너·표시줄 모두 완전히 사라짐(그날 자기 건만) · selectedDay < paidDay 도 배너 없음(원래 수거일 카드의 초록 `M/D 수금` 배지 유지) ⑤ 날짜 이동(이전/다음 주·날짜 칩)·수금 완료 시 renderDay 마다 즉시 재계산 · 접수/정산 탭에는 배너 없음(수거 탭만 · 송금 탭 기존 외상 목록 유지) ⑥ 외부로 나가는 문서·출력물에 `외상` 금지: 배출신고서 미리보기 안내 `외상 N건 제외` → `미수금 N건 제외`(생성 .hwp/.hwpx 본문은 미수 건 제외라 `외상` 0회 · 수금 건은 현금/카드로만) · 정산 복사 텍스트 `외상` → `미수` · 송금 안내문자는 외상 건 대상 아님(0회) ⑦ 추가 SQL 0건 · CACHE v63 -->
@@ -764,6 +765,15 @@
   .settlerow .spay.pother{background:var(--fill);color:var(--quiet);}
   .settlerow.zero{opacity:.45;}
   .settlerow.zero .stot{font-weight:700;color:var(--quiet);}
+  /* v66: 정산 → 요약 — 선택 날짜 행 은은한 하이라이트 · 선택 날짜 제목(오늘 배지 · 공휴일 빨간 글씨) · 외상 수금/수금일 정산 칩 */
+  .settlerow.sel{background:rgb(37 99 235 / .07);box-shadow:inset 3px 0 0 var(--key);border-radius:12px;}
+  .settlerow.sel:active{background:rgb(37 99 235 / .13);}
+  .settlelab .sdayshort{font-weight:800;color:var(--text);}
+  .settlelab .sdayshort.hol{color:var(--red);}
+  .settlelab .sdaytoday{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;background:var(--key);color:var(--on-key);font-size:10.5px;font-weight:800;white-space:nowrap;vertical-align:1px;}
+  .settlelab .sdayholbadge{vertical-align:1px;margin-left:3px;}
+  .settlechip.paycollected{background:#CCFBF1;color:#0F766E;box-shadow:inset 0 0 0 1px #5EEAD4;}
+  .settlechip.paymoved{background:var(--fill);color:var(--quiet);}
   .settleempty{margin:10px 4px 2px;font-size:12px;line-height:1.5;color:var(--quiet);}
   /* v36: 정산 탭 서브 탭 4개 (요약 · 송금 · 합산 · 신고서) — 360px/390px 한 줄 4등분 */
   .settlesubtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin:2px 0 10px;background:var(--card);border-radius:999px;min-width:0;}
@@ -1629,6 +1639,29 @@
   .tdchip[aria-pressed="true"] .n{background:rgb(127 127 127 / .3);}
   .tdchip.hol[aria-pressed="true"] .tdw,.tdchip.hol[aria-pressed="true"] .tdd{color:#FF8E99;}
   .transferdaychips + .settleweekrow{margin-top:-2px;}
+  /* v66: 정산 → 송금 상단 '마지막 입금 확인' 메모 (w.lastPaidMemo / 초량 t2.lastPaidMemo · { name, savedDay } JSON) */
+  .lastpaidbar{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;padding:8px 10px;border-radius:14px;background:var(--fill);min-width:0;}
+  .lastpaidbar.prev{background:#FFF4E5;box-shadow:inset 0 0 0 1px #FCD34D;}
+  .lastpaidbar .lastpaidprev{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0;min-width:0;font-size:13px;font-weight:800;line-height:1.35;color:#B45309;overflow-wrap:anywhere;}
+  .lastpaidbar .lastpaidprev b{font-weight:800;color:#92400E;}
+  .lastpaidbar .lastpaidprev .lpbadge{flex:none;display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:999px;background:#F59E0B;color:#FFFFFF;font-size:11.5px;font-weight:800;white-space:nowrap;}
+  .lastpaidbar .lastpaidrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;}
+  .lastpaidbar .lastpaidlab{flex:none;font-size:12.5px;font-weight:800;line-height:1.3;color:var(--quiet);white-space:nowrap;}
+  .lastpaidbar .lastpaidinput{flex:1 1 90px;min-width:0;min-height:36px;padding:0 10px;border:0;border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:13.5px;font-weight:800;line-height:1.3;}
+  .lastpaidbar .lastpaidinput::placeholder{color:var(--faint);font-weight:600;}
+  .lastpaidbar .pill.lastpaidsave,.lastpaidbar .pill.lastpaidclear{flex:none;min-height:36px;padding:0 10px;font-size:12.5px;}
+  .lastpaidbar .pill.lastpaidsave{background:var(--key);color:var(--on-key);}
+  html.large-text .lastpaidbar .lastpaidlab{font-size:15px;}
+  html.large-text .lastpaidbar .lastpaidinput{font-size:16px;min-height:44px;}
+  html.large-text .lastpaidbar .lastpaidprev{font-size:15px;}
+  html.large-text .lastpaidbar .lastpaidprev .lpbadge{font-size:13px;min-height:24px;}
+  html.large-text .lastpaidbar .pill.lastpaidsave,html.large-text .lastpaidbar .pill.lastpaidclear{font-size:15px;min-height:44px;}
+  @media (prefers-color-scheme: dark){
+    .lastpaidbar.prev{background:rgb(217 119 6 / .2);box-shadow:inset 0 0 0 1px rgb(252 211 77 / .45);} /* v66 */
+    .lastpaidbar .lastpaidprev{color:#FCD34D;} /* v66 */
+    .lastpaidbar .lastpaidprev b{color:#FDE68A;} /* v66 */
+    .lastpaidbar .lastpaidprev .lpbadge{background:#D97706;color:#FFFFFF;} /* v66 */
+  }
   .paidchip{min-height:32px;padding:0 10px;font-size:12px;font-weight:800;background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;}
   .paidchip.on{background:#2563EB;color:#FFFFFF;box-shadow:none;}
   .irowmid .paidchip,.zunit .paidchip,.flags .paidchip{flex:none;}
@@ -1692,6 +1725,8 @@
     .psumline.creditcollected{color:#5EEAD4;}
     .psumline .ccchip{background:#0F766E;color:#FFFFFF;}
     .settlerow .spay.paycollected{background:rgb(13 148 136 / .25);color:#5EEAD4;box-shadow:inset 0 0 0 1px rgb(94 234 212 / .45);}
+    .settlerow.sel{background:rgb(96 165 250 / .14);box-shadow:inset 3px 0 0 #60A5FA;} /* v66 */
+    .settlechip.paycollected{background:rgb(13 148 136 / .25);color:#5EEAD4;box-shadow:inset 0 0 0 1px rgb(94 234 212 / .45);} /* v66 */
     .transferexcl.creditcollectednote{color:#5EEAD4;}
   }
   /* v63: 미수 외상 다른 날 수거 탭 상단 지속 표시 바(#unpaidCreditBar) — 주황 슬림 카드 · 기본 접힘 1줄 · 펼치면 건별 [현금]/[카드] */
@@ -2306,7 +2341,7 @@
     <section class="card transfercard" id="settleTransfer" data-settle-panel="transfer" aria-label="송금 입금 대조" hidden></section>
     <section class="card reportcard" id="settleReport" data-settle-panel="report" aria-label="대형폐기물 배출신고서 (.hwpx)" hidden></section>
     <section class="card settledays" id="settleDays" data-settle-panel="summary" aria-label="금~목 일별 정산"></section>
-    <p class="settleempty" id="settleEmpty" data-settle-panel="summary">송금 건은 위 송금 대조에서 입금 확인을 켜고 끌 수 있어요. 날짜 줄을 누르면 그 날짜의 접수 탭으로 바로 이동해요. 빠진 가격을 입력하거나 수정할 수 있어요.</p>
+    <p class="settleempty" id="settleEmpty" data-settle-panel="summary">송금 건은 위 송금 대조에서 입금 확인을 켜고 끌 수 있어요. 날짜 줄을 누르면 그 날짜만 요약해요(다시 누르면 주간 전체). 빠진 가격을 입력하거나 수정할 수 있어요.</p>
   </div>
 </div>
 
@@ -2416,7 +2451,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v65 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v66 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2517,6 +2552,7 @@ var K = {
   creditPaid: function (id) { return 'w.creditPaid.' + id; }, /* v62: 외상 수금한 날(paidDay · KST YYYY-MM-DD) — 팀 라우팅 자동 분리 */
   creditPaidAt: function (id) { return 'w.creditPaidAt.' + id; }, /* v62: 외상 수금한 시각(paidAt · KST ISO) */
   creditLog: function (dayKey) { return 'w.creditLog.' + dayKey; }, /* v62: 그 날(수금일) 받은 외상 수금 목록 JSON[{id,kind,day,method,price,at,payer,address,goods}] */
+  lastPaidMemo: 'w.lastPaidMemo', /* v66: 송금 탭 상단 '마지막 입금 확인' 메모 한 줄 — 팀 스코프(초량 t2.lastPaidMemo 자동) · 단순 문자열 */
   reportMileage: function (day) { return 'w.reportMileage.' + day; }, /* v41: 배출신고서 주행거리 — 팀 스코프 동기화(초량 t2.* 자동) */
   reportDraft: function (day) { return 'w.reportDraft.' + day; }, /* v41: 배출신고서 임시저장 — 팀 스코프 동기화(초량 t2.* 자동) */
   sort: 'w.sort'
@@ -2530,7 +2566,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v65'; /* v65: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v66'; /* v66: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -2670,7 +2706,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false };
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false };
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -7061,6 +7097,7 @@ function setActiveTeam(team, quiet) {
   ui.intakeEditId = null; ui.zenithTab = 'general'; ui.zenithDelId = null; ui.zenithDup = null; ui.zenithDongFilter = null;
   ui.transferFilter = 'all';
   ui.transferDayFilter = ''; /* v50: 팀 전환 시 송금 요일 필터 전체로 */
+  ui.summaryDayFilter = ''; /* v66: 팀 전환 시 요약 요일 필터 전체로 */
   ui.ieDay = null; ui.zeDay = null;
   var si = $('searchInput'); if (si) si.value = '';
   var si2 = $('intakeSearchInput'); if (si2) si2.value = '';
@@ -7077,6 +7114,7 @@ function initIntake() {
   ui.weekStart = mondayOf(tk);
   ui.settleStart = settleWeekStartOf(todayKey());
   ui.transferDayFilter = ''; /* v50: 송금 요일 필터 초기화 */
+  ui.summaryDayFilter = ''; /* v66: 요약 요일 필터 초기화 */
   ui.iaDay = tk;
   ui.iaPay = 'cash_card';
   ui.intakeEditId = null;
@@ -8888,11 +8926,17 @@ function renderSettleAuditSheet() {
   var kind = ui.settleAuditKind === 'missing' ? 'missing' : 'suspect';
   var start = settleWeekStartOf(ui.settleStart || todayKey());
   var col = settleAuditCollect(start);
+  var aDay = (ui.settleAuditDay && settleTransferWeekDays(start).indexOf(ui.settleAuditDay) >= 0) ? ui.settleAuditDay : ''; /* v66: 요약에서 고른 날짜가 있으면 그 날짜만 */
+  var rangeTxt = aDay ? (parseInt(aDay.split('-')[1], 10) + '/' + parseInt(aDay.split('-')[2], 10) + ' (' + WD_LABEL[dayOfWeek(aDay)] + ')') : settleWeekRangeText(start);
+  if (aDay) {
+    function _keepAuditDay(r) { return r.day === aDay; }
+    col = { start: start, end: settleWeekEndOf(start), suspect: col.suspect.filter(_keepAuditDay), missing: col.missing.filter(_keepAuditDay), acked: col.acked.filter(_keepAuditDay) };
+  }
   var list = kind === 'missing' ? col.missing : col.suspect;
   var title = (kind === 'missing' ? '미입력 ' : '금액 확인 필요 ') + list.length + '건';
-  $('sheetTitle').textContent = title + ' · ' + settleWeekRangeText(start);
+  $('sheetTitle').textContent = title + ' · ' + rangeTxt;
   var html = '<div class="auditmodal" id="settleAuditModal" data-audit-mode="' + esc(kind) + '">';
-  html += '<p class="auditweek">' + esc(teamLabel(activeTeam())) + ' · ' + esc(settleWeekRangeText(start)) + '</p>';
+  html += '<p class="auditweek">' + esc(teamLabel(activeTeam())) + ' · ' + esc(rangeTxt) + '</p>';
   if (list.length) {
     html += '<div class="auditlist" id="settleAuditList">' + list.map(settleAuditRowHtml).join('') + '</div>';
   } else {
@@ -8913,6 +8957,8 @@ function renderSettleAuditSheet() {
 }
 function openSettleAudit(kind) {
   ui.settleAuditKind = (kind === 'missing') ? 'missing' : 'suspect';
+  var aDays = settleTransferWeekDays(ui.settleStart || todayKey());
+  ui.settleAuditDay = (ui.summaryDayFilter && aDays.indexOf(ui.summaryDayFilter) >= 0) ? ui.summaryDayFilter : ''; /* v66: 요약 선택 날짜 기준 점검 모달 */
   openSheet('settleAudit', ui.settleAuditKind);
   renderSettleAuditSheet();
 }
@@ -8990,6 +9036,79 @@ function transferChipForView(v, labelOverride) {
   if (!v || !transferCheckTarget(v)) return '';
   var label = labelOverride || v.address || (v.dong ? ((v.name ? v.name + ' ' : '') + v.dong + '동 ' + v.ho + '호') : (v.id || ''));
   return transferChipHtml(v.id, label);
+}
+/* v66: 송금 탭 상단 '마지막 입금 확인' 메모 — K.lastPaidMemo(w.lastPaidMemo / 초량 t2.lastPaidMemo) 에 { name, savedDay } JSON 저장
+   당일(savedDay == KST 오늘)에는 입력칸에 표시 · 바로 다음 영업일(금→월 · 월→화 · 화→수 · 수→목 · 목→금)에는 `이전 입금 확인: 이름` 으로 눈에 띄게 · 그 이후 날짜에는 자동 숨김(기본 빈 입력칸) · 자동 덮어쓰기 없음 */
+function lastPaidRecord() {
+  var raw = sGet(K.lastPaidMemo);
+  if (!raw) return null;
+  var o = parseJSON(raw);
+  if (o && typeof o === 'object') {
+    var nm = String(o.name == null ? '' : o.name).replace(/\s+/g, ' ').trim().slice(0, 60);
+    var sd = parseDayKey(o.savedDay) ? o.savedDay : '';
+    return nm ? { name: nm, savedDay: sd } : null;
+  }
+  var nm2 = String(raw).replace(/\s+/g, ' ').trim().slice(0, 60); /* 기존 문자열 호환 — 날짜 정보가 없으면 당일 메모로 읽는다 */
+  return nm2 ? { name: nm2, savedDay: '' } : null;
+}
+function nextBizDayKey(dayKey) {
+  if (!parseDayKey(dayKey)) return '';
+  var d = addDays(dayKey, 1);
+  for (var i = 0; i < 7; i++) {
+    var w = dayOfWeek(d);
+    if (w >= 1 && w <= 5) return d; /* 토·일 건너뛰고 다음 평일 */
+    d = addDays(d, 1);
+  }
+  return d;
+}
+function lastPaidMemoVisible() {
+  var r = lastPaidRecord();
+  var tk = todayKey();
+  if (!r) return { mode: 'none', name: '', savedDay: '' };
+  if (!r.savedDay) return { mode: 'today', name: r.name, savedDay: '' }; /* 기존 문자열 호환 */
+  if (r.savedDay === tk) return { mode: 'today', name: r.name, savedDay: r.savedDay };
+  if (nextBizDayKey(r.savedDay) === tk) return { mode: 'prev', name: r.name, savedDay: r.savedDay };
+  return { mode: 'none', name: '', savedDay: r.savedDay }; /* 그 이후 날짜 → 자동 숨김 */
+}
+function saveLastPaidMemo() {
+  var inp = $('lastPaidInput');
+  var v = inp ? String(inp.value == null ? '' : inp.value).replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+  if (blockReadOnlyWrite(physKey(K.lastPaidMemo))) return null;
+  var st = lastPaidMemoVisible();
+  if (v) {
+    sSet(K.lastPaidMemo, JSON.stringify({ name: v, savedDay: todayKey() }));
+    toast('마지막 입금 확인 저장했어요');
+  } else if (st.mode === 'prev') {
+    toast('오늘 마지막 입금 확인 이름을 입력해 주세요');
+    renderSettle();
+    return '';
+  } else {
+    sDel(K.lastPaidMemo);
+    toast('마지막 입금 확인 메모를 지웠어요');
+  }
+  renderSettle();
+  return v;
+}
+function clearLastPaidMemo() {
+  if (blockReadOnlyWrite(physKey(K.lastPaidMemo))) return false;
+  sDel(K.lastPaidMemo);
+  toast('마지막 입금 확인 메모를 지웠어요');
+  renderSettle();
+  return true;
+}
+function lastPaidBarHtml() {
+  var st = lastPaidMemoVisible();
+  var todayVal = st.mode === 'today' ? st.name : '';
+  var showPrev = st.mode === 'prev';
+  var showClear = (st.mode === 'today' || st.mode === 'prev');
+  return '<div class="lastpaidbar' + (showPrev ? ' prev' : '') + '" id="lastPaidBar" role="group" aria-label="마지막 입금 확인 메모">'
+    + (showPrev ? '<p class="lastpaidprev" id="lastPaidPrev"><span class="lpbadge">이전 입금 확인</span> <b>' + esc(st.name) + '</b></p>' : '')
+    + '<div class="lastpaidrow">'
+    + '<label class="lastpaidlab" for="lastPaidInput">마지막 입금 확인</label>'
+    + '<input type="text" class="lastpaidinput" id="lastPaidInput" maxlength="60" autocomplete="off" placeholder="예) 홍길동" value="' + esc(todayVal) + '" aria-label="마지막 입금 확인 이름·메모">'
+    + '<button type="button" class="pill lastpaidsave" id="lastPaidSave" data-last-paid-save="1">저장</button>'
+    + (showClear ? '<button type="button" class="pill lastpaidclear" id="lastPaidClear" data-last-paid-clear="1" aria-label="마지막 입금 확인 메모 지우기">지우기</button>' : '')
+    + '</div></div>';
 }
 function toggleTransferPaid(id) {
   if (!id) return;
@@ -9376,6 +9495,7 @@ function settleGotoPrevUnpaid(weekStart) {
   var cur = ui.settleStart || settleWeekStartOf(todayKey());
   var target = parseDayKey(weekStart) ? settleWeekStartOf(weekStart) : addDays(cur, -7);
   ui.settleStart = target;
+  ui.summaryDayFilter = ''; /* v66: 이전 주 이동 시 요약 요일 필터 전체로 */
   ui.transferFilter = 'unpaid';
   ui.transferDayFilter = '';
   renderSettle();
@@ -9416,6 +9536,37 @@ function settleTransferDayChipsHtml(startKey) {
   html += '</div>';
   return html;
 }
+/* v66: 정산 → 요약 — 요일별 필터 칩 (#summaryDayChips · v51 송금 요일 칩과 같은 .tdchip 가로 타일 · 요약 서브 탭일 때만 #settleWeekBar)
+   전체(주간 총 건수) + 평일 5일(금·월·화·수·목) + 주말(토·일)은 그 날짜에 정산 건수(count>0) 또는 외상 수금·이동 기록이 있을 때만 자동 표시 · 공휴일 빨간 글씨 */
+function settleSummaryDayChipsHtml(startKey) {
+  var start = settleWeekStartOf(startKey || todayKey());
+  var days = settleTransferWeekDays(start);
+  var week = settleWeekTotals(start);
+  var dayMap = {};
+  week.days.forEach(function (d) { dayMap[d.day] = d; });
+  var dayF = ui.summaryDayFilter || '';
+  if (dayF && days.indexOf(dayF) < 0) { dayF = ''; ui.summaryDayFilter = ''; } /* 다른 주 날짜가 남아 있으면 전체로 */
+  var html = '<div class="transferdaychips summarydaychips" id="summaryDayChips" role="group" aria-label="요약 요일 필터">'
+    + '<button type="button" class="tdchip td-dayall" data-summary-day="" aria-pressed="' + (!dayF) + '" aria-label="' + esc('요일 전체 · 주간 합계 ' + week.count + '건') + '">전체 <span class="n">' + week.count + '</span></button>';
+  days.forEach(function (k, i) {
+    var isWeekend = (i === 1 || i === 2); /* 정산 주간: 0=금 · 1=토 · 2=일 · 3=월 · 4=화 · 5=수 · 6=목 */
+    var d = dayMap[k] || { count: 0, collected: 0, moved: 0 };
+    var cnt = d.count || 0;
+    var hasCredit = (d.collected || 0) > 0 || (d.moved || 0) > 0 || creditLogForDay(k).length > 0; /* v66: 외상 수금·이동 기록 */
+    if (isWeekend && cnt < 1 && !hasCredit) return; /* 주말 칩은 정산 건수 또는 외상 수금·이동 기록이 있을 때만 */
+    var hol = krHolidayName(k);
+    var p = String(k).split('-');
+    var wd = WD_LABEL[dayOfWeek(k)];
+    var alabel = fullDayLabel(k) + ' 정산 ' + cnt + '건' + (hol ? ' · 공휴일 ' + hol : '');
+    html += '<button type="button" class="tdchip' + (hol ? ' hol' : '') + '" data-summary-day="' + esc(k) + '" aria-pressed="' + (dayF === k) + '" aria-label="' + esc(alabel) + '">'
+      + '<span class="tdw">' + esc(wd) + '</span>'
+      + '<span class="tdd">' + parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + '</span>'
+      + '<span class="n">' + cnt + '</span>'
+      + '</button>';
+  });
+  html += '</div>';
+  return html;
+}
 function settleTransferHtml(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var days = settleTransferWeekDays(start);
@@ -9430,7 +9581,7 @@ function settleTransferHtml(startKey) {
   var prevStart = addDays(start, -7);
   var prev = settleTransferSummary(prevStart);
   var prevCr = settleCreditSummary(prevStart);
-  var html = '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>';
+  var html = lastPaidBarHtml() + '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>'; /* v66: 송금 탭 상단 마지막 입금 확인 메모 */
   if (prev.unpaid > 0 || prevCr.total > 0) {
     var prevRange = transferShortRangeText(prevStart);
     var prevPlain = '', prevHtml = '';
@@ -9989,8 +10140,11 @@ function settleCopyText(startKey) {
   return lines.join('\n');
 }
 function settleCopyReport() {
-  var txt = settleCopyText(ui.settleStart || settleWeekStartOf(todayKey()));
-  var okMsg = '주간 정산을 복사했어요 · 카톡에 붙여넣기하세요';
+  var start = ui.settleStart || settleWeekStartOf(todayKey());
+  var wkDays = settleTransferWeekDays(start);
+  var daySel = (ui.summaryDayFilter && wkDays.indexOf(ui.summaryDayFilter) >= 0) ? ui.summaryDayFilter : ''; /* v66: 요약에서 날짜를 고른 중이면 그 날 하루치 */
+  var txt = daySel ? settleDayCopyText(daySel) : settleCopyText(start);
+  var okMsg = daySel ? '일간 정산을 복사했어요 · 카톡에 붙여넣기하세요' : '주간 정산을 복사했어요 · 카톡에 붙여넣기하세요';
   var failMsg = '복사가 막혔어요 · 다시 눌러 주세요';
   try {
     if (typeof navigator !== 'undefined' && navigator && navigator.clipboard && navigator.clipboard.writeText) {
@@ -10002,22 +10156,54 @@ function settleCopyReport() {
   } catch (e) {}
   toast(legacyCopyText(txt) ? okMsg : failMsg);
 }
+/* v66: 정산 → 요약에서 고른 날짜 하루치 카톡 복사용 텍스트 (외부 공유용 — 미수로 표기) */
+function settleDayCopyText(dayKey) {
+  var d = settleDayTotals(dayKey);
+  var p = String(dayKey).split('-');
+  var wd = WD_LABEL[dayOfWeek(dayKey)];
+  var lab = parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + '(' + wd + ')';
+  var lines = [];
+  lines.push('[' + teamLabel(activeTeam()) + ' 일간 정산] ' + dayKey + '(' + wd + ')');
+  if (d.count === 0) {
+    lines.push('· ' + lab + ': 0건');
+  } else {
+    var pay = '현금 ' + settleCopyNum(d.cash) + ' / 카드 ' + settleCopyNum(d.card) + ' / 송금 ' + settleCopyNum(d.transfer);
+    if (d.credit > 0) pay += ' / 미수 ' + settleCopyNum(d.credit);
+    if (d.other > 0) pay += ' / 미분류 ' + settleCopyNum(d.other);
+    lines.push('· ' + lab + ': ' + d.count + '건 · ' + won(d.total) + ' (' + pay + ')');
+  }
+  var tpay = '현금 ' + settleCopyNum(d.cash) + ' / 카드 ' + settleCopyNum(d.card) + ' / 송금 ' + settleCopyNum(d.transfer);
+  if (d.credit > 0) tpay += ' / 미수 ' + settleCopyNum(d.credit);
+  if (d.other > 0) tpay += ' / 미분류 ' + settleCopyNum(d.other);
+  lines.push('총합계: ' + d.count + '건 · ' + won(d.total));
+  lines.push('(' + tpay + ')');
+  lines.push('미입력: ' + d.noPrice + '건');
+  return lines.join('\n');
+}
 function settleDaysHtml(t) {
   var tk = todayKey();
+  var dayF = ui.summaryDayFilter || '';
+  if (dayF && !t.days.some(function (x) { return x.day === dayF; })) { dayF = ''; ui.summaryDayFilter = ''; } /* v66: 다른 주 날짜면 전체로 */
   var html = '<div class="settledaylist">';
-  t.days.forEach(function (d) {
+  t.days.forEach(function (d, di) {
     var p = String(d.day).split('-');
     var wd = WD_LABEL[dayOfWeek(d.day)];
     var isToday = d.day === tk;
     var hol = krHolidayName(d.day); /* v45: 공휴일(빨간날) */
+    var sel = !!(dayF && d.day === dayF); /* v66: 요약에서 선택한 날짜 행 하이라이트 */
+    var isWeekend = (di === 1 || di === 2); /* 정산 주간: 0=금 · 1=토 · 2=일 · 3=월 · 4=화 · 5=수 · 6=목 */
+    var hasCreditRec = creditLogForDay(d.day).length > 0;
+    var weekendData = d.count > 0 || (d.moved || 0) > 0 || (d.collected || 0) > 0 || hasCreditRec;
+    if (isWeekend && !weekendData) return; /* v66: 0건 토·일 행 제거 — 데이터(정산 건수·외상 수금/이동)가 있는 주말만 표시 */
+    var zeroRow = d.count === 0 && !(d.moved > 0) && !((d.collected || 0) > 0);
     var dateHtml = '<span class="sdate' + (hol ? ' hol' : '') + '">' + esc(p[1] + '/' + p[2]) + ' <span class="swd">(' + wd + ')</span></span>' + (isToday ? '<span class="stoday">오늘</span>' : '') + (hol ? krHolidayBadgeHtml(d.day) : '');
-    var alabel = p[0] + '.' + p[1] + '.' + p[2] + ' (' + wd + ')' + (hol ? ' 공휴일 ' + hol : '') + ' ' + d.count + '건 · 합계 ' + won(d.total) + ' · 접수 탭으로 이동';
-    if (d.count === 0 && !(d.moved > 0)) { /* v62: 다른 날 수금돼 빠진 외상(moved)이 있으면 0건 줄이어도 칩을 보여 준다 */
-      html += '<button type="button" class="settlerow zero" data-settle-day="' + esc(d.day) + '" aria-label="' + esc(alabel) + '">'
+    var alabel = p[0] + '.' + p[1] + '.' + p[2] + ' (' + wd + ')' + (hol ? ' 공휴일 ' + hol : '') + ' ' + d.count + '건 · 합계 ' + won(d.total) + ' · ' + (sel ? '다시 누르면 주간 전체' : '이 날짜만 보기');
+    if (zeroRow) { /* v62: 다른 날 수금돼 빠진 외상(moved)이 있으면 0건 줄이어도 칩을 보여 준다 */
+      html += '<button type="button" class="settlerow zero' + (sel ? ' sel' : '') + '" data-settle-day="' + esc(d.day) + '" aria-pressed="' + sel + '" aria-label="' + esc(alabel) + '">'
         + '<span class="srowtop">' + dateHtml + '<span class="scnt">0건</span><span class="stot">—</span></span></button>';
       return;
     }
-    html += '<button type="button" class="settlerow" data-settle-day="' + esc(d.day) + '" aria-label="' + esc(alabel) + '">'
+    html += '<button type="button" class="settlerow' + (sel ? ' sel' : '') + '" data-settle-day="' + esc(d.day) + '" aria-pressed="' + sel + '" aria-label="' + esc(alabel) + '">'
       + '<span class="srowtop">' + dateHtml + '<span class="scnt">' + d.count + '건</span><span class="stot">' + (d.count ? won(d.total) : '—') + '</span></span>'
       + '<span class="spays">'
       + '<span class="spay paycash">현금 ' + won(d.cash) + '</span>'
@@ -10040,6 +10226,7 @@ function renderSettleWeekBar() { /* v51: #settleWeekBar 렌더 — 1줄 ‹ 이�
   var wb = $('settleWeekBar');
   if (!wb) return;
   var dayChips = (settleSubTabNorm(ui.settleSubTab) === 'transfer') ? settleTransferDayChipsHtml(start) : ''; /* v51: 송금 서브 탭일 때만 요일 칩 */
+  if (settleSubTabNorm(ui.settleSubTab) === 'summary') dayChips = settleSummaryDayChipsHtml(start); /* v66: 요약 서브 탭 요일 칩(송금 필터와 독립) */
   wb.innerHTML = '<div class="iweekbar settlenav">'
     + '<button type="button" class="pill iweeknav" id="settlePrev" data-settle-week="-1" aria-label="이전 주">‹ 이전 주</button>'
     + '<span class="iweeklab" id="settleWeekLabel">' + esc(settleWeekRangeText(start)) + '</span>'
@@ -10055,14 +10242,23 @@ function renderSettle() {
   var cur = (start === thisStart);
   renderSettleWeekBar(); /* v51: 주간 바 + 송금 서브 탭일 때만 ‹ 이전 주 / 다음 주 › 바로 아래 줄에 요일 칩(#transferDayChips) */
   var t = settleWeekTotals(start);
-  var audit = settleWeekAudit(start);
+  var weekDays = settleTransferWeekDays(start);
+  var dayF = ui.summaryDayFilter || '';
+  if (dayF && weekDays.indexOf(dayF) < 0) { dayF = ''; ui.summaryDayFilter = ''; } /* v66: 다른 주 날짜가 남아 있으면 전체로 */
+  var dSel = null;
+  if (dayF) { for (var di = 0; di < t.days.length; di++) { if (t.days[di].day === dayF) { dSel = t.days[di]; break; } } }
+  var v = dSel || t; /* v66: 합계 카드는 선택 날짜(settleDayTotals) 또는 주간 전체(settleWeekTotals) */
+  var audit = dayF ? settleDayAudit(dayF) : settleWeekAudit(start); /* v66: 날짜 선택 중이면 그 날짜 기준만 */
+  if (dayF) { audit.missingDay = dayF; audit.suspectDay = dayF; }
   var sum = $('settleSummary');
   if (sum) {
-    var chips = '<span class="settlechip paycash">현금 <b>' + won(t.cash) + '</b></span>'
-      + '<span class="settlechip paycard">카드 <b>' + won(t.card) + '</b></span>'
-      + '<span class="settlechip paytransfer">송금 <b>' + won(t.transfer) + '</b></span>';
-    if (t.credit > 0) chips += '<span class="settlechip paycredit" id="settleCreditChip">외상 <b>' + won(t.credit) + '</b></span>'; /* v62: 외상 건이 있을 때만 */
-    if (t.other > 0) chips += '<span class="settlechip pother">미분류 <b>' + won(t.other) + '</b></span>';
+    var chips = '<span class="settlechip paycash">현금 <b>' + won(v.cash) + '</b></span>'
+      + '<span class="settlechip paycard">카드 <b>' + won(v.card) + '</b></span>'
+      + '<span class="settlechip paytransfer">송금 <b>' + won(v.transfer) + '</b></span>';
+    if (v.credit > 0) chips += '<span class="settlechip paycredit" id="settleCreditChip">외상 <b>' + won(v.credit) + '</b></span>'; /* v62: 외상 건이 있을 때만 */
+    if (v.other > 0) chips += '<span class="settlechip pother">미분류 <b>' + won(v.other) + '</b></span>';
+    if (dayF && v.collected > 0) chips += '<span class="settlechip paycollected" id="settleCollectedChip">외상 수금 <b>' + won(v.collectedAmt) + '</b></span>'; /* v66: 그 날 받은 외상 수금 */
+    if (dayF && v.moved > 0) chips += '<span class="settlechip paymoved" id="settleMovedChip">수금일 정산 <b>' + v.moved + '건 · ' + won(v.movedAmt) + '</b></span>'; /* v66: 다른 날 수금돼 이 날 합계에서 빠진 외상 */
     var alerts = '';
     if (audit.missing > 0) {
       alerts += '<button type="button" class="settlealert missing" id="settleMissingChip" data-settle-goto="missing" data-goto-day="' + esc(audit.missingDay) + '" aria-label="미입력 ' + audit.missing + '건 · ' + esc(audit.missingDay) + ' 점검 목록 열기">미입력 <b>' + audit.missing + '건</b> ›</button>';
@@ -10072,13 +10268,24 @@ function renderSettle() {
     if (audit.suspect > 0) {
       alerts += '<button type="button" class="settlealert suspect" id="settleSuspectChip" data-settle-goto="suspect" data-goto-day="' + esc(audit.suspectDay) + '" aria-label="금액 확인 필요 ' + audit.suspect + '건 · ' + esc(audit.suspectDay) + ' 점검 목록 열기">금액 확인 필요 <b>' + audit.suspect + '건</b> ›</button>';
     }
-    sum.innerHTML = '<p class="settlelab" id="settleRangeLab">주간 정산 합계 · ' + esc(settleWeekRangeText(start)) + (cur ? ' · 이번 주' : '') + '</p>'
-      + '<div class="settletotalline"><p class="settletotal" id="settleTotalNum">' + commaNum(String(t.total)) + '<span class="u">원</span></p>'
-      + '<p class="settlecnt" id="settleCount">총 <b>' + t.count + '건</b></p></div>'
+    var rangeLabHtml;
+    if (dayF) {
+      var sp = dayF.split('-');
+      var dHol = krHolidayName(dayF);
+      rangeLabHtml = '일간 정산 합계 · <span class="sdayshort' + (dHol ? ' hol' : '') + '">' + parseInt(sp[1], 10) + '/' + parseInt(sp[2], 10) + ' (' + WD_LABEL[dayOfWeek(dayF)] + ')</span>'
+        + (dayF === todayKey() ? ' <span class="sdaytoday" id="settleDayToday">오늘</span>' : '')
+        + (dHol ? ' ' + krHolidayBadgeHtml(dayF, 'sdayholbadge') : ''); /* v66: 선택 날짜 제목 — 오늘 배지 · 공휴일 빨간 글씨 + 공휴일명 */
+    } else {
+      rangeLabHtml = '주간 정산 합계 · ' + esc(settleWeekRangeText(start)) + (cur ? ' · 이번 주' : '');
+    }
+    var copyAria = dayF ? '일간 정산 카톡 복사용 텍스트 복사' : '주간 정산 카톡 복사용 텍스트 복사';
+    sum.innerHTML = '<p class="settlelab" id="settleRangeLab">' + rangeLabHtml + '</p>'
+      + '<div class="settletotalline"><p class="settletotal" id="settleTotalNum">' + commaNum(String(v.total)) + '<span class="u">원</span></p>'
+      + '<p class="settlecnt" id="settleCount">총 <b>' + v.count + '건</b></p></div>'
       + '<div class="settlealerts" id="settleAlerts">' + alerts + '</div>'
       + '<div class="settlechips" id="settleChips">' + chips + '</div>'
-      + '<p class="settlenote" id="settleNote">가격 미입력 ' + t.noPrice + '건 · 미수거 ' + t.undone + '건' + (t.collected > 0 ? ' · 외상 수금 ' + t.collected + '건 · ' + won(t.collectedAmt) : '') + '</p>'
-      + '<div class="settleacts"><button type="button" class="pill settlecopybtn" id="settleCopyBtn" data-settle-copy="1" aria-label="주간 정산 카톡 복사용 텍스트 복사">정산 복사</button></div>';
+      + '<p class="settlenote" id="settleNote">가격 미입력 ' + v.noPrice + '건 · 미수거 ' + v.undone + '건' + (!dayF && v.collected > 0 ? ' · 외상 수금 ' + v.collected + '건 · ' + won(v.collectedAmt) : '') + '</p>'
+      + '<div class="settleacts"><button type="button" class="pill settlecopybtn" id="settleCopyBtn" data-settle-copy="1" aria-label="' + copyAria + '">정산 복사</button></div>';
   }
   var days = $('settleDays');
   if (days) {
@@ -10127,6 +10334,7 @@ function settleShiftWeek(dir) {
   if (!dir) ui.settleStart = settleWeekStartOf(todayKey());
   else ui.settleStart = addDays(ui.settleStart || settleWeekStartOf(todayKey()), dir * 7);
   ui.transferDayFilter = ''; /* v50: 주간 이동 시 요일 필터 전체로 초기화 */
+  ui.summaryDayFilter = ''; /* v66: 주간 이동 시 요약 요일 필터 전체로 초기화 */
   renderSettle();
 }
 function settleGotoIntake(dayKey) {
@@ -18779,14 +18987,39 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  /* v66: 정산 → 요약 — 요일별 필터 칩 · 금~목 일별 합계 행: 같은 날짜 다시 누르면 전체('') · 송금 필터와 독립 */
+  el = t.closest('[data-summary-day]');
+  if (el) {
+    var smv = el.getAttribute('data-summary-day') || '';
+    if (smv && !parseDayKey(smv)) smv = '';
+    if (smv && settleTransferWeekDays(ui.settleStart || todayKey()).indexOf(smv) < 0) smv = '';
+    ui.summaryDayFilter = (smv && ui.summaryDayFilter === smv) ? '' : smv;
+    renderSettle();
+    return;
+  }
+
   el = t.closest('[data-settle-copy]');
   if (el) { settleCopyReport(); return; }
+
+  /* v66: 송금 탭 상단 '마지막 입금 확인' 메모 — [저장]/[지우기] */
+  el = t.closest('[data-last-paid-save]');
+  if (el) { saveLastPaidMemo(); return; }
+
+  el = t.closest('[data-last-paid-clear]');
+  if (el) { clearLastPaidMemo(); return; }
 
   el = t.closest('[data-settle-week]');
   if (el) { settleShiftWeek(parseInt(el.getAttribute('data-settle-week'), 10) || 0); return; }
 
   el = t.closest('[data-settle-day]');
-  if (el) { settleGotoIntake(el.getAttribute('data-settle-day')); return; }
+  if (el) { /* v66: 날짜 행 탭 = 그 날짜 요약 필터 전환 (다시 탭하면 전체) */
+    var sday = el.getAttribute('data-settle-day') || '';
+    if (sday && !parseDayKey(sday)) sday = '';
+    if (sday && settleTransferWeekDays(ui.settleStart || todayKey()).indexOf(sday) < 0) sday = '';
+    ui.summaryDayFilter = (sday && ui.summaryDayFilter === sday) ? '' : sday;
+    renderSettle();
+    return;
+  }
 
   /* v34: 합산 정산 일별 표 — 행을 누르면 그날 편집으로 전환 */
   el = t.closest('[data-comb-day]');
@@ -19398,6 +19631,11 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && t && t.id === 'adminPwInput' && ui.sheetMode === 'adminlock') {
     if (e.preventDefault) e.preventDefault();
     adminSubmitPw();
+    return;
+  }
+  if (e.key === 'Enter' && t && t.id === 'lastPaidInput') {
+    if (e.preventDefault) e.preventDefault();
+    saveLastPaidMemo(); /* v66: Enter 로 마지막 입금 확인 메모 저장 */
     return;
   }
   if (e.key === 'Enter' && t && t.id === 'payerQuickInput') {
