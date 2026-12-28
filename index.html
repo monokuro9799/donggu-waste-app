@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v59">
+<meta name="app-version" content="v60">
+<!-- v60: 배출신고서 첫 장 점검결과 ○ 체크 — 미리보기 모달 차량번호·주행거리 카드 안 단일 체크 토글 '차량 점검 이상 없음 (첫 장 점검결과 ○ 표시)' (기본 미체크 · 터치 영역 48px+ · 360/390/412px·큰 글씨 줄바꿈 대응 · 임시저장/복원/공유·불러오기·자동 추출로 되돌리기에 REPORT.checkOk 저장·초기화 · draft { vehicle, rows, checkOk, savedAt } — 없으면 false 하위호환) · 문서 생성은 첫 장(pageIdx 0)이고 checkOk=true 일 때만 하단 점검표 6행 점검결과 칸에 ○ (가운데 정렬 paraShape 13 / paraPr 13 · 글자 크기는 원본 셀 그대로 charShape 0 / charPr 0 = 10pt) — .hwp(HWP5) 와 .hwpx 보조 경로 모두 · 2장부터는 빈칸 · checkOk=false 면 기존과 바이트 동일 · 추가 SQL 0건 · 서비스 워커 CACHE v60 -->
 <!-- v59: 한글(.hwp) 배출신고서 — 구버전 한글(2010 등)에서도 열리는 HWP5(.hwp) 내보내기 · 원본 .hwp 템플릿(15,872 bytes) 재조립(클라이언트 JS만 · 서버/API 0건 · CDN 0건 · 0원) · 내보내기 기본 버튼 한글(.hwp) 내보내기(application/x-hwp) + 보조 버튼 신형(.hwpx) · 파일명 팀 구분 대형폐기물_배출신고서_<범일|초량>_YYYY-MM-DD.hwp(.hwpx) · 저장된 신고서 목록 공유도 .hwp 기본 · 1장 10건/2장부터 쪽 나눔·점검 리터럴 1./합계 4칸 13pt 가운데 정렬/당일 주행거리 가운데 정렬 유지 · 서비스 워커 CACHE v59 -->
 <!-- v58: 최상단 공지 배너(자동 마키) + 관리자 공지 ON/OFF 토글 — ① 추가 SQL 0건: 공지(is_notice=true) body 맨 끝 ASCII 마커 [[TOPBANNER:1]] / [[TOPBANNER:1|배너 문구]] 로 ON/OFF·문구 저장(표시·수정 폼·상세에서는 마커를 떼어 본문에 절대 미노출 · is_notice=true 수정은 기존 board_posts RLS(board_is_admin) 그대로라 관리자만 조작 가능) · ② 최상단 배너는 #updateBanner 바로 아래 / <header class="head"> 바로 위(사용자 캡처의 파란 자리) — 딥블루→블루 그라디언트 슬림 한 줄 · 앞쪽 `📢 공지` 배지 · 오른쪽 × 닫기 · 문구는 textContent 로만 채워 XSS 0 · ③ 자동 마키: 실제 렌더 너비(#noticeBannerText getBoundingClientRect)와 컨테이너(#noticeBannerView clientWidth)를 재어 짧으면 고정, 넘치면 왼쪽으로 천천히 무한 마키(약 42px/s · 길이 비례 duration · 두 바퀴 사이 48px · hover/focus 시 일시정지 · prefers-reduced-motion:reduce 존중 · resize/ResizeObserver/큰 글씨 토글 때 재측정) · ④ 배너 본문 탭 → openBoard(id) 로 해당 공지 상세 바로 열기 · × → 그 공지 버전(`id|updated_at`)만 w.cfg.noticeBannerClosed.<uid> 에 기록해 숨김(새 공지·수정 시 자동 재표시 · 계정별 독립 · 클라우드/백업 제외 · 로그아웃·원격 와이프 시 boardResetState 가 숨김) · ⑤ 여러 공지에 켜져 있으면 updated_at(없으면 created_at) 최신 1건만 표시 · ⑥ 관리자 공지 작성/수정 폼: `공지사항으로 고정` 체크 시 `📢 상단 배너로 띄우기` 토글 + `배너 문구 (선택)` 한 줄 입력(비워 두면 제목 폴백, maxlength 100) · ⑦ 공지 상세(관리자): `배너 켜기` / `배너 끄기` 원탭 버튼(마커만 PATCH · 즉시 상단 배너 반영 + 토스트) · ⑧ 게시판 목록의 배너 공지에 `공지` 옆 작은 `상단` 배지 + 상세 헤더에도 표시 · ⑨ 로그인/포그라운드 복귀(boardRefreshBadge) 시 is_notice=eq.true 공지의 id,title,body,updated_at,created_at 만 가벼운 GET 1회 추가로 첫 화면부터 배너 표시
 <!-- v57: 실화면 점검 8건 일괄 수정 — ① 누락됐던 SVG symbol 3종(#glyph-check · #glyph-chevron-down · #glyph-plus) 추가로 완료 체크 ✓ · 태그/상태 ▾ · 직접 추가 + 아이콘 정상 표시 · ② 전체화면 실시간 지도(.fswrap.live)에서 © OpenStreetMap 문구 숨김(오프라인 지도는 그대로 표시) · ③ 411~439px(실기기 412dp 등)에서도 수거 카드 보조 버튼 5개(상태·지도·복사·메모·수정)가 한 줄(총 2줄)에 들어가도록 여백 축소 + 줄바꿈 방지 · 360~410px 기존 2줄 유지 · ④ 접수 탭 문자 카드의 중복 문의 0 제거(접수 N · [−] 문의 N [+]) + 버튼 줄 하단 정렬로 전화·문자 카드 높이 균형 · ⑤ 정산 → 합산 서브탭(다른 팀 화면)에서 상단 #readonlyBar 를 중립 안내(두 팀 공용 · 저장은 내 팀으로 동기화돼요)로 변경 — 요약·송금·신고서·수거·접수는 기존 보기 전용 경고 유지 · ⑥ 지도 아래 3줄 안내문 → 기본 한 줄 + [도움말 ?] 토글(펼침 상태 w.cfg.mapHintOpen 로 기억) · ⑦ 지도 밀집 핀 가독성 — 오프라인 SVG 는 relaxPositions 그대로, 카카오 실시간 지도(인라인·전체화면)는 화면에서 겹치는 핀을 결정적 나선형으로 최대 12px 소폭 펼침(선택 핀은 고정 · zIndex 100 · idle 때 재계산) + 15m 이내 근접 좌표 보정 헬퍼 · ⑧ 전체화면 지도 [수거 체크] 미체크 상태에 또렷한 테두리 + 빈 체크박스 아이콘(완료 시 초록 강조 유지) · 서비스 워커 CACHE v57 -->
@@ -1334,6 +1335,17 @@
   .rptmileacts{display:flex;justify-content:flex-end;margin-top:-4px;}
   .rptprevbtn{min-height:36px;padding:0 12px;font-size:12px;font-weight:800;white-space:nowrap;background:var(--card);}
   .rptprevbtn:active{transform:scale(.97);}
+  /* v60: 차량 점검 이상 없음 토글 — 첫 장 점검결과 ○ 표시 (터치 영역 48px · 큰 글씨 대응 · 줄바꿈 허용) */
+  .rptcheck{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border-radius:12px;background:var(--card);cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box;max-width:100%;}
+  .rptcheck.on{background:#E8F8EE;box-shadow:inset 0 0 0 1.5px #16A34A;}
+  .rptcheckinput{flex:0 0 auto;width:24px;height:24px;margin:0;accent-color:#16A34A;cursor:pointer;}
+  .rptchecktext{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;line-height:1.35;color:var(--text);word-break:keep-all;overflow-wrap:anywhere;}
+  html.large-text .rptcheck{min-height:54px;}
+  html.large-text .rptcheckinput{width:28px;height:28px;}
+  html.large-text .rptchecktext{font-size:15.5px;}
+  @media (prefers-color-scheme: dark){
+    .rptcheck.on{background:rgb(22 163 74 / .22);box-shadow:inset 0 0 0 1.5px #86EFAC;}
+  }
   .rptwarn{margin:0;padding:8px 10px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:12.5px;font-weight:700;line-height:1.4;}
   .rptwarn:empty{display:none;}
   /* v48: 배출신고서 미리보기 — 물건없음 자동 제외 건수 안내(0건이면 :empty 로 숨김) */
@@ -2301,7 +2313,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v59 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v60 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2409,7 +2421,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v59'; /* v59: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v60'; /* v60: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -9691,7 +9703,7 @@ var REPORT_FEE_MATCH = {
   '의자': ['의자', '']
 };
 var REPORT_FEE_NONE = { '블라인드': 1, '장난감': 1 };
-var REPORT = { day: null, vehicle: REPORT_VEHICLE_DEFAULT, prev: '', cur: '', rows: [], draftState: '', draftAt: '' };
+var REPORT = { day: null, vehicle: REPORT_VEHICLE_DEFAULT, prev: '', cur: '', rows: [], draftState: '', draftAt: '', checkOk: false }; /* v60: 차량 점검 이상 없음 → 첫 장 점검결과 6칸 ○ */
 var REPORT_B64_TABLE = null;
 var REPORT_TPL_CACHE = null;
 
@@ -9789,6 +9801,7 @@ function reportDraftLoad(dayKey) {
   return {
     vehicle: String(o.vehicle == null ? '' : o.vehicle).trim() || REPORT_VEHICLE_DEFAULT,
     rows: rows,
+    checkOk: !!o.checkOk, /* v60: 없으면 false — v59 이전 임시저장과 호환 */
     savedAt: String(o.savedAt || '')
   };
 }
@@ -9803,7 +9816,7 @@ function reportDraftSave(dayKey) {
     for (var kk in r) { if (Object.prototype.hasOwnProperty.call(r, kk)) x[kk] = r[kk]; }
     rows.push(x);
   });
-  sSet(K.reportDraft(dayKey), JSON.stringify({ vehicle: vehicle, rows: rows, savedAt: savedAt }));
+  sSet(K.reportDraft(dayKey), JSON.stringify({ vehicle: vehicle, rows: rows, checkOk: !!REPORT.checkOk, savedAt: savedAt })); /* v60: 점검 ○ 토글 상태도 함께 임시저장 */
   REPORT.vehicle = vehicle;
   reportRefreshDraftList(); /* v49: 저장된 신고서 목록 즉시 갱신 */
   return savedAt;
@@ -9837,7 +9850,7 @@ function reportDraftList() {
     var d = reportDraftLoad(day);
     if (!d) return;
     var t = reportTotalsOf(d.rows);
-    out.push({ day: day, count: d.rows.length, sum: t.sum, cash: t.cash, card: t.card, transfer: t.transfer, vehicle: d.vehicle, savedAt: d.savedAt, savedTime: reportDraftTimeText(d.savedAt), rows: d.rows });
+    out.push({ day: day, count: d.rows.length, sum: t.sum, cash: t.cash, card: t.card, transfer: t.transfer, vehicle: d.vehicle, checkOk: d.checkOk, savedAt: d.savedAt, savedTime: reportDraftTimeText(d.savedAt), rows: d.rows });
   });
   out.sort(function (a, b) { return a.day < b.day ? 1 : (a.day > b.day ? -1 : 0); });
   return out;
@@ -9854,7 +9867,7 @@ function reportDraftShare(dayKey, ext) {
   var kind = (ext === 'hwpx') ? 'hwpx' : 'hwp'; /* v59: 기본 한글(.hwp) · 보조 신형(.hwpx) */
   var doc, bytes;
   try {
-    doc = reportBuildDoc(dayKey, draft.rows, draft.vehicle, m.prev, m.cur);
+    doc = reportBuildDoc(dayKey, draft.rows, draft.vehicle, m.prev, m.cur, draft.checkOk); /* v60: 임시저장된 점검 ○ 상태 반영 */
     bytes = kind === 'hwpx' ? reportBuildHwpxBytes(doc) : reportBuildHwpBytes(doc);
   } catch (e) {
     toast('배출신고서를 만들지 못했어요: ' + (e && e.message ? e.message : e));
@@ -9911,11 +9924,13 @@ function reportApplyDay(day) {
     REPORT.rows = draft.rows;
     REPORT.draftState = 'loaded';
     REPORT.draftAt = draft.savedAt;
+    REPORT.checkOk = !!draft.checkOk; /* v60: 임시저장된 차량 점검 ○ 상태 복원 */
   } else {
     REPORT.vehicle = REPORT_VEHICLE_DEFAULT;
     REPORT.rows = reportRowsForDay(day);
     REPORT.draftState = '';
     REPORT.draftAt = '';
+    REPORT.checkOk = false;
   }
   var m = reportLoadMileage(day);
   REPORT.prev = m.prev; REPORT.cur = m.cur;
@@ -10195,7 +10210,7 @@ function reportWarnHtml() {
   if (!parts.length) return '';
   return '⚠ ' + parts.join(' · ') + ' — 맨 뒤로 보냈어요. 금액·비고를 채워 주세요.';
 }
-function reportBuildDoc(dayKey, rows, vehicle, prev, cur) {
+function reportBuildDoc(dayKey, rows, vehicle, prev, cur, checkOk) {
   var day = parseDayKey(dayKey) ? dayKey : todayKey();
   /* v42: 내보내기 문서에서도 계좌가 아닌 행은 성명을 빈칸으로 — REPORT.rows 원본은 건드리지 않는다 */
   var exportRows = (rows || []).map(function (r) {
@@ -10214,6 +10229,7 @@ function reportBuildDoc(dayKey, rows, vehicle, prev, cur) {
     day: day,
     vehicle: String(vehicle == null ? '' : vehicle).trim() || REPORT_VEHICLE_DEFAULT,
     prev: reportDigits(prev), cur: reportDigits(cur), dayMile: reportDayMileage(prev, cur),
+    checkOk: !!checkOk, /* v60: 첫 장 점검결과 ○ (2장부터는 빈칸) */
     pages: outPages, grand: reportTotalsOf(rows || [])
   };
 }
@@ -10482,6 +10498,11 @@ function reportFillTotals(tbl, page) {
 function reportFillChecklist(tbl) {
   return reportCellSet(tbl, 1, 0, '1. 브레이크·주차브레이크·조향장치 정상 작동', '1'); /* 2장부터 리터럴 "1." */
 }
+function reportFillCheckResults(tbl) {
+  /* v60: 첫 장 점검결과 6칸(행 1~6 · 열 1)에 ○ — 가운데 정렬(paraPr 13) · 글자 크기는 원본 셀 그대로(charPr 0 · 10pt) */
+  for (var r = 1; r <= 6; r++) tbl = reportCellSet(tbl, r, 1, '○', '13');
+  return tbl;
+}
 function reportRenumberIds(inner) {
   var pi = 0, ti = 0;
   inner = inner.replace(/<hp:p\b[^>]*>/g, function (tag) { return tag.replace(/\bid="\d+"/, 'id="' + (pi++) + '"'); });
@@ -10509,6 +10530,10 @@ function reportBuildSectionXml(doc) {
     if (pi > 0) {
       var t8 = reportFindTables(els[8]);
       if (t8.length >= 1) els[8] = reportReplaceTable(els[8], t8[0], reportFillChecklist(t8[0].xml));
+    } else if (doc.checkOk) {
+      /* v60: 차량 점검 이상 없음 → 첫 장 점검결과 ○ (2장부터는 빈칸 유지) */
+      var t8c = reportFindTables(els[8]);
+      if (t8c.length >= 1) els[8] = reportReplaceTable(els[8], t8c[0], reportFillCheckResults(t8c[0].xml));
     }
     for (var j = 0; j < els.length; j++) out.push(els[j]);
   }
@@ -10737,9 +10762,12 @@ function reportHwpFillBlocks(blocks, doc, pi) {
   var vals = [pg.totals['현금'] || 0, pg.totals['카드'] || 0, pg.totals['계좌이체'] || 0, pg.sum || 0];
   for (r = 0; r < 4; r++) reportHwpSetCellText(b7, t7, 2, r, vals[r] ? commaNum(String(vals[r])) : '0', 13, 11);
   /* block8: 2장부터 점검 1번 항목을 리터럴 "1." 문단(paraShape 1)으로 */
+  var b8 = blocks[8], t8 = reportHwpTables(b8)[0];
   if (pi > 0) {
-    var b8 = blocks[8], t8 = reportHwpTables(b8)[0];
     reportHwpSetCellText(b8, t8, 0, 1, '1. 브레이크·주차브레이크·조향장치 정상 작동', 1);
+  } else if (doc.checkOk) {
+    /* v60: 차량 점검 이상 없음 → 첫 장 점검결과 6칸(열 1 · 행 1~6) ○ — 가운데 정렬(paraShape 13) · 글자 크기는 원본 셀 그대로(charShape 0 · 10pt) · 2장부터는 빈칸 */
+    for (r = 1; r <= 6; r++) reportHwpSetCellText(b8, t8, 1, r, '○', 13);
   }
 }
 function reportHwpTplCfb() {
@@ -10988,13 +11016,13 @@ function reportExportFileName(dayKey, ext) {
   return '대형폐기물_배출신고서_' + reportTeamFileLabel() + '_' + dayKey + '.' + e;
 }
 function reportExportBytes(ext) {
-  var doc = reportBuildDoc(REPORT.day, REPORT.rows, REPORT.vehicle, REPORT.prev, REPORT.cur);
+  var doc = reportBuildDoc(REPORT.day, REPORT.rows, REPORT.vehicle, REPORT.prev, REPORT.cur, REPORT.checkOk);
   return (ext === 'hwpx') ? reportBuildHwpxBytes(doc) : reportBuildHwpBytes(doc);
 }
 function reportExportFromModal(ext) {
   if (!REPORT.day) { toast('날짜를 먼저 골라 주세요'); return false; }
   var kind = (ext === 'hwpx') ? 'hwpx' : 'hwp';
-  var doc = reportBuildDoc(REPORT.day, REPORT.rows, REPORT.vehicle, REPORT.prev, REPORT.cur);
+  var doc = reportBuildDoc(REPORT.day, REPORT.rows, REPORT.vehicle, REPORT.prev, REPORT.cur, REPORT.checkOk);
   var bytes;
   try { bytes = kind === 'hwpx' ? reportBuildHwpxBytes(doc) : reportBuildHwpBytes(doc); }
   catch (e) { toast('배출신고서를 만들지 못했어요: ' + (e && e.message ? e.message : e)); return false; }
@@ -11085,6 +11113,11 @@ function renderReportModal() {
     + '<div class="rptdiff"><span>당일 (㎞)</span><b id="rptDay">' + esc(reportDayMileageHtml()) + '</b></div>'
     + '</div>'
     + '<div class="rptmileacts"><button type="button" class="pill rptprevbtn" id="rptPrevBtn" data-sheet="reportprev" aria-label="전날 주행거리 불러오기">전날 불러오기</button></div>'
+    /* v60: 차량 점검 이상 없음 — 첫 장 점검결과 6칸에 ○ (기본 미체크 · 임시저장 값 복원) */
+    + '<label class="rptcheck' + (REPORT.checkOk ? ' on' : '') + '" id="rptCheckRow" for="rptCheckOk">'
+    + '<input type="checkbox" id="rptCheckOk" class="rptcheckinput" data-sheet="reportcheck" data-rpt-check="1"' + (REPORT.checkOk ? ' checked' : '') + ' aria-label="차량 점검 이상 없음 (첫 장 점검결과 ○ 표시)">'
+    + '<span class="rptchecktext">차량 점검 이상 없음 (첫 장 점검결과 ○ 표시)</span>'
+    + '</label>'
     + '<p class="rptmissnote" id="rptMissNote">' + esc(reportMissNoteText()) + '</p>' /* v48: 물건없음 N건 제외 (0건이면 빈칸 → 숨김) */
     + '<p class="rptwarn" id="rptWarn">' + esc(reportWarnHtml()) + '</p>'
     + '<div class="rptacts"><button type="button" class="pill" id="rptResetBtn" data-sheet="reportreset" aria-label="자동 추출 결과로 되돌리기">자동 추출로 되돌리기</button>'
@@ -11122,6 +11155,7 @@ function reportResetRows() {
   REPORT.draftState = ''; REPORT.draftAt = '';
   REPORT.vehicle = REPORT_VEHICLE_DEFAULT;
   REPORT.rows = reportRowsForDay(REPORT.day);
+  REPORT.checkOk = false; /* v60: 자동 추출로 되돌리면 점검 ○ 토글도 해제 */
   renderReportModal();
   toast('자동 추출 결과로 되돌렸어요');
 }
@@ -11204,6 +11238,14 @@ function onReportFieldChange(t) {
   } else if (f === 'amount') { onReportFieldInput(t); return; }
   else return;
   reportRefreshTotals();
+}
+
+/* v60: 차량 점검 이상 없음 토글 — REPORT.checkOk 에 저장하고 라벨 강조(on)를 맞춘다 */
+function onReportCheckToggle(el) {
+  if (!el) return;
+  REPORT.checkOk = !!el.checked;
+  var row = $('rptCheckRow');
+  if (row && row.classList) { if (REPORT.checkOk) row.classList.add('on'); else row.classList.remove('on'); }
 }
 
 function reportReleaseSheet() { var sh = $('sheet'); if (sh && sh.classList && sh.classList.remove) sh.classList.remove('reportsheet'); }
@@ -17924,6 +17966,7 @@ function initStandalone() {
 document.addEventListener('change', function (e) {
   var t = e.target; if (!t || !t.getAttribute) return;
   if (typeof reportIsReportInput === 'function' && reportIsReportInput(t)) { onReportFieldChange(t); return; }
+  if (t.id === 'rptCheckOk') { onReportCheckToggle(t); return; } /* v60: 차량 점검 이상 없음 토글 */
   if (t.id === 'importFile') { onImportFileChange(t); return; }
   if (t.id === 'boardIsNotice') {
     BOARD.form.notice = !!t.checked;
@@ -18516,6 +18559,7 @@ $('sheet').addEventListener('click', function (e) {
   if (act === 'reportdraft') { reportSaveDraftFromModal(); return; }
   if (act === 'reportexport') { reportExportFromModal(el.getAttribute('data-report-ext') || 'hwp'); return; }
   if (act === 'reportreset') { reportResetRows(); return; }
+  if (act === 'reportcheck') { onReportCheckToggle(el); return; } /* v60: 차량 점검 이상 없음 토글 */
   /* v36: 팀별 연차·조퇴 표시 시트 */
   if (act === 'tlkind') { teamLeavePickKind(el.getAttribute('data-kind')); return; }
   if (act === 'tlhalf') { teamLeaveSyncInputs(); ui.tlHalf = el.getAttribute('data-half') === '오후' ? '오후' : '오전'; renderTeamLeaveSheet(); return; }

@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v59) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v59", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v60) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v60", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -850,6 +850,14 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **검증** — rhwp v0.8.7 로 생성 파일을 열어 `info`(페이지/문단 수) · `export-tables` · `export-text` · `export-pdf` 렌더를 확인했습니다.
 - 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v59` 로 올라갑니다.
 
+## 5-51. 배출신고서 첫 장 점검결과 ○ 체크 (v60)
+
+- 배출신고서 미리보기 모달의 **차량번호·주행거리 카드 안**에 체크박스 한 개 **`차량 점검 이상 없음 (첫 장 점검결과 ○ 표시)`**(`#rptCheckOk`)를 추가했습니다. 기본값은 미체크이고, 터치 영역 48px 이상 · 큰 글씨 모드에서도 줄바꿈만 되고 넘치지 않습니다.
+- 체크하면 내보내는 문서의 **첫 장에만** 하단 차량 점검표 6개 행(1~6번)의 `점검결과` 칸에 **`○`** 가 가운데 정렬(`paraShape` 13 / `paraPr` 13)로 들어가고, 글자 크기는 원본 점검결과 셀 그대로(`charShape` 0 / `charPr` 0 · 10pt)입니다. **2장부터는 빈칸**이고, 체크하지 않으면 1장도 빈칸입니다(기존과 바이트 동일).
+- **`.hwp`(HWP5) 와 `.hwpx` 보조 경로 모두** 같은 규칙이고, 원본 셀 테두리·서식은 그대로 유지합니다.
+- 체크 상태(`REPORT.checkOk`)는 `임시저장`(`w.reportDraft.<날짜>` / 초량 `t2.reportDraft.<날짜>`)에 `checkOk` 로 함께 저장되고 다시 열거나 날짜를 옮기면 복원되며, 저장된 신고서 목록의 `공유` 와 모달 내보내기에도 반영됩니다. `자동 추출로 되돌리기` 는 체크도 해제합니다. `checkOk` 가 없는 v59 이전 임시저장본은 미체크(`false`)로 읽습니다.
+- 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v60` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -954,3 +962,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 47. **v57 실화면 점검 8건 일괄 수정** — 5-48번. ① 누락된 SVG symbol 3종(`#glyph-check` · `#glyph-chevron-down` · `#glyph-plus`) 추가로 완료 체크 ✓ · 태그/상태 ▾ · 직접 추가 + 아이콘 정상 표시 ② 전체화면 실시간 지도(`.fswrap.live`)에서 `© OpenStreetMap` 숨김 ③ 411~439px(실기기 412dp)에서도 수거 카드 보조 버튼 5개가 한 줄(총 2줄)에 들어가도록 여백 축소 + `white-space:nowrap` ④ 접수 탭 문자 카드 `문의 0` 중복 제거(접수 N / [−] 문의 N [+]) · 버튼 줄 하단 정렬로 전화·문자 카드 높이 균형 ⑤ 정산 → 합산 서브탭의 다른 팀 화면 상단 배너를 중립 안내(`두 팀 공용 · 저장은 내 팀으로 동기화돼요`)로 변경(요약·송금·신고서·수거·접수는 보기 전용 경고 유지) ⑥ 지도 아래 3줄 안내문 → 기본 한 줄 + `도움말 ?` 토글(`w.cfg.mapHintOpen`) ⑦ 카카오 실시간 지도 겹치는 핀 결정적 나선형 최대 14px 펼침(선택 핀 고정 · zIndex 100 · idle 재계산 · 15m 이내 근접 좌표 보정 헬퍼 · 오프라인 SVG 는 relaxPositions 그대로) ⑧ 전체화면 지도 `수거 체크` 미체크 상태에 또렷한 테두리 + 빈 체크박스 아이콘(완료 시 초록 강조 유지). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v56` → `v57`.
 48. **v58 최상단 공지 배너(자동 마키) · 관리자 ON/OFF 토글** — 5-49번. 공지(`is_notice=true`) `body` 끝 ASCII 마커 `[[TOPBANNER:1]]` / `[[TOPBANNER:1|배너 문구]]` 로 배너 ON/OFF·문구를 저장하고(추가 SQL 0건 · `board_posts` RLS 그대로 · 화면·폼·상세에 마커 미노출), 맨 위(`#updateBanner` 아래 · 헤더 위)에 슬림 배너를 띄웁니다. 문구가 짧으면 고정, 넘치면 왼쪽으로 천천히 흐르는 자동 마키(약 42px/s · 길이 비례 · hover/focus 일시정지 · reduced-motion 존중 · resize/ResizeObserver/큰 글씨 재측정) · 배너 탭 → 공지 상세 · `×` → 그 버전(`id|updated_at`)만 기기 로컬 `w.cfg.noticeBannerClosed.<uid>` 에 기록해 숨김(수정·새 공지면 자동 재표시 · 계정별 독립) · 여러 공지면 최신 1건. 관리자 작성/수정 폼 `📢 상단 배너로 띄우기` 토글 + `배너 문구 (선택)` 입력, 공지 상세 [배너 켜기/끄기] 원탭 버튼, 목록 `상단` 배지. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v57` → `v58`.
 49. **v59 한글(.hwp) 배출신고서 — 구버전 한글에서도 열리는 HWP5 내보내기** — 5-50번. 사무실 구버전 한글(2010 등)이 `.hwpx` 를 못 여는 문제를 원본 `.hwp` 양식(`hwp5 5.0.3.3`) 그대로의 HWP5 바이너리 내보내기로 해결했습니다. 원본 `.hwp` 템플릿(base64 내장)의 `FileHeader`·`DocInfo`·기타 스트림·CFB 디렉터리 트리를 재사용하고 `BodyText/Section0` 레코드만 클라이언트 JS 로 다시 조립(OLE2/CFB · raw deflate 저장 블록 · 외부 라이브러리 0건). 배출신고서 모달 하단 기본 버튼을 `한글(.hwp) 내보내기`(application/x-hwp)로 바꾸고 보조 버튼 `신형(.hwpx)` 를 남겼으며, 파일명에 팀 구분을 넣어 범일팀 `대형폐기물_배출신고서_범일_YYYY-MM-DD.hwp` · 초량팀 `대형폐기물_배출신고서_초량_YYYY-MM-DD.hwp` 로 저장/공유합니다(저장된 신고서 목록 `공유` 도 `.hwp` 기본). 1장 10건 · 2장 이상 쪽 나눔 · 점검 1번 리터럴 `1.` · 합계 4칸 13pt 가운데 정렬 · 당일 주행거리 가운데 정렬 규칙 유지. 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v58` → `v59`.
+50. **v60 배출신고서 첫 장 점검결과 ○ 체크** — 5-51번. 배출신고서 미리보기 모달의 차량번호·주행거리 카드 안에 단일 체크 토글 `차량 점검 이상 없음 (첫 장 점검결과 ○ 표시)`(기본 미체크 · 터치 영역 48px+ · 큰 글씨 대응)을 추가했습니다. 체크하면 내보내는 문서의 첫 장에만 하단 차량 점검표 점검결과 6칸에 `○`(가운데 정렬 · 원본 글자 크기 10pt)가 들어가고 2장부터는 빈칸이며, 체크하지 않으면 기존과 바이트 동일합니다. `.hwp`·`.hwpx` 동일 규칙. 체크 상태는 임시저장(`w.reportDraft.<날짜>` 의 `checkOk`)에 함께 저장·복원되고 저장된 신고서 목록 `공유`·모달 내보내기에 반영되며 `자동 추출로 되돌리기` 는 해제합니다(추가 SQL 0건). 서비스 워커 `CACHE_NAME` `donggu-waste-pickup-v59` → `v60`.
