@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v71">
+<meta name="app-version" content="v72">
+<!-- v72: 정산 → 합산 정산 — 실수로 잠근 날짜를 되돌리는 [🔓 잠금 해제] 버튼 추가 · 잠긴 화면 하단(③ 계좌에 있어야 할 돈 바로 아래)이 [🔓 잠금 해제](보조 · 연회색 테두리 버튼 · 높이 52px · 큰글씨 56px) + [✏️ 수정](기존 파란 강조) 가로 2칸 배치 · 누르면 공용 확인창 #confirmModal 재사용 `YYYY-MM-DD 합산 정산 잠금을 해제할까요?`([취소]/[잠금 해제] · 비위험 primary · Esc·바깥 탭·뒤로가기 = 취소 → 잠금 유지) · 본문 `입력값은 그대로 남고 미저장 상태로 돌아가요. 불러오기·가져오기·초기화를 다시 쓸 수 있어요.` · 확정하면 기존 팀 스코프 레코드 w.combDay.<날짜>/t2.combDay.<날짜> 에서 locked·savedAt 만 빼고 6칸 숫자는 1원도 안 바꾼 채 updatedAt 갱신(3-way 동기화·백업 자동 포함 · 추가 SQL 0건) → 즉시 미저장(열림) 화면(🔒 저장됨 배지 사라짐 · 입력칸 6개 활성 · 불러오기/가져오기/초기화·[💾 저장] 다시 표시 · 토스트 `잠금을 해제했어요 · 미저장 상태`) · 다른 날짜 이동·앱 재시작·동기화 후에도 해제 상태 유지 · 해제 후 불러오기·초기화·다시 [💾 저장] 재잠금 정상 · v71 [✏️ 수정] 2중 확인·[초기화] 확인창·계산 공식·다른 탭 그대로 · 기존 v58~v71 회귀 0 · CACHE v72 -->
 <!-- v71: 정산 → 합산 정산 — [💾 저장] 버튼(③ 계좌에 있어야 할 돈 바로 아래 · 높이 52px · 큰글씨 56px) · 저장하면 🔒 잠금(레코드 w.combDay.<날짜>/t2.combDay.<날짜> 에 locked:true · savedAt:KST ISO 를 함께 저장 → team_state 3-way 동기화·JSON 백업·일일 백업 자동 포함 · 추가 SQL 0건) · 잠긴 날짜는 입력칸 6개 disabled(선명한 숫자 유지 · 키보드 안 뜸) + 상단 `🔒 저장됨 (MM/DD HH:MM)` 배지 + [두 팀 값 불러오기]·[전날 총 가져오기]·[초기화] 숨김 + 하단 `[✏️ 수정]` 버튼만 · 다른 날짜 이동·앱 재시작·동기화 후에도 잠금 유지(기존 v70 이전 저장값은 잠그지 않고 열림 상태 유지 — [💾 저장]으로 잠금) · [✏️ 수정] → 1차 확인 모달 `YYYY-MM-DD 합산 정산을 수정하시겠습니까?`([취소]/[수정하기]) → 같은 화면에서 잠금 해제 + 주황 `✏️ 수정 중` 배지 + 수정 전 스냅샷 보관 · 하단 [취소](스토리지 무변경 · 원래 저장값 그대로 잠금)/[💾 저장] · 수정 중 [💾 저장] → 2차 확인 모달 `정말 이대로 저장하시겠습니까?` 전/후 비교 요약(예: 전날 총: 820,000 → 850,000 · askConfirm diff 확장 · [다시 확인]/[저장 확정]) → [저장 확정] 시 저장 + savedAt 갱신 + 다시 잠금 · 변경 항목 없으면 바로 다시 잠금 + 안내 토스트 · 미저장(열림) 상태의 입력·[두 팀 값 불러오기]·[전날 총 가져오기]는 기존처럼 즉시 임시 저장(수정 중에는 [💾 저장] 전까지 스토리지 무변경) · [초기화]는 확인창 `YYYY-MM-DD 합산 정산을 초기화할까요?`([취소]/[초기화] · danger) 뒤에만 지움 · 빈 값은 저장 안 함(안내 토스트) · 기존 계산 공식·이전 날짜 누적 참조·일별 표 그대로 · 기존 v58~v70 회귀 0 · CACHE v71 -->
 <!-- v70: ① 수거 카드 결제 배지 즉시 반영 — payBadgeKind(v) 로 payMethod(현금/카드/송금/외상 확정)를 payType 보다 우선 (수정 모달·금액 입력에서 송금으로 바꾸면 `송금 · 이름` 파란 배지 · 중복 `이름 · ○○` 제거 · `당일 전화 · 현금/카드` 제거 · 송금→현금/카드 로 바꾸면 파란 송금 배지 제거 · 외상은 외상 배지만 · PP 무상은 배지 없음 · payMethod 없으면 기존 payType 그대로) · 제니스·아파트 세대·검색의 payBadgeHtml payType 가드 제거 · intakeStats payMethod 우선 · ② 접수 추가·수정(#ia*·#ie*) · 제니스/아파트 세대 추가·수정(#zenith*·#ze*·#apt*·#aue*) 입력 순서 통일 — 주소(동·호수) → 버릴 물건 → 메모 → 일반/PP 태그 토글 → 결제 방식(직접 현금/카드 | 집에 없음 · 송금 가로 2칸) · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 · 전화 오전·오후 · 수거 날짜 · PP 선택 시 결제·이름·금액 숨김(무상) · 제니스/아파트 세대도 tag pp 저장·isPpView 연동(합계·신고서 제외) · ③ 수거 탭 [직접 추가](#btnAdd)가 접수 탭과 같은 접수 추가 창(openIntakeAdd('pickup')) — 기본 수거 날짜 = 현재 수거 탭 날짜(ui.day) · 저장 후 수거 목록·지도 핀·건수 즉시 갱신 · ④ 기존 v69 기능 회귀 0 · 추가 SQL 0건 · CACHE v70 -->
 <!-- v69: ① 정산 → 송금 미매칭 입금 메모 (sticky 접힘 바 · #unmatchedMemoBar · position:sticky;top:0 — 기본 접힘 1줄 `📝 미매칭 입금 메모 N건 ▾`(0건이면 `📝 미매칭 입금 메모 ▾`) · 펼치면 입력줄 [추가] + 목록 각 줄 [✓ 확인]/[× 삭제](확인된 건 취소선 + 맨 아래로) · 저장 키 w.unmatchedPayMemos / 초량 t2.unmatchedPayMemos JSON [{id,text,done,at}] · 외부 문서·정산 복사 영향 0 · 추가 SQL 0건) ② 마지막 입금 확인 메모(#lastPaidBar) 요일 칩별 정확 표시 (ui.transferDayFilter 날짜 === savedDay → 입력칸 name · nextBizDayKey(savedDay) → `이전 입금 확인: name` 강조 · 다른 날짜 → 빈칸(name 절대 미노출) · 전체('')는 오늘 기준 today/nextBiz 만 표시 · 저장 savedDay = 선택 날짜 또는 KST 오늘) ③ 배출신고서 [차량 문제 ▾] 점검항목 1~6번 개별 입력 (REPORT.checkIssues · 기본 접힘 · 입력 있으면 `차량 문제 N건 ▾` 강조 · reportDraft 저장·복원·공유 · .hwp/.hwpx: 정상 행 checkOk ○(모든 장) · 문제 행은 마지막 장에만 적은 글자 그대로(가운데 · 9pt charShape 2 / charPr 2 · HWP5 PARA_HEADER.nChars·PARA_TEXT·PARA_CHAR_SHAPE·PARA_LINE_SEG 갱신) · 앞 장 빈칸 · 1장이면 그 장이 마지막 · checkIssues 전부 비면 v68 바이트 동일) ④ 배출신고서 본표 `주소` 칸(열 0) 가운데 정렬 (paraShape 13 / paraPr 13 · .hwp/.hwpx 모든 장 · 다른 열 정렬 그대로) ⑤ 범일팀 전용 고정 아파트 BEOMIL_FIXED_APTS — 화요일 좌천서린(101~104동)·한성기린(101동), 목요일 삼정(101동)·한성기린·미라주(101·102·103·201·202동 · 103 뒤 줄바꿈) · 가상 고정 메타 fixed_<key>_<날짜> (w.aptMeta/w.aptList 미사용 · 세대 w.aptUnit/w.aptIds · 설정·삭제 불가) · 초량팀 미노출 · 화면 동 칩·헤더(dongBreakAfter) 줄바꿈 ⑥ 추가 SQL 0건 · 기존 v58~v68 회귀 0 · CACHE v69 -->
@@ -880,6 +881,8 @@
   .combmainbtn.combsavebtn{background:var(--key);color:var(--on-key);}
   .combmainbtn.combeditbtn{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1.5px #93C5FD;}
   .combmainbtn.combcancelbtn{flex:0 0 auto;padding:0 20px;background:var(--fill);color:var(--text);}
+  /* v72: [🔓 잠금 해제] — [✏️ 수정] 왼쪽의 보조 버튼(연회색 테두리 · 글자 줄바꿈 없음) · 360px·큰 글씨에서도 2칸 한 줄 */
+  .combmainbtn.combunlockbtn{background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--faint);padding:0 8px;white-space:nowrap;letter-spacing:-0.02em;}
   .combmainbtn:disabled{opacity:.55;}
   html.large-text .combmainbtn{min-height:56px;font-size:18px;}
   html.large-text .combstatebar{font-size:14.5px;}
@@ -2548,7 +2551,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v71 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v72 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2665,7 +2668,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v71'; /* v71: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v72'; /* v72: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -10291,11 +10294,12 @@ function combIsFridayDay(day) { return dayOfWeek(day) === 5; }
 function combPrevFieldLabel(day) { return combIsFridayDay(day) ? '전주 목요일 이월 미수' : '전날 총 (누적 기준)'; }
 function combPrevFieldSub(day) { return combIsFridayDay(day) ? '전주 목요일 현재 총 미수' : '직전 영업일 총 입금돼야 할 금액'; }
 function combPrevBtnLabel(day) { return combIsFridayDay(day) ? '전주 미수 가져오기' : '전날 총 가져오기'; }
-/* v71: 합산 정산 하단 버튼 — 미저장(열림) [💾 저장] · 수정 중 [취소]/[💾 저장] · 저장됨(잠금) [✏️ 수정]만 */
+/* v71: 합산 정산 하단 버튼 — 미저장(열림) [💾 저장] · 수정 중 [취소]/[💾 저장] · 저장됨(잠금) [🔓 잠금 해제]/[✏️ 수정] */
 function combFootHtml(day, state, canEdit) {
   var dis = canEdit ? '' : ' disabled';
   if (state === 'locked') {
-    return '<div class="combfoot" id="combFoot">'
+    return '<div class="combfoot" id="combFoot">' /* v72: [🔓 잠금 해제](보조) + [✏️ 수정](파란 강조) 가로 2칸 */
+      + '<button type="button" class="combmainbtn combunlockbtn" id="combUnlockBtn" data-comb-settle="unlock" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 잠금 해제') + '">🔓 잠금 해제</button>'
       + '<button type="button" class="combmainbtn combeditbtn" id="combEditBtn" data-comb-settle="edit" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 수정') + '">✏️ 수정</button>'
       + '</div>';
   }
@@ -10616,6 +10620,34 @@ function combCancelEdit(startKey) {
   combEditClear();
   renderSettleCombined();
   toast(fullDayLabel(day) + ' 수정을 취소했어요 · 원래 저장값 그대로 잠금');
+  return true;
+}
+/* v72: [🔓 잠금 해제] — 실수로 잠근 날짜를 값은 그대로 두고 미저장(열림) 상태로 완전히 되돌린다.
+   공용 확인창(#confirmModal · askConfirm) 1회 거침 · [취소]/Esc/바깥 탭/뒤로가기 = 아무 변화 없이 잠금 유지. */
+function combUnlockSettle(startKey) {
+  if (!combCanEdit()) { toast(combLockedMsg()); return false; }
+  var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
+  var day = combSelectedDay(start);
+  if (combDayState(day) !== 'locked') { renderSettleCombined(); return false; } /* 잠긴 화면(locked)에서만 · 수정 중(editing)·열림(open)은 해당 없음 */
+  askConfirm({
+    title: day + ' 합산 정산 잠금을 해제할까요?',
+    body: '입력값은 그대로 남고 미저장 상태로 돌아가요. 불러오기·가져오기·초기화를 다시 쓸 수 있어요.',
+    okLabel: '잠금 해제',
+    cancelLabel: '취소',
+    danger: false,
+    onOk: function () { combUnlockSettleNow(day); }
+  });
+  return true;
+}
+/* v72: 잠금 해제 확정 — 기존 팀 스코프 레코드에 6칸 숫자를 그대로 다시 저장하되 locked·savedAt 없이 updatedAt 만 갱신
+   (combDaySave 는 opt.locked !== true 면 locked/savedAt 을 쓰지 않는다 · 묘비 아님 · sync 예약 포함 · 추가 SQL 0건) */
+function combUnlockSettleNow(day) {
+  combEditClear();
+  var vals = combDayRead(day); /* 해제 직전 잠긴 레코드의 6칸 값 — 1원도 바꾸지 않는다 */
+  combDaySave(day, vals); /* locked·savedAt 없이 저장 + updatedAt 갱신 → 미저장(열림) 상태 */
+  if (COMB_NOTE.day === day) { COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; }
+  renderSettleCombined();
+  toast('잠금을 해제했어요 · 미저장 상태');
   return true;
 }
 function settleRangeCopyText(startKey) {
@@ -19880,6 +19912,7 @@ document.addEventListener('click', function (e) {
     else if (cact === 'save') combSaveSettle(ui.settleStart);
     else if (cact === 'edit') combStartEdit(ui.settleStart);
     else if (cact === 'canceledit') combCancelEdit(ui.settleStart);
+    else if (cact === 'unlock') combUnlockSettle(ui.settleStart); /* v72: [🔓 잠금 해제] */
     return;
   }
 
