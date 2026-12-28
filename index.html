@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v70">
+<meta name="app-version" content="v71">
+<!-- v71: 정산 → 합산 정산 — [💾 저장] 버튼(③ 계좌에 있어야 할 돈 바로 아래 · 높이 52px · 큰글씨 56px) · 저장하면 🔒 잠금(레코드 w.combDay.<날짜>/t2.combDay.<날짜> 에 locked:true · savedAt:KST ISO 를 함께 저장 → team_state 3-way 동기화·JSON 백업·일일 백업 자동 포함 · 추가 SQL 0건) · 잠긴 날짜는 입력칸 6개 disabled(선명한 숫자 유지 · 키보드 안 뜸) + 상단 `🔒 저장됨 (MM/DD HH:MM)` 배지 + [두 팀 값 불러오기]·[전날 총 가져오기]·[초기화] 숨김 + 하단 `[✏️ 수정]` 버튼만 · 다른 날짜 이동·앱 재시작·동기화 후에도 잠금 유지(기존 v70 이전 저장값은 잠그지 않고 열림 상태 유지 — [💾 저장]으로 잠금) · [✏️ 수정] → 1차 확인 모달 `YYYY-MM-DD 합산 정산을 수정하시겠습니까?`([취소]/[수정하기]) → 같은 화면에서 잠금 해제 + 주황 `✏️ 수정 중` 배지 + 수정 전 스냅샷 보관 · 하단 [취소](스토리지 무변경 · 원래 저장값 그대로 잠금)/[💾 저장] · 수정 중 [💾 저장] → 2차 확인 모달 `정말 이대로 저장하시겠습니까?` 전/후 비교 요약(예: 전날 총: 820,000 → 850,000 · askConfirm diff 확장 · [다시 확인]/[저장 확정]) → [저장 확정] 시 저장 + savedAt 갱신 + 다시 잠금 · 변경 항목 없으면 바로 다시 잠금 + 안내 토스트 · 미저장(열림) 상태의 입력·[두 팀 값 불러오기]·[전날 총 가져오기]는 기존처럼 즉시 임시 저장(수정 중에는 [💾 저장] 전까지 스토리지 무변경) · [초기화]는 확인창 `YYYY-MM-DD 합산 정산을 초기화할까요?`([취소]/[초기화] · danger) 뒤에만 지움 · 빈 값은 저장 안 함(안내 토스트) · 기존 계산 공식·이전 날짜 누적 참조·일별 표 그대로 · 기존 v58~v70 회귀 0 · CACHE v71 -->
 <!-- v70: ① 수거 카드 결제 배지 즉시 반영 — payBadgeKind(v) 로 payMethod(현금/카드/송금/외상 확정)를 payType 보다 우선 (수정 모달·금액 입력에서 송금으로 바꾸면 `송금 · 이름` 파란 배지 · 중복 `이름 · ○○` 제거 · `당일 전화 · 현금/카드` 제거 · 송금→현금/카드 로 바꾸면 파란 송금 배지 제거 · 외상은 외상 배지만 · PP 무상은 배지 없음 · payMethod 없으면 기존 payType 그대로) · 제니스·아파트 세대·검색의 payBadgeHtml payType 가드 제거 · intakeStats payMethod 우선 · ② 접수 추가·수정(#ia*·#ie*) · 제니스/아파트 세대 추가·수정(#zenith*·#ze*·#apt*·#aue*) 입력 순서 통일 — 주소(동·호수) → 버릴 물건 → 메모 → 일반/PP 태그 토글 → 결제 방식(직접 현금/카드 | 집에 없음 · 송금 가로 2칸) · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 · 전화 오전·오후 · 수거 날짜 · PP 선택 시 결제·이름·금액 숨김(무상) · 제니스/아파트 세대도 tag pp 저장·isPpView 연동(합계·신고서 제외) · ③ 수거 탭 [직접 추가](#btnAdd)가 접수 탭과 같은 접수 추가 창(openIntakeAdd('pickup')) — 기본 수거 날짜 = 현재 수거 탭 날짜(ui.day) · 저장 후 수거 목록·지도 핀·건수 즉시 갱신 · ④ 기존 v69 기능 회귀 0 · 추가 SQL 0건 · CACHE v70 -->
 <!-- v69: ① 정산 → 송금 미매칭 입금 메모 (sticky 접힘 바 · #unmatchedMemoBar · position:sticky;top:0 — 기본 접힘 1줄 `📝 미매칭 입금 메모 N건 ▾`(0건이면 `📝 미매칭 입금 메모 ▾`) · 펼치면 입력줄 [추가] + 목록 각 줄 [✓ 확인]/[× 삭제](확인된 건 취소선 + 맨 아래로) · 저장 키 w.unmatchedPayMemos / 초량 t2.unmatchedPayMemos JSON [{id,text,done,at}] · 외부 문서·정산 복사 영향 0 · 추가 SQL 0건) ② 마지막 입금 확인 메모(#lastPaidBar) 요일 칩별 정확 표시 (ui.transferDayFilter 날짜 === savedDay → 입력칸 name · nextBizDayKey(savedDay) → `이전 입금 확인: name` 강조 · 다른 날짜 → 빈칸(name 절대 미노출) · 전체('')는 오늘 기준 today/nextBiz 만 표시 · 저장 savedDay = 선택 날짜 또는 KST 오늘) ③ 배출신고서 [차량 문제 ▾] 점검항목 1~6번 개별 입력 (REPORT.checkIssues · 기본 접힘 · 입력 있으면 `차량 문제 N건 ▾` 강조 · reportDraft 저장·복원·공유 · .hwp/.hwpx: 정상 행 checkOk ○(모든 장) · 문제 행은 마지막 장에만 적은 글자 그대로(가운데 · 9pt charShape 2 / charPr 2 · HWP5 PARA_HEADER.nChars·PARA_TEXT·PARA_CHAR_SHAPE·PARA_LINE_SEG 갱신) · 앞 장 빈칸 · 1장이면 그 장이 마지막 · checkIssues 전부 비면 v68 바이트 동일) ④ 배출신고서 본표 `주소` 칸(열 0) 가운데 정렬 (paraShape 13 / paraPr 13 · .hwp/.hwpx 모든 장 · 다른 열 정렬 그대로) ⑤ 범일팀 전용 고정 아파트 BEOMIL_FIXED_APTS — 화요일 좌천서린(101~104동)·한성기린(101동), 목요일 삼정(101동)·한성기린·미라주(101·102·103·201·202동 · 103 뒤 줄바꿈) · 가상 고정 메타 fixed_<key>_<날짜> (w.aptMeta/w.aptList 미사용 · 세대 w.aptUnit/w.aptIds · 설정·삭제 불가) · 초량팀 미노출 · 화면 동 칩·헤더(dongBreakAfter) 줄바꿈 ⑥ 추가 SQL 0건 · 기존 v58~v68 회귀 0 · CACHE v69 -->
 <!-- v68: 정산 → 송금 정리 — ① 송금 탭에서 외상 완전 분리: 순수 계좌이체(transfer) 건만 표시(#settleTransfer · settleTransferHtml) · 주황 외상 요약 칩(#transferSumCredit) 제거 · 외상 행(data-credit-row/creditrow) 제거 · 이전 주 미입금 배너 외상 문구 제거(송금 미입금만) · 요일 칩(#transferDayChips) 건수·상태 필터(전체/미입금/입금 확인) 건수에서 외상 제외 · 하단 `※ 이 주간 외상 수금` 안내(#transferCreditCollectedNote) 제거 · settleGotoPrevUnpaid 토스트도 송금 미입금만 — 수거 탭 #unpaidCreditBar · 수거/접수/수정 모달 외상 배지·수금 버튼 · 정산 → 요약의 외상/외상 수금 칩과 일별 표 · 외부 문서 외상 0회 는 그대로 유지 ② 송금 건 카드 이름만 수정: 보조 버튼 줄(전화/문자/안내문자 옆)에 작은 `이름` 버튼(data-transfer-payer) + 입금자명 배지(.tpayer.tpayername) 자체도 탭 → 기존 #payerPop 재사용(openPayerPopEdit · 현재 payer 우선 없으면 note 미리 채움 · 저장 시 setPayerForKind/setItemPayer 경로 그대로 — 일반/추가/제니스/아파트·초량 t2.*·v.note 불변·결제/금액/상태/날짜 불변 · 빈칸 저장은 payer 삭제 · 즉시 renderSettle 재렌더 + 토스트 `입금자명 저장했어요` · v44 뒤로가기 {wasteOverlay:'payerpop'} 그대로) ③ 배출신고서 차량 점검 ○ — reportBuildHwpBytes/reportBuildHwpxBytes 모두 `pageIdx === 0 && doc.checkOk` → `!!doc.checkOk`: 체크 시 1장~마지막 장 모든 장 하단 점검표 점검결과 6칸에 가운데 정렬 ○(10pt) · 미체크 시 바이트 동일 · 미리보기 체크박스 안내 `차량 점검 이상 없음 (모든 장 점검결과 ○ 표시)` ④ 합산 정산 미수 누락 수정: settleDataDayKeysForCum → settleCumDayKeysForTeam(teamReadTeam) — 팀 프리픽스(w./t2.) 물리 키 직접 스캔 + 범일 BASE_DAYS(기본 노트) 날짜 포함 + addedItem/zenithItem/aptMeta/aptUnit/고정 아파트 + pay·price·payMethod·edit·tag·memo·done·status·transferPaid·creditPaid·priceAck·hide 등 항목별 키 id → 아이템 날짜 역추적 · combTeamUnpaidUpTo/combLoadFromTeams 미수는 순수 송금 미입금만(외상 제외) · 안내 `미수(그날까지 누적 · 미입금 송금만)` ⑤ 추가 SQL 0건 · 기존 v58~v67 회귀 0 · CACHE v68 -->
@@ -573,6 +574,17 @@
   .confirmfoot{display:flex;gap:8px;min-width:0;}
   .confirmfoot .sbtn{flex:1 1 0;min-width:0;min-height:46px;padding:0 10px;font-weight:800;}
   .confirmfoot .sbtn.danger{background:#FEF2F2;color:#B91C1C;box-shadow:inset 0 0 0 1px #FCA5A5;}
+  /* v71: 2차 확인 모달 — 전/후 비교 요약 */
+  .confirmdiff{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--fill);font-variant-numeric:tabular-nums;min-width:0;}
+  .confirmdiff .cdrow{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;min-width:0;}
+  .confirmdiff .cdname{font-size:12.5px;font-weight:800;line-height:1.35;color:var(--quiet);}
+  .confirmdiff .cdvals{display:inline-flex;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:5px;min-width:0;font-size:13.5px;font-weight:800;line-height:1.35;}
+  .confirmdiff .cdbefore{color:var(--quiet);text-decoration:line-through;}
+  .confirmdiff .cdarrow{color:var(--quiet);}
+  .confirmdiff .cdafter{color:#1D4ED8;}
+  @media (prefers-color-scheme: dark){
+    .confirmdiff .cdafter{color:#93C5FD;}
+  }
   .restorescope{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
   .restorescope .pill{min-height:42px;justify-content:center;font-weight:700;}
   .restorescope .pill[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
@@ -595,6 +607,8 @@
   .dailyempty{margin:0 0 4px;font-size:12px;color:var(--quiet);line-height:1.45;}
   html.large-text .confirmcard h2{font-size:19.5px;}
   html.large-text .confirmbody{font-size:16px;}
+  html.large-text .confirmdiff .cdname{font-size:14.5px;}
+  html.large-text .confirmdiff .cdvals{font-size:15.5px;}
   html.large-text .confirmwarn,html.large-text .importwarn{font-size:14.5px;}
   html.large-text .dailywhen{font-size:15.5px;}
   html.large-text .dailymeta,html.large-text .dailyempty,html.large-text .importsafe{font-size:14px;}
@@ -851,6 +865,28 @@
     .combdayrow.selected{background:rgb(37 99 235 / .22);box-shadow:inset 0 0 0 1.5px rgb(147 197 253 / .5);}
     .combdayrow .cdc-account,.combdayrow.selected .cdc-date{color:#93C5FD;}
     .combdayrow.hol.selected .cdc-date{color:#FCA5A5;}
+  }
+  /* v71: 합산 정산 저장 · 잠금 · 수정 — 상태 배지(🔒 저장됨 / ✏️ 수정 중) · 잠긴 입력칸 · 하단 [💾 저장]/[취소]/[✏️ 수정] */
+  .combstatebar{display:inline-flex;align-items:center;gap:5px;margin:6px 0 0;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;}
+  .combstatebar.locked{background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px var(--faint);}
+  .combstatebar.editing{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FDBA74;}
+  .combstatehint{margin:6px 0 0;font-size:11.5px;line-height:1.5;color:var(--quiet);}
+  .combrow.locked .combin{background:transparent;box-shadow:inset 0 0 0 1px var(--faint);opacity:1;color:var(--text);-webkit-text-fill-color:var(--text);}
+  .combrow.locked .comblab{opacity:.92;}
+  .combrow.locked .combunit{opacity:.8;}
+  .combfoot{display:flex;gap:8px;margin:10px 0 0;min-width:0;}
+  .combmainbtn{flex:1 1 0;min-width:0;min-height:52px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;border:0;border-radius:16px;font:inherit;font-size:16px;font-weight:800;line-height:1.2;cursor:pointer;transition:transform .12s ease-out;}
+  .combmainbtn:active{transform:scale(.98);}
+  .combmainbtn.combsavebtn{background:var(--key);color:var(--on-key);}
+  .combmainbtn.combeditbtn{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1.5px #93C5FD;}
+  .combmainbtn.combcancelbtn{flex:0 0 auto;padding:0 20px;background:var(--fill);color:var(--text);}
+  .combmainbtn:disabled{opacity:.55;}
+  html.large-text .combmainbtn{min-height:56px;font-size:18px;}
+  html.large-text .combstatebar{font-size:14.5px;}
+  html.large-text .combstatehint{font-size:13.5px;}
+  @media (prefers-color-scheme: dark){
+    .combstatebar.editing{background:rgb(217 119 6 / .22);color:#FDBA74;box-shadow:inset 0 0 0 1px rgb(253 186 116 / .5);}
+    .combmainbtn.combeditbtn{background:rgb(37 99 235 / .22);color:#93C5FD;box-shadow:inset 0 0 0 1.5px rgb(147 197 253 / .5);}
   }
   .iweekbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 10px;min-width:0;}
   .iweeklab{flex:1 1 auto;min-width:0;text-align:center;font-size:12.5px;font-weight:700;color:var(--text);line-height:1.35;}
@@ -2512,7 +2548,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v70 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v71 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -2629,7 +2665,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v70'; /* v70: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v71'; /* v71: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -10012,6 +10048,10 @@ var COMB_FIELD_IDS = { prev: 'combPrev', bt: 'combBeomilTransfer', ct: 'combChor
 var COMB_WEEKDAY_OFFSETS = [0, 3, 4, 5, 6]; /* 금 · 월 · 화 · 수 · 목 */
 var COMB_WEEKEND_OFFSETS = [1, 2];           /* 토 · 일 — 저장 기록이나 접수 데이터가 있을 때만 */
 var COMB_NOTE = { day: '', html: '', cls: '' };
+/* v71: 합산 정산 저장 잠금 · 수정 2중 확인 상태 (메모리 전용 — 저장 전 초안은 스토리지에 쓰지 않는다) */
+var COMB_EDIT_DAY = '';   /* [✏️ 수정] 1차 확인을 통과해 '수정 중'인 날짜 (YYYY-MM-DD · 없으면 '') */
+var COMB_EDIT_SNAP = null; /* 수정 전 저장값 스냅샷 (6칸) — 2차 확인 전/후 비교 · 취소 복원 기준 */
+var COMB_EDIT_DRAFT = null; /* 수정 중 화면에 보이는 값 (저장 전까지 스토리지 무변경) */
 
 function combSettleKey(weekStart) { return COMB_SETTLE_PREFIX + weekStart; } /* v33 주별 키 형식 — 읽거나 지우지 않는다 */
 function combDayKey(dayKey) { return COMB_DAY_PREFIX + dayKey; }
@@ -10053,11 +10093,11 @@ function combDayRecord(dayKey) {
     var o = parseJSON(rawGet(combDaySyncKey(t, dayKey)));
     if (!o) continue;
     var at = combDayUpdatedAtOf(o);
-    if (!best || at > best.at) best = { src: t, at: at, vals: combDayNormFields(o) };
+    if (!best || at > best.at) best = { src: t, at: at, vals: combDayNormFields(o), locked: o.locked === true, savedAt: (typeof o.savedAt === 'string' ? o.savedAt : '') }; /* v71: 잠금·저장 시각은 최신 레코드를 따라간다 */
   }
   if (!best) {
     var lo = parseJSON(rawGet(combDayKey(dayKey)));
-    if (lo) best = { src: 'legacy', at: 0, vals: combDayNormFields(lo) };
+    if (lo) best = { src: 'legacy', at: 0, vals: combDayNormFields(lo), locked: false, savedAt: '' }; /* v71: v70 이전 저장값은 잠그지 않는다 */
   }
   return best;
 }
@@ -10069,10 +10109,32 @@ function combDayRead(dayKey) {
   var r = combDayRecord(dayKey);
   return r ? r.vals : combDayNormFields(null);
 }
+/* v71: 🔒 잠금 상태 — [💾 저장]으로 locked:true 로 저장된 날짜만 잠근다(기존 저장값은 열림 상태 유지 · [💾 저장]으로 잠글 수 있음). */
+function combDayLocked(dayKey) {
+  var r = combDayRecord(dayKey);
+  return !!(r && r.locked === true);
+}
+function combDaySavedAt(dayKey) {
+  var r = combDayRecord(dayKey);
+  return (r && r.locked === true && r.savedAt) ? String(r.savedAt) : '';
+}
+function combDayLockedToast() { return '잠긴 합산 정산이에요 · 바꾸려면 [✏️ 수정]을 눌러 주세요'; }
+/* v71: 화면 상태 — 'locked'(저장됨 · 읽기 전용) | 'editing'(수정 중 · 저장 전) | 'open'(미저장) */
+function combEditClear() { COMB_EDIT_DAY = ''; COMB_EDIT_SNAP = null; COMB_EDIT_DRAFT = null; }
+function combDayState(dayKey) {
+  if (COMB_EDIT_DAY && COMB_EDIT_DAY !== dayKey) combEditClear(); /* 다른 날짜로 옮기면 수정 중 초안은 버리고 잠금 유지 */
+  if (COMB_EDIT_DAY && COMB_EDIT_DAY === dayKey) return 'editing';
+  return combDayLocked(dayKey) ? 'locked' : 'open';
+}
+function combFormVals(dayKey, state) {
+  if (state === 'editing' && COMB_EDIT_DRAFT) return combDayNormFields(COMB_EDIT_DRAFT);
+  return combDayRead(dayKey);
+}
 /* v56: 팀 스코프 키에 { prev, bt, ct, bu, cu, pr, updatedAt } 로 저장 → team_state 동기화 · JSON 백업 · 일일 자동 백업에 자동 포함.
    비우기 · 초기화도 빈 값 + 새 updatedAt 기록(묘비)으로 남겨 다른 팀 · 다른 폰의 옛 기록이 되살아나지 않게 한다.
    옛 combSettle.day.<날짜> 키는 v55 호환 로컬 미러로 같이 쓰고(값이 있으면), 비우면 지운다. */
-function combDaySave(dayKey, vals) {
+function combDaySave(dayKey, vals, opt) {
+  opt = opt || {};
   var o = combDayNormFields(vals);
   var any = combDayAnyField(o);
   var prev = combDayRecord(dayKey);
@@ -10081,6 +10143,8 @@ function combDaySave(dayKey, vals) {
   var rec = {};
   COMB_FIELDS.forEach(function (f) { rec[f] = o[f]; });
   rec.updatedAt = at;
+  /* v71: [💾 저장] → locked:true · savedAt(KST ISO) 를 기존 팀 스코프 레코드에 함께 저장(동기화·백업 자동 포함 · 추가 SQL 0건) */
+  if (opt.locked === true) { rec.locked = true; rec.savedAt = opt.savedAt || kstIsoNow(); }
   var pk = combDaySyncKey(combDayWriteTeam(), dayKey);
   rawSet(pk, JSON.stringify(rec));
   if (typeof noteLocalWrite === 'function') noteLocalWrite(pk); /* v56: 내 팀 team_state 행으로 동기화 예약 */
@@ -10214,9 +10278,9 @@ function combSettleDomVals() {
   });
   return out;
 }
-function combSettleRowHtml(field, label, sub, val, dis) {
+function combSettleRowHtml(field, label, sub, val, dis, locked) {
   var id = COMB_FIELD_IDS[field];
-  return '<label class="combrow" for="' + id + '">'
+  return '<label class="combrow' + (locked ? ' locked' : '') + '" for="' + id + '">'
     + '<span class="combsign" aria-hidden="true">+</span>'
     + '<span class="comblab">' + esc(label) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>'
     + '<span class="combinwrap"><input id="' + id + '" class="combin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" enterkeyhint="done" data-comb-field="' + field + '" value="' + esc(moneyComma(val)) + '" placeholder="0" aria-label="' + esc(label + ' (원)') + '"' + dis + '><span class="combunit">원</span></span>'
@@ -10227,13 +10291,45 @@ function combIsFridayDay(day) { return dayOfWeek(day) === 5; }
 function combPrevFieldLabel(day) { return combIsFridayDay(day) ? '전주 목요일 이월 미수' : '전날 총 (누적 기준)'; }
 function combPrevFieldSub(day) { return combIsFridayDay(day) ? '전주 목요일 현재 총 미수' : '직전 영업일 총 입금돼야 할 금액'; }
 function combPrevBtnLabel(day) { return combIsFridayDay(day) ? '전주 미수 가져오기' : '전날 총 가져오기'; }
+/* v71: 합산 정산 하단 버튼 — 미저장(열림) [💾 저장] · 수정 중 [취소]/[💾 저장] · 저장됨(잠금) [✏️ 수정]만 */
+function combFootHtml(day, state, canEdit) {
+  var dis = canEdit ? '' : ' disabled';
+  if (state === 'locked') {
+    return '<div class="combfoot" id="combFoot">'
+      + '<button type="button" class="combmainbtn combeditbtn" id="combEditBtn" data-comb-settle="edit" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 수정') + '">✏️ 수정</button>'
+      + '</div>';
+  }
+  if (state === 'editing') {
+    return '<div class="combfoot" id="combFoot">'
+      + '<button type="button" class="combmainbtn combcancelbtn" id="combEditCancelBtn" data-comb-settle="canceledit" aria-label="' + esc(fullDayLabel(day) + ' 수정 취소 · 원래 저장값 그대로 다시 잠금') + '"' + dis + '>취소</button>'
+      + '<button type="button" class="combmainbtn combsavebtn" id="combSaveBtn" data-comb-settle="save" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 수정 저장') + '"' + dis + '>💾 저장</button>'
+      + '</div>';
+  }
+  return '<div class="combfoot" id="combFoot">'
+    + '<button type="button" class="combmainbtn combsavebtn" id="combSaveBtn" data-comb-settle="save" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 저장하고 잠그기') + '"' + dis + '>💾 저장</button>'
+    + '</div>';
+}
+function combFieldShortLabel(f, day) { /* v71: 2차 확인 전/후 비교 요약 라벨 */
+  if (f === 'prev') return combIsFridayDay(day) ? '전주 목요일 이월 미수' : '전날 총';
+  if (f === 'bt') return '범일팀 송금액';
+  if (f === 'ct') return '초량팀 송금액';
+  if (f === 'bu') return '범일팀 미수';
+  if (f === 'cu') return '초량팀 미수';
+  if (f === 'pr') return '이월 미수 중 미회수분';
+  return f;
+}
 function combSettleHtml(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var day = combSelectedDay(start);
-  var vals = combDayRead(day);
+  var state = combDayState(day); /* v71: locked | editing | open */
+  var lockedView = (state === 'locked');
+  var editing = (state === 'editing');
+  var vals = combFormVals(day, state);
   var c = combSettleCalc(vals);
-  var editable = combCanEdit();
+  var canEdit = combCanEdit();
+  var editable = canEdit && !lockedView;
   var dis = editable ? '' : ' disabled';
+  var rowDis = lockedView ? ' disabled' : dis; /* lockedView: 입력칸 disabled · 숫자는 선명하게 유지(터치해도 키보드 안 뜸) */
   var prevFieldLabel = combPrevFieldLabel(day);
   var prevBtnLabel = combPrevBtnLabel(day);
   /* v37: 왼쪽 = 일별 한눈에 표(#combLeft) / 오른쪽 = 선택 날짜 입력·영수증(#combRight) — 폰에서는 세로 1단 그대로 */
@@ -10244,25 +10340,35 @@ function combSettleHtml(startKey) {
     + '<p class="combdayhint" id="combDayHint">행을 누르면 그날 입력으로 바뀌어요 · <b' + (krHolidayName(day) ? ' class="hol"' : '') + '>' + esc(fullDayLabel(day)) + '</b> 선택됨</p>'
     + '</div>'
     + '<div class="combright" id="combRight">'
-    + '<h3 class="combdaylabel' + (krHolidayName(day) ? ' hol' : '') + '" id="combDayLabel">' + esc(fullDayLabel(day)) + (krHolidayName(day) ? ' ' + krHolidayBadgeHtml(day) : '') + ' 합산 정산</h3>'
-    + '<div class="combacts">'
-    + '<button type="button" class="pill combloadbtn" id="combLoadBtn" data-comb-settle="load" aria-label="' + esc(fullDayLabel(day) + ' 두 팀 송금액·미수 불러오기') + '"' + dis + '>두 팀 값 불러오기</button>'
-    + '<button type="button" class="pill combprevbtn" id="combPrevBtn" data-comb-settle="prev" aria-label="' + esc(fullDayLabel(day) + ' ' + prevBtnLabel) + '"' + dis + '>' + esc(prevBtnLabel) + '</button>'
-    + '<button type="button" class="pill combresetbtn" id="combResetBtn" data-comb-settle="reset" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 입력 초기화') + '"' + dis + '>초기화</button>'
-    + '</div>'
-    + '<p class="combhint" id="combHint">두 팀 값 불러오기 = 송금액은 선택한 그날 하루치, 미수는 선택한 날 포함 그 이전 전체 미입금(누적)으로 채워요. 자동 덮어쓰기 없음 · 칸은 직접 고쳐도 돼요 · PP(무상) 제외</p>';
-  if (!editable) html += '<p class="combhint combsettlelock" id="combLockHint">' + esc(combLockedMsg()) + '</p>';
+    + '<h3 class="combdaylabel' + (krHolidayName(day) ? ' hol' : '') + '" id="combDayLabel">' + esc(fullDayLabel(day)) + (krHolidayName(day) ? ' ' + krHolidayBadgeHtml(day) : '') + ' 합산 정산</h3>';
+  /* v71: 상태 배지 — 저장됨(잠금) 🔒 저장됨 (MM/DD HH:MM) / 수정 중 ✏️ 수정 중 */
+  if (lockedView) {
+    var savedAtIso = combDaySavedAt(day);
+    html += '<p class="combstatebar locked" id="combLockBadge" role="status">🔒 저장됨' + (savedAtIso ? ' (' + esc(fmtShortDateTime(savedAtIso)) + ')' : '') + '</p>';
+  } else if (editing) {
+    html += '<p class="combstatebar editing" id="combEditBadge" role="status">✏️ 수정 중</p>'
+      + '<p class="combstatehint" id="combEditHint">바꾼 값은 [💾 저장]을 눌러야 저장돼요 · [취소]하면 원래 저장값 그대로 다시 잠겨요</p>';
+  }
+  if (!lockedView) {
+    html += '<div class="combacts">'
+      + '<button type="button" class="pill combloadbtn" id="combLoadBtn" data-comb-settle="load" aria-label="' + esc(fullDayLabel(day) + ' 두 팀 송금액·미수 불러오기') + '"' + dis + '>두 팀 값 불러오기</button>'
+      + '<button type="button" class="pill combprevbtn" id="combPrevBtn" data-comb-settle="prev" aria-label="' + esc(fullDayLabel(day) + ' ' + prevBtnLabel) + '"' + dis + '>' + esc(prevBtnLabel) + '</button>'
+      + '<button type="button" class="pill combresetbtn" id="combResetBtn" data-comb-settle="reset" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 입력 초기화') + '"' + dis + '>초기화</button>'
+      + '</div>'
+      + '<p class="combhint" id="combHint">두 팀 값 불러오기 = 송금액은 선택한 그날 하루치, 미수는 선택한 날 포함 그 이전 전체 미입금(누적)으로 채워요. 자동 덮어쓰기 없음 · 칸은 직접 고쳐도 돼요 · PP(무상) 제외</p>';
+  }
+  if (!canEdit) html += '<p class="combhint combsettlelock" id="combLockHint">' + esc(combLockedMsg()) + '</p>';
   html += '<div class="combreceipt" id="combReceipt">'
     + '<div class="combsec" id="combSecDeposit"><p class="combsectitle">① 입금돼야 할 금액</p>'
-    + combSettleRowHtml('prev', prevFieldLabel, combPrevFieldSub(day), vals.prev, dis)
-    + combSettleRowHtml('bt', '범일팀 송금액', '그날 송금 건 금액 (하루치)', vals.bt, dis)
-    + combSettleRowHtml('ct', '초량팀 송금액', '그날 송금 건 금액 (하루치)', vals.ct, dis)
+    + combSettleRowHtml('prev', prevFieldLabel, combPrevFieldSub(day), vals.prev, rowDis, lockedView)
+    + combSettleRowHtml('bt', '범일팀 송금액', '그날 송금 건 금액 (하루치)', vals.bt, rowDis, lockedView)
+    + combSettleRowHtml('ct', '초량팀 송금액', '그날 송금 건 금액 (하루치)', vals.ct, rowDis, lockedView)
     + '<div class="combresult"><span class="combreslab">총 입금돼야 할 금액</span><span class="combresval" id="combTotalDeposit">' + comboMoneyHtml(c.deposit) + '</span></div>'
     + '<p class="combeq" id="combDepositEq">' + comboDepositEqHtml(c) + '</p></div>'
     + '<div class="combsec" id="combSecUnpaid"><p class="combsectitle">② 현재 총 미수</p>'
-    + combSettleRowHtml('bu', '범일팀 미수', '그날까지 아직 안 들어온 전체 금액', vals.bu, dis)
-    + combSettleRowHtml('cu', '초량팀 미수', '그날까지 아직 안 들어온 전체 금액', vals.cu, dis)
-    + combSettleRowHtml('pr', '이월 미수 중 미회수분', '위 미수에 안 잡힌 수동 이월분만', vals.pr, dis)
+    + combSettleRowHtml('bu', '범일팀 미수', '그날까지 아직 안 들어온 전체 금액', vals.bu, rowDis, lockedView)
+    + combSettleRowHtml('cu', '초량팀 미수', '그날까지 아직 안 들어온 전체 금액', vals.cu, rowDis, lockedView)
+    + combSettleRowHtml('pr', '이월 미수 중 미회수분', '위 미수에 안 잡힌 수동 이월분만', vals.pr, rowDis, lockedView)
     + '<div class="combresult"><span class="combreslab">현재 총 미수</span><span class="combresval" id="combTotalUnpaid">' + comboUnpaidHtml(c.unpaid) + '</span></div>'
     + '<p class="combeq" id="combUnpaidEq">' + comboUnpaidEqHtml(c) + '</p></div>'
     + '<div class="combsec combfinal" id="combSecAccount"><p class="combsectitle">③ 계좌에 있어야 할 돈</p>'
@@ -10271,6 +10377,7 @@ function combSettleHtml(startKey) {
     + '</div>';
   var noteOn = (COMB_NOTE.day === day && COMB_NOTE.html);
   html += '<p class="combnote' + (noteOn && COMB_NOTE.cls === 'warn' ? ' warn' : '') + '" id="combLoadNote">' + (noteOn ? COMB_NOTE.html : '') + '</p>';
+  html += combFootHtml(day, state, canEdit); /* v71: ③ 계좌에 있어야 할 돈 바로 아래 — [💾 저장]/[취소]/[✏️ 수정] */
   html += '</div></div>'; /* v37: .combright 닫기 · .combcols 닫기 */
   return html;
 }
@@ -10328,9 +10435,12 @@ function onCombSettleInput(t) {
   if (!combCanEdit()) { toast(combLockedMsg()); return; }
   var start = ui.settleStart || settleWeekStartOf(todayKey());
   var day = combSelectedDay(start);
+  var state = combDayState(day);
+  if (state === 'locked') { toast(combDayLockedToast()); return; } /* v71: 잠긴 날짜는 입력 차단 */
   var vals = combSettleDomVals();
   vals[f] = clean;
-  combDaySave(day, vals);
+  if (state === 'editing') COMB_EDIT_DRAFT = combDayNormFields(vals); /* v71: 수정 중에는 [💾 저장] 전까지 저장하지 않는다 */
+  else combDaySave(day, vals); /* 미저장(열림) 상태는 기존처럼 입력 즉시 임시 저장 */
   if (COMB_NOTE.day === day) {
     COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = '';
     var n0 = $('combLoadNote'); if (n0) { n0.innerHTML = ''; n0.className = 'combnote'; }
@@ -10342,16 +10452,19 @@ function combLoadFromTeams(startKey) {
   if (!combCanEdit()) { toast(combLockedMsg()); return null; }
   var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
   var day = combSelectedDay(start);
+  var state = combDayState(day);
+  if (state === 'locked') { toast(combDayLockedToast()); return null; } /* v71: 잠긴 날짜는 [✏️ 수정] 후에만 */
   var hasB = combTeamHasLocal('beomil');
   var hasC = combTeamHasLocal('choryang');
   var b = combTeamDaySummary('beomil', day); /* v56: 송금액 = 선택한 그날 하루치(day === selectedDay) */
   var c = combTeamDaySummary('choryang', day);
   var bu = combTeamUnpaidUpTo('beomil', day); /* v56: 미수 = 선택한 날 포함 그 이전 전체 미입금(day <= selectedDay) 누적 */
   var cu = combTeamUnpaidUpTo('choryang', day);
-  var vals = combDayRead(day); /* 전날(전주) 이월 미수 · 미회수분은 그대로 두고 범일팀·초량팀 송금액(그날)·미수(그날까지 누적)만 채운다 */
+  var vals = combFormVals(day, state); /* 전날(전주) 이월 미수 · 미회수분은 그대로 두고 범일팀·초량팀 송금액(그날)·미수(그날까지 누적)만 채운다 */
   if (hasB) { vals.bt = String(b.totalAmt); vals.bu = String(bu.unpaidAmt); } /* v68: 미수(누적)는 순수 송금 미입금만(외상 제외) · 송금액은 계좌이체만 */
   if (hasC) { vals.ct = String(c.totalAmt); vals.cu = String(cu.unpaidAmt); }
-  combDaySave(day, vals);
+  if (state === 'editing') COMB_EDIT_DRAFT = combDayNormFields(vals); /* v71: 수정 중에는 저장 전까지 화면 값만 바꾼다 */
+  else combDaySave(day, vals);
   var calc = combSettleCalc(vals);
   function teamTxt(name, has, s, u) {
     if (!has) return name + ' 데이터 없음(이 기기에 없음)';
@@ -10377,6 +10490,8 @@ function combPrevUnpaidToPrev(startKey) {
   if (!combCanEdit()) { toast(combLockedMsg()); return null; }
   var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
   var day = combSelectedDay(start);
+  var state = combDayState(day);
+  if (state === 'locked') { toast(combDayLockedToast()); return null; } /* v71: 잠긴 날짜는 [✏️ 수정] 후에만 */
   var pd = combPrevDayOf(day);
   var isFri = combIsFridayDay(day);
   if (!combDayHasSaved(pd)) {
@@ -10384,28 +10499,123 @@ function combPrevUnpaidToPrev(startKey) {
     return { ok: false, day: day, prevDay: pd, reason: 'no-prev' };
   }
   var pc = combSettleCalc(combDayRead(pd));
-  var vals = combDayRead(day);
+  var vals = combFormVals(day, state);
   if (isFri) {
     vals.prev = pc.unpaid > 0 ? String(pc.unpaid) : '';
-    combDaySave(day, vals);
+    if (state === 'editing') COMB_EDIT_DRAFT = combDayNormFields(vals); /* v71: 수정 중에는 저장 전까지 화면 값만 */
+    else combDaySave(day, vals);
     renderSettleCombined();
     toast(fullDayLabel(pd) + ' 현재 총 미수 ' + won(pc.unpaid) + ' → 전주 목요일 이월 미수에 넣었어요');
     return { ok: true, day: day, prevDay: pd, mode: 'friday-unpaid', prevUnpaid: pc.unpaid, prevValue: pc.unpaid, vals: vals, calc: combSettleCalc(vals) };
   }
   vals.prev = pc.deposit > 0 ? String(pc.deposit) : '';
-  combDaySave(day, vals);
+  if (state === 'editing') COMB_EDIT_DRAFT = combDayNormFields(vals); /* v71: 수정 중에는 저장 전까지 화면 값만 */
+  else combDaySave(day, vals);
   renderSettleCombined();
   toast(fullDayLabel(pd) + ' 총 ' + won(pc.deposit) + ' → 전날 총(누적 기준)에 넣었어요');
   return { ok: true, day: day, prevDay: pd, mode: 'weekday-deposit', prevDeposit: pc.deposit, prevValue: pc.deposit, vals: vals, calc: combSettleCalc(vals) };
 }
+/* v71: [초기화] — 실수 방지 확인창("YYYY-MM-DD 합산 정산을 초기화할까요?")을 누른 뒤에만 지운다. */
 function combResetSettle(startKey) {
   if (!combCanEdit()) { toast(combLockedMsg()); return false; }
   var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
   var day = combSelectedDay(start);
+  if (combDayState(day) === 'locked') { toast(combDayLockedToast()); return false; }
+  askConfirm({
+    title: day + ' 합산 정산을 초기화할까요?',
+    body: fullDayLabel(day) + ' 입력한 6칸과 저장값을 모두 지워요.\n지운 값은 되돌릴 수 없어요.',
+    okLabel: '초기화',
+    cancelLabel: '취소',
+    danger: true,
+    onOk: function () { combResetSettleNow(day); }
+  });
+  return true;
+}
+function combResetSettleNow(day) {
+  combEditClear();
   combDaySave(day, {}); /* v56: 빈 값 + 새 updatedAt(묘비) — 다른 팀·다른 폰의 옛 기록도 지워진 상태로 동기화 · 옛 로컬 키도 지움 */
   if (COMB_NOTE.day === day) { COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; }
   renderSettleCombined();
   toast(fullDayLabel(day) + ' 합산 정산 입력을 초기화했어요');
+  return true;
+}
+/* v71: [💾 저장] — 미저장(열림)이면 저장 + 🔒 잠금 · 수정 중이면 2차 확인(전/후 비교) 후 저장 + 잠금 */
+function combSaveSettle(startKey) {
+  if (!combCanEdit()) { toast(combLockedMsg()); return null; }
+  var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
+  var day = combSelectedDay(start);
+  var state = combDayState(day);
+  if (state === 'locked') { toast(combDayLockedToast()); return null; }
+  var vals = combSettleDomVals();
+  if (state === 'editing') {
+    var snap = combDayNormFields(COMB_EDIT_SNAP || combDayRead(day));
+    var diffs = [];
+    COMB_FIELDS.forEach(function (f) {
+      var a = combSettleNorm(snap[f]), b = combSettleNorm(vals[f]);
+      if (a === b) return;
+      diffs.push({ f: f, label: combFieldShortLabel(f, day), before: a ? commaNum(a) : '빈칸', after: b ? commaNum(b) : '빈칸' });
+    });
+    if (!diffs.length) { /* 바뀐 값이 없으면 확인 없이 그대로 다시 잠금 */
+      combEditClear();
+      renderSettleCombined();
+      toast(fullDayLabel(day) + ' 변경된 값이 없어요 · 그대로 잠갔어요');
+      return { ok: true, unchanged: true, day: day };
+    }
+    askConfirm({
+      title: '정말 이대로 저장하시겠습니까?',
+      body: fullDayLabel(day) + ' 합산 정산을 바꿔 저장해요.\n저장하면 다시 잠금 상태가 돼요.',
+      diff: diffs,
+      okLabel: '저장 확정',
+      cancelLabel: '다시 확인',
+      danger: false,
+      onOk: function () { combCommitSave(day, vals); }
+    });
+    return { ok: true, stage: 'confirm', day: day, diffs: diffs };
+  }
+  if (!combDayAnyField(vals)) { toast('저장할 값이 없어요 · 금액을 입력하거나 [두 팀 값 불러오기]를 먼저 눌러 주세요'); return null; }
+  combCommitSave(day, vals);
+  return { ok: true, day: day, locked: true, vals: vals };
+}
+function combCommitSave(day, vals) {
+  combEditClear();
+  var rec = combDaySave(day, vals, { locked: true }); /* v71: locked:true · savedAt(KST ISO) 를 기존 레코드에 함께 저장 → 동기화·백업 자동 포함 */
+  if (COMB_NOTE.day === day) { COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; }
+  renderSettleCombined();
+  toast(fullDayLabel(day) + ' 합산 정산을 저장하고 잠갔어요');
+  return rec;
+}
+/* v71: [✏️ 수정] → 1차 확인 모달 → [수정하기]면 같은 화면에서 잠금 해제(수정 중) + 수정 전 스냅샷 보관 */
+function combStartEdit(startKey) {
+  if (!combCanEdit()) { toast(combLockedMsg()); return false; }
+  var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
+  var day = combSelectedDay(start);
+  if (!combDayLocked(day)) { renderSettleCombined(); return false; }
+  askConfirm({
+    title: day + ' 합산 정산을 수정하시겠습니까?',
+    body: fullDayLabel(day) + ' 잠긴 값을 수정해요.\n저장하기 전에는 바뀌지 않고, [취소]하면 원래 저장값 그대로 다시 잠겨요.',
+    okLabel: '수정하기',
+    cancelLabel: '취소',
+    danger: false,
+    onOk: function () {
+      var base = combDayRead(day);
+      COMB_EDIT_DAY = day;
+      COMB_EDIT_SNAP = combDayNormFields(base);
+      COMB_EDIT_DRAFT = combDayNormFields(base);
+      if (COMB_NOTE.day === day) { COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; }
+      renderSettleCombined();
+      toast('수정 중이에요 · 바꾼 뒤 [💾 저장]을 눌러 주세요');
+    }
+  });
+  return true;
+}
+/* v71: 수정 중 [취소] — 저장 전이므로 스토리지 값을 건드리지 않고 원래 저장값 그대로 다시 잠근다 */
+function combCancelEdit(startKey) {
+  var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
+  var day = combSelectedDay(start);
+  if (COMB_EDIT_DAY !== day) return false;
+  combEditClear();
+  renderSettleCombined();
+  toast(fullDayLabel(day) + ' 수정을 취소했어요 · 원래 저장값 그대로 잠금');
   return true;
 }
 function settleRangeCopyText(startKey) {
@@ -10625,6 +10835,7 @@ function applySettleSubTab() {
 }
 function setSettleSubTab(v) {
   ui.settleSubTab = settleSubTabNorm(v);
+  if (ui.settleSubTab !== 'combined') combEditClear(); /* v71: 합산 탭을 벗어나면 수정 중 초안은 버리고 잠금 유지 */
   applySettleSubTab();
   renderSettleWeekBar(); /* v51: 서브 탭 전환 시 #settleWeekBar 즉시 재렌더(송금이면 요일 칩 표시 · 다른 탭이면 숨김) */
 }
@@ -15311,11 +15522,22 @@ function askConfirm(opt) {
   var el = $('confirmModal');
   if (!el) { confirmModalAct('ok'); return; }
   var danger = opt.danger !== false;
+  /* v71: 전/후 비교 요약(선택) — [{ label, before, after }] · 텍스트는 전부 esc */
+  var diffHtml = '';
+  if (opt.diff && opt.diff.length) {
+    diffHtml = '<div class="confirmdiff" id="confirmDiff">' + opt.diff.map(function (r) {
+      var lab = (r && typeof r === 'object') ? String(r.label == null ? '' : r.label) : '';
+      var bf = (r && typeof r === 'object') ? String(r.before == null ? '' : r.before) : '';
+      var af = (r && typeof r === 'object') ? String(r.after == null ? '' : r.after) : '';
+      return '<div class="cdrow"><span class="cdname">' + esc(lab) + '</span><span class="cdvals"><span class="cdbefore">' + esc(bf) + '</span><span class="cdarrow" aria-hidden="true">→</span><span class="cdafter">' + esc(af) + '</span></span></div>';
+    }).join('') + '</div>';
+  }
   el.innerHTML = '<div class="confirmcard' + (danger ? ' danger' : '') + '" role="document">'
     + '<h2 id="confirmTitle">' + esc(opt.title || '확인') + '</h2>'
     + '<p class="confirmbody" id="confirmBody">' + esc(String(opt.body || '')).replace(/\n/g, '<br>') + '</p>'
+    + diffHtml
     + (opt.warn ? '<p class="confirmwarn" id="confirmWarn">' + esc(opt.warn) + '</p>' : '')
-    + '<div class="confirmfoot"><button type="button" class="sbtn" data-confirm="cancel" id="confirmCancel">취소</button>'
+    + '<div class="confirmfoot"><button type="button" class="sbtn" data-confirm="cancel" id="confirmCancel">' + esc(opt.cancelLabel || '취소') + '</button>'
     + '<button type="button" class="sbtn ' + (danger ? 'danger' : 'primary') + '" data-confirm="ok" id="confirmOk">' + esc(opt.okLabel || '확인') + '</button></div>'
     + '</div>';
   el.hidden = false;
@@ -19644,7 +19866,7 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-comb-day]');
   if (el) {
     var cday = el.getAttribute('data-comb-day');
-    if (cday && parseDayKey(cday)) { ui.combDay = cday; renderSettleCombined(); }
+    if (cday && parseDayKey(cday)) { if (COMB_EDIT_DAY && COMB_EDIT_DAY !== cday) combEditClear(); ui.combDay = cday; renderSettleCombined(); }
     return;
   }
 
@@ -19655,6 +19877,9 @@ document.addEventListener('click', function (e) {
     if (cact === 'load') combLoadFromTeams(ui.settleStart);
     else if (cact === 'prev') combPrevUnpaidToPrev(ui.settleStart);
     else if (cact === 'reset') combResetSettle(ui.settleStart);
+    else if (cact === 'save') combSaveSettle(ui.settleStart);
+    else if (cact === 'edit') combStartEdit(ui.settleStart);
+    else if (cact === 'canceledit') combCancelEdit(ui.settleStart);
     return;
   }
 
