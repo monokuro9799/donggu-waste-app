@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v67) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v67", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v68) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v68", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -933,6 +933,20 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **전 경로 적용** — `reportDraftLoad`(`vehicle`), `reportDraftSave`, `reportBuildDoc`, `reportApplyDay`, `reportResetRows` 모두 `reportVehicleDefaultForTeam()` 을 사용합니다. 임시저장본에 사용자가 직접 다르게 적은 차량번호는 그대로 유지하고, 초량팀 예전 임시저장본에 버그로 남아 있던 범일 기본값 `2452` 는 팀 차량번호(없으면 빈칸)로 정리합니다.
 - 기존 v58~v66 기능 회귀 0 · 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v67` 로 올라갑니다.
 
+## 5-59. 정산 → 송금 정리 — 외상 분리 · 이름만 수정 (v68)
+
+- **송금 탭에서 외상 완전 분리** — `정산 → 송금`(`#settleTransfer`)에는 순수 계좌이체(`transfer`) 건만 표시합니다. 미수 외상(`credit`) 건은 송금 탭 목록·요약·필터·요일 칩·이전 주 미입금 배너·하단 안내에서 모두 빠집니다.
+  - 주황 `외상 N건 · X원` 요약 칩(`#transferSumCredit`), 외상 행(`data-credit-row`), `이전 주` 배너의 외상 문구, 하단 `※ 이 주간 외상 수금` 안내(`#transferCreditCollectedNote`), `settleGotoPrevUnpaid` 토스트의 외상 문구를 제거했습니다.
+  - 요일 칩(`#transferDayChips`)과 상태 필터(`전체 / 미입금 / 입금 확인`) 건수도 송금 건만 셉니다.
+  - 외상은 **수거 탭 상단 `#unpaidCreditBar`**(미수 외상 지속 표시 · 펼침 `[현금]`/`[카드]` 수금), **수거/접수/수정 모달의 `외상` 선택·주황 배지·`M/D 수금` 초록 배지·수금일 `외상 수금` 표시줄**, **`정산 → 요약`의 `외상`/`외상 수금` 칩과 일별 표**에서 그대로 확인·수금합니다. 외부 출력물(`배출신고서` · `정산 복사`)의 `'외상'` 0회 규칙도 유지됩니다.
+- **송금 건 이름만 수정** — `정산 → 송금` 각 송금 건 카드의 보조 버튼 줄(`전화` / `문자` / `안내문자` 옆)에 작은 **`이름`** 버튼(`data-transfer-payer` · `.tpayerbtn`)을 추가했고, 입금자명 배지(`.tpayer.tpayername`) 자체를 탭해도 열립니다.
+  - 기존 `#payerPop` 팝업(`입금자명 입력` · 주소 안내 · `#payerQuickInput` · 건너뛰기/저장)을 재사용하며, 현재 저장된 입금자명(`payer` 우선, 없으면 `note`)을 미리 채워 둡니다(`openPayerPopEdit`).
+  - 저장은 기존 `setPayerForKind` / `setItemPayer` 경로 그대로입니다 — 일반·추가(`w.addedItem.<id>.payer` · 노트 항목 `w.pay.<id>.payer`, 기존 `payType` 보존), 제니스(`w.zenithItem.<id>.payer`), 추가 아파트 세대(`w.aptUnit.<id>.payer`), 초량팀은 `t2.*`. `v.note`·결제 방법·금액·상태·날짜는 바뀌지 않습니다.
+  - 빈칸으로 저장하면 `payer` 를 삭제(`''`)하고, 저장 즉시 송금 탭을 다시 그리며 토스트 `입금자명 저장했어요` 를 띄웁니다. `{wasteOverlay:'payerpop'}` 뒤로가기 호환도 그대로입니다.
+- **배출신고서 차량 점검 ○ — 모든 장** — `reportBuildHwpBytes`(`.hwp`)·`reportBuildHwpxBytes`(`.hwpx`) 모두 `pageIdx === 0 && doc.checkOk` 조건을 `!!doc.checkOk` 로 바꿔, 체크 시 **1장~마지막 장 모든 장** 하단 점검표 `점검결과` 6칸에 가운데 정렬 `○`(10pt)를 표시합니다. 미체크(`checkOk === false`)면 기존과 바이트 동일입니다. 미리보기 모달 체크박스 안내도 `차량 점검 이상 없음 (모든 장 점검결과 ○ 표시)` 로 바뀝니다.
+- **합산 정산 누적 미수 — 모든 과거 날짜 누락 없이 · 순수 송금 미입금만** — `settleDataDayKeysForCum()` 이 `settleCumDayKeysForTeam(teamReadTeam())` 으로 바뀌어 현재 읽기 팀 프리픽스(`w.` / `t2.`)의 물리 키를 직접 스캔합니다(`rawGet` 사용으로 이중 라우팅 방지). 범일팀은 기본 노트(`BASE_DAYS`) 날짜도 포함하고, `addedIds`·`zenithIds`·`aptList`·`addedItem`·`zenithItem`·`aptMeta`·`aptUnit`·고정 아파트 메타에 더해 `pay`·`price`·`payMethod`·`edit`·`tag`·`memo`·`done`·`status`·`transferPaid`·`creditPaid`·`priceAck`·`hide` 등 항목별 키의 id 로 아이템 날짜를 역추적합니다. `[두 팀 값 불러오기]` 의 미수(`bu`/`cu`)는 `v68` 부터 순수 송금 미입금만 집계하며(외상 제외), 안내 문구도 `미수(그날까지 누적 · 미입금 송금만)` 으로 명확히 표시합니다.
+- 기존 v58~v67 기능 회귀 0 · 추가 SQL·스키마 변경은 없습니다. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v68` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1045,3 +1059,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 55. **v65 초량팀 배출신고서 하단 문구 초량, 수정동 구분** — 5-56번. 원본 배출신고서 양식 합계표 왼쪽 칸(0,0)의 하단 문구 `범일, 좌천동 대형폐기물`(13자)을 초량팀은 `초량, 수정동 대형폐기물`(같은 13자 · 원본 `, ` 스타일 그대로)로 바꿔 내보냅니다. 범일팀은 원본 문구 그대로(바이트 회귀 0 · v64 산출물과 SHA-256 동일). `.hwp`(`reportHwpFillBlocks` block7 셀 (0,0) · `PrvText` 스트림) · `.hwpx`(`reportBuildSectionXml` els[7]) 모두 모든 페이지에 적용되고, 모달 `[한글(.hwp) 내보내기]` · `[신형(.hwpx)]` · 저장된 신고서 `[공유]` 자동 적용. 미리보기 모달에는 하단 문구 표시 없음(변경 없음). 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v64` → `v65`.
 56. **v66 정산 → 요약 요일별·전체 필터 칩 · 송금 탭 마지막 입금 확인 메모** — 5-57번. `정산 → 요약` 에도 `#settleWeekBar` 의 `‹ 이전 주 / 다음 주 ›` 바로 아래 줄에 v51 송금 요일 칩과 같은 `.tdchip` 가로 타일(`#summaryDayChips`)을 추가합니다(`ui.summaryDayFilter` · 송금 `ui.transferDayFilter` 와 독립 · 평일 5일 + 주말은 정산 건수/외상 수금·이동 기록이 있을 때만 · 공휴일 빨간 글씨). 날짜를 고르면 요약 합계 카드가 `일간 정산 합계 · M/D (요일)`(오늘 배지 · 공휴일 배지) · 그 날짜 기준 금액/건수/칩/`외상 수금`/`수금일 정산` · 점검 모달 날짜 필터 · `정산 복사` 하루치(`settleDayCopyText` · 외부 복사 `외상` 0회 · `미수 N`)로 바뀌고, 일별 합계 행은 `.settlerow.sel` 하이라이트 + 행 탭으로 필터 전환(다시 탭하면 전체)입니다. 0건 `토`/`일` 행과 요일 칩은 정산 탭(`요약`·`송금`)에서 표시하지 않고(데이터 있는 주말만 자동 표시), `정산 → 송금` 상단에 `#lastPaidBar`(`마지막 입금 확인` 메모 · `w.lastPaidMemo` / 초량 `t2.lastPaidMemo` = `{ name, savedDay }` · 당일 입력칸 · 바로 다음 영업일에 `이전 입금 확인: 이름` · 그 이후 자동 숨김 · `[저장]`/`[지우기]` · 외부 문서·정산 복사 영향 0)를 추가했습니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v65` → `v66`.
 57. **v67 배출신고서 차량번호 팀별 기본값** — 5-58번. 팀 스코프 `w.reportVehicle`(초량 `t2.reportVehicle`)을 추가해 범일팀은 미저장 시 기존 `2452`, 초량팀은 미저장 시 빈칸을 씁니다. `#rptVehicle` 입력 즉시 `reportVehicleSave(v)` 로 저장되어 `[임시저장]` 없이도 모든 날짜·재열기·내보내기·`[자동 추출로 되돌리기]`에 유지되고, `reportDraftLoad`·`reportDraftSave`·`reportBuildDoc`·`reportApplyDay`·`reportResetRows` 모두 `reportVehicleDefaultForTeam()` 을 사용합니다. 사용자가 수동으로 다르게 적은 임시저장본 차량번호는 유지하고, 초량팀 예전 임시저장본에 남은 범일 기본값 `2452` 는 팀 차량번호(없으면 빈칸)로 정리합니다. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v66` → `v67`.
+58. **v68 정산 → 송금 정리 — 외상 분리 · 이름만 수정** — 5-59번. `정산 → 송금` 에서 외상 건을 완전히 분리해 순수 계좌이체 건만 표시하고(외상 요약 칩·외상 행·이전 주 배너 외상·요일 칩/상태 필터 외상 건수·하단 외상 수금 안내 제거), 송금 건 카드에 `이름` 버튼과 탭 가능한 입금자명 배지를 추가해 기존 `#payerPop` 으로 이름만 수정할 수 있게 했습니다(현재 payer 또는 note 미리 채움 · 빈칸 저장 시 payer 삭제 · 저장 즉시 송금 탭 재렌더 · 토스트 · `v.note`/결제/금액/상태/날짜 불변). 수거 탭 `#unpaidCreditBar` · 정산 → 요약의 외상/외상 수금 칩 · 외부 문서 `외상` 0회는 유지합니다. 배출신고서 차량 점검 `○` 도 1장뿐 아니라 모든 장에 표시되도록 바꿨고(`checkOk` · 미체크 시 바이트 동일 · 안내 `모든 장 점검결과 ○ 표시`), 합산 정산 누적 미수는 팀 프리픽스·기본 노트 날짜까지 모든 날짜를 누락 없이 모으고 순수 송금 미입금만 집계합니다(`settleCumDayKeysForTeam` · `combTeamUnpaidUpTo`), 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v67` → `v68`.
