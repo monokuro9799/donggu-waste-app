@@ -1072,6 +1072,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
   - **이동 완료 후 즉시 갱신** — 시트의 기존 `applySeqMove` 가 `w.order.<날짜>` 저장 → `ui.sort='mine'` → `closeSheet()` → `renderDay({ skipMap: true })` 를 실행해 ① 지도 핀 번호(`MAP_PIN_NUM` · 오프라인 SVG 핀 숫자 · 카카오 핀 숫자) ② 미수거 경로선(오프라인 SVG `ovroute` + 카카오 `Polyline`, 둘 다 새 순서대로) ③ `#fsNum` 배지 숫자(`setMapNumBadge` → `syncFsNumSeq`) ④ 뒤쪽 수거 목록 순서가 즉시 바뀌고, 선택한 핀·전체화면 지도는 유지됩니다.
   - **줌 점프 없음** — 오프라인 지도는 `paintPinMap` 이 `MAP_STATE.full` 의 zoom/center 를 유지합니다. 카카오 실시간 지도는 `fitSig` 를 좌표 **집합 정렬** 문자열로 바꿔(v75 까지는 순서대로 이어 붙임), 순서만 바뀌었을 때는 `setBounds` 재맞춤(줌 점프)이 일어나지 않게 했습니다(좌표가 다른 날로 이동할 때는 이전처럼 다시 맞춤).
 - 수거 카드(`data-seq-move` · `openSeqSheet`)·노트순 끄기 규칙(v59) · 경로선 미수거만 연결(v74) · 구역 음영(v75) · 다른 탭 기능은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v76` 로 올라갑니다.
+- **검증** — QuickJS **4,382 ok / FAIL 0**(v76 신규 44건 포함 · 기존 베이스라인 4,338 유지) · Playwright **54/54** — 오프라인 35/35(360·390px × 일반·큰 글씨: #fsNum 힌트/44px 탭 영역 · 전체화면 위 시트 z-index · 3번 이동 후 핀 번호/경로선/#fsNum/목록 즉시 갱신 · 동선순/노트순 비활성 · 가로 넘침 0 · 페이지 오류 0) + 라이브 실시간 카카오 19/19(실제 SDK 전체화면 핀 번호 · Polyline 순서 · 지도 중심/배율 유지 · 시트가 카카오 지도 위에 표시) · **APK** `downloads/apk-v76-fixed-sign/donggu-waste-pickup-v76-signed.apk`(versionCode 187 · versionName v76 · v1/v2 고정 서명키 지문 일치 · 내장 index.html 이 배포본과 바이트 동일 · 라이브 index.html/sw.js/version.json SHA-256 일치).
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
