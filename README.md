@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v81) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v81", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v82) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v82", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1149,6 +1149,20 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **검증(v81)** — QuickJS 4685 ok / FAIL 0(v81 신규 79건: APT_SHORT_NAMES·aptDisplayShortName·aptShortAddress · reportAptAddress/reportGeneralAddress 정식명→짧은 이름·단일동 101동 생략 · 한성기린·삼정 고정 단일동 메타 · 동 칩 [경비실]·[관리실]·[일반 세대](101동 없음) · 목록 「세대 (N건)」·「+ 호수 추가」 · 행 카드·검색·안내문자·입금자명 팝업·수거 요약·전체화면 지도·정산(송금·점검·외상)·배출신고서 행 `한성기린 502호`/`삼정 301호` · 기존 dong:101 호환(원본 보존) · 추가 아파트 단일동 토글 저장/해제/취소 초기화 · 기존 추가 아파트 자동 단일동 · 다중동(서린 101~104동) 회귀 0 포함) · Playwright 44/44(오프라인 360/390px × 일반·큰 글씨 — 접수 탭·고정 탭·새 접수 창·수거 카드·신고서 행·삼정·단일동 토글·자동완성 · 가로 넘침 0 · 페이지 오류 0 · 캡처 `work/v81-shots/`) · 라이브 11/11(v81 라이브 index.html = 로컬 `8cca1347…` · sw.js 일치) · APK `v81`(`versionCode 192`) 고정 서명키 일치 · 내장 index.html == 로컬 v81 바이트 동일
 - 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v81` 로 올라갑니다.
 
+## 5-73. 같은 건물 주소 묶음 박스 — 접수 탭 + 수거 탭 (v82)
+
+접수 탭(`일반 접수`)과 수거 탭(`노트순` · `동선순`)에서 **같은 건물 주소가 2건 이상**이면, 첫 등장 위치에 나란히 나열하는 데 그치지 않고 **하나의 깔끔한 묶음 박스**(`.sameaddr-group`)로 감싸 표시합니다. 기준은 v73 과 같은 `addrGroupKeyOf(v)` 입니다 — 정규화된 도로명+건물번호(예: `성북로42번길 8` · `망양로 864`), 없으면 띄어쓰기·괄호를 뺀 주소 전체(2자 이상).
+
+- **상단 헤더 1줄** — `📍 {대표 짧은 주소} · {N}건` + 오른쪽 `수거 {완료}/{N}` (긴 주소는 말줄임 · 360/390px 한 줄 안 · 가로 넘침 0)
+- **박스 안 카드** — 각 세대 카드는 **개별 행/카드 그대로** (완료 체크 · 결제 · 수정 · 삭제 · 사진 · 메모 · 전화 · 순서 번호 `seqNo` · 드래그 전부 기존대로 · 카드 사이 얇은 구분선만 추가)
+- **1건짜리 일반 주소** — 기존 카드 모양 100% 그대로 (묶음 박스 없음) · 제니스 · 고정/추가 아파트 탭 · 아파트 묶음 카드(`isAptStop`)도 그대로
+- **수거 탭 `내 순서`(수동 정렬)** — 사용자가 정한 순서를 존중해 묶음 박스 없음
+- **접힘/펼침 없음** — 기본 펼침 (현장에서 바로 보고 누르기 편하게)
+- **표시 전용** — `sameAddrGroupLabel(v)` · `sameAddrGroupedHtml(views, cardOf, { enabled })` 로 렌더링할 때만 묶습니다. `w.intake` · `w.addedItem` · `w.addedIds` · `w.order` 등 **원본 저장 순서/값 변경 0** · 합계·건수·필터(전체/현금/카드/송금/미정/무상/미수거)·지도 핀 번호 100% 동일
+- **새 접수 추가 · 수정 직후** — 같은 건물 주소가 이미 있으면 바로 그 묶음 박스로 함께 표시
+- **검증(v82)** — @QJS_V82@
+- 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v82` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1275,3 +1289,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 69. **v79 정산 → 송금 이전 주 미입금 표시 · [입금 완료] 바로 체크** — 5-70번. 송금 탭 미매칭 입금 메모 바로 아래 · 송금 대조 제목 위 앰버 카드 `⏳ 이전 주 미입금 N건 · X원`(`#prevUnpaidCard`) — 현재 주간 시작일(금요일)보다 이전 날짜 전체를 v68 누적 스캔(`settleDataDayKeysForCum`)으로 모아 순수 계좌이체 미입금만(`!transferPaid` · PP·외상 제외 · 금액 > 0 또는 입금 확인) 최근 → 과거 순 표시 · 0건이면 숨김 · 이번 주 요약·요일 칩 합계와 분리(카드 별도 합계) · 요일 필터와 무관하게 항상 표시 · 각 행 날짜 · 이름 · 금액 · 주소/품목 · [이름](#payerPop 재사용) · [입금 완료](`data-prev-paid` → 기존 `transferPaid` 키 그대로 · 추가 SQL 0건) · 누르면 즉시 목록·건수·금액·합산 누적 미수 감소 + 토스트 `되돌리기`(4초) · 배출신고서 `reportGeneralAddress` 메모가 주소로 새어 들어가던 버그 수정(메모는 주소로 쓰지 않고 도로명 + 괄호 안 단지명만 · v35 메모 기대 단언 갱신) · 접수·수거 입력 창 `수거 날짜` 선택칸을 폼 맨 위로 이동(#iaDate · #ieDate · #zeDate · v70/v73 순서 단언 갱신) · 입금 확인 누른 시각 `transferPaidAt.<id>`(KST ISO · w./t2. 자동) 저장·삭제 + 행·칩에 `입금 MM/DD HH:MM` 표시(옛 완료 건은 표시 안 함 · v19/v20/v68 단언 갱신) · `CACHE_NAME` `donggu-waste-pickup-v78` → `v79`.
 70. **v80 정산 → 송금 입금 확인 시간순 정렬** — 5-71번. 상태 필터 줄 아래 정렬 칩 `정렬` + `기본순` | `입금 최신순` | `입금 오래된순`(`#transferSortChips` · `data-transfer-sort` · aria-pressed · flex-wrap) · ui.transferSort(메모리 · 재렌더/체크 후 유지 · initIntake 초기화 · 저장/동기화 없음) · v79 transferPaidAt 재사용(transferPaidSortTime · settleTransferSortCompare): 입금 확인 + 시각 있음 최신/오래된순 → 옛 완료(시각 없음) → 미입금 맨 아래(그룹 안 기본순) · 상태·요일 필터와 함께 동작 · 입금 확인 클릭/해제 즉시 재배치 · 합계·이전 주 미입금 카드·미매칭 메모·마지막 입금 확인 불변 · 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v79` → `v80`.
 71. **v81 짧은 아파트 이름 통일 · 단일동 101동 숨김 · 추가 아파트 단일동 옵션** — 5-72번. APT_SHORT_NAMES(한성기린프라자→한성기린 · 좌천서린엘마르더뷰→서린 · 좌천동원드림타운→동원드림 · 삼정그린코아→삼정 · 고정 아파트 shortName) · aptDisplayShortName · aptShortAddress · aptPlaceLabel/aptFullPlace/aptDupMsg/aptDongTitle singleDong 인자 · reportAptAddress/reportGeneralAddress/reportNormComplex · acValueOf/acRenderList(목록·선택값 짧은 이름 · 검색은 정식명·약칭 그대로) · 접수·아파트 탭·수거·지도·검색·정산·안내문자·배출신고서(.hwp/.hwpx) 통일 · BEOMIL_FIXED_APTS 한성기린·삼정 singleDong:true · 단일동 동 칩 [경비실]·[관리실]·[일반 세대](호수만) · 목록 「세대 (N건)」·「+ 호수 추가」 · 한성기린 502호 · 삼정 301호 · 경비실/관리실은 한성기린 · 경비실 유지 · 기존 dong:101 데이터 그대로(원본 dong 파괴 0) · 추가 아파트 단일동 토글(#aptSingleToggle/#aeSingleToggle · singleDong:true 저장) · 다중동 100% 그대로 · 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v80` → `v81`.
+72. **v82 같은 건물 주소 묶음 박스(접수 탭 + 수거 탭)** — 5-73번. 접수 탭(`일반 접수`)과 수거 탭(`노트순`·`동선순`)에서 `addrGroupKeyOf(v)` 기준 같은 건물 주소 2건 이상을 `.sameaddr-group` 한 박스로 묶어 표시 — 헤더 `📍 {대표 짧은 주소} · {N}건` + `수거 x/N` · 박스 안 카드는 개별 유지(체크·결제·수정·삭제·사진·메모·전화·`seqNo` 그대로) · 1건짜리 일반 주소·아파트 묶음 카드·`내 순서`(수동 정렬)는 기존 그대로 · 표시 전용(`sameAddrGroupedHtml` / `sameAddrGroupLabel`) · 원본 저장 데이터 순서 불변 · 추가 SQL 0건.

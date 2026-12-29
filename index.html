@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v81">
+<meta name="app-version" content="v82">
+<!-- v82: 같은 건물 주소 «한 박스» 묶음 — ① 접수 탭(일반 접수 목록 · renderIntakeList)과 수거 탭(노트순·동선순 · renderList) 모두 v73 addrGroupKeyOf 기준 같은 건물 주소 2건 이상을 첫 등장 위치에 나란히 나열하는 데 그치지 않고 하나의 묶음 박스(.sameaddr-group)로 감쌈 — 상단 헤더 1줄 `📍 {대표 짧은 주소} · {N}건` + `수거 x/N`(완료 건수) · 박스 안 각 세대 카드는 개별 행/카드 그대로(완료 체크·결제·수정·삭제·사진·메모·전화·순서 번호 seqNo 전부 기존대로 · 얇은 구분선) · 1건짜리 일반 주소·아파트 묶음 카드(isAptStop)는 기존 카드 모양 그대로(묶음 박스 없음) · 수거 탭 내 순서(수동 정렬 · ui.sort === 'mine')는 묶음 박스 없음 · 기본 펼침(접힘 없음) · 합계·건수·필터(전체/현금/카드/송금/미정/무상/미수거)·지도 핀 번호·seqNo 100% 기존과 동일 · 원본 저장 데이터(w.intake · w.addedItem · w.addedIds · w.order) 순서/값 변경 0 · 표시 전용 sameAddrGroupedHtml / sameAddrGroupLabel · 제니스/고정/추가 아파트 탭은 기존 동·호수 정렬 그대로 · 추가 SQL 0건 · CACHE v82 -->
 <!-- v81: 짧은 아파트명 통일(한성기린·서린·동원드림·삼정) + 단일동 101동 숨김 + 추가 아파트 단일동 옵션: ① APT_SHORT_NAMES — 한성기린프라자(아파트)→한성기린 · 좌천서린엘마르더뷰(좌천서린·좌천서린엘마르·서린엘마르)→서린 · 좌천동원드림타운(아파트·동원드림타운·동원A)→동원드림 · 삼정그린코아더시티→삼정 · 고정 아파트는 shortName(미라주·협성휴포레 포함) · aptDisplayShortName(name) / aptShortAddress(addr) 로 접수·아파트 탭·수거·지도·검색·정산·안내문자·입금자명 팝업·배출신고서(.hwp/.hwpx) 전수 통일 · 주소 자동완성 선택값(acValueOf)·목록 표시도 짧은 이름 · 검색(ADDR_DICT 별칭·APT_COORDS keys)은 정식명·약칭 그대로 · 저장 데이터(name·address)는 안 바꿈 · 배출신고서 reportAptAddress·reportGeneralAddress·reportNormComplex 도 짧은 이름 + 단일동 101동 생략 · ② 단일동 — BEOMIL_FIXED_APTS 한성기린(hanseong_girin)·삼정(samjeong_greencore) singleDong:true (초량 고정은 단일동 0) · 기존 추가 아파트도 이름이 한성기린·삼정이고 101동 하나뿐이면 aptMeta 가 singleDong:true 로 읽음(저장 데이터 변경 0) · 동 선택 칩: 경비실 · 관리실 · [일반 세대](호수만) — 101동 칩 없음 · 목록 그룹 「세대 (N건)」 · 「+ 호수 추가」 · 표시 헬퍼(aptPlaceLabel·aptFullPlace·aptDupMsg·aptDongTitle)에 singleDong 인자 — 101동 생략: 한성기린 502호 · 삼정 301호 · 경비실/관리실은 한성기린 · 경비실 유지 · 기존 dong:101 데이터 그대로 호환(읽기/표시/신고서만 생략 · 원본 dong 파괴 0) · ③ 추가 아파트(openAptAdd/openAptEdit) [단일동 (동 번호 없음 · 호수만 입력)] 토글 → singleDong:true 저장 · startDong/endDong 101 · ④ 다중동 아파트(서린 101~104동 · 제니스 · 초량 고정 · 기존 추가 아파트)는 100% 그대로 · 추가 SQL 0건 · CACHE v81 -->
 <!-- v80: 정산 → 송금 — 입금 확인 시간순 정렬: ① `정산 → 송금` 탭 상태 필터 줄(#transferFilterChips) 바로 아래 작은 정렬 칩 줄(#transferSortChips · .transfersortchips · .tschip) `정렬` + `기본순` | `입금 최신순` | `입금 오래된순` (data-transfer-sort · aria-pressed) ② ui.transferSort = 'default'(기본값 · v79 정렬 100% 그대로 · 회귀 0) | 'paid_desc' | 'paid_asc' · 화면 재렌더·입금 확인 체크 후에도 유지 · 팀 전환/초기화(initIntake) 시 기본순 · localStorage/서버 동기화 없음 · 추가 SQL 0건 ③ 정렬 기준(settleTransferSortCompare — v79 transferPaidAt 그대로 사용 · transferPaidSortTime(ms · KST ISO/epoch ms)): 그룹 0 = 입금 확인 + 시각 있음 → `입금 최신순`은 가장 최근에 누른 순(내림차순), `입금 오래된순`은 가장 먼저 누른 순(오름차순) · 그룹 1 = 입금 확인(옛 완료 · transferPaidAt 없음 · 시각 지어내지 않음) → 그룹 0 뒤 · 그룹 2 = 미입금 → 맨 아래(그룹 1·2 안은 기존 기본순: 날짜 오름차순 → 원래 순서) ④ 상태 필터(전체|미입금|입금 확인)·요일 칩(ui.transferDayFilter)과 AND 로 자연스럽게 함께 동작 · `입금 확인` 클릭/해제(toggleTransferPaid → renderSettle) 시 현재 정렬 기준으로 즉시 재배치(해제하면 미입금 그룹 맨 아래로 이동) · 합계(#transferSummary)·건수·이전 주 미입금 카드(#prevUnpaidCard)·미매칭 입금 메모·마지막 입금 확인은 그대로 · 모바일 360/390px 일반·큰 글씨 가로 넘침 0(flex-wrap) · 서비스 워커 CACHE v80 -->
 <!-- v79: 정산 → 송금 — 이전 주 미입금 카드 + [입금 완료] 바로 체크: ① 정산 → 송금 탭(#settleTransfer · settleTransferHtml)의 미매칭 입금 메모 바로 아래 · 송금 대조 제목 위에 앰버 테두리 카드 `⏳ 이전 주 미입금 N건 · X원`(#prevUnpaidCard · data-prev-unpaid-start) — 현재 보는 정산 주간 시작일(settleWeekStartOf · 금요일)보다 이전 날짜(day < start) 전체를 v68 누적 스캔 settleDataDayKeysForCum(팀 격리 w.* / t2.* · BASE_DAYS + addedIds·zenithIds·aptList + addedItem·zenithItem·aptMeta·aptUnit·고정 아파트 + 항목별 키 역추적)으로 모으고 settleTransferItemsForDays 그대로(순수 계좌이체 transfer · PP 무상 제외 · 외상 제외 · 금액 > 0 또는 입금 확인)에서 아직 미입금(!transferPaid)인 건만 추린다(settlePrevUnpaidItems · id 당 1회 · 최근 날짜 → 오래된 날짜 순) ② 0건이면 카드 완전 숨김(공간 0) · 이번 주 요약(#transferSummary) · 요일 칩(#transferDayChips) 합계에는 전주 미입금 금액을 섞지 않는다(카드 별도 합계 #prevUnpaidCount · #prevUnpaidAmt) · 요일 칩(ui.transferDayFilter)과 무관하게 항상 표시하고 `이번 주 합계와 별개예요` 안내로 구분 · ③ 각 행(prevUnpaidRowHtml): 날짜(MM/DD 요일) · 이름(`payer` 또는 `note` · transferPayerOf) · 금액 · 주소/품목 요약 · `[이름]` 버튼(data-transfer-payer → 기존 #payerPop openPayerPopEdit 재사용) · `[입금 완료]` 버튼(data-prev-paid → togglePrevUnpaidPaid) · ④ [입금 완료] → 기존 K.transferPaid(id)='1' 저장 그대로(추가 SQL 0건 · 기존 transferPaid 키·동기화 그대로) → 즉시 카드 목록 · 건수 · 금액이 줄고 합산 정산 누적 미수(settleTransferSummaryUpTo · combTeamUnpaidUpTo)도 함께 줄어든다 · 실수 대비 토스트 `입금 완료로 표시했어요` + `되돌리기` 액션(#toastAct · 4초 · 다시 누르면 transferPaid 삭제) · ⑤ 기존 v50 이전 주 배너(#transferPrevBanner) · v68 송금 정리 · v69 미매칭 입금 메모 · 요일/상태 필터는 그대로 · ⑥ 배출신고서 reportGeneralAddress(addrRaw, memoRaw) — 메모 글자가 주소로 새어 들어가던 버그 수정: memo('2동 앞에 둠' · '101호 옆' · '빌라 입구' · '아름빌106동701' 등)가 REPORT_COMPLEX_RE · \d+\s*(동|호) 에 걸리면 memo.split('·').pop() 으로 도로명 주소를 통째로 덮어쓰던 블록 제거 — 메모는 신고서 주소로 절대 끌어오지 않고, 주소 칸의 도로명 + 괄호 안 단지명(사용자가 주소 칸에 직접 적은 것)만 사용 · `부산(광역시) 동구 ` 접두사만 정리 · ⑦ 접수·수거 입력 창의 `수거 날짜` 선택칸을 폼 맨 위(주소/동 칸보다 위)로 이동 — #iaDate(openIntakeAdd: 새 접수 · 수거 [직접 추가]) · #ieDate(intakeEditBodyHtml: 접수 수정) · #zeDate(openZenithEdit: 제니스 수정) 3곳(수거 날짜 칸이 있는 창만 · 제니스 새 접수 · 아파트 세대 추가/수정에는 날짜 칸이 없어 그대로) · v70 나머지 입력 순서(주소/동·호수 → 버릴 물건 → 메모 → 일반/PP → 결제·이름·금액 → 전화번호 → 접수 구분·오전/오후)는 그대로 · ⑧ 입금 확인 누른 시각 표시 — 별도 키 K.transferPaidAt(id)=`w.transferPaidAt.<id>`(초량 t2.* 자동 · KST ISO · 해제 시 삭제 · 추가 SQL 0건 · 기존 transferPaid 키 그대로) · `입금 확인`/`입금 완료` 누르면 지금 시각 저장 → 송금 탭 입금 확인 행 · 입금 확인 칩(수거/접수/제니스/아파트/검색) 옆에 `입금 MM/DD HH:MM`(fmtShortDateTime · .tpaidat) 표시 · 해제하면 시각도 삭제 · 다시 체크하면 새 시각 · transferPaidAt 없는 옛 입금 완료 건은 시간을 지어내지 않고 표시 안 함 · settleCumDayKeysForTeam 정규식에 transferPaidAt 포함 · 서비스 워커 CACHE v79 -->
@@ -958,6 +959,22 @@
   .iclosebtn[aria-pressed="true"]{background:var(--red);color:#fff;}
   .ilist{margin-top:14px;display:flex;flex-direction:column;gap:10px;}
   .irow{background:var(--card);border-radius:20px;padding:14px 16px;min-width:0;}
+  /* v82: 같은 건물 주소 묶음 박스 — 접수 탭(일반 접수) · 수거 탭(노트순·동선순) 2건 이상 같은 건물이면 한 박스로 */
+  .sameaddr-group{background:var(--card);border-radius:20px;padding:0 16px;min-width:0;box-shadow:inset 0 0 0 1.5px rgb(37 99 235 / .30);}
+  .sameaddr-head{display:flex;align-items:center;gap:6px;min-width:0;padding:10px 0 9px;border-bottom:1px solid var(--fill);font-size:12.5px;font-weight:800;line-height:1.35;color:var(--blue);}
+  .sameaddr-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sameaddr-pin{flex:none;margin-right:2px;}
+  .sameaddr-meta{flex:none;white-space:nowrap;font-size:11.5px;font-weight:800;color:var(--quiet);}
+  .sameaddr-group > .irow{background:transparent;border-radius:0;padding:13px 0;}
+  .sameaddr-group > .irow + .irow{border-top:1px solid var(--fill);}
+  #list > .sameaddr-group{background:var(--fill);border-radius:16px;padding:0 10px;margin:2px 0;}
+  #list > .sameaddr-group > .sameaddr-head{border-bottom-color:var(--card);}
+  #list > .sameaddr-group > .row + .row{border-top:1px solid var(--card);}
+  @media (max-width:410px){
+    .sameaddr-group{padding:0 12px;}
+    #list > .sameaddr-group{padding:0 8px;}
+    #list > .sameaddr-group > .row.sel{margin:0 -8px;padding:14px 8px;}
+  }
   .irowtop{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;}
   .badge.idaybadge{background:var(--key);color:var(--on-key);}
   .badge.paycash,.badge.paycard{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
@@ -2095,6 +2112,8 @@
   html.large-text .tlrow .tlname{font-size:16px;}
   html.large-text .tlrow .tltime{font-size:14px;}
   html.large-text .iaddr{font-size:19px;min-height:48px;}
+  html.large-text .sameaddr-head{font-size:14.5px;} /* v82 */
+  html.large-text .sameaddr-meta{font-size:13px;} /* v82 */
   html.large-text .imeta{font-size:16px;}
   html.large-text .irow .stel.iphone,html.large-text .zitem .stel.iphone{font-size:16px;}
   html.large-text .pricepill,html.large-text .zitem .pricepill,html.large-text .irowmid .pricepill{font-size:14.5px;}
@@ -2635,7 +2654,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v81 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v82 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4607,7 +4626,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v81'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v82'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -5685,6 +5704,46 @@ function groupSameAddrOrder(list) {
   var out = [];
   buckets.forEach(function (b) { for (var i = 0; i < b.items.length; i++) out.push(b.items[i]); });
   return out;
+}
+
+/* v82: 같은 건물 주소 묶음 박스(표시 전용) — addrGroupKeyOf 가 같은 연속 2건 이상을 .sameaddr-group 하나로 감싼다.
+   · 헤더 1줄: 📍 {대표 짧은 주소} · {N}건 + 수거 {완료}/{N}
+   · 박스 안 카드는 cardOf(v) 그대로(개별 완료 체크·결제·수정·삭제·사진·메모·전화·순서 번호 seqNo 유지)
+   · 1건짜리 일반 주소 · 아파트 묶음 카드(isAptStop · 키 없음) · enabled=false(수거 탭 내 순서 수동 정렬)는 기존 그대로
+   · 원본 배열·저장 데이터는 건드리지 않는다(읽기 전용). */
+function sameAddrGroupLabel(v) {
+  var info = addrNormInfo(v && v.address);
+  if (info.key) return info.road + ' ' + info.num;
+  return aptShortAddress((v && v.address) || ''); /* v81: 짧은 이름 */
+}
+function sameAddrGroupedHtml(views, cardOf, opts) {
+  opts = opts || {};
+  var list = views || [];
+  if (!opts.enabled) return list.map(function (v, i) { return cardOf(v, i); }).join('');
+  var html = '', i = 0;
+  while (i < list.length) {
+    var k = addrGroupKeyOf(list[i]);
+    var j = i + 1;
+    if (k) { while (j < list.length && addrGroupKeyOf(list[j]) === k) j++; }
+    if (k && (j - i) >= 2) {
+      var doneN = 0, inner = '';
+      for (var q = i; q < j; q++) {
+        var st = list[q].status || (list[q].done ? 'done' : 'none');
+        if (st === 'done') doneN++;
+        inner += cardOf(list[q], q);
+      }
+      var lbl = sameAddrGroupLabel(list[i]);
+      var n = j - i;
+      html += '<div class="sameaddr-group" data-sameaddr="' + esc(k) + '" role="group" aria-label="같은 주소 ' + esc(lbl) + ' ' + n + '건">'
+        + '<div class="sameaddr-head"><span class="sameaddr-title"><span class="sameaddr-pin" aria-hidden="true">📍</span> ' + esc(lbl) + ' · ' + n + '건</span>'
+        + '<span class="sameaddr-meta">수거 ' + doneN + '/' + n + '</span></div>'
+        + inner + '</div>';
+    } else {
+      for (var p = i; p < j; p++) html += cardOf(list[p], p);
+    }
+    i = j;
+  }
+  return html;
 }
 
 function dupMapFor(days) {
@@ -9820,12 +9879,13 @@ function renderIntakeList() {
     box.innerHTML = '<p class="empty">' + esc(fullDayLabel(k)) + '에 접수된 항목이 없어요. 위의 "+ 새 접수"로 전화 접수를 적어 보세요.</p>';
     return;
   }
-  var entries = all.filter(function (v) { return intakeFilterMatches(v, ui.intakePayFilter); });
+  var ordered = groupSameAddrOrder(all); /* v82: 같은 건물 주소끼리 첫 등장 위치에 나란히 모아 표시 */
+  var entries = ordered.filter(function (v) { return intakeFilterMatches(v, ui.intakePayFilter); });
   if (!entries.length) {
     box.innerHTML = '<p class="empty">' + esc(intakePayFilterLabel(ui.intakePayFilter)) + ' 필터에 맞는 접수가 없어요. 위의 필터를 바꿔 보세요.</p>';
     return;
   }
-  box.innerHTML = entries.map(intakeRowHtml).join('');
+  box.innerHTML = sameAddrGroupedHtml(entries, intakeRowHtml, { enabled: true }); /* v82: 같은 건물 2건 이상은 한 묶음 박스(.sameaddr-group)로 · 카드는 개별 유지 */
 }
 function renderIntake() {
   if (!ui.intakeDay) ui.intakeDay = todayKey();
@@ -17055,13 +17115,14 @@ function renderList(list, dupMap, missMap, seqOf) {
         : '조건에 맞는 수거지가 없어요. 필터를 바꿔 보세요.') + '</p>';
     }
   } else {
-    list.forEach(function (v) {
+    var cardOf = function (v) {
       var sq = seqOf ? (seqOf[v.id] || 0) : 0;
-      if (v.isAptStop) { html += aptStopRowHtml(v, sq); return; }
+      if (v.isAptStop) return aptStopRowHtml(v, sq);
       var h = missMap ? missMap[normAddr(v.address)] : null;
       var hint = (h && h.id !== v.id) ? h : null;
-      html += rowHtml(v, dupOf(v, ui.day, dupMap), hint, sq);
-    });
+      return rowHtml(v, dupOf(v, ui.day, dupMap), hint, sq);
+    };
+    html = sameAddrGroupedHtml(list, cardOf, { enabled: ui.sort !== 'mine' }); /* v82: 노트순·동선순만 같은 건물 2건 이상을 한 묶음 박스로(내 순서 수동 정렬 제외) · seqNo·아파트 카드 그대로 */
   }
   $('list').innerHTML = html;
 }
