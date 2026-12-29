@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v79">
+<meta name="app-version" content="v80">
+<!-- v80: 정산 → 송금 — 입금 확인 시간순 정렬: ① `정산 → 송금` 탭 상태 필터 줄(#transferFilterChips) 바로 아래 작은 정렬 칩 줄(#transferSortChips · .transfersortchips · .tschip) `정렬` + `기본순` | `입금 최신순` | `입금 오래된순` (data-transfer-sort · aria-pressed) ② ui.transferSort = 'default'(기본값 · v79 정렬 100% 그대로 · 회귀 0) | 'paid_desc' | 'paid_asc' · 화면 재렌더·입금 확인 체크 후에도 유지 · 팀 전환/초기화(initIntake) 시 기본순 · localStorage/서버 동기화 없음 · 추가 SQL 0건 ③ 정렬 기준(settleTransferSortCompare — v79 transferPaidAt 그대로 사용 · transferPaidSortTime(ms · KST ISO/epoch ms)): 그룹 0 = 입금 확인 + 시각 있음 → `입금 최신순`은 가장 최근에 누른 순(내림차순), `입금 오래된순`은 가장 먼저 누른 순(오름차순) · 그룹 1 = 입금 확인(옛 완료 · transferPaidAt 없음 · 시각 지어내지 않음) → 그룹 0 뒤 · 그룹 2 = 미입금 → 맨 아래(그룹 1·2 안은 기존 기본순: 날짜 오름차순 → 원래 순서) ④ 상태 필터(전체|미입금|입금 확인)·요일 칩(ui.transferDayFilter)과 AND 로 자연스럽게 함께 동작 · `입금 확인` 클릭/해제(toggleTransferPaid → renderSettle) 시 현재 정렬 기준으로 즉시 재배치(해제하면 미입금 그룹 맨 아래로 이동) · 합계(#transferSummary)·건수·이전 주 미입금 카드(#prevUnpaidCard)·미매칭 입금 메모·마지막 입금 확인은 그대로 · 모바일 360/390px 일반·큰 글씨 가로 넘침 0(flex-wrap) · 서비스 워커 CACHE v80 -->
 <!-- v79: 정산 → 송금 — 이전 주 미입금 카드 + [입금 완료] 바로 체크: ① 정산 → 송금 탭(#settleTransfer · settleTransferHtml)의 미매칭 입금 메모 바로 아래 · 송금 대조 제목 위에 앰버 테두리 카드 `⏳ 이전 주 미입금 N건 · X원`(#prevUnpaidCard · data-prev-unpaid-start) — 현재 보는 정산 주간 시작일(settleWeekStartOf · 금요일)보다 이전 날짜(day < start) 전체를 v68 누적 스캔 settleDataDayKeysForCum(팀 격리 w.* / t2.* · BASE_DAYS + addedIds·zenithIds·aptList + addedItem·zenithItem·aptMeta·aptUnit·고정 아파트 + 항목별 키 역추적)으로 모으고 settleTransferItemsForDays 그대로(순수 계좌이체 transfer · PP 무상 제외 · 외상 제외 · 금액 > 0 또는 입금 확인)에서 아직 미입금(!transferPaid)인 건만 추린다(settlePrevUnpaidItems · id 당 1회 · 최근 날짜 → 오래된 날짜 순) ② 0건이면 카드 완전 숨김(공간 0) · 이번 주 요약(#transferSummary) · 요일 칩(#transferDayChips) 합계에는 전주 미입금 금액을 섞지 않는다(카드 별도 합계 #prevUnpaidCount · #prevUnpaidAmt) · 요일 칩(ui.transferDayFilter)과 무관하게 항상 표시하고 `이번 주 합계와 별개예요` 안내로 구분 · ③ 각 행(prevUnpaidRowHtml): 날짜(MM/DD 요일) · 이름(`payer` 또는 `note` · transferPayerOf) · 금액 · 주소/품목 요약 · `[이름]` 버튼(data-transfer-payer → 기존 #payerPop openPayerPopEdit 재사용) · `[입금 완료]` 버튼(data-prev-paid → togglePrevUnpaidPaid) · ④ [입금 완료] → 기존 K.transferPaid(id)='1' 저장 그대로(추가 SQL 0건 · 기존 transferPaid 키·동기화 그대로) → 즉시 카드 목록 · 건수 · 금액이 줄고 합산 정산 누적 미수(settleTransferSummaryUpTo · combTeamUnpaidUpTo)도 함께 줄어든다 · 실수 대비 토스트 `입금 완료로 표시했어요` + `되돌리기` 액션(#toastAct · 4초 · 다시 누르면 transferPaid 삭제) · ⑤ 기존 v50 이전 주 배너(#transferPrevBanner) · v68 송금 정리 · v69 미매칭 입금 메모 · 요일/상태 필터는 그대로 · ⑥ 배출신고서 reportGeneralAddress(addrRaw, memoRaw) — 메모 글자가 주소로 새어 들어가던 버그 수정: memo('2동 앞에 둠' · '101호 옆' · '빌라 입구' · '아름빌106동701' 등)가 REPORT_COMPLEX_RE · \d+\s*(동|호) 에 걸리면 memo.split('·').pop() 으로 도로명 주소를 통째로 덮어쓰던 블록 제거 — 메모는 신고서 주소로 절대 끌어오지 않고, 주소 칸의 도로명 + 괄호 안 단지명(사용자가 주소 칸에 직접 적은 것)만 사용 · `부산(광역시) 동구 ` 접두사만 정리 · ⑦ 접수·수거 입력 창의 `수거 날짜` 선택칸을 폼 맨 위(주소/동 칸보다 위)로 이동 — #iaDate(openIntakeAdd: 새 접수 · 수거 [직접 추가]) · #ieDate(intakeEditBodyHtml: 접수 수정) · #zeDate(openZenithEdit: 제니스 수정) 3곳(수거 날짜 칸이 있는 창만 · 제니스 새 접수 · 아파트 세대 추가/수정에는 날짜 칸이 없어 그대로) · v70 나머지 입력 순서(주소/동·호수 → 버릴 물건 → 메모 → 일반/PP → 결제·이름·금액 → 전화번호 → 접수 구분·오전/오후)는 그대로 · ⑧ 입금 확인 누른 시각 표시 — 별도 키 K.transferPaidAt(id)=`w.transferPaidAt.<id>`(초량 t2.* 자동 · KST ISO · 해제 시 삭제 · 추가 SQL 0건 · 기존 transferPaid 키 그대로) · `입금 확인`/`입금 완료` 누르면 지금 시각 저장 → 송금 탭 입금 확인 행 · 입금 확인 칩(수거/접수/제니스/아파트/검색) 옆에 `입금 MM/DD HH:MM`(fmtShortDateTime · .tpaidat) 표시 · 해제하면 시각도 삭제 · 다시 체크하면 새 시각 · transferPaidAt 없는 옛 입금 완료 건은 시간을 지어내지 않고 표시 안 함 · settleCumDayKeysForTeam 정규식에 transferPaidAt 포함 · 서비스 워커 CACHE v79 -->
 <!-- v78: 아파트 경비실 · 관리실 접수 (동·호수 없이 바로 접수) — 범일팀·초량팀 전체 아파트(두산위브더제니스 · 고정 아파트 전체 · 추가 아파트) 공통: ① 동 선택 칩 줄 맨 앞에 [경비실] · [관리실] 원터치 칩(접수 탭 아파트 새 접수 · 수거 탭 접수 추가 · 아파트 수정 · 제니스 새 접수 · 제니스 수정 5곳) — 선택하면 호수 입력칸(#aptHoField · #zenithHoField · #aueHoField · #zeHoField)을 숨기고 비활성화(disabled)해서 호수 없이 바로 저장(예전 숫자 호수 검증 우회 · 안내 "경비실·관리실은 호수 없이 저장돼요.") ② 저장 구조 100% 호환(추가 SQL 0건): 기존 세대 객체 그대로 dong 에 '경비실' / '관리실' 문자열, ho 는 빈 문자열('') — 기존 숫자동(101~108)·문자동(A·B) 세대는 1건도 건드리지 않는다 · aptUnitViewFromItem · zenithViewFromItem 가 경비실/관리실을 호수 없이 허용 · normAptDong 이 '경비실'·'관리실' 도 통과 · aptDongCompare 정렬은 경비실 → 관리실 → 숫자 동 → 문자 동(맨 앞 · 기존 동 범위 startDong~endDong 계산에는 섞이지 않음) · 수정 창에서 일반 세대 ↔ 경비실 ↔ 관리실 상호 전환(호수 다시 보이기/숨기기) · v70 입력 순서 그대로 · ③ 표시 라벨 헬퍼 통일: aptPlaceLabel(dong, ho)='경비실'/'관리실'/'101동 1302호' · aptUnitShortLabel='경비실'(목록 버튼) · aptFullPlace(name, dong, ho)='범양레우스 · 경비실' / '범양레우스 101동 1302호' · zenithFullPlace · aptDongTitle · aptDupMsg — 아파트 세대 목록/카드 · 수거 탭 카드(동별 요약 dongText) · 지도 말풍선 · 전체화면 시트(#fsInfo) · 중복 안내 · 정산(요약/송금/외상/점검) · 안내문자 · 검색 · 가격/전화 시트 제목 · 배출신고서(.hwp/.hwpx)까지 전수 적용 — 어디서도 '경비실동' · '관리실동' · '경비실동 호' 처럼 깨지지 않는다 · 서비스 워커 CACHE v78 -->
 <!-- v77: 웹(PWA) 메인 화면 두 번 뒤로가기 종료 토스트 — v45 두 번 뒤로가기 종료(2초·토스트 "뒤로 버튼을 한 번 더 누르면 종료돼요")가 APK MainActivity.onBackPressed() 에만 있어 웹/PWA(standalone·모바일 브라우저)에서는 1번 만에 앱이 나가던 문제 → APK(Capacitor 네이티브: window.Capacitor.isNativePlatform())에서는 기존 MainActivity 가 담당하므로 웹 가드를 활성하지 않고, 웹/PWA 에서만 ① 첫 사용자 활성화(pointerdown·touchstart·mousedown·click·keydown) 뒤 메인 화면(열린 오버레이 없음)에 history 엔트리 { wasteExitGuard: 1 } 를 딱 1개 유지(WEB_EXIT.armed · 중복 push 금지) ② 뒤로가기 1회 → popstate 시 닫을 오버레이(payerpop·confirm·sheet·mapFull)가 없으면 2초 이내 재입력(now - lastWebBackAt < 2000)은 가드 재-push 없이 그대로 뒤로가기/종료 허용 · 처음(또는 2초 초과)이면 lastWebBackAt = now · toast('뒤로 버튼을 한 번 더 누르면 종료돼요') · 가드 1개 다시 push 로 앱에 머무름 ③ 오버레이가 열려 있으면 v44 그대로 가장 위 오버레이부터 1겹씩 닫고 lastWebBackAt = 0 초기화 · 오버레이 닫힘 history.back()(pendingBack)과 가드 소비를 엄격히 구분 ④ 새로고침 후 현재 기록이 가드면 그대로 1개 유지(WEB_EXIT.armed = true) ⑤ toggleAptUnitDone() — 현금/카드·미정 세대도 v70 부터 보존하는 payer(이름)를 완료 토글 시 누락하지 않게 보존(PP 무상 제외) · 서비스 워커 CACHE v77 -->
@@ -1706,6 +1707,12 @@
   .tfchip.tf-paid{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
   .tfchip.tf-paid[aria-pressed="true"]{background:#2563EB;color:#FFFFFF;box-shadow:none;}
   .tfchip[aria-pressed="true"] .n{background:rgb(255 255 255 / .24);}
+  /* v80: 정산 → 송금 — 입금 확인 시간순 정렬 칩 (기본순 · 입금 최신순 · 입금 오래된순) */
+  .transfersortchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0;min-width:0;max-width:100%;}
+  .transfersortchips .tsortlab{flex:none;font-size:11.5px;font-weight:800;line-height:1.2;color:var(--quiet);}
+  .tschip{min-width:0;min-height:32px;display:inline-flex;align-items:center;padding:0 11px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
+  .tschip:active{transform:scale(.97);}
+  .tschip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
   .transferlist{display:flex;flex-direction:column;margin-top:8px;}
   .trow{display:flex;flex-direction:column;gap:4px;padding:11px 2px;border-top:1px solid var(--fill);}
   .trow:first-child{border-top:0;}
@@ -2124,6 +2131,8 @@
   html.large-text .tsum{font-size:15.5px;min-height:36px;}
   html.large-text .tfchip{font-size:15.5px;min-height:44px;}
   html.large-text .tfchip .n{font-size:13px;}
+  html.large-text .transfersortchips .tsortlab{font-size:13.5px;} /* v80 */
+  html.large-text .tschip{font-size:15px;min-height:42px;} /* v80 */
   html.large-text .trow .tdate{font-size:16.5px;}
   html.large-text .trow .tpayer{font-size:18px;}
   html.large-text .trow .tamt{font-size:18px;}
@@ -2619,7 +2628,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v79 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v80 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4591,7 +4600,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v79'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v80'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -4731,7 +4740,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferSort: 'default', /* v80: 송금 입금 확인 시간순 정렬('default' | 'paid_desc' | 'paid_asc') */ transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -9551,6 +9560,7 @@ function initIntake() {
   ui.weekStart = mondayOf(tk);
   ui.settleStart = settleWeekStartOf(todayKey());
   ui.transferDayFilter = ''; /* v50: 송금 요일 필터 초기화 */
+  ui.transferSort = 'default'; /* v80: 송금 입금 확인 정렬 기본순으로 초기화 */
   ui.summaryDayFilter = ''; /* v66: 요약 요일 필터 초기화 */
   ui.iaDay = tk;
   ui.iaPay = 'cash_card';
@@ -11598,6 +11608,45 @@ function transferPaidStampHtml(id) {
   var t = transferPaidTimeText(id);
   return t ? '<span class="tpaidat" data-transfer-paid-at="' + esc(id) + '" aria-label="' + esc('입금 ' + t) + '">입금 ' + esc(t) + '</span>' : '';
 }
+/* ---------------- v80: 정산 → 송금 입금 확인 시간순 정렬 (기본순 | 입금 최신순 | 입금 오래된순) ----------------
+   - 추가 SQL 0건 · v79 의 transferPaidAt(id)(KST ISO 또는 epoch ms) 를 그대로 읽어 정렬만 바꾼다. 저장/동기화 없음(ui.transferSort 메모리 상태).
+   - 그룹 0: 입금 확인 + 시각 있음(입금 최신순 = 최근 누른 순 내림차순 · 입금 오래된순 = 먼저 누른 순 오름차순)
+   - 그룹 1: 입금 확인(옛 완료 · transferPaidAt 없음 — 시각을 지어내지 않음) → 그룹 0 뒤
+   - 그룹 2: 미입금 → 맨 아래(그룹 1·2 안은 기존 기본순: 날짜 오름차순 → 원래 순서) */
+function transferSortNorm(v) { return (v === 'paid_desc' || v === 'paid_asc') ? v : 'default'; }
+function transferSortLabel(v) { v = transferSortNorm(v); return v === 'paid_desc' ? '입금 최신순' : (v === 'paid_asc' ? '입금 오래된순' : '기본순'); }
+function transferSortChipsHtml() {
+  var cur = transferSortNorm(ui.transferSort);
+  var opts = [['default', '기본순'], ['paid_desc', '입금 최신순'], ['paid_asc', '입금 오래된순']];
+  return '<div class="transfersortchips" id="transferSortChips" role="group" aria-label="송금 입금 확인 정렬">'
+    + '<span class="tsortlab" id="transferSortLab" aria-hidden="true">정렬</span>'
+    + opts.map(function (o) {
+      return '<button type="button" class="tschip" data-transfer-sort="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '" aria-label="' + esc('송금 정렬 ' + o[1]) + '">' + o[1] + '</button>';
+    }).join('')
+    + '</div>';
+}
+/* v80: 입금 확인 누른 시각(transferPaidAt · KST ISO 또는 epoch ms)을 ms 로 — 없으면 0 */
+function transferPaidSortTime(id) {
+  var raw = transferPaidAtOf(id);
+  if (!raw) return 0;
+  if (/^\d{10,}$/.test(raw)) {
+    var ms = parseInt(raw, 10); if (ms < 1e12) ms *= 1000;
+    return (isFinite(ms) && ms > 0) ? ms : 0;
+  }
+  var t = Date.parse(raw);
+  return (isFinite(t) && t > 0) ? t : 0;
+}
+/* v80: 정렬 비교기 — picked 항목은 { it: settleTransferItemsForDays 항목, i: 원래 순서 } */
+function settleTransferSortCompare(a, b, mode) {
+  var ta = a.it.paid ? transferPaidSortTime(a.it.id) : 0;
+  var tb = b.it.paid ? transferPaidSortTime(b.it.id) : 0;
+  var ga = !a.it.paid ? 2 : (ta ? 0 : 1);
+  var gb = !b.it.paid ? 2 : (tb ? 0 : 1);
+  if (ga !== gb) return ga - gb;
+  if (ga === 0 && ta !== tb) return (mode === 'paid_asc') ? (ta - tb) : (tb - ta);
+  if (a.it.day !== b.it.day) return a.it.day < b.it.day ? -1 : 1;
+  return a.i - b.i;
+}
 /* v20: 송금 대조·입금 칩 대상 = 송금 건이면서 (금액 > 0 이거나 이미 입금 확인을 찍어 둔 건).
    금액 미입력(가격 0)이고 아직 입금 확인 전인 송금 건은 헷갈리지 않게 입금 칩·송금 대조에서 뺀다.
    수거 전(!done)이어도 금액이 있으면 포함하고, 송금 대조 줄에는 '수거 전' 배지로 구분한다. */
@@ -12376,6 +12425,7 @@ function settleTransferHtml(startKey) {
   var s = dayF ? settleTransferSummaryForDays([dayF]) : week;
   /* v68: 송금 탭에서 외상 완전 분리 — 순수 계좌이체(transfer) 건만 표시 · 외상 칩/행/배너/수금 안내 제거(외상 수금은 정산 → 요약과 수거 탭에서 확인) */
   var f = ui.transferFilter || 'all';
+  var sortMode = transferSortNorm(ui.transferSort); /* v80: 입금 확인 시간순 정렬 */
   /* v50: 직전 주(금~목 -7일) 미입금 — 1건 이상일 때만 앰버 배너 버튼(제목 바로 아래 · 요약 칩 위) · v68: 송금 미입금만 */
   var prevStart = addDays(start, -7);
   var prev = settleTransferSummary(prevStart);
@@ -12399,6 +12449,7 @@ function settleTransferHtml(startKey) {
     + '<button type="button" class="tfchip tf-unpaid" data-transfer-filter="unpaid" aria-pressed="' + (f === 'unpaid') + '">미입금 <span class="n">' + s.unpaid + '</span></button>'
     + '<button type="button" class="tfchip tf-paid" data-transfer-filter="paid" aria-pressed="' + (f === 'paid') + '">입금 확인 <span class="n">' + s.paid + '</span></button>'
     + '</div>';
+  html += transferSortChipsHtml(); /* v80: 상태 필터 줄 바로 아래 정렬 칩 (기본순 | 입금 최신순 | 입금 오래된순) */
   /* v51: 요일별 필터 칩(#transferDayChips)은 상단 #settleWeekBar(송금 서브 탭일 때만)로 이동 — settleTransferDayChipsHtml() · 카드 안 중복 제거 */
   /* v20: 금액 미입력 송금 건은 목록·집계에서 빠지고, 하단에 작은 회색 안내 한 줄만 (0건이면 표시 안 함) */
   var exclNote = s.excluded > 0 ? '<p class="transferexcl" id="transferExcluded">※ 금액 미입력 송금 ' + s.excluded + '건 제외</p>' : '';
@@ -12414,6 +12465,7 @@ function settleTransferHtml(startKey) {
     picked.push({ it: it, i: i });
   });
   picked.sort(function (a, b) {
+    if (sortMode !== 'default') return settleTransferSortCompare(a, b, sortMode); /* v80: 입금 최신순/오래된순 */
     if (a.it.day !== b.it.day) return a.it.day < b.it.day ? -1 : 1;
     return a.i - b.i;
   });
@@ -12421,7 +12473,7 @@ function settleTransferHtml(startKey) {
     html += '<p class="transferempty" id="transferEmpty">' + (f === 'paid' ? '입금 확인한 송금 건이 없어요' : '미입금 송금 건이 없어요') + '</p>' + exclNote;
     return html;
   }
-  html += '<div class="transferlist" id="transferList">';
+  html += '<div class="transferlist" id="transferList" data-transfer-sort="' + esc(sortMode) + '">';
   picked.forEach(function (pk) {
     var it = pk.it;
     var p = String(it.day).split('-');
@@ -22361,6 +22413,14 @@ document.addEventListener('click', function (e) {
   if (el) {
     var tfv = el.getAttribute('data-transfer-filter');
     ui.transferFilter = (tfv === 'unpaid' || tfv === 'paid') ? tfv : 'all';
+    renderSettle();
+    return;
+  }
+
+  /* v80: 송금 탭 입금 확인 시간순 정렬 칩 — 기본순 | 입금 최신순 | 입금 오래된순 (ui.transferSort · 재렌더/체크 후 유지) */
+  el = t.closest('[data-transfer-sort]');
+  if (el) {
+    ui.transferSort = transferSortNorm(el.getAttribute('data-transfer-sort') || '');
     renderSettle();
     return;
   }
