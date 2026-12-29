@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v78">
+<meta name="app-version" content="v79">
+<!-- v79: 정산 → 송금 — 이전 주 미입금 카드 + [입금 완료] 바로 체크: ① 정산 → 송금 탭(#settleTransfer · settleTransferHtml)의 미매칭 입금 메모 바로 아래 · 송금 대조 제목 위에 앰버 테두리 카드 `⏳ 이전 주 미입금 N건 · X원`(#prevUnpaidCard · data-prev-unpaid-start) — 현재 보는 정산 주간 시작일(settleWeekStartOf · 금요일)보다 이전 날짜(day < start) 전체를 v68 누적 스캔 settleDataDayKeysForCum(팀 격리 w.* / t2.* · BASE_DAYS + addedIds·zenithIds·aptList + addedItem·zenithItem·aptMeta·aptUnit·고정 아파트 + 항목별 키 역추적)으로 모으고 settleTransferItemsForDays 그대로(순수 계좌이체 transfer · PP 무상 제외 · 외상 제외 · 금액 > 0 또는 입금 확인)에서 아직 미입금(!transferPaid)인 건만 추린다(settlePrevUnpaidItems · id 당 1회 · 최근 날짜 → 오래된 날짜 순) ② 0건이면 카드 완전 숨김(공간 0) · 이번 주 요약(#transferSummary) · 요일 칩(#transferDayChips) 합계에는 전주 미입금 금액을 섞지 않는다(카드 별도 합계 #prevUnpaidCount · #prevUnpaidAmt) · 요일 칩(ui.transferDayFilter)과 무관하게 항상 표시하고 `이번 주 합계와 별개예요` 안내로 구분 · ③ 각 행(prevUnpaidRowHtml): 날짜(MM/DD 요일) · 이름(`payer` 또는 `note` · transferPayerOf) · 금액 · 주소/품목 요약 · `[이름]` 버튼(data-transfer-payer → 기존 #payerPop openPayerPopEdit 재사용) · `[입금 완료]` 버튼(data-prev-paid → togglePrevUnpaidPaid) · ④ [입금 완료] → 기존 K.transferPaid(id)='1' 저장 그대로(추가 SQL 0건 · 기존 transferPaid 키·동기화 그대로) → 즉시 카드 목록 · 건수 · 금액이 줄고 합산 정산 누적 미수(settleTransferSummaryUpTo · combTeamUnpaidUpTo)도 함께 줄어든다 · 실수 대비 토스트 `입금 완료로 표시했어요` + `되돌리기` 액션(#toastAct · 4초 · 다시 누르면 transferPaid 삭제) · ⑤ 기존 v50 이전 주 배너(#transferPrevBanner) · v68 송금 정리 · v69 미매칭 입금 메모 · 요일/상태 필터는 그대로 · ⑥ 배출신고서 reportGeneralAddress(addrRaw, memoRaw) — 메모 글자가 주소로 새어 들어가던 버그 수정: memo('2동 앞에 둠' · '101호 옆' · '빌라 입구' · '아름빌106동701' 등)가 REPORT_COMPLEX_RE · \d+\s*(동|호) 에 걸리면 memo.split('·').pop() 으로 도로명 주소를 통째로 덮어쓰던 블록 제거 — 메모는 신고서 주소로 절대 끌어오지 않고, 주소 칸의 도로명 + 괄호 안 단지명(사용자가 주소 칸에 직접 적은 것)만 사용 · `부산(광역시) 동구 ` 접두사만 정리 · ⑦ 접수·수거 입력 창의 `수거 날짜` 선택칸을 폼 맨 위(주소/동 칸보다 위)로 이동 — #iaDate(openIntakeAdd: 새 접수 · 수거 [직접 추가]) · #ieDate(intakeEditBodyHtml: 접수 수정) · #zeDate(openZenithEdit: 제니스 수정) 3곳(수거 날짜 칸이 있는 창만 · 제니스 새 접수 · 아파트 세대 추가/수정에는 날짜 칸이 없어 그대로) · v70 나머지 입력 순서(주소/동·호수 → 버릴 물건 → 메모 → 일반/PP → 결제·이름·금액 → 전화번호 → 접수 구분·오전/오후)는 그대로 · ⑧ 입금 확인 누른 시각 표시 — 별도 키 K.transferPaidAt(id)=`w.transferPaidAt.<id>`(초량 t2.* 자동 · KST ISO · 해제 시 삭제 · 추가 SQL 0건 · 기존 transferPaid 키 그대로) · `입금 확인`/`입금 완료` 누르면 지금 시각 저장 → 송금 탭 입금 확인 행 · 입금 확인 칩(수거/접수/제니스/아파트/검색) 옆에 `입금 MM/DD HH:MM`(fmtShortDateTime · .tpaidat) 표시 · 해제하면 시각도 삭제 · 다시 체크하면 새 시각 · transferPaidAt 없는 옛 입금 완료 건은 시간을 지어내지 않고 표시 안 함 · settleCumDayKeysForTeam 정규식에 transferPaidAt 포함 · 서비스 워커 CACHE v79 -->
 <!-- v78: 아파트 경비실 · 관리실 접수 (동·호수 없이 바로 접수) — 범일팀·초량팀 전체 아파트(두산위브더제니스 · 고정 아파트 전체 · 추가 아파트) 공통: ① 동 선택 칩 줄 맨 앞에 [경비실] · [관리실] 원터치 칩(접수 탭 아파트 새 접수 · 수거 탭 접수 추가 · 아파트 수정 · 제니스 새 접수 · 제니스 수정 5곳) — 선택하면 호수 입력칸(#aptHoField · #zenithHoField · #aueHoField · #zeHoField)을 숨기고 비활성화(disabled)해서 호수 없이 바로 저장(예전 숫자 호수 검증 우회 · 안내 "경비실·관리실은 호수 없이 저장돼요.") ② 저장 구조 100% 호환(추가 SQL 0건): 기존 세대 객체 그대로 dong 에 '경비실' / '관리실' 문자열, ho 는 빈 문자열('') — 기존 숫자동(101~108)·문자동(A·B) 세대는 1건도 건드리지 않는다 · aptUnitViewFromItem · zenithViewFromItem 가 경비실/관리실을 호수 없이 허용 · normAptDong 이 '경비실'·'관리실' 도 통과 · aptDongCompare 정렬은 경비실 → 관리실 → 숫자 동 → 문자 동(맨 앞 · 기존 동 범위 startDong~endDong 계산에는 섞이지 않음) · 수정 창에서 일반 세대 ↔ 경비실 ↔ 관리실 상호 전환(호수 다시 보이기/숨기기) · v70 입력 순서 그대로 · ③ 표시 라벨 헬퍼 통일: aptPlaceLabel(dong, ho)='경비실'/'관리실'/'101동 1302호' · aptUnitShortLabel='경비실'(목록 버튼) · aptFullPlace(name, dong, ho)='범양레우스 · 경비실' / '범양레우스 101동 1302호' · zenithFullPlace · aptDongTitle · aptDupMsg — 아파트 세대 목록/카드 · 수거 탭 카드(동별 요약 dongText) · 지도 말풍선 · 전체화면 시트(#fsInfo) · 중복 안내 · 정산(요약/송금/외상/점검) · 안내문자 · 검색 · 가격/전화 시트 제목 · 배출신고서(.hwp/.hwpx)까지 전수 적용 — 어디서도 '경비실동' · '관리실동' · '경비실동 호' 처럼 깨지지 않는다 · 서비스 워커 CACHE v78 -->
 <!-- v77: 웹(PWA) 메인 화면 두 번 뒤로가기 종료 토스트 — v45 두 번 뒤로가기 종료(2초·토스트 "뒤로 버튼을 한 번 더 누르면 종료돼요")가 APK MainActivity.onBackPressed() 에만 있어 웹/PWA(standalone·모바일 브라우저)에서는 1번 만에 앱이 나가던 문제 → APK(Capacitor 네이티브: window.Capacitor.isNativePlatform())에서는 기존 MainActivity 가 담당하므로 웹 가드를 활성하지 않고, 웹/PWA 에서만 ① 첫 사용자 활성화(pointerdown·touchstart·mousedown·click·keydown) 뒤 메인 화면(열린 오버레이 없음)에 history 엔트리 { wasteExitGuard: 1 } 를 딱 1개 유지(WEB_EXIT.armed · 중복 push 금지) ② 뒤로가기 1회 → popstate 시 닫을 오버레이(payerpop·confirm·sheet·mapFull)가 없으면 2초 이내 재입력(now - lastWebBackAt < 2000)은 가드 재-push 없이 그대로 뒤로가기/종료 허용 · 처음(또는 2초 초과)이면 lastWebBackAt = now · toast('뒤로 버튼을 한 번 더 누르면 종료돼요') · 가드 1개 다시 push 로 앱에 머무름 ③ 오버레이가 열려 있으면 v44 그대로 가장 위 오버레이부터 1겹씩 닫고 lastWebBackAt = 0 초기화 · 오버레이 닫힘 history.back()(pendingBack)과 가드 소비를 엄격히 구분 ④ 새로고침 후 현재 기록이 가드면 그대로 1개 유지(WEB_EXIT.armed = true) ⑤ toggleAptUnitDone() — 현금/카드·미정 세대도 v70 부터 보존하는 payer(이름)를 완료 토글 시 누락하지 않게 보존(PP 무상 제외) · 서비스 워커 CACHE v77 -->
 <!-- v76: 전체화면 지도 내 순서일 때 주소 옆 번호 배지(#fsNum) 탭 → 순서 변경 시트(openSeqSheet 재사용) — 수거 탭 정렬이 내 순서(ui.sort === 'mine' · 카드 data-seq-move 활성 조건)이고 선택 핀이 번호 있는 순서 변경 대상(일반 건·아파트)일 때 #fsNum 에 data-seq-move=<id> · role=button · title · aria-label + .seqarm 힌트(파랑 링 · 작은 ▾ · 커서/탭 피드백 · ::before 로 44px 탭 영역) · 노트순·동선순에서는 data-seq-move 없이 단순 표시 배지(탭 무반응) · 시트는 .sheet z-index 50 > .mapfs 45 · .scrim(mapfs-open) 46 위에 뜨고 닫기·이동 후에도 전체화면 유지 · 이동 완료 시 기존 applySeqMove→renderDay({skipMap:true}) 로 핀 번호·오프라인 SVG/카카오 경로선·#fsNum·목록 순서 즉시 갱신 · 카카오 fitSig 를 좌표 정렬 문자열로 바꿔 순서 변경만으로는 바운드 재맞춤(줌 점프) 0 · 키보드 Enter/Space 지원 · 서비스 워커 CACHE v76 -->
@@ -1721,6 +1722,9 @@
   .trow .tacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
   .trow .tacts .pill{min-height:38px;font-size:12.5px;padding:0 12px;}
   .trow .tcheck{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1px #FCD34D;font-weight:800;}
+  /* v79: 입금 확인 누른 시각 (입금 MM/DD HH:MM) */
+  .tpaidat{display:inline-flex;align-items:center;flex:none;min-height:32px;padding:0 2px;font-size:11.5px;font-weight:800;line-height:1.2;color:var(--quiet);white-space:nowrap;}
+  .trow .tacts .tpaidat{min-height:38px;padding:0 4px;}
   .trow .tcheck.on{background:#2563EB;color:#FFFFFF;box-shadow:none;}
   .trow.paidrow{opacity:.86;}
   .transferempty{margin:10px 2px 2px;font-size:12.5px;line-height:1.5;color:var(--quiet);}
@@ -1734,6 +1738,16 @@
   .transferprevbanner .tptxt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
   .transferprevbanner b{font-weight:800;}
   .transferprevbanner .tpgo{flex:none;margin-left:2px;font-size:16px;font-weight:800;line-height:1;}
+  /* v79: 정산 → 송금 — 이전 주 미입금 카드 (미매칭 입금 메모 바로 아래 · 앰버 테두리로 이번 주 건과 구분) */
+  .prevunpaidcard{margin:0 0 12px;padding:11px 12px 4px;border-radius:16px;background:#FFFBF2;box-shadow:inset 0 0 0 1.5px #F59E0B;min-width:0;}
+  .prevunpaidcard .puchead{display:flex;align-items:center;gap:6px;min-width:0;}
+  .prevunpaidcard .pucwarn{flex:none;font-size:15px;line-height:1;}
+  .prevunpaidcard .puctitle{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;line-height:1.35;color:#B45309;overflow-wrap:anywhere;}
+  .prevunpaidcard .puctitle b{font-weight:800;}
+  .prevunpaidcard .pucnote{margin:5px 0 2px;font-size:11.5px;line-height:1.45;color:#92400E;overflow-wrap:anywhere;}
+  .prevunpaidcard .puclist{display:flex;flex-direction:column;min-width:0;}
+  .prevunpaidcard .purow{border-top:1px solid #FDE68A;}
+  .prevunpaidcard .tacts .pill.pucheck{background:#16A34A;color:#FFFFFF;box-shadow:none;font-weight:800;}
   /* v51: 정산 → 송금 — 요일 칩을 상단 #settleWeekBar(‹ 이전 주 / 다음 주 › 바로 아래 줄)로 이동 · 접수 탭 idaystrip 같은 가로 타일(요일 / 날짜 / 건수 세로 3줄 · 칩 수와 무관하게 같은 너비) */
   .transferdaychips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:-6px 2px 6px;min-width:0;}
   .tdchip{min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;border:0;border-radius:14px;background:var(--card);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;line-height:1.15;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
@@ -1815,6 +1829,11 @@
     .tfchip.tf-unpaid{background:rgb(217 119 6 / .2);color:#FCD34D;}
     .tfchip.tf-paid{background:rgb(37 99 235 / .2);color:#93C5FD;}
     .transferprevbanner{background:rgb(217 119 6 / .2);color:#FCD34D;box-shadow:inset 0 0 0 1px rgb(252 211 77 / .45);} /* v50 */
+    .prevunpaidcard{background:rgb(217 119 6 / .14);box-shadow:inset 0 0 0 1.5px rgb(252 211 77 / .5);} /* v79 */
+    .prevunpaidcard .puctitle{color:#FCD34D;} /* v79 */
+    .prevunpaidcard .pucnote{color:#FDE68A;} /* v79 */
+    .prevunpaidcard .purow{border-top-color:rgb(252 211 77 / .35);} /* v79 */
+    .prevunpaidcard .tacts .pill.pucheck{background:#16A34A;color:#FFFFFF;box-shadow:none;} /* v79 */
     .tdchip.hol[aria-pressed="true"] .tdw,.tdchip.hol[aria-pressed="true"] .tdd{color:#C8374B;} /* v50 */
   }
   /* v62: 외상(후불) — 주황 배지 · 가격 필 · 선택 버튼 · 송금 탭 외상 행 */
@@ -2110,10 +2129,15 @@
   html.large-text .trow .tamt{font-size:18px;}
   html.large-text .trow .tmeta{font-size:15.5px;}
   html.large-text .trow .tacts .pill{font-size:15px;min-height:44px;}
+  html.large-text .tpaidat{font-size:13.5px;min-height:38px;} /* v79 */
+  html.large-text .trow .tacts .tpaidat{min-height:44px;} /* v79 */
   html.large-text .transferempty{font-size:15px;}
   html.large-text .trow .tundone{font-size:13px;}
   html.large-text .transferexcl{font-size:13.5px;}
   html.large-text .transferprevbanner{font-size:15px;min-height:52px;} /* v50 */
+  html.large-text .prevunpaidcard .puctitle{font-size:15.5px;} /* v79 */
+  html.large-text .prevunpaidcard .pucnote{font-size:13.5px;} /* v79 */
+  html.large-text .prevunpaidcard .tacts .pill.pucheck{font-size:15px;min-height:44px;} /* v79 */
   html.large-text .tdchip{min-height:66px;border-radius:16px;} /* v51 */
   html.large-text .tdchip .tdw{font-size:14.5px;} /* v51 */
   html.large-text .tdchip .tdd,html.large-text .tdchip .n{font-size:12px;} /* v51 */
@@ -2595,7 +2619,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v78 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v79 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4546,6 +4570,7 @@ var K = {
   price: function (id) { return 'w.price.' + id; },
   payMethod: function (id) { return 'w.payMethod.' + id; },
   transferPaid: function (id) { return 'w.transferPaid.' + id; },
+  transferPaidAt: function (id) { return 'w.transferPaidAt.' + id; }, /* v79: 입금 확인 누른 시각(KST ISO) — 별도 키 · 해제 시 삭제 · 팀 라우팅으로 w.* / t2.* 자동 분리 */
   priceAck: function (id) { return 'w.priceAck.' + id; }, /* v41: 금액 확인 필요 '이상 없음' 확인 — 팀 라우팅으로 범일 w.* / 초량 t2.* 자동 분리 */
   creditPaid: function (id) { return 'w.creditPaid.' + id; }, /* v62: 외상 수금한 날(paidDay · KST YYYY-MM-DD) — 팀 라우팅 자동 분리 */
   creditPaidAt: function (id) { return 'w.creditPaidAt.' + id; }, /* v62: 외상 수금한 시각(paidAt · KST ISO) */
@@ -4566,7 +4591,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v78'; /* v78: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v79'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -9350,7 +9375,7 @@ function deleteItemById(id) {
       if (rest.length) sSet(K.addedIds(m[1]), JSON.stringify(rest)); else sDel(K.addedIds(m[1]));
     });
   }
-  [K.done(id), K.doneAt(id), K.status(id), K.statusAt(id), K.price(id), K.payMethod(id), K.transferPaid(id), K.priceAck(id), K.creditPaid(id), K.creditPaidAt(id), K.pay(id), K.edit(id), K.tag(id), K.memo(id), K.hide(id)].forEach(function (k) { sDel(k); });
+  [K.done(id), K.doneAt(id), K.status(id), K.statusAt(id), K.price(id), K.payMethod(id), K.transferPaid(id), K.transferPaidAt(id), K.priceAck(id), K.creditPaid(id), K.creditPaidAt(id), K.pay(id), K.edit(id), K.tag(id), K.memo(id), K.hide(id)].forEach(function (k) { sDel(k); });
   clearCreditPaid(id); /* v62: 외상 수금 로그(w.creditLog.*)에서도 제거 */
   lsKeys().forEach(function (k) {
     var m = /^w\.order\.(\d{4}-\d{2}-\d{2})$/.exec(k);
@@ -10230,8 +10255,8 @@ function openIntakeAdd(from) {
   ui.iaChannel = 'call';
   ui.iaPeriod = kstPeriodNow();
   $('sheetTitle').textContent = '새 접수 · ' + fullDayLabel(ui.iaDay);
-  /* v70 순서: 주소 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 전화 오전·오후 · 수거 날짜) */
-  $('sheetBody').innerHTML = ''
+  /* v79: 수거 날짜를 폼 맨 위로 (주소보다 위) · v70 나머지 순서 유지: 주소 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 · 전화 오전·오후 */
+  $('sheetBody').innerHTML = '<div class="field" id="iaDateField"><label for="iaDate">수거 날짜</label><input id="iaDate" type="date" data-ia-date="1" value="' + esc(ui.iaDay) + '"><div id="iaDateInfo"></div></div>'
     + '<div class="field"><label for="iaAddress">주소 *</label><input id="iaAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(addrAcHint('short')) + '"><div class="aclist" id="acList-iaAddress" role="listbox" aria-label="주소 자동완성" hidden></div><div class="addrhist" id="iaAddrHist" hidden></div></div>' /* v73: 주소 입력칸 바로 아래 같은 주소 등록 내역 안내(표시 전용) */
     + '<div class="field"><label for="iaGoods">버릴 물건 *</label><input id="iaGoods" type="text" placeholder="예: 냉장고, 책장2"></div>'
     + '<div class="field"><label for="iaMemo">메모 (선택)</label><input id="iaMemo" type="text" placeholder="예: 문 앞에 둠, 2층"></div>'
@@ -10243,7 +10268,6 @@ function openIntakeAdd(from) {
     + '<div class="field"><label for="iaPhone">전화번호 (통화 후 입력 가능)</label><input id="iaPhone" type="tel" inputmode="tel" data-phone-input="1" placeholder="통화 후 입력 가능 (010-...)"></div>'
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="iaChnOpts">' + chnOptsHtml('ia', ui.iaChannel) + '</div></div>'
     + '<div class="field" id="iaPeriodField"><label>전화 오전·오후</label><div class="chnwrap" id="iaPeriodOpts" role="group" aria-label="전화 오전·오후">' + periodOptsHtml('ia', ui.iaPeriod) + '</div></div>'
-    + '<div class="field"><label for="iaDate">수거 날짜</label><input id="iaDate" type="date" data-ia-date="1" value="' + esc(ui.iaDay) + '"><div id="iaDateInfo"></div></div>'
     + '<p class="fielderr" id="iaErr" hidden></p>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn primary" data-sheet="saveintake">접수 저장</button>';
   renderIntakeDateInfo('ia');
@@ -10334,7 +10358,7 @@ function openIntakeEdit(id) {
   intakeEditRenderBody(v, ieIsPp);
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="saveintakeedit">저장</button>';
 }
-/* v70: 접수 수정 시트 본문 — 순서: 주소 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 수거 날짜)
+/* v70: 접수 수정 시트 본문 — 순서: (v79: 수거 날짜 맨 위) → 주소 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → 접수 구분
    일반/PP 태그를 바꿔도 vals(입력값)로 같은 양식을 다시 그린다 */
 function intakeEditBodyHtml(v, ieIsPp, vals) {
   vals = vals || {};
@@ -10346,7 +10370,8 @@ function intakeEditBodyHtml(v, ieIsPp, vals) {
   var bPayer = (vals.payer != null) ? vals.payer : (v.payer || '');
   var bPrice = (vals.priceRaw != null) ? vals.priceRaw : moneyComma(v.price || '');
   var bDay = (vals.date && parseDayKey(vals.date)) ? vals.date : v.day;
-  return '<div class="field"><label for="ieAddress">주소 *</label><input id="ieAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(bAddr) + '" placeholder="' + esc(addrAcHint('short')) + '"><div class="aclist" id="acList-ieAddress" role="listbox" aria-label="주소 자동완성" hidden></div><div class="addrhist" id="ieAddrHist" hidden></div></div>' /* v73: 주소 입력칸 바로 아래 같은 주소 등록 내역 안내(자기 자신 제외) */
+  return '<div class="field" id="ieDateField"><label for="ieDate">수거 날짜</label><input id="ieDate" type="date" data-ie-date="1" value="' + esc(bDay) + '"><div id="ieDateInfo"></div></div>' /* v79: 수거 날짜를 폼 맨 위로 (주소보다 위) */
+    + '<div class="field"><label for="ieAddress">주소 *</label><input id="ieAddress" type="text" data-ac="1" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(bAddr) + '" placeholder="' + esc(addrAcHint('short')) + '"><div class="aclist" id="acList-ieAddress" role="listbox" aria-label="주소 자동완성" hidden></div><div class="addrhist" id="ieAddrHist" hidden></div></div>' /* v73: 주소 입력칸 바로 아래 같은 주소 등록 내역 안내(자기 자신 제외) */
     + '<div class="field"><label for="ieGoods">버릴 물건 *</label><input id="ieGoods" type="text" value="' + esc(bGoods) + '" placeholder="예: 냉장고, 책장2"></div>'
     + '<div class="field"><label for="ieMemo">메모 (선택)</label><input id="ieMemo" type="text" value="' + esc(bMemo) + '" placeholder="예: 문 앞에 둠, 2층"></div>'
     + '<div class="field"><label>태그</label><div class="tagopts" id="ieTagOpts">' + intakeTagOptsHtml(ui.ieTag, 'ietag') + '</div></div>'
@@ -10360,7 +10385,6 @@ function intakeEditBodyHtml(v, ieIsPp, vals) {
         + '<div class="field" id="iePriceField"><label for="iePrice">금액 (원, 선택)</label><input id="iePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" value="' + esc(bPrice) + '" placeholder="예: 15,000"></div>')
     + '<div class="field"><label for="iePhone">전화번호</label><input id="iePhone" type="tel" inputmode="tel" data-phone-input="1" value="' + esc(bPhone) + '" placeholder="통화 후 입력 가능 (010-...)"></div>'
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="ieChnOpts">' + chnOptsHtml('ie', ui.ieChannel) + '</div></div>'
-    + '<div class="field"><label for="ieDate">수거 날짜</label><input id="ieDate" type="date" data-ie-date="1" value="' + esc(bDay) + '"><div id="ieDateInfo"></div></div>'
     + '<p class="fielderr" id="ieErr" hidden></p>'
     + (isAdded
       ? '<p class="footnote">저장하면 이 항목이 선택한 날짜 목록으로 옮겨져요. 새 날짜 수거 탭 목록에도 바로 나타나요.</p>'
@@ -11008,6 +11032,7 @@ function deleteZenithItemById(id) {
   if (ids.length) sSet(K.zenithIds(z.day), JSON.stringify(ids)); else sDel(K.zenithIds(z.day));
   sDel(K.zenithItem(id));
   sDel(K.transferPaid(id));
+  sDel(K.transferPaidAt(id)); /* v79: 입금 확인 시각도 함께 정리 */
   sDel(K.priceAck(id)); /* v41: 이상 없음 확인도 함께 정리 */
   clearCreditPaid(id); /* v62: 외상 수금 날짜 기록·로그 정리 */
   ui.zenithDelId = null;
@@ -11029,8 +11054,9 @@ function openZenithEdit(id) {
   ui.zePay = z.payType === 'cash_card' ? 'cash_card' : 'transfer'; ui.zePayTouched = false;
   ui.zeChn = z.channel === 'sms' ? 'sms' : 'call'; ui.zeChnTouched = false;
   $('sheetTitle').textContent = '제니스 수정 · ' + fullDayLabel(z.day);
-  /* v70 순서(접수 수정 창과 동일): 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 수거 날짜) */
+  /* v70 순서(접수 수정 창과 동일): (v79: 수거 날짜 맨 위) → 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 */
   $('sheetBody').innerHTML = '<p class="notesrc">제니스 아파트 (101~108동) · ' + esc(ZENITH_APTN) + ' (' + esc(ZENITH_ADDR) + ')</p>'
+    + '<div class="field" id="zeDateField"><label for="zeDate">수거 날짜 (수요일)</label><input id="zeDate" type="date" data-ze-date="1" value="' + esc(z.day) + '"><div id="zeDateInfo"></div></div>' /* v79: 수거 날짜를 폼 맨 위로 (동·호수보다 위) */
     + '<div class="field"><label>동</label><div class="zdonggrid" id="zeDongs">' + zeDongBtnsHtml(ui.zeDong) + '</div></div>'
     + '<div class="field" id="zeHoField"><label for="zeHo">호수 *</label><input id="zeHo" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" value="' + esc(z.ho) + '" placeholder="예: 1302"></div>'
     + '<p class="footnote" id="zeSvcNote" hidden>경비실·관리실은 호수 없이 저장돼요.</p>'
@@ -11043,7 +11069,6 @@ function openZenithEdit(id) {
     + '<div class="field" id="zePriceField"><label for="zePrice">금액 (원, 선택)</label><input id="zePrice" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" value="' + esc(moneyComma(z.price)) + '" placeholder="예: 15,000"></div>'
     + '<div class="field"><label for="zePhone">전화번호</label><input id="zePhone" type="tel" inputmode="tel" data-phone-input="1" value="' + esc(z.phone) + '" placeholder="통화 후 입력 가능 (010-...)"></div>'
     + '<div class="field"><label>접수 구분</label><div class="chnwrap" id="zeChnOpts" role="group" aria-label="접수 구분">' + unitChnBtnsHtml('', ui.zeChn, 'ze') + '</div></div>'
-    + '<div class="field"><label for="zeDate">수거 날짜 (수요일)</label><input id="zeDate" type="date" data-ze-date="1" value="' + esc(z.day) + '"><div id="zeDateInfo"></div></div>'
     + '<p class="fielderr" id="zeErr" hidden></p>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn deletebtn" data-sheet="deleteitem">삭제</button><button type="button" class="sbtn primary" data-sheet="savezenithedit">저장</button>';
   var hoEl = $('zeHo'); if (hoEl) hoEl.value = z.ho;
@@ -11557,6 +11582,22 @@ function settleAuditUnack(id) {
    - 대상: 현재 팀의 그 날짜 접수(일반 + 추가 항목) + 제니스 + 추가 아파트 세대 전부.
    - 팀 라우팅(범일 w.* / 초량 t2.*) · 클라우드 동기화 · 팀별 백업/복원 · 보기 전용/마스터 편집 가드는 기존 sGet/sSet/sDel 훅 그대로 탄다. */
 function transferPaid(id) { return !!id && sGet(K.transferPaid(id)) === '1'; }
+/* v79: 입금 확인 누른 시각 — 별도 키 w.transferPaidAt.<id> (초량 t2.* 자동 라우팅) 에 KST ISO(또는 epoch ms) 저장 · 해제 시 삭제.
+   옛 입금 완료 건(transferPaidAt 없음)은 시간을 지어내지 않고 표시하지 않는다. 표시는 KST MM/DD HH:MM (fmtShortDateTime). */
+function transferPaidAtOf(id) { return id ? String(sGet(K.transferPaidAt(id)) || '') : ''; }
+function transferPaidTimeText(id) {
+  var raw = transferPaidAtOf(id);
+  if (!raw) return '';
+  if (/^\d{10,}$/.test(raw)) {
+    var ms = parseInt(raw, 10); if (ms < 1e12) ms *= 1000;
+    try { return fmtShortDateTime(new Date(ms).toISOString()); } catch (e) { return ''; }
+  }
+  return fmtShortDateTime(raw);
+}
+function transferPaidStampHtml(id) {
+  var t = transferPaidTimeText(id);
+  return t ? '<span class="tpaidat" data-transfer-paid-at="' + esc(id) + '" aria-label="' + esc('입금 ' + t) + '">입금 ' + esc(t) + '</span>' : '';
+}
 /* v20: 송금 대조·입금 칩 대상 = 송금 건이면서 (금액 > 0 이거나 이미 입금 확인을 찍어 둔 건).
    금액 미입력(가격 0)이고 아직 입금 확인 전인 송금 건은 헷갈리지 않게 입금 칩·송금 대조에서 뺀다.
    수거 전(!done)이어도 금액이 있으면 포함하고, 송금 대조 줄에는 '수거 전' 배지로 구분한다. */
@@ -11567,12 +11608,12 @@ function transferCheckTarget(v) {
 }
 function transferChipHtml(id, label) {
   var paid = transferPaid(id);
-  return '<button type="button" class="pill paidchip' + (paid ? ' on' : '') + '" data-transfer-paid="' + esc(id) + '" aria-pressed="' + paid + '" aria-label="' + esc((label || '') + ' 송금 ' + (paid ? '입금 확인' : '입금 대기')) + '">' + (paid ? '입금 확인 ✓' : '입금 대기') + '</button>';
+  return '<button type="button" class="pill paidchip' + (paid ? ' on' : '') + '" data-transfer-paid="' + esc(id) + '" aria-pressed="' + paid + '" aria-label="' + esc((label || '') + ' 송금 ' + (paid ? ('입금 확인' + (transferPaidTimeText(id) ? ' · 입금 ' + transferPaidTimeText(id) : '')) : '입금 대기')) + '">' + (paid ? '입금 확인 ✓' : '입금 대기') + '</button>';
 }
 function transferChipForView(v, labelOverride) {
   if (!v || !transferCheckTarget(v)) return '';
   var label = labelOverride || v.address || (v.dong ? ((v.name ? v.name + ' ' : '') + aptPlaceLabel(v.dong, v.ho)) : (v.id || '')); /* v78 */
-  return transferChipHtml(v.id, label);
+  return transferChipHtml(v.id, label) + (transferPaid(v.id) ? transferPaidStampHtml(v.id) : ''); /* v79: 입금 확인 누른 시각 표시 */
 }
 /* v66: 송금 탭 상단 '마지막 입금 확인' 메모 — K.lastPaidMemo(w.lastPaidMemo / 초량 t2.lastPaidMemo) 에 { name, savedDay } JSON 저장
    당일(savedDay == KST 오늘)에는 입력칸에 표시 · 바로 다음 영업일(금→월 · 월→화 · 화→수 · 수→목 · 목→금)에는 `이전 입금 확인: 이름` 으로 눈에 띄게 · 그 이후 날짜에는 자동 숨김(기본 빈 입력칸) · 자동 덮어쓰기 없음 */
@@ -11768,8 +11809,8 @@ function toggleTransferPaid(id) {
   var pk = physKey(K.transferPaid(id));
   if (blockReadOnlyWrite(pk)) return;
   var on = transferPaid(id);
-  if (on) sDel(K.transferPaid(id)); else sSet(K.transferPaid(id), '1');
-  toast(on ? '입금 대기로 되돌렸어요' : '입금 확인으로 표시했어요');
+  if (on) { sDel(K.transferPaid(id)); sDel(K.transferPaidAt(id)); } else { sSet(K.transferPaid(id), '1'); sSet(K.transferPaidAt(id), kstIsoNow()); } /* v79: 누른 시각 저장 · 해제 시 삭제 */
+  toast(on ? '입금 대기로 되돌렸어요' : ('입금 확인으로 표시했어요 · 입금 ' + transferPaidTimeText(id)));
   if (ui.mode === 'settle') renderSettle();
   else if (ui.mode === 'intake') renderIntake();
   else renderDay({ skipMap: true });
@@ -12129,7 +12170,7 @@ function settleCumDayKeysForTeam(team) {
       if (rest.indexOf('aptMeta.') === 0) { var fx = fixedAptMetaFromId(m2[1]); if (fx && typeof fx.day === 'string' && parseDayKey(fx.day)) days[fx.day] = 1; }
       return;
     }
-    var m3 = /^(?:pay|price|payMethod|edit|tag|memo|done|doneAt|status|statusAt|transferPaid|creditPaid|creditPaidAt|priceAck|hide|order|aptIds)\.(.+)$/.exec(rest);
+    var m3 = /^(?:pay|price|payMethod|edit|tag|memo|done|doneAt|status|statusAt|transferPaid|transferPaidAt|creditPaid|creditPaidAt|priceAck|hide|order|aptIds)\.(.+)$/.exec(rest);
     if (m3) {
       var o3 = parseJSON(rawGet(k));
       if (o3 && typeof o3 === 'object' && typeof o3.day === 'string' && parseDayKey(o3.day)) { days[o3.day] = 1; return; }
@@ -12254,6 +12295,78 @@ function settleSummaryDayChipsHtml(startKey) {
   html += '</div>';
   return html;
 }
+/* ---------------- v79: 정산 → 송금 — 이전 주(현재 주간 시작일보다 이전 날짜 전체) 미입금 송금 카드 (#prevUnpaidCard) ----------------
+   - 대상 날짜: settleDataDayKeysForCum() (v68 누적 스캔 — 팀 격리 w.* / t2.* · BASE_DAYS + addedIds·zenithIds·aptList + addedItem·zenithItem·aptMeta·aptUnit·고정 아파트 + 항목별 키 역추적) 중
+     현재 주간 시작일(settleWeekStartOf · 금요일)보다 이전(day < start) 전체.
+   - 건 판정: settleTransferItemsForDays 그대로(순수 계좌이체 transfer · PP 무상 제외 · 외상 제외 · 금액 > 0 또는 이미 입금 확인) 중 아직 미입금(!transferPaid)만 · id 당 1회.
+   - 표시: 미매칭 입금 메모 바로 아래 · 송금 대조 제목 위 · 앰버 테두리 카드 `이전 주 미입금 N건 · X원` · 최근 날짜 → 오래된 날짜 순 · 0건이면 완전히 숨김(공간 0).
+   - 이번 주 요약(#transferSummary) · 요일 칩(#transferDayChips)에는 섞지 않는다(카드에 별도 합계 #prevUnpaidCount/#prevUnpaidAmt) · 요일 필터와 무관하게 항상 표시.
+   - 각 행: 날짜(MM/DD 요일) · 이름(payer·note) · 금액 · 주소/품목 요약 · [이름](#payerPop 재사용 data-transfer-payer) · [입금 완료](data-prev-paid).
+   - [입금 완료] → 기존 K.transferPaid(id)='1' 저장 그대로(추가 SQL 0건) · 즉시 목록·건수·금액이 줄고 합산 정산 누적 미수(settleTransferSummaryUpTo·combTeamUnpaidUpTo)도 함께 줄어든다 ·
+     실수 대비 토스트 `입금 완료로 표시했어요` + `되돌리기` 액션(#toastAct · 4초). */
+function settlePrevUnpaidItems(weekStartKey) {
+  var start = settleWeekStartOf(parseDayKey(weekStartKey) ? weekStartKey : todayKey());
+  var days = settleDataDayKeysForCum().filter(function (d) { return d < start; }).sort();
+  var raw = settleTransferItemsForDays(days);
+  var seen = {}, list = [];
+  raw.forEach(function (it, i) {
+    if (it.paid) return; /* v79: 이미 입금 확인한 건은 제외 */
+    if (it.id) { if (seen[it.id]) return; seen[it.id] = 1; }
+    list.push({ it: it, i: i });
+  });
+  list.sort(function (a, b) {
+    if (a.it.day !== b.it.day) return a.it.day < b.it.day ? 1 : -1; /* 최근 → 오래된 날짜 */
+    return a.i - b.i;
+  });
+  var items = list.map(function (x) { return x.it; });
+  var totalAmt = 0;
+  items.forEach(function (it) { totalAmt += it.price; });
+  return { start: start, count: items.length, totalAmt: totalAmt, items: items, days: days };
+}
+function prevUnpaidRowHtml(it) {
+  var p = String(it.day).split('-');
+  var dateTxt = String(parseInt(p[1], 10)) + '/' + String(parseInt(p[2], 10)) + ' (' + WD_LABEL[dayOfWeek(it.day)] + ')';
+  var payerTxt = transferPayerOf(it);
+  return '<article class="trow purow" data-prev-unpaid-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '">'
+    + '<div class="trowtop"><span class="tdate">' + esc(dateTxt) + '</span>'
+    + (it.done ? '' : '<span class="tundone">수거 전</span>')
+    + '<button type="button" class="tpayer tpayername" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 입금자명 수정') + '">' + esc(payerTxt) + '</button>'
+    + '<span class="tamt">' + esc(won(it.price)) + '</span></div>'
+    + '<p class="tmeta"><span class="taddr">' + esc(it.address) + '</span>'
+    + (it.goods ? '<span class="sep">·</span><span class="tgoods">' + esc(it.goods) + '</span>' : '')
+    + '</p>'
+    + '<div class="tacts">'
+    + '<button type="button" class="pill tpayerbtn" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 입금자명 수정') + '">이름</button>'
+    + '<button type="button" class="pill pucheck" data-prev-paid="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' ' + won(it.price) + ' 입금 완료로 표시') + '">입금 완료</button>'
+    + '</div></article>';
+}
+function settlePrevUnpaidCardHtml(weekStartKey) {
+  var s = settlePrevUnpaidItems(weekStartKey);
+  if (!s.count) return ''; /* v79: 0건이면 완전히 숨김(공간 0) */
+  var html = '<section class="prevunpaidcard" id="prevUnpaidCard" data-prev-unpaid-start="' + esc(s.start) + '" aria-label="' + esc('이전 주 미입금 ' + s.count + '건 · ' + won(s.totalAmt)) + '">'
+    + '<div class="puchead"><span class="pucwarn" aria-hidden="true">⏳</span>'
+    + '<span class="puctitle">이전 주 미입금 <b id="prevUnpaidCount">' + s.count + '건</b> · <b id="prevUnpaidAmt">' + esc(won(s.totalAmt)) + '</b></span></div>'
+    + '<p class="pucnote">이번 주 합계와 별개예요 · 입금되면 [입금 완료]를 눌러 주세요</p>'
+    + '<div class="puclist" id="prevUnpaidList">';
+  s.items.forEach(function (it) { html += prevUnpaidRowHtml(it); });
+  html += '</div></section>';
+  return html;
+}
+function togglePrevUnpaidPaid(id) {
+  if (!id) return false;
+  var pk = physKey(K.transferPaid(id));
+  if (blockReadOnlyWrite(pk)) return false;
+  var on = transferPaid(id);
+  if (on) { sDel(K.transferPaid(id)); sDel(K.transferPaidAt(id)); } else { sSet(K.transferPaid(id), '1'); sSet(K.transferPaidAt(id), kstIsoNow()); } /* v79: 기존 transferPaid 키 그대로 — 추가 SQL 0건 · 누른 시각 transferPaidAt 저장/삭제 */
+  if (ui.mode === 'settle') renderSettle();
+  else if (ui.mode === 'intake') renderIntake();
+  else renderDay({ skipMap: true });
+  if (on) { toast('입금 대기로 되돌렸어요'); return true; }
+  toastGuide('입금 완료로 표시했어요 · 입금 ' + transferPaidTimeText(id), '되돌리기', function () {
+    if (transferPaid(id)) { togglePrevUnpaidPaid(id); }
+  }, 4000);
+  return true;
+}
 function settleTransferHtml(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var days = settleTransferWeekDays(start);
@@ -12266,7 +12379,7 @@ function settleTransferHtml(startKey) {
   /* v50: 직전 주(금~목 -7일) 미입금 — 1건 이상일 때만 앰버 배너 버튼(제목 바로 아래 · 요약 칩 위) · v68: 송금 미입금만 */
   var prevStart = addDays(start, -7);
   var prev = settleTransferSummary(prevStart);
-  var html = lastPaidBarHtml() + unmatchedMemoBarHtml() + '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>'; /* v66: 송금 탭 상단 마지막 입금 확인 메모 · v69: 미매칭 입금 메모 sticky 바 */
+  var html = lastPaidBarHtml() + unmatchedMemoBarHtml() + settlePrevUnpaidCardHtml(start) + '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>'; /* v66: 송금 탭 상단 마지막 입금 확인 메모 · v69: 미매칭 입금 메모 sticky 바 · v79: 미매칭 메모 바로 아래 이전 주 미입금 카드 */
   if (prev.unpaid > 0) {
     var prevRange = transferShortRangeText(prevStart);
     var prevPlain = '미입금 ' + prev.unpaid + '건 ' + won(prev.unpaidAmt);
@@ -12327,7 +12440,8 @@ function settleTransferHtml(startKey) {
       + (it.phone ? '<a class="pill tsms" href="' + esc(smsHref(it.phone)) + '">문자</a>' : '') /* v48: 문자 버튼 */
       + (it.phone && it.price > 0 ? '<button type="button" class="pill tsms smsguidebtn" data-sms-guide="' + esc(it.kind) + '" data-sms-guide-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 송금 안내문자 보내기') + '">안내문자</button>' : '') /* v52 */
       + '<button type="button" class="pill tpayerbtn" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 입금자명 수정') + '">이름</button>' /* v68: 입금자명만 수정 */
-      + '<button type="button" class="pill tcheck' + (it.paid ? ' on' : '') + '" data-transfer-paid="' + esc(it.id) + '" aria-pressed="' + it.paid + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 송금 입금 ' + (it.paid ? '확인' : '대기')) + '">' + (it.paid ? '입금 확인 ✓' : '입금 대기') + '</button>'
+      + '<button type="button" class="pill tcheck' + (it.paid ? ' on' : '') + '" data-transfer-paid="' + esc(it.id) + '" aria-pressed="' + it.paid + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 송금 입금 ' + (it.paid ? ('확인' + (transferPaidTimeText(it.id) ? ' · 입금 ' + transferPaidTimeText(it.id) : '')) : '대기')) + '">' + (it.paid ? '입금 확인 ✓' : '입금 대기') + '</button>'
+      + (it.paid ? transferPaidStampHtml(it.id) : '') /* v79: 입금 확인 누른 시각 (없으면 표시 안 함) */
       + '</div></article>';
   });
   html += '</div>';
@@ -13673,15 +13787,12 @@ function reportNormComplex(s) {
   return t;
 }
 function reportGeneralAddress(addrRaw, memoRaw) {
+  /* v79: 메모(memoRaw)는 절대 신고서 주소 칸으로 끌어오지 않는다 — 메모에 '2동 앞에 둠' · '101호 옆' · '빌라 입구' 같은 글자가 있어도
+     원래 도로명 주소를 메모 텍스트로 덮어쓰지 않는다. 괄호 안 단지명(주소 칸에 직접 적은 것)과 도로명 주소만 사용. */
   var addr = String(addrRaw || '').trim();
-  var memo = String(memoRaw || '').trim();
   var pm = /^(.+?)\s*\((.+)\)\s*$/.exec(addr);
   var inner = pm ? pm[2].trim() : '';
   if (inner && (REPORT_COMPLEX_RE.test(inner) || /\d+\s*(동|호)/.test(inner))) return reportNormComplex(inner);
-  if (memo && (REPORT_COMPLEX_RE.test(memo) || /\d+\s*(동|호)/.test(memo))) {
-    var mc = memo.split('·').pop().trim();
-    if (mc && (REPORT_COMPLEX_RE.test(mc) || /\d+\s*(동|호)/.test(mc))) return reportNormComplex(mc);
-  }
   var cleaned = addr.replace(/^(부산광역시|부산)\s+동구\s+/, '').trim();
   if (REPORT_COMPLEX_RE.test(cleaned) && /\d/.test(cleaned)) return reportNormComplex(cleaned);
   return cleaned;
@@ -16178,6 +16289,7 @@ function deleteAptUnitById(id) {
   if (ids.length) sSet(K.aptIds(a.id), JSON.stringify(ids)); else sDel(K.aptIds(a.id));
   sDel(K.aptUnit(id));
   sDel(K.transferPaid(id));
+  sDel(K.transferPaidAt(id)); /* v79: 입금 확인 시각도 함께 정리 */
   sDel(K.priceAck(id)); /* v41: 이상 없음 확인도 함께 정리 */
   clearCreditPaid(id); /* v62: 외상 수금 날짜 기록·로그 정리 */
   ui.aptUnitDelId = null;
@@ -16197,7 +16309,7 @@ function toggleAptClosed(aptId) {
 function deleteAptPageById(aptId) {
   var a = aptMeta(aptId); if (!a) return;
   if (a.fixed) { ui.aptDelId = null; renderIntake(); toast('고정 아파트는 삭제할 수 없어요'); return; } /* v43 */
-  aptUnits(a.id).forEach(function (u) { sDel(K.aptUnit(u.id)); sDel(K.transferPaid(u.id)); sDel(K.priceAck(u.id)); clearCreditPaid(u.id); });
+  aptUnits(a.id).forEach(function (u) { sDel(K.aptUnit(u.id)); sDel(K.transferPaid(u.id)); sDel(K.transferPaidAt(u.id)); sDel(K.priceAck(u.id)); clearCreditPaid(u.id); });
   sDel(K.aptIds(a.id));
   var list = aptListIds(a.day).filter(function (x) { return x !== aptId; });
   if (list.length) sSet(K.aptList(a.day), JSON.stringify(list)); else sDel(K.aptList(a.day));
@@ -22232,6 +22344,10 @@ document.addEventListener('click', function (e) {
   /* v19: 송금 입금 대조 — 입금 확인 토글 · 전체 | 미입금 | 입금 확인 필터 */
   el = t.closest('[data-transfer-paid]');
   if (el) { toggleTransferPaid(el.getAttribute('data-transfer-paid')); return; }
+
+  /* v79: 이전 주 미입금 카드 [입금 완료] — 기존 transferPaid 키 그대로 · 토스트 되돌리기 */
+  el = t.closest('[data-prev-paid]');
+  if (el) { togglePrevUnpaidPaid(el.getAttribute('data-prev-paid')); return; }
 
   /* v63/v64: 수거 탭 상단 미수 외상 바 — 펼치기/접기 (v64: 송금 탭 이동 버튼 제거 · 제목 줄 전체가 토글) */
   el = t.closest('[data-unpaid-credit-toggle]');
