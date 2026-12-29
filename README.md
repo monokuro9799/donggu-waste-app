@@ -1124,6 +1124,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
   - **`입금 확인` 클릭/해제** — `toggleTransferPaid` 가 `renderSettle()` 로 다시 그리면 현재 정렬 기준으로 즉시 재배치됩니다. 체크하면 그 시각으로 새 위치(최신순 맨 위 등)로, 해제하면 미입금 그룹(맨 아래)으로 이동합니다.
   - **건드리지 않은 것** — 주간 합계(`#transferSummary`)·건수·이전 주 미입금 카드(`#prevUnpaidCard`)·미매칭 입금 메모·마지막 입금 확인 메모·외상 분리(v68)는 그대로입니다.
   - **모바일** — 정렬 칩 줄은 `flex-wrap: wrap` 이라 360px/390px 일반·큰 글씨에서도 가로 넘침이 없습니다(큰 글씨 `html.large-text .tschip` 15px · 42px 높이).
+- **검증(v80)** — QuickJS 4606 ok / FAIL 0(v80 신규 29건: 기본순 v79 정렬 회귀 0 · 칩 렌더/aria-pressed/위치 · transferPaidSortTime(KST ISO·epoch ms) · 최신순 내림차순 · 오래된순 오름차순 · 시각 없는 옛 완료 뒤 · 미입금 맨 아래 · 재렌더 유지 · 상태/요일 필터 연동 · 입금 확인 클릭/해제 즉시 재배치 · 기본순 복귀 · 모르는 값 정규화 · initIntake 초기화 · 저장 쓰기 0건) · Playwright 44/44(오프라인 360/390px × 일반·큰 글씨 — 가로 넘침 0 · 페이지 오류 0) · 라이브 8/8 · APK `downloads/apk-v80-fixed-sign/donggu-waste-pickup-v80-signed.apk`(4,905,964B · sha256 `697878e3…` · `versionCode` 191 · `versionName` v80 · 고정 서명키 4C:DC:C9:0C:…:78:ED:7F 일치 · 내장 index == 로컬 v80 `255859ff…`) · 라이브 index.html/sw.js/version.json SHA-256 로컬과 일치.
 - 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v80` 로 올라갑니다.
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
