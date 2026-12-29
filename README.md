@@ -1084,6 +1084,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
   - **새로고침 호환** — 새로고침 직후 현재 기록이 가드 엔트리면 `overlayHistoryInit()` 이 `WEB_EXIT.armed = true` 로 그 1개를 그대로 유지하고 타이머를 초기화합니다(중복 push 없음 · 남은 `wasteOverlay` 기록은 기존처럼 `replaceState(null)` 로 정리).
 - **소소한 버그 수정 — `toggleAptUnitDone()` 이름(`payer`) 보존** — v70 부터 현금/카드(`cash_card`)·미정(`''`) 아파트 세대도 입금자명(`payer`)을 저장하는데, 완료 토글 시 `transfer` 가 아니면 `o.payer` 를 다시 쓰지 않아 누락될 수 있었습니다. 이제 `transfer` 는 기존대로 `o.payer = u.payer || ''`, 그 밖의 결제 방식은 이름이 있으면 보존합니다(PP 무상 `tag === 'pp'` 제외).
 - 다른 탭·기능(v44 오버레이 뒤로가기 · v53 입금자명 팝업 · v54 확인 창 · 지도 · 수거/접수/정산)은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v77` 로 올라갑니다.
+- **검증** — QuickJS **4,427 ok / FAIL 0**(v77 신규 45건 포함 · 기존 베이스라인 4,382 유지) · Playwright **38/38** — 오프라인 26/26(390·360px 일반/큰 글씨: 첫 클릭 후 `{wasteExitGuard:1}` 1개 · 뒤로가기 1회 토스트/가드 재-push · 추가 클릭 중복 push 0 · mapFull/sheet 뒤로가기 1회=오버레이만 닫힘·토스트 없음 · closeSheet(pendingBack) 무영향 · 2초 내 2회=재-push 없음 · 2초 초과 재토스트 · APK 네이티브 모사 시 가드 0 · toggleAptUnitDone 현금/카드 payer 보존 · 가로 넘침 0 · 페이지 오류 0) + 라이브 12/12(실서비스 GitHub Pages origin 에서 같은 흐름 + toggleAptUnitDone) · **APK** `downloads/apk-v77-fixed-sign/donggu-waste-pickup-v77-signed.apk`(versionCode 188 · versionName v77 · v1/v2 고정 서명키 지문 일치 · 내장 index.html 이 배포본과 바이트 동일 · dex 에 `__wasteHandleBack`/두 번 뒤로가기 토스트 문자열 · 라이브 index.html/sw.js/version.json SHA-256 일치).
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
