@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v76">
+<meta name="app-version" content="v77">
+<!-- v77: 웹(PWA) 메인 화면 두 번 뒤로가기 종료 토스트 — v45 두 번 뒤로가기 종료(2초·토스트 "뒤로 버튼을 한 번 더 누르면 종료돼요")가 APK MainActivity.onBackPressed() 에만 있어 웹/PWA(standalone·모바일 브라우저)에서는 1번 만에 앱이 나가던 문제 → APK(Capacitor 네이티브: window.Capacitor.isNativePlatform())에서는 기존 MainActivity 가 담당하므로 웹 가드를 활성하지 않고, 웹/PWA 에서만 ① 첫 사용자 활성화(pointerdown·touchstart·mousedown·click·keydown) 뒤 메인 화면(열린 오버레이 없음)에 history 엔트리 { wasteExitGuard: 1 } 를 딱 1개 유지(WEB_EXIT.armed · 중복 push 금지) ② 뒤로가기 1회 → popstate 시 닫을 오버레이(payerpop·confirm·sheet·mapFull)가 없으면 2초 이내 재입력(now - lastWebBackAt < 2000)은 가드 재-push 없이 그대로 뒤로가기/종료 허용 · 처음(또는 2초 초과)이면 lastWebBackAt = now · toast('뒤로 버튼을 한 번 더 누르면 종료돼요') · 가드 1개 다시 push 로 앱에 머무름 ③ 오버레이가 열려 있으면 v44 그대로 가장 위 오버레이부터 1겹씩 닫고 lastWebBackAt = 0 초기화 · 오버레이 닫힘 history.back()(pendingBack)과 가드 소비를 엄격히 구분 ④ 새로고침 후 현재 기록이 가드면 그대로 1개 유지(WEB_EXIT.armed = true) ⑤ toggleAptUnitDone() — 현금/카드·미정 세대도 v70 부터 보존하는 payer(이름)를 완료 토글 시 누락하지 않게 보존(PP 무상 제외) · 서비스 워커 CACHE v77 -->
 <!-- v76: 전체화면 지도 내 순서일 때 주소 옆 번호 배지(#fsNum) 탭 → 순서 변경 시트(openSeqSheet 재사용) — 수거 탭 정렬이 내 순서(ui.sort === 'mine' · 카드 data-seq-move 활성 조건)이고 선택 핀이 번호 있는 순서 변경 대상(일반 건·아파트)일 때 #fsNum 에 data-seq-move=<id> · role=button · title · aria-label + .seqarm 힌트(파랑 링 · 작은 ▾ · 커서/탭 피드백 · ::before 로 44px 탭 영역) · 노트순·동선순에서는 data-seq-move 없이 단순 표시 배지(탭 무반응) · 시트는 .sheet z-index 50 > .mapfs 45 · .scrim(mapfs-open) 46 위에 뜨고 닫기·이동 후에도 전체화면 유지 · 이동 완료 시 기존 applySeqMove→renderDay({skipMap:true}) 로 핀 번호·오프라인 SVG/카카오 경로선·#fsNum·목록 순서 즉시 갱신 · 카카오 fitSig 를 좌표 정렬 문자열로 바꿔 순서 변경만으로는 바운드 재맞춤(줌 점프) 0 · 키보드 Enter/Space 지원 · 서비스 워커 CACHE v76 -->
 <!-- v75: 팀별 담당구역(TEAM_AREA) 경계를 SGIS 2025년 2분기 공식 원본 SHP(기준일 2025-06-30 · 12개 동 5,543점 · EPSG:4326)으로 교체 — v74 의 vuski/admdongkor 공개본(375점)은 도로·곡선이 직선으로 뭉개져 있어 정밀 경계로 교체(구조·구역 토글·경로선 미수거만 연결은 v74 그대로) -->
 <!-- v74: 팀별 담당구역(행정동 합집합) 밖 지도 음영(오프라인 SVG evenodd + 카카오 Polygon path:[바깥, 구멍] · 범일팀=범일1·2·5동+좌천동+수정5동 / 초량팀=초량1·2·3·6동+수정1·2·4동 · SGIS 2026-10-01 vuski/admdongkor CC BY 4.0) + [구역] 토글(기본 ON · w.cfg.areaShadeOff) · 경로선은 미수거만 이어서(수거 완료·물건없음 핀만 남기고 선 제외) -->
@@ -2591,7 +2592,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v76 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v77 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4562,7 +4563,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v76'; /* v76: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v77'; /* v77: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -8720,6 +8721,7 @@ function overlayHistoryReconcile() {
     if (ui.sheetMode) return overlayHistoryPush('sheet');
     if (ui.mapFull) return overlayHistoryPush('mapFull');
     if (PAYER_POP) return overlayHistoryPush('payerpop');
+    if (webExitStateGuard(history.state)) { WEB_EXIT.armed = true; return false; } /* v77: 가드 엔트리가 top — armed 동기화(중복 push 금지) */
   } else if (k === 'mapFull' && ui.sheetMode) {
     return overlayHistoryPush('sheet');
   } else if ((k === 'sheet' || k === 'mapFull' || k === 'payerpop') && (CONFIRM_ASK || DAILY_RESTORE)) {
@@ -8731,6 +8733,7 @@ function overlayHistoryReconcile() {
 }
 function onOverlayPopState() {
   if (OVERLAY_HIST.pendingBack > 0) { OVERLAY_HIST.pendingBack--; overlayHistoryReconcile(); return; }
+  var hadOverlay = !!(CONFIRM_ASK || DAILY_RESTORE || PAYER_POP || ui.sheetMode || ui.mapFull); /* v77: 닫을 오버레이가 있었는지 */
   OVERLAY_HIST.fromPop = true;
   try {
     if (CONFIRM_ASK) { var askC = CONFIRM_ASK; CONFIRM_ASK = null; closeConfirmModal(); if (askC.onCancel) askC.onCancel(); } /* v54: 뒤로가기 1번 = 확인 창만 닫기 */
@@ -8739,6 +8742,9 @@ function onOverlayPopState() {
     else if (ui.sheetMode) closeSheet();
     else if (ui.mapFull) closeMapFull();
   } finally { OVERLAY_HIST.fromPop = false; }
+  if (hadOverlay) { lastWebBackAt = 0; overlayHistoryReconcile(); return; } /* v77: 오버레이를 한 겹 닫았으면 두 번 뒤로가기 타이머 초기화 · 가드 밑이면 가드는 그대로 */
+  /* v77: 닫을 오버레이가 없음 → 웹/PWA 두 번 뒤로가기 종료 가드(가드를 다시 push 했으면 앱에 머무름) */
+  if (webExitHandleBack()) return;
   overlayHistoryReconcile();
 }
 function overlayHistoryInit() {
@@ -8749,9 +8755,16 @@ function overlayHistoryInit() {
       window.addEventListener('popstate', onOverlayPopState);
     }
     /* 새로고침 후 남은 이전 기록 상태 정리(부팅 시에는 열린 오버레이가 없다) */
-    if (overlayHistoryAvailable() && overlayHistoryStateKind(history.state)) {
-      try { history.replaceState(null, ''); } catch (e2) {}
+    if (overlayHistoryAvailable()) {
+      if (webExitStateGuard(history.state)) {
+        WEB_EXIT.armed = true; /* v77: 새로고침 직후 현재 기록이 가드 엔트리면 그대로 1개만 유지(중복 push 금지) */
+      } else {
+        WEB_EXIT.armed = false;
+        if (overlayHistoryStateKind(history.state)) { try { history.replaceState(null, ''); } catch (e2) {} }
+      }
     }
+    lastWebBackAt = 0; /* v77: 부팅 — 두 번 뒤로가기 타이머 초기화 */
+    if (overlayHistoryAvailable()) webExitBindActivation(); /* v77: 웹/PWA 메인 화면 뒤로가기 가드 — 첫 사용자 활성화 때 가드 엔트리 1개 push */
   } catch (e) {}
 }
 /* Android APK MainActivity 하드웨어·제스처 뒤로가기 → 웹앱이 닫을 오버레이가 있으면 history.back() 하고 1, 없으면 0(앱 종료) */
@@ -8767,6 +8780,72 @@ function wasteHandleBack() {
   return 0;
 }
 if (typeof window !== 'undefined' && window) { window.__wasteHandleBack = wasteHandleBack; }
+/* ---------------- v77: 웹(PWA) 메인 화면 두 번 뒤로가기 종료 토스트 ----------------
+   - APK(Capacitor 네이티브)에서는 MainActivity.onBackPressed() 의 v45 두 번 뒤로가기 토스트가 있으므로
+     웹 가드는 네이티브가 아닐 때만(웹 · PWA standalone · 모바일 브라우저) 동작한다.
+   - 사용자의 첫 터치/클릭/키 입력(user activation) 뒤 메인 화면(열린 오버레이 없음)에
+     history 엔트리 { wasteExitGuard: 1 } 를 딱 1개만 유지한다(WEB_EXIT.armed · 중복 push 금지).
+   - 뒤로가기 1회 → popstate 가 가드를 소비했고 닫을 오버레이가 없으면:
+       2초 이내 두 번째(now - lastWebBackAt < 2000) → 가드를 다시 push 하지 않고 그대로 뒤로가기/종료 허용
+       처음(또는 2초 초과) → lastWebBackAt = now · toast('뒤로 버튼을 한 번 더 누르면 종료돼요') · 가드 1개 다시 push 로 앱에 머무름
+   - 오버레이(payerpop·confirm·sheet·mapFull)가 열려 있으면 v44 그대로 가장 위 오버레이부터 1겹씩 닫고 lastWebBackAt = 0 초기화. */
+var WEB_EXIT = { armed: false, bound: false }; /* armed: 지금 history 의 top 이 우리 가드 엔트리가 맞는지 */
+var lastWebBackAt = 0; /* v77: 웹 두 번 뒤로가기 — 마지막으로 토스트를 띄운 시각(ms) */
+function webExitIsNative() {
+  try {
+    if (typeof window === 'undefined' || !window || !window.Capacitor) return false;
+    var cap = window.Capacitor;
+    if (typeof cap.isNativePlatform === 'function') return !!cap.isNativePlatform();
+    return !!cap.Plugins; /* Capacitor 네이티브 브리지가 주입된 APK WebView */
+  } catch (e) { return false; }
+}
+function webExitGuardEnabled() {
+  return !webExitIsNative() && overlayHistoryAvailable();
+}
+function webExitStateGuard(st) {
+  try { return !!(st && typeof st === 'object' && st.wasteExitGuard); } catch (e) { return false; }
+}
+function webExitAnyOverlayOpen() {
+  return !!(CONFIRM_ASK || DAILY_RESTORE || PAYER_POP || ui.sheetMode || ui.mapFull);
+}
+/* 메인 화면에 가드 엔트리 1개 확보 — 사용자 활성화 뒤 & 오버레이가 모두 닫힌 상태에서만 · 이미 있으면 절대 중복 push 안 함 */
+function webExitArm() {
+  if (!webExitGuardEnabled()) return false; /* APK 네이티브: MainActivity 가 담당 — 웹 가드 미활성 */
+  if (WEB_EXIT.armed || webExitAnyOverlayOpen() || overlayHistoryTopKind()) return false;
+  if (webExitStateGuard(history.state)) { WEB_EXIT.armed = true; return false; } /* 이미 가드가 top — 중복 push 금지 */
+  try {
+    history.pushState({ wasteExitGuard: 1 }, '');
+    WEB_EXIT.armed = true;
+    return true;
+  } catch (e) { return false; }
+}
+/* 뒤로가기 1회가 가드를 소비했을 때(닫을 오버레이 없음) — true 를 반환하면 가드를 다시 push 해 앱에 머무름 */
+function webExitHandleBack() {
+  if (!webExitGuardEnabled()) return false; /* APK 네이티브: MainActivity.onBackPressed 담당 */
+  if (!WEB_EXIT.armed) return false;        /* 가드를 소비한 뒤가 아니면 개입하지 않음(다른 기록 이동) */
+  WEB_EXIT.armed = false;
+  var now = Date.now();
+  if (lastWebBackAt > 0 && (now - lastWebBackAt) < 2000) {
+    lastWebBackAt = 0;
+    return false; /* 2초 안의 두 번째 뒤로가기 → 가드 재-push 없이 그대로 뒤로가기/종료 허용 */
+  }
+  lastWebBackAt = now;
+  toast('뒤로 버튼을 한 번 더 누르면 종료돼요');
+  if (!webExitAnyOverlayOpen() && !overlayHistoryTopKind() && !webExitStateGuard(history.state)) {
+    try { history.pushState({ wasteExitGuard: 1 }, ''); WEB_EXIT.armed = true; } catch (e) {}
+  }
+  return true;
+}
+/* 첫 사용자 활성화(user activation) 이벤트에 가드 장착 — window 버블링(capture) 이라 실제 탭·키 입력에서만 호출 */
+function webExitBindActivation() {
+  if (WEB_EXIT.bound) return;
+  try {
+    if (typeof window === 'undefined' || !window || typeof window.addEventListener !== 'function') return;
+    WEB_EXIT.bound = true;
+    var evs = ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown'];
+    for (var i = 0; i < evs.length; i++) window.addEventListener(evs[i], webExitArm, true);
+  } catch (e) {}
+}
 function openMapFull() {
   if (ui.mapFull || ui.mapView !== 'pins' || !MAP_MODEL.L) return;
   ui.mapFull = true;
@@ -15972,6 +16051,7 @@ function toggleAptUnitDone(id) {
   if (u.phone) o.phone = u.phone;
   if (u.payType) o.payType = u.payType;
   if (u.payType === 'transfer') o.payer = u.payer || '';
+  else if (u.payer && u.tag !== 'pp') o.payer = u.payer; /* v77: 현금/카드·미정 세대도 v70 부터 보존한 이름(payer) 유지 — PP 무상 제외 */
   if (u.channel) o.channel = u.channel;
   o.createdAt = o.createdAt || u.createdAt || '';
   o.done = !u.done;

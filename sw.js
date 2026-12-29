@@ -1,4 +1,4 @@
-/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v76)
+/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v77)
  *  - index.html(탐색 요청): network-first → 새 버전이 올라오면 자동 갱신, 오프라인이면 캐시
  *  - 아이콘·manifest 등 정적 자산: cache-first + 백그라운드 갱신
  *  - 카카오 로컬 API·카카오맵 SDK(dapi.kakao.com)·타일·구글지도 등 외부(다른 origin) 요청은 캐시하지 않고 그대로 통과
@@ -32,6 +32,7 @@
  *  - v51: 정산 → 송금 요일별 필터 칩(#transferDayChips)을 #settleTransfer 카드에서 꺼내 #settleWeekBar 의 ‹ 이전 주 / 다음 주 › 바로 아래 줄로 이동(송금 서브 탭일 때만 · 요약·합산·신고서는 기존 주간 바 그대로 · 접수 탭 idaystrip 같은 가로 타일 · 서브 탭 전환 시 즉시 재렌더) — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v51 로 올림
  *  - v52: 팀별 송금 안내문자 양식(w.smsTemplate / 초량 t2.smsTemplate) + {금액} 자동 치환 안내문자 버튼(smsBodyHref Android ?body= / iOS &body= · 금액 저장 직후 토스트 액션 · 양식 없으면 설정 양식 칸으로 이동) + 금액 입력 실시간 천 단위 쉼표(배출신고서 금액 포함) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v52 로 올림
  *  - v53: 송금 선택 시 입금자명 팝업(이름 없는 건에서만 — 전체화면 지도·금액 입력 시트 · 저장/건너뛰기 · v44 뒤로가기 1번으로 팝업만 닫기) + 버전 배지(헤더 제목 옆·로그인 게이트 하단·설정 맨 아래 — <meta name="app-version"> 자동 읽기) — index.html 로컬 로직·CSS 변경(저장 키·동기화·캐시 정책 변경 없음), CACHE 이름만 v53 로 올림
+ *  - v77: 웹(PWA) 메인 화면 두 번 뒤로가기 종료 토스트 — v45 두 번 뒤로가기 종료(2초 · "뒤로 버튼을 한 번 더 누르면 종료돼요")가 APK MainActivity.onBackPressed() 에만 있어 웹/PWA(standalone · 모바일 브라우저)에서는 1번 만에 앱이 나가던 문제 → APK(Capacitor 네이티브: window.Capacitor.isNativePlatform())에서는 기존 MainActivity 가 담당하므로 웹 가드 미활성 · 웹/PWA 에서만 첫 사용자 활성화(pointerdown·touchstart·mousedown·click·keydown) 뒤 메인 화면(열린 오버레이 없음)에 history 엔트리 { wasteExitGuard: 1 } 를 딱 1개 유지(WEB_EXIT.armed · 중복 push 금지) · 뒤로가기 1회 → popstate 시 닫을 오버레이(payerpop·confirm·sheet·mapFull)가 없으면 2초 이내 재입력(now - lastWebBackAt < 2000)은 가드 재-push 없이 그대로 뒤로가기/종료 허용 · 처음(또는 2초 초과)이면 lastWebBackAt = now · toast('뒤로 버튼을 한 번 더 누르면 종료돼요') · 가드 1개 다시 push 로 머무름 · 오버레이가 열려 있으면 v44 그대로 가장 위 오버레이부터 1겹씩 닫고 lastWebBackAt = 0 초기화 · 새로고침 후 현재 기록이 가드면 그대로 1개 유지 · toggleAptUnitDone() 현금/카드·미정 세대 payer 보존(PP 무상 제외) — index.html 로컬 로직 변경, 캐시 정책 변경 없이 CACHE 이름만 v77 로 올림
  *  - v76: 전체화면 지도 내 순서일 때 주소 옆 번호 배지(#fsNum) 탭 → 순서 변경 시트(openSeqSheet 재사용) — 수거 탭 정렬이 내 순서(ui.sort === 'mine' · 카드 data-seq-move 활성 조건)이고 선택 핀이 번호 있는 순서 변경 대상(일반 건·아파트)일 때 #fsNum 에 data-seq-move=<id> · role=button · title · aria-label + .seqarm 힌트(파랑 링 · 작은 ▾ · 커서/탭 피드백 · ::before 44px 탭 영역) · 노트순·동선순에서는 data-seq-move 없이 단순 표시 배지(탭 무반응) · 시트는 .sheet z-index 50 > .mapfs 45 · .scrim(mapfs-open) 46 위에 뜨고 닫기·이동 후에도 전체화면 유지 · 이동 완료 시 applySeqMove→renderDay({skipMap:true}) 로 핀 번호·오프라인 SVG/카카오 경로선·#fsNum·목록 순서 즉시 갱신 · 카카오 fitSig 를 좌표 정렬 문자열로 바꿔 순서 변경만으로는 바운드 재맞춤(줌 점프) 0 · 키보드 Enter/Space 지원 — index.html 로컬 로직·CSS 변경, 캐시 정책 변경 없이 CACHE 이름만 v76 로 올림
  *  - v75: 팀별 담당구역(TEAM_AREA) 경계를 SGIS 2025년 2분기 공식 원본 SHP(기준일 2025-06-30 · 공공데이터포털 「국가데이터처_SGIS 행정구역 통계 및 경계_20250630」 · 이용허락범위 제한 없음 · 동구 12개 동 5,543점 · EPSG:4326)으로 교체 — v74 의 vuski/admdongkor ver20261001 공개본(375점 · v74 와 좌표 100% 동일한 226개 고유점)은 도로·곡선이 직선으로 뭉개져 있어 교체 · 단순화 없이 unary_union + set_precision(1e-6 ≈ 0.1m) → 범일팀 1,054점(4.601 km²) · 초량팀 724점(5.512 km²) · 북항 재개발 1단계(부산항국제여객터미널 일대)가 초량3동에 포함(초량3동 1.263 → 1.819 km²) · 구조(반시계 바깥 사각형 + 시계 방향 팀 구멍)·구역 토글·경로선 미수거만 연결은 v74 그대로 — index.html 로컬 데이터 변경, 캐시 정책 변경 없이 CACHE 이름만 v75 로 올림
  *  - v74: ① 팀별 담당구역(동구 12개 행정동 합집합 · SGIS 2026-10-01 vuski/admdongkor CC BY 4.0) 밖 지도 음영 — 범일팀(범일1·2·5동+좌천동+수정5동) · 초량팀(초량1·2·3·6동+수정1·2·4동) 구역만 뚫고 나머지 반투명 슬레이트(#1E293B 24%) · 오프라인 SVG evenodd path + 카카오 Polygon path:[바깥 사각형, 팀 구역(시계 방향 구멍)] · 경계선 2px 팀 색 · zIndex 0(핀·경로선·내 위치 아래) · clickable:false · 팀 전환 즉시 갱신 · [구역] 토글 칩(기본 ON · 끄면 w.cfg.areaShadeOff='1' 기기 로컬) ② 경로선은 미수거(status none)만 순서대로 이어 그린다 — 수거 완료·물건없음은 핀·번호 그대로 두고 선에서만 제외(남은 곳 1곳 이하면 선 없음 · 동선순·내 순서·노트순 동일 · 핀 바운드/핀 번호 불변 · 완료 체크·해제 즉시 재계산) — index.html 로컬 로직·CSS 변경, 캐시 정책 변경 없이 CACHE 이름만 v74 로 올림
@@ -57,7 +58,7 @@
  *  - v54: 가져오기 안전장치 + 이중 일일 자동 백업 — ① 일반 백업 시트 가져오기는 병합 전용 · 기본 현재 팀만(전체(통합)·덮어쓰기는 🔒 관리자 → 비상 전체 가져오기 · 실행 전 빨간 확인 창) · 파일 팀 불일치 자동 감지 확인 모달 · ② 모든 가져오기/자동 백업 복구 직전 local.undoBackup 자동 저장 + [방금 전으로 되돌리기] · ③ 내 폰 일일 자동 백업(local.dailyBackup.<KST 날짜> · 앱 실행 시 하루 1회 자동 · 최신 14일 보관 · w.* · t2.* 아님 → 동기화·백업 제외) · ④ 서버 일일 자동 백업(Supabase pg_cron 매일 08:00 KST = '0 23 * * *' UTC · daily_backup_setup.sql 1회 실행 · 14일 보관 자동 삭제) · ⑤ 🔒 관리자 → 자동 백업 복구([내 폰]/[서버] 목록 · [복구] 전체/범일만/초량만 · [지금 백업]) — index.html 로컬 로직·CSS·supabase/daily_backup_setup.sql 추가(저장 키 w.* · t2.* 변경 없음), CACHE 이름만 v54 로 올림
  *  - 버전을 올릴 때 CACHE 이름의 v54 를 바꾸거나, index.html 의 sw.js 등록에 ?v= 를 붙여 갱신
  */
-var CACHE = 'donggu-waste-pickup-v76';
+var CACHE = 'donggu-waste-pickup-v77';
 var PRECACHE = [
   './',
   './index.html',
