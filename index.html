@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v75">
+<meta name="app-version" content="v76">
+<!-- v76: 전체화면 지도 내 순서일 때 주소 옆 번호 배지(#fsNum) 탭 → 순서 변경 시트(openSeqSheet 재사용) — 수거 탭 정렬이 내 순서(ui.sort === 'mine' · 카드 data-seq-move 활성 조건)이고 선택 핀이 번호 있는 순서 변경 대상(일반 건·아파트)일 때 #fsNum 에 data-seq-move=<id> · role=button · title · aria-label + .seqarm 힌트(파랑 링 · 작은 ▾ · 커서/탭 피드백 · ::before 로 44px 탭 영역) · 노트순·동선순에서는 data-seq-move 없이 단순 표시 배지(탭 무반응) · 시트는 .sheet z-index 50 > .mapfs 45 · .scrim(mapfs-open) 46 위에 뜨고 닫기·이동 후에도 전체화면 유지 · 이동 완료 시 기존 applySeqMove→renderDay({skipMap:true}) 로 핀 번호·오프라인 SVG/카카오 경로선·#fsNum·목록 순서 즉시 갱신 · 카카오 fitSig 를 좌표 정렬 문자열로 바꿔 순서 변경만으로는 바운드 재맞춤(줌 점프) 0 · 키보드 Enter/Space 지원 · 서비스 워커 CACHE v76 -->
 <!-- v75: 팀별 담당구역(TEAM_AREA) 경계를 SGIS 2025년 2분기 공식 원본 SHP(기준일 2025-06-30 · 12개 동 5,543점 · EPSG:4326)으로 교체 — v74 의 vuski/admdongkor 공개본(375점)은 도로·곡선이 직선으로 뭉개져 있어 정밀 경계로 교체(구조·구역 토글·경로선 미수거만 연결은 v74 그대로) -->
 <!-- v74: 팀별 담당구역(행정동 합집합) 밖 지도 음영(오프라인 SVG evenodd + 카카오 Polygon path:[바깥, 구멍] · 범일팀=범일1·2·5동+좌천동+수정5동 / 초량팀=초량1·2·3·6동+수정1·2·4동 · SGIS 2026-10-01 vuski/admdongkor CC BY 4.0) + [구역] 토글(기본 ON · w.cfg.areaShadeOff) · 경로선은 미수거만 이어서(수거 완료·물건없음 핀만 남기고 선 제외) -->
 <!-- v73: 새 접수 같은 주소 알림 표시 + 수거 목록 같은 주소 자동 묶음 — ① 접수 추가(openIntakeAdd: 접수 탭 새 접수 · 수거 탭 [직접 추가])·접수 수정(openIntakeEdit)의 주소 입력칸 바로 아래(버릴 물건 위) 연파랑 안내 박스(#iaAddrHist · #ieAddrHist · 평소 hidden 으로 공간 0) — 입력·자동완성 선택·초기 열기 모두 즉시 갱신 · 주소를 지우거나 일치 건이 없으면 즉시 숨김 · 1줄 요약 `ℹ️ 같은 주소 등록 내역 N건 있어요 (접수 계속 가능)` + 최신/예정순 최대 3건(`12/29(화) · 수거 예정 · 101동 502호 · 장롱 1 · 김○○`) + 4건 이상 `외 N건 더` — 표시 전용으로 [저장]/[접수 저장] 비활성화·추가 확인창 없음(접수 그대로 가능) ② 같은 건물 주소 정규화(addrNormInfo): 공백 정리 · 부산광역시/부산시/부산·동구 접두 무시 · 괄호·쉼표 등 구두점 제거(괄호 안 도로명주소는 살림) · 도로명+건물번호 키(예: 망양로 864)로 같은 건물 매칭(도로명만 있고 건물번호 없으면 미표시 · 상세 호수·건물명 다르면 같은 건물로 묶임) · 활성 팀 데이터(범일 w.* / 초량 t2.*)만 · 숨김·삭제 제외 · id 중복 제거 · 수정 중 자기 자신 제외 ③ 수거 탭 목록 같은 주소 자동 묶음(groupSameAddrOrder): 같은 날 같은 건물 주소 2건 이상이면 노트순·동선순에서 가장 앞선 첫 등장 위치에 나머지 건을 바로 이어 나란히 표시(다른 주소 상대 순서 유지 · seqNo·지도 핀 번호 일치 · 카드·체크·결제·중복 배지·제니스/아파트 묶음 카드 그대로 · 저장 데이터 w.order 불변) — 수동 정렬('내 순서')에서는 사용자가 정한 순서 존중 ④ 초량팀 전용 고정 약어(TEAM_ABBR.choryang.aliases · ADDR_DICT 건물 2곳 내장 좌표): `변기집`→`부산 동구 수정남로 25-6`(35.1277236077629, 129.042690328719) · `액자공장`→`부산 동구 수정공원로12번길 6`(35.1290363810886, 129.040928781374) — 초량팀에서만 자동완성·치환·최상단(정확 약어 118점) · 범일팀에서는 미매칭(별칭을 ADDR_DICT 5번째 칸에 안 넣음) ⑤ v70~v72 입력 순서·합산 정산 잠금/해제·다른 탭 불변 · 추가 SQL 0건 · CACHE v73 -->
@@ -273,6 +274,11 @@
   .mapaddrrow > .mapaddr,.mapaddrrow > .fsaddr{flex:1;min-width:0;}
   .numbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:-2px;padding:0;border-radius:999px;background:#2563EB;color:#FFFFFF;font-size:12.5px;font-weight:800;line-height:1;letter-spacing:0;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px rgb(37 99 235 / .30),0 2px 6px rgb(0 0 0 / .22);} /* v55: 선택 핀 번호 배지 — 지도 위 선택 핀(파랑+흰 링)과 같은 색 */
   .numbadge[hidden]{display:none;}
+  .fsnum{touch-action:manipulation;-webkit-tap-highlight-color:transparent;} /* v76: 전체화면 핀 번호 배지 */
+  .fsnum.seqarm{cursor:pointer;position:relative;box-shadow:0 0 0 2px #FFFFFF,0 0 0 4.5px rgb(37 99 235 / .55),0 2px 6px rgb(0 0 0 / .22);transition:transform .12s ease-out, box-shadow .15s ease-out;} /* v76: 내 순서일 때 눌러서 순서 바꾸기 힌트 링 */
+  .fsnum.seqarm::before{content:'';position:absolute;inset:-10px;border-radius:999px;} /* v76: 탭 영역 44px(24+10+10) — 레이아웃 변화 없음 */
+  .fsnum.seqarm::after{content:'▾';position:absolute;right:-5px;bottom:-5px;width:14px;height:14px;border-radius:50%;background:#2563EB;color:#FFFFFF;font-size:8px;line-height:14px;text-align:center;box-shadow:0 0 0 1.5px #FFFFFF;pointer-events:none;} /* v76: 작은 ▾ 힌트 */
+  .fsnum.seqarm:active{transform:scale(.9);}
   .mapgoods{margin:2px 0 0;font-size:13px;color:var(--quiet);}
   .mapnote{margin:4px 0 0;font-size:12px;color:var(--amber);}
   .maptagrow{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:12.5px;font-weight:600;color:var(--text);}
@@ -2585,7 +2591,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v75 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v76 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4556,7 +4562,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v75'; /* v75: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v76'; /* v76: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -7119,6 +7125,40 @@ function setMapNumBadge(el, v) {
   el.textContent = String(num);
   if (el.setAttribute) { el.setAttribute('data-num', String(num)); el.setAttribute('aria-label', '선택한 핀 번호 ' + num + '번'); }
 }
+/* v76: 전체화면 지도 하단 #fsNum — 수거 탭이 '내 순서'이고 선택한 핀이 번호 있는 순서 변경 대상(openSeqSheet 지원 대상)일 때만
+   data-seq-move 를 붙여 탭 → 기존 openSeqSheet(id) 를 연다. 노트순·동선순 등 다른 정렬에서는 data-seq-move 없이 단순 표시 배지. */
+function fsNumSeqEligible(v) {
+  if (!v || v.id == null) return false;
+  if (ui.sort !== 'mine' || !reorderAllowed()) return false;
+  if (!mapPinNumOf(v)) return false;
+  var ordered = currentOrderedActive();
+  for (var i = 0; i < ordered.length; i++) { if (ordered[i].id === v.id) return true; }
+  return false;
+}
+function syncFsNumSeq(el, v) {
+  if (!el) return;
+  if (fsNumSeqEligible(v)) {
+    var num = mapPinNumOf(v), nm = v.isAptStop ? v.aptName : v.address;
+    if (el.setAttribute) {
+      el.setAttribute('data-seq-move', v.id);
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('title', '눌러서 순서 바꾸기 (현재 ' + num + '번)');
+      el.setAttribute('aria-label', num + '번 · ' + nm + ' 순서 변경 — 눌러서 순서 바꾸기');
+    }
+    if (el.classList) el.classList.add('seqarm');
+  } else {
+    if (el.removeAttribute) {
+      el.removeAttribute('data-seq-move');
+      el.removeAttribute('role');
+      el.removeAttribute('tabindex');
+      el.removeAttribute('title');
+    }
+    if (el.classList) el.classList.remove('seqarm');
+    var n0 = mapPinNumOf(v);
+    if (el.setAttribute) el.setAttribute('aria-label', n0 ? ('선택한 핀 번호 ' + n0 + '번') : '선택한 핀 번호');
+  }
+}
 /* v28: 전체화면 지도 카드 안 수거 체크·가격 입력 상태 (선택한 항목/선택한 아파트 세대별 1개) */
 var FS_PRICE = { key: '', kind: '', id: '', method: '', stored: '' };
 var MGEST = { inline: null, full: null };
@@ -8005,7 +8045,8 @@ function paintKakaoLive(kind, hasAny) {
       });
     } catch (e) { KAKAO_LIVE.polylines[kind] = null; }
   }
-  var sig = coords.map(function (c) { return c[0] + ',' + c[1]; }).join(';');
+  /* v76: fitSig 는 좌표 '집합' 기준(정렬 문자열) — 순서 변경(내 순서 이동)만으로는 바운드 재맞춤(줌 점프)이 일어나지 않는다 */
+  var sig = coords.map(function (c) { return c[0] + ',' + c[1]; }).sort().join(';');
   if (KAKAO_LIVE.fitSig[kind] !== sig) {
     KAKAO_LIVE.fitSig[kind] = sig;
     try {
@@ -8444,6 +8485,7 @@ function renderFullMapInfo(v) {
   if (!v) {
     addr.textContent = '선택된 수거지가 없어요';
     setMapNumBadge(fsnum, null);
+    syncFsNumSeq(fsnum, null); /* v76 */
     if (goods) goods.textContent = '';
     if (tag) tag.innerHTML = '';
     if (nv) nv.hidden = true;
@@ -8456,6 +8498,7 @@ function renderFullMapInfo(v) {
   }
   if (v.isAptStop) {
     setMapNumBadge(fsnum, v);
+    syncFsNumSeq(fsnum, v); /* v76: 내 순서면 아파트 번호 배지도 눌러서 순서 변경 */
     addr.textContent = v.aptName;
     if (goods) goods.textContent = aptStopMetaLine(v);
     if (tag) tag.innerHTML = '<i class="tagdot" style="background:#7C3AED"></i>아파트' + (v.done ? '<span class="badge aptdone">완료</span>' : '');
@@ -8468,6 +8511,7 @@ function renderFullMapInfo(v) {
     return;
   }
   setMapNumBadge(fsnum, v);
+  syncFsNumSeq(fsnum, v); /* v76: 내 순서면 번호 배지 탭 → openSeqSheet */
   addr.textContent = v.address;
   if (goods) goods.textContent = v.goods || '';
   if (tag) {
@@ -22757,6 +22801,8 @@ document.addEventListener('keydown', function (e) {
     if (p) { if (e.preventDefault) e.preventDefault(); selectPin(p.getAttribute('data-pin')); return; }
     var sg = (t && t.closest) ? t.closest('[data-goto]') : null;
     if (sg && !(t.closest('a') || t.closest('button'))) { if (e.preventDefault) e.preventDefault(); gotoSearchResult(sg.getAttribute('data-goto')); return; }
+    var smv = (t && t.closest) ? t.closest('[data-seq-move]') : null; /* v76: 전체화면 #fsNum(span role=button) 키보드 */
+    if (smv && !(t.closest('button'))) { if (e.preventDefault) e.preventDefault(); openSeqSheet(smv.getAttribute('data-seq-move')); return; }
   }
 });
 

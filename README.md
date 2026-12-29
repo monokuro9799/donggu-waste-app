@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v75) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v75", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v76) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v76", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1062,6 +1062,17 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
   - **표시·구조 100% 유지** — `TEAM_AREA` 구조(반시계 바깥 사각형 `AREA_MASK_OUTER` + 시계 방향 팀 구멍) · 오프라인 SVG evenodd 음영 · 카카오 Polygon path · 경계선 2px 팀 색 · `zIndex 0` · `clickable:false` · `구역` 토글 칩(기본 ON · `w.cfg.areaShadeOff`) · 경로선 미수거만 연결(수거 완료·물건없음 제외) 모두 v74 그대로입니다. 바뀐 것은 `TEAM_AREA` 좌표 링 · 출처 주석 · 버전 표기뿐입니다.
 - 기존 v74 기능·다른 탭 기능 회귀 0 · **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v75` 로 올라갑니다.
 
+## 5-67. 전체화면 지도 내 순서 — 주소 옆 번호 배지 탭으로 순서 변경 (v76)
+
+- **무엇이 바뀌었나** — 수거 탭을 `내 순서` 로 놓고 지도를 전체화면으로 연 뒤, 하단 상세 카드(`#fsInfo`)의 주소 앞 **번호 배지(`#fsNum`)를 탭하면 기존 순서 변경 시트(`openSeqSheet(id)`)가 바로 열립니다.** 새 모달·새 저장 경로는 만들지 않고 수거 카드의 번호 배지(`[data-seq-move]`)·`openSeqSheet`·`applySeqMove` 를 그대로 재사용합니다.
+  - **활성 조건** — `ui.sort === 'mine'`(수거 카드 번호 배지가 버튼으로 바뀌는 `내 순서` 조건)이고, 선택한 핀이 번호가 있는(좌표 있는) 순서 변경 대상(일반 건·아파트 정류장)일 때만 `#fsNum` 에 `data-seq-move="<id>"` · `role="button"` · `tabindex="0"` · `title="눌러서 순서 바꾸기 (현재 N번)"` · `aria-label="N번 · 주소 순서 변경 — 눌러서 순서 바꾸기"` 를 붙입니다.
+  - **눌러서 바꿀 수 있다는 힌트** — `.fsnum.seqarm`(파란 링 강조 · 작은 `▾` 배지 · `cursor:pointer` · 탭 눌림 `scale(.9)`). `::before` 로 탭 영역을 사방 10px 넓혀(24px + 20 = **44px** · 큰 글씨 28px + 20 = 48px) 운전·장갑·한 손에서도 편하게 누를 수 있고, 레이아웃·주소 줄바꿈은 그대로입니다.
+  - **노트순·동선순 등 다른 정렬** — `data-seq-move`·`role`·`tabindex`·`title` 을 제거하고 `.seqarm` 도 빼서 기존처럼 **클릭 불가 단순 표시 배지**(탭 무반응)로 유지합니다. `setMapNumBadge` 가 다시 기본 `aria-label="선택한 핀 번호 N번"` 을 채웁니다.
+  - **z-index / 포커스** — 순서 변경 시트는 `.sheet`(z-index 50) · `.scrim`(전체화면일 때 46) 로 전체화면 지도 `.mapfs`(z-index 45) **위에** 뜹니다. 시트를 닫거나 [이동]을 눌러도 `closeSheet()` 는 `ui.mapFull` 이면 `lock` 클래스를 유지하고 전체화면 지도는 닫히지 않습니다. 키보드 `Enter`/`Space` 로도 `#fsNum`(`span[data-seq-move]`)을 열 수 있습니다.
+  - **이동 완료 후 즉시 갱신** — 시트의 기존 `applySeqMove` 가 `w.order.<날짜>` 저장 → `ui.sort='mine'` → `closeSheet()` → `renderDay({ skipMap: true })` 를 실행해 ① 지도 핀 번호(`MAP_PIN_NUM` · 오프라인 SVG 핀 숫자 · 카카오 핀 숫자) ② 미수거 경로선(오프라인 SVG `ovroute` + 카카오 `Polyline`, 둘 다 새 순서대로) ③ `#fsNum` 배지 숫자(`setMapNumBadge` → `syncFsNumSeq`) ④ 뒤쪽 수거 목록 순서가 즉시 바뀌고, 선택한 핀·전체화면 지도는 유지됩니다.
+  - **줌 점프 없음** — 오프라인 지도는 `paintPinMap` 이 `MAP_STATE.full` 의 zoom/center 를 유지합니다. 카카오 실시간 지도는 `fitSig` 를 좌표 **집합 정렬** 문자열로 바꿔(v75 까지는 순서대로 이어 붙임), 순서만 바뀌었을 때는 `setBounds` 재맞춤(줌 점프)이 일어나지 않게 했습니다(좌표가 다른 날로 이동할 때는 이전처럼 다시 맞춤).
+- 수거 카드(`data-seq-move` · `openSeqSheet`)·노트순 끄기 규칙(v59) · 경로선 미수거만 연결(v74) · 구역 음영(v75) · 다른 탭 기능은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v76` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1182,3 +1193,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 63. **v73 새 접수 같은 주소 알림 표시 · 수거 목록 같은 주소 자동 묶음** — 5-64번. 접수 추가·수정 주소 입력칸 바로 아래 연파랑 안내 박스(`ℹ️ 같은 주소 등록 내역 N건 있어요 (접수 계속 가능)` + 최신/예정순 최대 3건 + `외 N건 더` · 표시 전용으로 저장 무차단 · 수정 중 자기 자신 제외)와 도로명+건물번호 정규화(`addrNormInfo` — 부산/동구 접두·괄호 구두점 정리 · 도로명만이면 미표시 · 활성 팀만 · 숨김·삭제 제외), 수거 탭 노트순·동선순에서 같은 건물 주소끼리 첫 등장 위치에 나란히 모으는 자동 묶음(`groupSameAddrOrder` · seqNo·핀 번호 일치 · 저장 데이터 불변 · `내 순서`는 그대로). 초량팀 전용 약어 `변기집`(수정남로 25-6)·`액자공장`(수정공원로12번길 6) 추가. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v72` → `v73`.
 64. **v74 팀별 담당구역 밖 지도 음영 · 구역 토글 · 경로선 미수거만 연결** — 5-65번. 동구 12개 행정동(SGIS 2026-10-01 · vuski/admdongkor · CC BY 4.0)을 팀별로 합집합해 `TEAM_AREA` 로 내장 — 범일팀(범일1·2·5동+좌천동+수정5동) / 초량팀(초량1·2·3·6동+수정1·2·4동) 구역만 뚫고 나머지는 반투명 슬레이트(`#1E293B` 24%) 음영(오프라인 SVG evenodd · 카카오 Polygon path:[바깥 사각형, 팀 구역 시계 방향 구멍] · 경계선 2px 팀 색 · zIndex 0 · clickable:false) · `[구역]` 토글 칩(기본 ON · 끄면 `w.cfg.areaShadeOff` 기기 로컬) · 팀 전환 즉시 갱신 · 경로선은 수거 완료·물건없음 핀·번호를 그대로 둔 채 선에서만 빼고 남은 미수거만 순서대로 연결(동선순·내 순서·노트순 · 남은 곳 1곳 이하면 선 없음 · 완료 체크 시 즉시 재계산 · 핀 바운드 유지). 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v73` → `v74`.
 65. **v75 팀별 담당구역 경계 정밀 교체 — SGIS 2025년 2분기 공식 원본** — 5-66번. `TEAM_AREA` 를 v74 의 `vuski/admdongkor` 공개본(동구 12개 동 375점 · v74 와 같은 226개 고유점)에서 **SGIS 행정동 경계 2025년 2분기 공식 원본 SHP**(기준일 2025-06-30 · 공공데이터포털 「국가데이터처_SGIS 행정구역 통계 및 경계_20250630」 · 이용허락범위 제한 없음 · 12개 동 5,543점 · 14.8배 · EPSG:5179→4326)로 교체 — 단순화 없이 `unary_union` + `set_precision(1e-6 ≈ 0.1m)` → 범일팀 1,054점(4.601 km²) · 초량팀 724점(5.512 km²) · v74 최대 편차 286m/540m → 0.07m 이내 · 북항 재개발 1단계(부산항국제여객터미널 일대)가 초량3동에 빠져 있던 v74 경계를 바로잡음 · 구조(반시계 사각형 + 시계 방향 구멍)·구역 토글·경로선 미수거만 연결·다른 기능 그대로. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v74` → `v75`.
+66. **v76 전체화면 지도 내 순서 — 주소 옆 번호 배지 탭으로 순서 변경** — 5-67번. 지도 전체화면 `#fsInfo` 의 번호 배지 `#fsNum` 을 수거 탭이 `내 순서`(`ui.sort === 'mine'`)이고 번호 있는 순서 변경 대상일 때 `[data-seq-move]` 버튼(`role=button` · `title` · `aria-label` · `.seqarm` 파랑 링/`▾`/탭 피드백/44px 탭 영역)으로 바꿔 탭하면 기존 `openSeqSheet(id)` 재사용 → 전체화면 위(z-index 45 < 46 < 50)에 시트가 뜨고 닫기·이동 후에도 전체화면 유지 · 노트순·동선순에서는 `data-seq-move` 없이 단순 표시 배지 · 이동 후 핀 번호·오프라인/카카오 경로선·`#fsNum`·목록 순서 즉시 갱신 · 카카오 `fitSig` 좌표 정렬로 순서 변경 줌 점프 0 · 키보드 Enter/Space. 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v75` → `v76`.
