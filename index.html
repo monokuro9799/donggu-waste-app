@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v80">
+<meta name="app-version" content="v81">
+<!-- v81: 짧은 아파트명 통일(한성기린·서린·동원드림·삼정) + 단일동 101동 숨김 + 추가 아파트 단일동 옵션: ① APT_SHORT_NAMES — 한성기린프라자(아파트)→한성기린 · 좌천서린엘마르더뷰(좌천서린·좌천서린엘마르·서린엘마르)→서린 · 좌천동원드림타운(아파트·동원드림타운·동원A)→동원드림 · 삼정그린코아더시티→삼정 · 고정 아파트는 shortName(미라주·협성휴포레 포함) · aptDisplayShortName(name) / aptShortAddress(addr) 로 접수·아파트 탭·수거·지도·검색·정산·안내문자·입금자명 팝업·배출신고서(.hwp/.hwpx) 전수 통일 · 주소 자동완성 선택값(acValueOf)·목록 표시도 짧은 이름 · 검색(ADDR_DICT 별칭·APT_COORDS keys)은 정식명·약칭 그대로 · 저장 데이터(name·address)는 안 바꿈 · 배출신고서 reportAptAddress·reportGeneralAddress·reportNormComplex 도 짧은 이름 + 단일동 101동 생략 · ② 단일동 — BEOMIL_FIXED_APTS 한성기린(hanseong_girin)·삼정(samjeong_greencore) singleDong:true (초량 고정은 단일동 0) · 기존 추가 아파트도 이름이 한성기린·삼정이고 101동 하나뿐이면 aptMeta 가 singleDong:true 로 읽음(저장 데이터 변경 0) · 동 선택 칩: 경비실 · 관리실 · [일반 세대](호수만) — 101동 칩 없음 · 목록 그룹 「세대 (N건)」 · 「+ 호수 추가」 · 표시 헬퍼(aptPlaceLabel·aptFullPlace·aptDupMsg·aptDongTitle)에 singleDong 인자 — 101동 생략: 한성기린 502호 · 삼정 301호 · 경비실/관리실은 한성기린 · 경비실 유지 · 기존 dong:101 데이터 그대로 호환(읽기/표시/신고서만 생략 · 원본 dong 파괴 0) · ③ 추가 아파트(openAptAdd/openAptEdit) [단일동 (동 번호 없음 · 호수만 입력)] 토글 → singleDong:true 저장 · startDong/endDong 101 · ④ 다중동 아파트(서린 101~104동 · 제니스 · 초량 고정 · 기존 추가 아파트)는 100% 그대로 · 추가 SQL 0건 · CACHE v81 -->
 <!-- v80: 정산 → 송금 — 입금 확인 시간순 정렬: ① `정산 → 송금` 탭 상태 필터 줄(#transferFilterChips) 바로 아래 작은 정렬 칩 줄(#transferSortChips · .transfersortchips · .tschip) `정렬` + `기본순` | `입금 최신순` | `입금 오래된순` (data-transfer-sort · aria-pressed) ② ui.transferSort = 'default'(기본값 · v79 정렬 100% 그대로 · 회귀 0) | 'paid_desc' | 'paid_asc' · 화면 재렌더·입금 확인 체크 후에도 유지 · 팀 전환/초기화(initIntake) 시 기본순 · localStorage/서버 동기화 없음 · 추가 SQL 0건 ③ 정렬 기준(settleTransferSortCompare — v79 transferPaidAt 그대로 사용 · transferPaidSortTime(ms · KST ISO/epoch ms)): 그룹 0 = 입금 확인 + 시각 있음 → `입금 최신순`은 가장 최근에 누른 순(내림차순), `입금 오래된순`은 가장 먼저 누른 순(오름차순) · 그룹 1 = 입금 확인(옛 완료 · transferPaidAt 없음 · 시각 지어내지 않음) → 그룹 0 뒤 · 그룹 2 = 미입금 → 맨 아래(그룹 1·2 안은 기존 기본순: 날짜 오름차순 → 원래 순서) ④ 상태 필터(전체|미입금|입금 확인)·요일 칩(ui.transferDayFilter)과 AND 로 자연스럽게 함께 동작 · `입금 확인` 클릭/해제(toggleTransferPaid → renderSettle) 시 현재 정렬 기준으로 즉시 재배치(해제하면 미입금 그룹 맨 아래로 이동) · 합계(#transferSummary)·건수·이전 주 미입금 카드(#prevUnpaidCard)·미매칭 입금 메모·마지막 입금 확인은 그대로 · 모바일 360/390px 일반·큰 글씨 가로 넘침 0(flex-wrap) · 서비스 워커 CACHE v80 -->
 <!-- v79: 정산 → 송금 — 이전 주 미입금 카드 + [입금 완료] 바로 체크: ① 정산 → 송금 탭(#settleTransfer · settleTransferHtml)의 미매칭 입금 메모 바로 아래 · 송금 대조 제목 위에 앰버 테두리 카드 `⏳ 이전 주 미입금 N건 · X원`(#prevUnpaidCard · data-prev-unpaid-start) — 현재 보는 정산 주간 시작일(settleWeekStartOf · 금요일)보다 이전 날짜(day < start) 전체를 v68 누적 스캔 settleDataDayKeysForCum(팀 격리 w.* / t2.* · BASE_DAYS + addedIds·zenithIds·aptList + addedItem·zenithItem·aptMeta·aptUnit·고정 아파트 + 항목별 키 역추적)으로 모으고 settleTransferItemsForDays 그대로(순수 계좌이체 transfer · PP 무상 제외 · 외상 제외 · 금액 > 0 또는 입금 확인)에서 아직 미입금(!transferPaid)인 건만 추린다(settlePrevUnpaidItems · id 당 1회 · 최근 날짜 → 오래된 날짜 순) ② 0건이면 카드 완전 숨김(공간 0) · 이번 주 요약(#transferSummary) · 요일 칩(#transferDayChips) 합계에는 전주 미입금 금액을 섞지 않는다(카드 별도 합계 #prevUnpaidCount · #prevUnpaidAmt) · 요일 칩(ui.transferDayFilter)과 무관하게 항상 표시하고 `이번 주 합계와 별개예요` 안내로 구분 · ③ 각 행(prevUnpaidRowHtml): 날짜(MM/DD 요일) · 이름(`payer` 또는 `note` · transferPayerOf) · 금액 · 주소/품목 요약 · `[이름]` 버튼(data-transfer-payer → 기존 #payerPop openPayerPopEdit 재사용) · `[입금 완료]` 버튼(data-prev-paid → togglePrevUnpaidPaid) · ④ [입금 완료] → 기존 K.transferPaid(id)='1' 저장 그대로(추가 SQL 0건 · 기존 transferPaid 키·동기화 그대로) → 즉시 카드 목록 · 건수 · 금액이 줄고 합산 정산 누적 미수(settleTransferSummaryUpTo · combTeamUnpaidUpTo)도 함께 줄어든다 · 실수 대비 토스트 `입금 완료로 표시했어요` + `되돌리기` 액션(#toastAct · 4초 · 다시 누르면 transferPaid 삭제) · ⑤ 기존 v50 이전 주 배너(#transferPrevBanner) · v68 송금 정리 · v69 미매칭 입금 메모 · 요일/상태 필터는 그대로 · ⑥ 배출신고서 reportGeneralAddress(addrRaw, memoRaw) — 메모 글자가 주소로 새어 들어가던 버그 수정: memo('2동 앞에 둠' · '101호 옆' · '빌라 입구' · '아름빌106동701' 등)가 REPORT_COMPLEX_RE · \d+\s*(동|호) 에 걸리면 memo.split('·').pop() 으로 도로명 주소를 통째로 덮어쓰던 블록 제거 — 메모는 신고서 주소로 절대 끌어오지 않고, 주소 칸의 도로명 + 괄호 안 단지명(사용자가 주소 칸에 직접 적은 것)만 사용 · `부산(광역시) 동구 ` 접두사만 정리 · ⑦ 접수·수거 입력 창의 `수거 날짜` 선택칸을 폼 맨 위(주소/동 칸보다 위)로 이동 — #iaDate(openIntakeAdd: 새 접수 · 수거 [직접 추가]) · #ieDate(intakeEditBodyHtml: 접수 수정) · #zeDate(openZenithEdit: 제니스 수정) 3곳(수거 날짜 칸이 있는 창만 · 제니스 새 접수 · 아파트 세대 추가/수정에는 날짜 칸이 없어 그대로) · v70 나머지 입력 순서(주소/동·호수 → 버릴 물건 → 메모 → 일반/PP → 결제·이름·금액 → 전화번호 → 접수 구분·오전/오후)는 그대로 · ⑧ 입금 확인 누른 시각 표시 — 별도 키 K.transferPaidAt(id)=`w.transferPaidAt.<id>`(초량 t2.* 자동 · KST ISO · 해제 시 삭제 · 추가 SQL 0건 · 기존 transferPaid 키 그대로) · `입금 확인`/`입금 완료` 누르면 지금 시각 저장 → 송금 탭 입금 확인 행 · 입금 확인 칩(수거/접수/제니스/아파트/검색) 옆에 `입금 MM/DD HH:MM`(fmtShortDateTime · .tpaidat) 표시 · 해제하면 시각도 삭제 · 다시 체크하면 새 시각 · transferPaidAt 없는 옛 입금 완료 건은 시간을 지어내지 않고 표시 안 함 · settleCumDayKeysForTeam 정규식에 transferPaidAt 포함 · 서비스 워커 CACHE v79 -->
 <!-- v78: 아파트 경비실 · 관리실 접수 (동·호수 없이 바로 접수) — 범일팀·초량팀 전체 아파트(두산위브더제니스 · 고정 아파트 전체 · 추가 아파트) 공통: ① 동 선택 칩 줄 맨 앞에 [경비실] · [관리실] 원터치 칩(접수 탭 아파트 새 접수 · 수거 탭 접수 추가 · 아파트 수정 · 제니스 새 접수 · 제니스 수정 5곳) — 선택하면 호수 입력칸(#aptHoField · #zenithHoField · #aueHoField · #zeHoField)을 숨기고 비활성화(disabled)해서 호수 없이 바로 저장(예전 숫자 호수 검증 우회 · 안내 "경비실·관리실은 호수 없이 저장돼요.") ② 저장 구조 100% 호환(추가 SQL 0건): 기존 세대 객체 그대로 dong 에 '경비실' / '관리실' 문자열, ho 는 빈 문자열('') — 기존 숫자동(101~108)·문자동(A·B) 세대는 1건도 건드리지 않는다 · aptUnitViewFromItem · zenithViewFromItem 가 경비실/관리실을 호수 없이 허용 · normAptDong 이 '경비실'·'관리실' 도 통과 · aptDongCompare 정렬은 경비실 → 관리실 → 숫자 동 → 문자 동(맨 앞 · 기존 동 범위 startDong~endDong 계산에는 섞이지 않음) · 수정 창에서 일반 세대 ↔ 경비실 ↔ 관리실 상호 전환(호수 다시 보이기/숨기기) · v70 입력 순서 그대로 · ③ 표시 라벨 헬퍼 통일: aptPlaceLabel(dong, ho)='경비실'/'관리실'/'101동 1302호' · aptUnitShortLabel='경비실'(목록 버튼) · aptFullPlace(name, dong, ho)='범양레우스 · 경비실' / '범양레우스 101동 1302호' · zenithFullPlace · aptDongTitle · aptDupMsg — 아파트 세대 목록/카드 · 수거 탭 카드(동별 요약 dongText) · 지도 말풍선 · 전체화면 시트(#fsInfo) · 중복 안내 · 정산(요약/송금/외상/점검) · 안내문자 · 검색 · 가격/전화 시트 제목 · 배출신고서(.hwp/.hwpx)까지 전수 적용 — 어디서도 '경비실동' · '관리실동' · '경비실동 호' 처럼 깨지지 않는다 · 서비스 워커 CACHE v78 -->
@@ -1141,6 +1142,11 @@
   .aprev{margin:8px 0 0;min-height:24px;font-size:12.5px;line-height:1.5;color:var(--quiet);}
   .aprevpill{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--fill);color:var(--text);font-weight:800;}
   .aprevlist{font-size:11.5px;color:var(--quiet);}
+  /* v81: 추가 아파트 단일동 토글 · 단일동 일반 세대 칩 */
+  .aptsinglebtn{display:flex;align-items:center;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:12px;background:var(--fill);color:var(--text);font:inherit;font-size:13px;font-weight:800;line-height:1.35;text-align:left;white-space:normal;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
+  .aptsinglebtn:active{transform:scale(.98);}
+  .aptsinglebtn[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
+  .zdong.zdongsingle{grid-column:span 2;}
   .chiprow{display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
   .achip{min-height:44px;padding:0 12px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
   .achip[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
@@ -2104,6 +2110,7 @@
   html.large-text .ztab{font-size:15px;min-height:48px;}
   html.large-text .aptaddbtn{font-size:15px;}
   html.large-text .zdong{font-size:16px;}
+  html.large-text .aptsinglebtn{font-size:15px;min-height:48px;} /* v81 */
   html.large-text .zinput{font-size:20px;min-height:48px;}
   html.large-text .zaddbtn{font-size:17px;}
   html.large-text .zhobtn{font-size:21px;}
@@ -2628,7 +2635,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v80 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v81 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4600,7 +4607,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v80'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v81'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -4740,7 +4747,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptEditStart: 101, aptEditEnd: 101, aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferSort: 'default', /* v80: 송금 입금 확인 시간순 정렬('default' | 'paid_desc' | 'paid_asc') */ transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptAddSingle: false, /* v81: 추가 아파트 단일동 토글 */ aptEditStart: 101, aptEditEnd: 101, aptEditSingle: false, /* v81: 수정 아파트 단일동 토글 */ aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferSort: 'default', /* v80: 송금 입금 확인 시간순 정렬('default' | 'paid_desc' | 'paid_asc') */ transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -5242,7 +5249,7 @@ function payNameBadgeHtml(v) {
   return '<span class="badge payname">이름 · ' + esc(v.payer) + '</span>';
 }
 function searchBlobOf(v) {
-  var fields = [v.address, v.goods, v.phone, digitsOf(v.phone), v.note, v.name, v.memo, v.tag, v.payer, payBadgeText(v), v.payType];
+  var fields = [v.address, v.goods, v.phone, digitsOf(v.phone), v.note, v.name, v.memo, v.tag, v.payer, payBadgeText(v), v.payType, v.searchAlias || '']; /* v81: 아파트 정식명으로도 검색 */
   return { text: fields.join(' ').toLowerCase(), phone: digitsOf(v.phone) };
 }
 function viewMatchesTokens(v, tokens) {
@@ -5317,7 +5324,7 @@ function searchRowHtml(v) {
     + (st === 'done' && v.doneAt ? '<span class="statime">' + esc(v.doneAt) + ' 완료</span>' : '')
     + flags
     + '<span class="srowgo">이 날짜로 이동 ›</span></div>'
-    + '<span class="saddr">' + esc(v.address) + '</span>'
+    + '<span class="saddr">' + esc(aptShortAddress(v.address)) + '</span>' /* v81: 짧은 이름 */
     + (meta.length ? '<p class="smeta">' + meta.join('<span class="sep">·</span>') + '</p>' : '')
     + memo
     + '</article>';
@@ -6349,7 +6356,7 @@ function smsGuideRecord(kind, id) {
     try { v = intakeViewById(id); } catch (e) { v = null; }
     if (!v) { try { v = viewById(id); } catch (e2) { v = null; } }
     if (!v) return null;
-    return { kind: 'item', id: v.id, phone: v.phone || '', price: v.price || '', goods: v.goods || '', address: v.address || '', payer: (v.payer || v.note || v.name || ''), payType: v.payType || '', payMethod: v.payMethod || '', tag: v.tag || '' };
+    return { kind: 'item', id: v.id, phone: v.phone || '', price: v.price || '', goods: v.goods || '', address: aptShortAddress(v.address || ''), /* v81: 짧은 이름 */ payer: (v.payer || v.note || v.name || ''), payType: v.payType || '', payMethod: v.payMethod || '', tag: v.tag || '' };
   }
   if (kind === 'zenith') {
     var z = zenithViewById(id); if (!z) return null;
@@ -6357,7 +6364,7 @@ function smsGuideRecord(kind, id) {
   }
   var f = aptViewById(id); if (!f) return null;
   var u = f.unit;
-  return { kind: 'apt', id: u.id, phone: u.phone || '', price: u.price || '', goods: u.goods || '', address: aptFullPlace(f.apt.name, u.dong, u.ho), payer: u.payer || '', payType: u.payType || '', payMethod: u.payMethod || '', tag: '일반' }; /* v78 */
+  return { kind: 'apt', id: u.id, phone: u.phone || '', price: u.price || '', goods: u.goods || '', address: aptFullPlace(f.apt.name, u.dong, u.ho, f.apt.singleDong), payer: u.payer || '', payType: u.payType || '', payMethod: u.payMethod || '', tag: '일반' }; /* v78 · v81 */
 }
 function smsGuideBtnHtml(kind, v, label) {
   if (!smsGuideEligible(kind, v || {})) return '';
@@ -6565,7 +6572,7 @@ function openCopySheet(id) {
   openSheet('copy', id);
   $('sheetTitle').textContent = '주소 복사';
   $('sheetBody').innerHTML = '<p class="notesrc">주소를 길게 눌러 선택·복사하거나, 아래 복사 버튼을 눌러 주세요.</p>'
-    + '<div class="field"><label for="copyField">주소</label><input id="copyField" class="copyfield" type="text" readonly value="' + esc(v.address) + '"></div>'
+    + '<div class="field"><label for="copyField">주소</label><input id="copyField" class="copyfield" type="text" readonly value="' + esc(aptShortAddress(v.address)) + '"></div>' /* v81 */
     + '<p class="footnote">외부 지도 앱이 안 열리면 이 주소를 붙여넣어 길찾기하세요.</p>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button><button type="button" class="sbtn primary" data-sheet="copyexec">복사</button>';
   var f = $('copyField');
@@ -8328,6 +8335,12 @@ function fsAptUnitsFor(v) {
   if (v.aptKind === 'zenith') return zenithEntries(v.day);
   return aptUnits(v.aptId);
 }
+/* v81: 전체화면 지도 시트의 아파트 정류장이 단일동인가 */
+function fsAptSingleDong(v) {
+  if (!v || !v.isAptStop || v.aptKind === 'zenith') return false;
+  var m = aptMeta(v.aptId);
+  return !!(m && m.singleDong);
+}
 function fsAptUnitKind(v) { return (v && v.aptKind === 'zenith') ? 'zenith' : 'apt'; }
 function fsUnitMetaLabel(u) {
   var pm = unitPayMethod(u.payMethod) || (u.payType === 'transfer' ? 'transfer' : '');
@@ -8353,13 +8366,14 @@ function renderFsActions(v) {
       ui.fsUnitSel = selId;
     }
     var selUnit = null, dis = editable ? '' : ' disabled';
+    var fsSingle = fsAptSingleDong(v); /* v81: 단일동이면 101동 생략 */
     var rows = units.map(function (u) {
       if (u.id === selId) selUnit = u;
       return '<div class="fsu">'
         + '<button type="button" class="fsupick" data-fs-unit-pick="' + esc(u.id) + '" aria-pressed="' + (u.id === selId) + '">'
-        + '<span class="fsuh">' + esc(aptPlaceLabel(u.dong, u.ho)) + (u.payer ? '<span class="fsname">' + esc(u.payer) + '</span>' : '') + '</span>' /* v78 */
+        + '<span class="fsuh">' + esc(aptPlaceLabel(u.dong, u.ho, fsSingle)) + (u.payer ? '<span class="fsname">' + esc(u.payer) + '</span>' : '') + '</span>' /* v78 · v81 */
         + '<span class="fsumeta">' + esc(fsUnitMetaLabel(u)) + '</span></button>'
-        + '<button type="button" class="pill fsrunitdone' + (u.done ? ' on' : '') + '" data-fs-done-id="' + esc(u.id) + '" data-fs-done-kind="' + kind + '" aria-pressed="' + (!!u.done) + '" aria-label="' + esc(aptPlaceLabel(u.dong, u.ho) + ' ' + (u.done ? '수거 완료 취소' : '수거 체크')) + '"' + dis + '>' + (u.done ? '완료 ✓' : '수거') + '</button>'
+        + '<button type="button" class="pill fsrunitdone' + (u.done ? ' on' : '') + '" data-fs-done-id="' + esc(u.id) + '" data-fs-done-kind="' + kind + '" aria-pressed="' + (!!u.done) + '" aria-label="' + esc(aptPlaceLabel(u.dong, u.ho, fsSingle) + ' ' + (u.done ? '수거 완료 취소' : '수거 체크')) + '"' + dis + '>' + (u.done ? '완료 ✓' : '수거') + '</button>'
         + '</div>';
     }).join('');
     if (!selUnit) selUnit = units[0];
@@ -8373,7 +8387,7 @@ function renderFsActions(v) {
       FS_PRICE.stored = storedM; FS_PRICE.method = storedM;
     }
     box.innerHTML = '<div class="fsunits" id="fsUnits">' + rows + '</div>'
-      + '<p class="fsselhead" id="fsSelHead">' + esc(aptPlaceLabel(selUnit.dong, selUnit.ho) + (selUnit.goods ? ' · ' + selUnit.goods : '')) + '</p>' /* v78 */
+      + '<p class="fsselhead" id="fsSelHead">' + esc(aptPlaceLabel(selUnit.dong, selUnit.ho, fsSingle) + (selUnit.goods ? ' · ' + selUnit.goods : '')) + '</p>' /* v78 · v81 */
       + fsDoneBtnHtml(kind, selUnit.id, selUnit.done, editable)
       + fsPriceControlsHtml(kind, selUnit.id, selUnit.price, FS_PRICE.method, selUnit.payType, editable)
       + hint;
@@ -8594,9 +8608,9 @@ function payerPopHasName(kind, id) {
 function payerPopAddr(kind, id) {
   kind = payerPopKind(kind);
   if (kind === 'zenith') { var z = zenithViewById(id); return z ? zenithFullPlace(z) : ''; } /* v78 */
-  if (kind === 'apt') { var f = aptViewById(id); return f ? aptFullPlace(f.apt.name, f.unit.dong, f.unit.ho) : ''; } /* v78 */
+  if (kind === 'apt') { var f = aptViewById(id); return f ? aptFullPlace(f.apt.name, f.unit.dong, f.unit.ho, f.apt.singleDong) : ''; } /* v78 · v81 */
   var v = viewById(id) || intakeViewById(id);
-  return v ? String(v.address || '').trim() : '';
+  return v ? aptShortAddress(String(v.address || '').trim()) : ''; /* v81 */
 }
 function setPayerForKind(kind, id, payer) {
   kind = payerPopKind(kind);
@@ -9587,6 +9601,8 @@ function initIntake() {
   ui.aptAddPay = 'transfer';
   ui.aptAddChn = 'call';
   ui.aptAddPeriod = 'am';
+  ui.aptAddSingle = false; /* v81: 단일동 토글 초기화 */
+  ui.aptEditSingle = false;
   ui.iaChannel = 'call';
   ui.iaPeriod = 'am';
   ui.zenithPeriod = 'am';
@@ -9722,7 +9738,7 @@ function renderIntakeDayCard() {
   var aptPills = aps.map(function (a) {
     var n = aptUnits(a.id).length;
     var on = onApt && aptNow.id === a.id;
-    return '<button type="button" class="ztab apttab" data-apt-tab="' + esc(a.id) + '" role="tab" aria-pressed="' + on + '">' + esc(a.name) + ' · ' + n + '건</button>';
+    return '<button type="button" class="ztab apttab" data-apt-tab="' + esc(a.id) + '" role="tab" aria-pressed="' + on + '">' + esc(aptDisplayShortName(a.name)) + ' · ' + n + '건</button>'; /* v81: 짧은 이름 */
   }).join('');
   var addAptBtn = '<button type="button" class="aptaddbtn" data-apt-add="1" aria-label="이 날짜에 아파트 추가">+ 아파트 추가</button>';
   if (onWed) {
@@ -9779,17 +9795,17 @@ function intakeRowHtml(v) {
   if (v.memo) meta.push('<span class="imemo">메모 · ' + esc(v.memo) + '</span>');
   var phoneHtml = v.phone
     ? '<a class="stel iphone" href="' + esc(telHref(v.phone)) + '">' + esc(v.phone) + '</a>'
-      + '<a class="pill smsbtn" href="' + esc(smsHref(v.phone)) + '" aria-label="' + esc(v.address) + ' 문자 보내기">문자</a>' /* v48 */
-    : '<button type="button" class="pill iphone missingphone" data-intake-phone="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 전화번호 입력">번호 미입력</button>';
+      + '<a class="pill smsbtn" href="' + esc(smsHref(v.phone)) + '" aria-label="' + esc(aptShortAddress(v.address)) + ' 문자 보내기">문자</a>' /* v48 · v81 */
+    : '<button type="button" class="pill iphone missingphone" data-intake-phone="' + esc(v.id) + '" aria-label="' + esc(aptShortAddress(v.address)) + ' 전화번호 입력">번호 미입력</button>';
   var ipriceLabel = fmtPriceLabel(v.price, v.payMethod);
   var priceBtn = (!isPpView(v) && ipriceLabel)
-    ? '<button type="button" class="pill pricepill has' + priceMethodClass(v.payMethod) + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(ipriceLabel) + '">' + esc(ipriceLabel) + '</button>'
+    ? '<button type="button" class="pill pricepill has' + priceMethodClass(v.payMethod) + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(aptShortAddress(v.address)) + ' 가격 ' + esc(ipriceLabel) + '">' + esc(ipriceLabel) + '</button>'
     : ''; /* v32: PP는 무상 — 가격 버튼 없음(예전에 들어간 가격도 숨김) */
   return '<article class="irow' + (ui.jumpId === v.id ? ' jump' : '') + '" id="irow-' + esc(v.id) + '" data-intake-row="' + esc(v.id) + '" data-id="' + esc(v.id) + '">'
     + '<div class="irowtop">' + flags + '</div>'
-    + '<button type="button" class="iaddr" data-intake-map="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 지도에서 보기">' + esc(v.address) + '</button>'
+    + '<button type="button" class="iaddr" data-intake-map="' + esc(v.id) + '" aria-label="' + esc(aptShortAddress(v.address)) + ' 지도에서 보기">' + esc(aptShortAddress(v.address)) + '</button>' /* v81: 짧은 이름 */
     + (meta.length ? '<p class="imeta">' + meta.join('<span class="sep">·</span>') + '</p>' : '')
-    + '<div class="irowmid">' + phoneHtml + smsGuideBtnHtml('item', v, v.address) + priceBtn + transferChipForView(v) + '</div>' /* v64: 접수 카드(일반·추가) 송금 안내문자 버튼 */
+    + '<div class="irowmid">' + phoneHtml + smsGuideBtnHtml('item', v, aptShortAddress(v.address)) + priceBtn + transferChipForView(v) + '</div>' /* v64: 접수 카드(일반·추가) 송금 안내문자 버튼 */
     + '<div class="iacts">'
     + '<button type="button" class="pill editbtn" data-intake-edit="' + esc(v.id) + '"><span class="editico" aria-hidden="true">✎</span>수정</button>'
     + '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>'
@@ -10575,7 +10591,7 @@ function openPhoneSheet(id) {
   var v = intakeViewById(id); if (!v) return;
   openSheet('phone', id);
   $('sheetTitle').textContent = '전화번호 입력';
-  $('sheetBody').innerHTML = '<p class="notesrc">' + esc(v.address) + ' · ' + esc(fullDayLabel(v.day)) + '</p>'
+  $('sheetBody').innerHTML = '<p class="notesrc">' + esc(aptShortAddress(v.address)) + ' · ' + esc(fullDayLabel(v.day)) + '</p>' /* v81 */
     + '<div class="field"><label for="phPhone">전화번호</label><input id="phPhone" type="tel" inputmode="tel" data-phone-input="1" value="' + esc(v.phone) + '" placeholder="통화 후 입력 (010-...)"></div>'
     + '<p class="footnote">통화 끝나고 받은 번호를 적어 두면 접수 목록과 수거 목록 전화 버튼에 바로 들어가요.</p>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn primary" data-sheet="savephone">저장</button>';
@@ -11452,10 +11468,10 @@ function settleAuditCollect(startKey) {
   }
   for (var i = 0; i < 7; i++) {
     var d = addDays(start, i);
-    intakeEntries(d).forEach(function (v) { add(v, d, 'item', '일반', v.address || '', ''); });
+    intakeEntries(d).forEach(function (v) { add(v, d, 'item', '일반', aptShortAddress(v.address || ''), ''); /* v81 */ });
     zenithEntries(d).forEach(function (z) { add(z, d, 'zenith', '제니스', aptIsServiceDong(z.dong) ? zenithFullPlace(z) : aptPlaceLabel(z.dong, z.ho), ''); }); /* v78: 경비실/관리실은 '제니스 · 경비실' */
     aptMetasForDay(d).forEach(function (a) {
-      aptUnits(a.id).forEach(function (u) { add(u, d, 'apt', a.name, aptIsServiceDong(u.dong) ? aptFullPlace(a.name, u.dong, u.ho) : aptPlaceLabel(u.dong, u.ho), a.id); }); /* v78: 경비실/관리실은 '범양레우스 · 경비실' */
+      aptUnits(a.id).forEach(function (u) { add(u, d, 'apt', aptDisplayShortName(a.name), aptIsServiceDong(u.dong) ? aptFullPlace(a.name, u.dong, u.ho, a.singleDong) : aptPlaceLabel(u.dong, u.ho, a.singleDong), a.id); }); /* v78 · v81: 경비실/관리실은 '한성기린 · 경비실' · 단일동 '502호' */
     });
   }
   return out;
@@ -11978,10 +11994,10 @@ function settleCreditItemsForDays(days) {
     });
   }
   days.forEach(function (day) {
-    intakeEntries(day).forEach(function (v) { push(v, 'item', v.address || ''); });
+    intakeEntries(day).forEach(function (v) { push(v, 'item', aptShortAddress(v.address || '')); /* v81 */ });
     zenithEntries(day).forEach(function (z) { push(z, 'zenith', zenithFullPlace(z)); }); /* v78 */
     aptMetasForDay(day).forEach(function (a) {
-      aptUnits(a.id).forEach(function (u) { push(u, 'apt', aptFullPlace(a.name, u.dong, u.ho)); }); /* v78 */
+      aptUnits(a.id).forEach(function (u) { push(u, 'apt', aptFullPlace(a.name, u.dong, u.ho, a.singleDong)); }); /* v78 · v81 */
     });
   });
   return out;
@@ -12027,7 +12043,7 @@ function collectCreditItem(kind, id, method) {
   var rec = {
     id: id, kind: kind, day: String(v.day || ''), method: method, price: price, at: paidAt,
     payer: String(v.payer || v.note || ''),
-    address: kind === 'zenith' ? zenithFullPlace(v) : (kind === 'apt' && foundApt ? aptFullPlace(foundApt.apt.name, v.dong, v.ho) : String(v.address || '')), /* v78 */
+    address: kind === 'zenith' ? zenithFullPlace(v) : (kind === 'apt' && foundApt ? aptFullPlace(foundApt.apt.name, v.dong, v.ho, foundApt.apt.singleDong) : aptShortAddress(String(v.address || ''))), /* v78 · v81 */
     goods: String(v.goods || '')
   };
   var saved = applyPriceCommand(kind, id, price, method);
@@ -12140,10 +12156,10 @@ function settleTransferItemsForDays(days) {
     });
   }
   days.forEach(function (day) {
-    intakeEntries(day).forEach(function (v) { push(v, 'item', v.address || ''); });
+    intakeEntries(day).forEach(function (v) { push(v, 'item', aptShortAddress(v.address || '')); /* v81 */ });
     zenithEntries(day).forEach(function (z) { push(z, 'zenith', zenithFullPlace(z)); }); /* v78 */
     aptMetasForDay(day).forEach(function (a) {
-      aptUnits(a.id).forEach(function (u) { push(u, 'apt', aptFullPlace(a.name, u.dong, u.ho)); }); /* v78 */
+      aptUnits(a.id).forEach(function (u) { push(u, 'apt', aptFullPlace(a.name, u.dong, u.ho, a.singleDong)); }); /* v78 · v81 */
     });
   });
   return out;
@@ -13829,14 +13845,20 @@ function reportItemSummary(goods, amount) {
 }
 
 /* ---------------- 주소 통일 (아파트·빌라·단지명 + 동·호수 / 일반 주택은 도로명 그대로) ---------------- */
+/* v81: 단지명은 짧은 이름으로(한성기린프라자 → 한성기린 · 좌천서린엘마르더뷰 → 서린 · 좌천동원드림타운 → 동원드림 · 삼정그린코아 → 삼정)
+   단일동(한성기린·삼정)은 101동 생략 — '한성기린 502호' · '삼정 301호' */
 function reportNormComplex(s) {
   var t = String(s == null ? '' : s).trim();
   t = t.replace(/^경비실\s*통합계산\s*[·\-:]*\s*/, '').trim().replace(/\s+/g, ' ');
   var m = /^(.+?)\s*(\d{1,3})\s*동\s*(\d{1,4})\s*호?$/.exec(t);
-  if (m) return m[1].trim() + ' ' + m[2] + '동 ' + m[3] + '호';
+  if (m) {
+    var nm1 = aptDisplayShortName(m[1].trim()); /* v81 */
+    var sgl1 = aptIsSingleDongName(nm1); /* v81: 한성기린·삼정은 101동 생략 */
+    return nm1 + ' ' + (sgl1 && String(m[2]) === '101' ? '' : (m[2] + '동 ')) + m[3] + '호';
+  }
   m = /^(.+?[^\d\s])\s*(\d{3,4})\s*호?$/.exec(t);
-  if (m) return m[1].trim() + ' ' + m[2] + '호';
-  return t;
+  if (m) return aptDisplayShortName(m[1].trim()) + ' ' + m[2] + '호'; /* v81 */
+  return aptShortAddress(t); /* v81: 주소 속 정식 단지명 → 짧은 이름 */
 }
 function reportGeneralAddress(addrRaw, memoRaw) {
   /* v79: 메모(memoRaw)는 절대 신고서 주소 칸으로 끌어오지 않는다 — 메모에 '2동 앞에 둠' · '101호 옆' · '빌라 입구' 같은 글자가 있어도
@@ -13847,14 +13869,15 @@ function reportGeneralAddress(addrRaw, memoRaw) {
   if (inner && (REPORT_COMPLEX_RE.test(inner) || /\d+\s*(동|호)/.test(inner))) return reportNormComplex(inner);
   var cleaned = addr.replace(/^(부산광역시|부산)\s+동구\s+/, '').trim();
   if (REPORT_COMPLEX_RE.test(cleaned) && /\d/.test(cleaned)) return reportNormComplex(cleaned);
-  return cleaned;
+  return aptShortAddress(cleaned); /* v81: 주소 속 정식 단지명 → 짧은 이름 */
 }
-function reportAptAddress(aptName, dong, ho) {
-  var name = String(aptName || '').trim();
+function reportAptAddress(aptName, dong, ho, singleDong) {
+  var name = aptDisplayShortName(aptName); /* v81: 짧은 이름 */
   if (aptIsServiceDong(dong)) return aptFullPlace(name, dong, ho); /* v78: '범양레우스 · 경비실' — 동 번호 없이 */
+  var single = (!!singleDong) || aptIsSingleDongName(name); /* v81: 단일동 — 101동 생략 */
   var d = String(dong == null ? '' : dong).trim().replace(/동$/, '');
   var h = String(ho == null ? '' : ho).trim().replace(/호$/, '');
-  if (d && h) return (name + ' ' + d + '동 ' + h + '호').trim();
+  if (d && h) return (name + ' ' + (single && d === '101' ? '' : d + '동 ') + h + '호').trim();
   if (h) return (name + ' ' + h + '호').trim();
   return name;
 }
@@ -13953,7 +13976,7 @@ function reportRowsForDay(dayKey) {
       if (isPpView(u) || isMissingReportView(u)) return; /* v48: 물건없음 자동 제외 */
       if (isCreditView(u)) return; /* v62: 미수 외상 제외 */
       var raw = aptUnitItem(u.id) || {};
-      out.push(reportRowFromView(u, '추가아파트', reportAptAddress(a.name, u.dong, u.ho), reportPriceOf(u.id, raw.price != null ? raw.price : u.price)));
+      out.push(reportRowFromView(u, '추가아파트', reportAptAddress(a.name, u.dong, u.ho, a.singleDong), reportPriceOf(u.id, raw.price != null ? raw.price : u.price))); /* v81 */
     });
   });
   /* 정렬: 계좌(0) → 현금(1) → 카드(2) → 금액 미입력·결제 미정(3, 맨 뒤) — 같은 순위는 수집 순서 유지 */
@@ -15242,7 +15265,7 @@ function openPriceSheet(kind, id) {
     var found = aptViewById(id); if (!found) { toast('항목을 찾지 못했어요'); return; }
     if (isPpView(found.unit)) { toast('pp는 무상 수거라 가격이 없어요'); return; } /* v70: 아파트 세대 PP 무상 가드 */
     curPrice = found.unit.price || ''; curMethod = found.unit.payMethod || ''; payType = found.unit.payType || '';
-    title = '가격 입력 · ' + aptFullPlace(found.apt.name, found.unit.dong, found.unit.ho); /* v78 */
+    title = '가격 입력 · ' + aptFullPlace(found.apt.name, found.unit.dong, found.unit.ho, found.apt.singleDong); /* v78 · v81 */
   }
   ui.priceKind = kind; ui.priceId = id;
   ui.priceMethod = unitPayMethod(curMethod) || (payType === 'transfer' ? 'transfer' : '');
@@ -15564,6 +15587,70 @@ function aptListIds(day) {
    - 목요일: 마리나G7(A·B동) · 드메르(A·B동)
    - t2.aptMeta / t2.aptList 에 저장하지 않는 가상 고정 아파트 — 읽을 때만 합쳐 보여 준다(동기화 충돌 없음)
    - 세대는 일반 추가 아파트와 똑같이 t2.aptUnit.* · t2.aptIds.<고정 aptId> 에 저장된다 */
+/* ---------------- v81: 짧은 아파트 이름 통일 + 단일동 101동 숨김 ----------------
+   - 정식명·별칭이 접수 · 아파트 탭 · 수거 · 지도 · 검색 · 정산 · 안내문자 · 배출신고서에 들어와도 짧은 이름으로 표시한다.
+     한성기린프라자(아파트) → 한성기린 · 좌천서린엘마르더뷰(좌천서린·좌천서린엘마르·서린엘마르) → 서린
+     좌천동원드림타운(아파트·동원드림타운·동원A) → 동원드림 · 범일역 삼정그린코아더시티 → 삼정
+   - 고정 아파트는 shortName(협성휴포레 · 미라주 포함)을 사용한다.
+   - 저장 데이터(w.aptMeta.name · w.aptUnit.dong · 일반 접수 주소)는 바꾸지 않고 표시할 때만 바꾼다.
+   - 검색(ADDR_DICT 별칭 · APT_COORDS keys)은 그대로 두어 정식명·약칭 모두 검색된다. */
+var APT_SHORT_NAMES = [
+  { short: '한성기린', singleDong: true, names: ['한성기린프라자아파트', '한성기린프라자', '한성기린'] },
+  { short: '서린', singleDong: false, names: ['좌천서린엘마르더뷰아파트', '좌천서린엘마르더뷰', '좌천서린엘마르', '서린엘마르', '좌천서린', '서린'] },
+  { short: '동원드림', singleDong: false, names: ['좌천동원드림타운아파트', '좌천동원드림타운', '동원드림타운', '동원A', '동원드림'] },
+  { short: '삼정', singleDong: true, names: ['범일역 삼정그린코아더시티', '범일역삼정그린코아더시티', '삼정그린코아더시티', '삼정그린코아', '삼정'] }
+];
+function aptNameNormKey(v) { return String(v == null ? '' : v).replace(/\s+/g, '').replace(/[()（）\[\]{}·.,\-_/~]/g, ''); }
+function aptShortRuleOf(name) {
+  var k = aptNameNormKey(name); if (!k) return null;
+  for (var i = 0; i < APT_SHORT_NAMES.length; i++) {
+    var r = APT_SHORT_NAMES[i];
+    for (var j = 0; j < r.names.length; j++) { if (aptNameNormKey(r.names[j]) === k) return r; }
+  }
+  return null;
+}
+function aptFixedDefByNormName(name) {
+  var k = aptNameNormKey(name); if (!k) return null;
+  var all = CHORYANG_FIXED_APTS.concat(BEOMIL_FIXED_APTS), found = null;
+  all.forEach(function (d) { if (!found && aptNameNormKey(d.name) === k) found = d; });
+  return found;
+}
+/* 아파트 이름 표시 — '한성기린프라자' → '한성기린' · '좌천서린엘마르더뷰' → '서린' · '좌천동원드림타운아파트' → '동원드림' · 모르면 그대로 */
+function aptDisplayShortName(name) {
+  var raw = String(name == null ? '' : name).trim();
+  if (!raw) return '';
+  var r = aptShortRuleOf(raw);
+  if (r) return r.short;
+  var def = aptFixedDefByNormName(raw);
+  if (def && def.shortName) return def.shortName;
+  return raw;
+}
+/* 단일동으로 아는 이름인가 — 한성기린 · 삼정(고정 아파트 singleDong 또는 이름 규칙) */
+function aptIsSingleDongName(name) {
+  var r = aptShortRuleOf(name);
+  if (r) return !!r.singleDong;
+  var def = aptFixedDefByNormName(name);
+  return !!(def && def.singleDong);
+}
+/* 주소 문자열 속 정식 단지명 → 짧은 이름 · 단일동(한성기린·삼정) 101동 생략 · 모르는 주소는 그대로
+   예) '좌천동원드림타운아파트 (고관로 173)' → '동원드림 (고관로 173)' · '한성기린프라자 101동 502호' → '한성기린 502호' */
+function aptShortAddress(addr) {
+  var t = String(addr == null ? '' : addr);
+  if (!t) return t;
+  var pairs = [];
+  APT_SHORT_NAMES.forEach(function (r) {
+    r.names.forEach(function (n) { if (n !== r.short) pairs.push([n, r.short]); });
+  });
+  CHORYANG_FIXED_APTS.concat(BEOMIL_FIXED_APTS).forEach(function (d) {
+    if (d.shortName && d.name && d.shortName !== d.name) pairs.push([d.name, d.shortName]);
+  });
+  pairs.sort(function (a, b) { return b[0].length - a[0].length; });
+  for (var i = 0; i < pairs.length; i++) {
+    if (t.indexOf(pairs[i][0]) >= 0) t = t.split(pairs[i][0]).join(pairs[i][1]);
+  }
+  t = t.replace(/(한성기린|삼정)\s*101\s*동\s*/g, '$1 ');
+  return t;
+}
 var CHORYANG_FIXED_APTS = [
   { key: 'beomyang_reus', days: [3], name: '범양레우스', shortName: '범양레우스', address: '부산 동구 초량중로 114', lat: 35.1215572, lng: 129.0415713, placeId: '1183184460', startDong: 101, endDong: 103, dongs: null },
   { key: 'choryang_bestium', days: [3], name: '초량베스티움', shortName: '초량베스티움', address: '부산 동구 홍곡로 37', lat: 35.1238366, lng: 129.0388225, placeId: '1088414863', startDong: 101, endDong: 107, dongs: null },
@@ -15577,9 +15664,9 @@ var CHORYANG_FIXED_APTS = [
    - 범일팀 전용 — w.aptMeta / w.aptList 에 저장하지 않는 가상 고정 아파트(초량팀 고정 아파트와 같은 방식)
    - 세대는 w.aptUnit.* · w.aptIds.<고정 aptId> 에 저장 · 설정·삭제 불가 · 초량팀 미노출 */
 var BEOMIL_FIXED_APTS = [
-  { key: 'jwacheon_seorin', team: 'beomil', days: [2], name: '좌천서린엘마르더뷰', shortName: '좌천서린', address: '부산 동구 망양로 850', lat: 35.13580710765812, lng: 129.04719499124462, placeId: '', startDong: 101, endDong: 104, dongs: null },
-  { key: 'samjeong_greencore', team: 'beomil', days: [4], name: '범일역 삼정그린코아더시티', shortName: '삼정', address: '부산 동구 범일로90번길 17', lat: 35.1382761947069, lng: 129.061543158429, placeId: '', startDong: 101, endDong: 101, dongs: null },
-  { key: 'hanseong_girin', team: 'beomil', days: [2, 4], name: '한성기린프라자', shortName: '한성기린', address: '부산 동구 중앙대로 514', lat: 35.13898286159117, lng: 129.05692748256592, placeId: '', startDong: 101, endDong: 101, dongs: null },
+  { key: 'jwacheon_seorin', team: 'beomil', days: [2], name: '좌천서린엘마르더뷰', shortName: '서린', address: '부산 동구 망양로 850', lat: 35.13580710765812, lng: 129.04719499124462, placeId: '', startDong: 101, endDong: 104, dongs: null },
+  { key: 'samjeong_greencore', team: 'beomil', days: [4], name: '범일역 삼정그린코아더시티', shortName: '삼정', singleDong: true, address: '부산 동구 범일로90번길 17', lat: 35.1382761947069, lng: 129.061543158429, placeId: '', startDong: 101, endDong: 101, dongs: null },
+  { key: 'hanseong_girin', team: 'beomil', days: [2, 4], name: '한성기린프라자', shortName: '한성기린', singleDong: true, address: '부산 동구 중앙대로 514', lat: 35.13898286159117, lng: 129.05692748256592, placeId: '', startDong: 101, endDong: 101, dongs: null },
   { key: 'miraju', team: 'beomil', days: [4], name: '부산항 일동미라주 더오션', shortName: '미라주', address: '부산 동구 자성로 2', lat: 35.13172851113, lng: 129.05245707811, placeId: '', startDong: null, endDong: null, dongs: [101, 102, 103, 201, 202], dongBreakAfter: '103' } /* v69: 숫자 동은 number(101~202) — normAptDong·aptDongCompare 호환 */
 ];
 function fixedAptIdFor(key, day) { return 'fixed_' + key + '_' + day; }
@@ -15602,6 +15689,7 @@ function fixedAptMetaFromId(id) {
   var raw = parseJSON(sGet(K.aptMeta(id))) || {};
   return {
     id: id, day: day, name: def.name, shortName: def.shortName || def.name,
+    singleDong: !!def.singleDong, /* v81: 한성기린·삼정 단일동 — 101동 숨김 */
     startDong: def.startDong == null ? null : def.startDong,
     endDong: def.endDong == null ? null : def.endDong,
     dongs: def.dongs ? def.dongs.slice() : null,
@@ -15639,20 +15727,22 @@ function aptServiceDong(v) {
   return (s === '경비실' || s === '관리실') ? s : '';
 }
 function aptIsServiceDong(v) { return !!aptServiceDong(v); }
-/* 동·호 표시 — 경비실/관리실은 그대로 '경비실' / '관리실' · 일반 세대는 '101동 1302호' */
-function aptPlaceLabel(dong, ho) {
+/* 동·호 표시 — 경비실/관리실은 그대로 '경비실' / '관리실' · 일반 세대는 '101동 1302호' · v81 단일동(singleDong)은 동 번호 없이 '1302호' */
+function aptPlaceLabel(dong, ho, singleDong) {
   var sd = aptServiceDong(dong);
   if (sd) return sd;
   var d = String(dong == null ? '' : dong).trim();
   var h = String(ho == null ? '' : ho).trim();
+  if (singleDong && (!d || d === '101')) return h ? h + '호' : ''; /* v81: 단일동 — 101동만 생략(다른 동 번호는 유지) */
   return (d ? d + '동 ' : '') + (h ? h + '호' : '');
 }
-/* 아파트 이름 + 동·호 (정산 · 문자 · 신고서 주소) — '범양레우스 101동 1302호' / '범양레우스 · 경비실' */
-function aptFullPlace(name, dong, ho) {
-  var nm = String(name == null ? '' : name).trim();
+/* 아파트 이름 + 동·호 (정산 · 문자 · 신고서 주소) — '범양레우스 101동 1302호' / '범양레우스 · 경비실' · v81: 짧은 이름 + 단일동은 '한성기린 502호' */
+function aptFullPlace(name, dong, ho, singleDong) {
+  var nm = aptDisplayShortName(name); /* v81: 짧은 아파트 이름 */
   var sd = aptServiceDong(dong);
   if (sd) return nm ? (nm + ' · ' + sd) : sd;
-  var pl = aptPlaceLabel(dong, ho);
+  var sgl = (singleDong === undefined) ? aptIsSingleDongName(name) : !!singleDong; /* v81: 단일동이면 101동 생략 */
+  var pl = aptPlaceLabel(dong, ho, sgl);
   return (nm && pl) ? (nm + ' ' + pl) : (nm || pl);
 }
 function zenithFullPlace(z) { return aptFullPlace('제니스', z && z.dong, z && z.ho); }
@@ -15662,15 +15752,17 @@ function aptUnitShortLabel(dong, ho) {
   if (sd) return sd;
   return String(ho == null ? '' : ho).trim() + '호';
 }
-/* 동 묶음 제목 — 일반 '101동' · 경비실/관리실은 '경비실' / '관리실' (뒤에 '동' 없음) */
-function aptDongTitle(d) {
+/* 동 묶음 제목 — 일반 '101동' · 경비실/관리실은 '경비실' / '관리실' (뒤에 '동' 없음) · v81 단일동은 '세대' */
+function aptDongTitle(d, singleDong) {
   var sd = aptServiceDong(d);
-  return sd || (String(d == null ? '' : d) + '동');
+  if (sd) return sd;
+  if (singleDong) return '세대'; /* v81: 단일동 그룹 제목 — 101동 대신 세대 */
+  return String(d == null ? '' : d) + '동';
 }
-/* 중복 안내 — '101동 1302호는 이미 있어요.' / '경비실은 이미 있어요.' */
-function aptDupMsg(dong, ho) {
+/* 중복 안내 — '101동 1302호는 이미 있어요.' / '경비실은 이미 있어요.' / v81 단일동 '502호는 이미 있어요.' */
+function aptDupMsg(dong, ho, singleDong) {
   var sd = aptServiceDong(dong);
-  return aptPlaceLabel(dong, ho) + (sd ? '은' : '는') + ' 이미 있어요.';
+  return aptPlaceLabel(dong, ho, singleDong) + (sd ? '은' : '는') + ' 이미 있어요.';
 }
 /* v43: 동 표기 — 숫자 동은 숫자(101), 문자 동은 대문자 문자열('A') 로 정규화 · v78: 경비실/관리실 문자열 */
 function normAptDong(v) {
@@ -15716,10 +15808,15 @@ function aptMeta(id) {
     if (ds.length) dongs = ds.sort(aptDongCompare);
   }
   var s = parseInt(o.startDong, 10), e = parseInt(o.endDong, 10);
+  var singleDong = !!o.singleDong; /* v81: 추가 아파트 단일동 옵션 */
+  if (singleDong && (isNaN(s) || isNaN(e))) { s = 101; e = 101; }
   if (dongs) { if (dongs.length > APT_MAX_DONGS) return null; }
   else if (!(s >= 1 && e >= s && (e - s + 1) <= APT_MAX_DONGS && s <= 999 && e <= 999)) return null;
+  /* v81: 옵션이 없던 기존 추가 아파트도 이름이 한성기린·삼정이고 101동 하나뿐이면 단일동으로 읽는다(저장 데이터 변경 0) */
+  if (!singleDong && s === 101 && e === 101 && aptIsSingleDongName(name)) singleDong = true;
   return {
-    id: id, day: day, name: name, startDong: isNaN(s) ? null : s, endDong: isNaN(e) ? null : e, dongs: dongs,
+    id: id, day: day, name: name, shortName: aptDisplayShortName(name), singleDong: singleDong, /* v81 */
+    startDong: isNaN(s) ? null : s, endDong: isNaN(e) ? null : e, dongs: dongs,
     address: String(o.address == null ? '' : o.address).trim(),
     lat: (typeof o.lat === 'number' && isFinite(o.lat)) ? o.lat : null,
     lng: (typeof o.lng === 'number' && isFinite(o.lng)) ? o.lng : null,
@@ -15845,6 +15942,11 @@ function activeAptTab() {
 function aptBuildingList(a, units) {
   var set = {}, list = [];
   function addD(d) { var dk = String(d); if (!Object.prototype.hasOwnProperty.call(set, dk)) { set[dk] = 1; list.push(d); } }
+  if (a && a.singleDong) { /* v81: 단일동 — 일반 세대는 101 하나로 묶고 경비실·관리실만 따로 */
+    addD(101);
+    (units || []).forEach(function (u) { if (aptIsServiceDong(u.dong)) addD(u.dong); });
+    return list.sort(aptDongCompare);
+  }
   if (a && a.dongs && a.dongs.length) a.dongs.forEach(addD); /* v43: 문자 동(A·B) 고정 아파트 */
   else if (a) { for (var d = a.startDong; d <= a.endDong; d++) addD(d); } /* v78: startDong~endDong 범위에는 경비실/관리실이 섞이지 않는다 */
   (units || []).forEach(function (u) { addD(u.dong); });
@@ -15861,6 +15963,7 @@ function aptDongLines(a) {
   return [first, second];
 }
 function aptMetaRangeText(a) {
+  if (a && a.singleDong) return '단일동'; /* v81: 단일동은 101동 표기 대신 단일동 */
   if (a && a.dongs && a.dongs.length) {
     var lines = aptDongLines(a);
     if (lines) return lines.map(function (ln) { return ln.join(' · ') + '동'; }).join(' ') + ' (총 ' + a.dongs.length + '개 동)';
@@ -15870,6 +15973,7 @@ function aptMetaRangeText(a) {
   return aptRangeLabel(a.startDong, a.endDong);
 }
 function aptMetaRangeHtml(a) {
+  if (a && a.singleDong) return '단일동'; /* v81 */
   if (a && a.dongs && a.dongs.length) {
     var lines = aptDongLines(a);
     if (lines) return lines.map(function (ln) { return esc(ln.join(' · ') + '동'); }).join('<br>') + ' (총 ' + a.dongs.length + '개 동)';
@@ -15884,9 +15988,11 @@ function aptDongBreakHtml(a, d) {
   return '';
 }
 function aptAsSearchView(a, u) {
-  var addr = a.name + ' ' + (a.address ? a.address + ' ' : '') + aptPlaceLabel(u.dong, u.ho); /* v78 */
+  var nm = aptDisplayShortName(a.name); /* v81: 검색 표시도 짧은 이름 */
+  var addr = nm + ' ' + (a.address ? a.address + ' ' : '') + aptPlaceLabel(u.dong, u.ho, a.singleDong); /* v78 · v81 */
   return {
-    __apt: true, __aptId: a.id, id: u.id, day: a.day, aptName: a.name, dong: u.dong, ho: u.ho,
+    __apt: true, __aptId: a.id, __aptSingle: !!a.singleDong, searchAlias: a.name, /* v81: 정식명으로도 검색 */
+    id: u.id, day: a.day, aptName: nm, dong: u.dong, ho: u.ho,
     memo: u.memo, goods: u.goods, phone: u.phone, payer: u.payer, payType: u.payType, channel: u.channel, done: u.done,
     price: u.price, payMethod: u.payMethod,
     address: addr, note: a.address || '', tag: '일반', name: '', hidden: false, status: u.done ? 'done' : 'none'
@@ -15900,7 +16006,7 @@ function aptSearchRowHtml(v) {
     + '<span class="badge ' + stCls + '">' + (v.done ? '수거' : '미수거') + '</span>'
     + payBadgeHtml(v) + unitChnTagHtml(v.channel) /* v70: payBadgeHtml 가 payType/payMethod 를 함께 판정 */
     + '<span class="srowgo">아파트로 이동 ›</span></div>'
-    + '<span class="saddr">' + esc(aptPlaceLabel(v.dong, v.ho)) + '</span>' /* v78 */
+    + '<span class="saddr">' + esc(aptPlaceLabel(v.dong, v.ho, v.__aptSingle)) + '</span>' /* v78 · v81 단일동 101동 생략 */
     + unitSearchMetaHtml(v)
     + (smsHref(v.phone) ? '<p class="smeta">' + smsSearchLinkHtml(v.phone) + '</p>' : '') /* v48: 문자 버튼 */
     + '</article>';
@@ -15951,6 +16057,11 @@ function aptPreviewText(s, e) {
 }
 function renderAptAddPreview() {
   var box = $('aptPreview'); if (!box) return;
+  if (ui.aptAddSingle) { /* v81: 단일동 — 동 범위 없이 호수만 */
+    ui.aptAddStart = 101; ui.aptAddEnd = 101;
+    box.innerHTML = '<span class="aprevpill">단일동 · 동 번호 없이 호수만 입력해요</span>';
+    return;
+  }
   var r = aptReadRange('apt');
   ui.aptAddStart = r.s; ui.aptAddEnd = r.e;
   var txt = aptPreviewText(r.s, r.e);
@@ -15959,11 +16070,29 @@ function renderAptAddPreview() {
 }
 function renderAptEditPreview() {
   var box = $('aePreview'); if (!box) return;
+  if (ui.aptEditSingle) { /* v81 */
+    ui.aptEditStart = 101; ui.aptEditEnd = 101;
+    box.innerHTML = '<span class="aprevpill">단일동 · 동 번호 없이 호수만 입력해요</span>';
+    return;
+  }
   var r = aptReadRange('ae');
   ui.aptEditStart = r.s; ui.aptEditEnd = r.e;
   var txt = aptPreviewText(r.s, r.e);
   var okRange = !isNaN(r.s) && !isNaN(r.e) && r.s >= 1 && r.e >= r.s && (r.e - r.s + 1) <= APT_MAX_DONGS;
   box.innerHTML = '<span class="aprevpill">' + esc(txt) + '</span>' + (okRange && r.e > r.s ? ' <span class="aprevlist">' + esc(aptDongListText(r.s, r.e)) + '</span>' : '');
+}
+/* v81: 추가/수정 아파트 단일동 토글 UI 동기화 — 범위 칸 숨김 · 미리보기 갱신 */
+function syncAptSingleUI(which) {
+  var isAdd = which === 'apt';
+  var on = isAdd ? !!ui.aptAddSingle : !!ui.aptEditSingle;
+  var t = $(isAdd ? 'aptSingleToggle' : 'aeSingleToggle');
+  if (t) { t.setAttribute('aria-pressed', on ? 'true' : 'false'); t.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  var f = $(isAdd ? 'aptRangeField' : 'aeRangeField'); if (f) f.hidden = on;
+  if (isAdd) renderAptAddPreview(); else renderAptEditPreview();
+}
+function toggleAptSingleOption() {
+  if (ui.sheetMode === 'aptAdd') { ui.aptAddSingle = !ui.aptAddSingle; syncAptSingleUI('apt'); return; }
+  if (ui.sheetMode === 'aptEdit') { ui.aptEditSingle = !ui.aptEditSingle; syncAptSingleUI('ae'); return; }
 }
 function applyAptRangePreset(base) {
   base = parseInt(base, 10); if (!(base >= 1)) return;
@@ -15977,12 +16106,16 @@ function openAptAdd() {
   var k = ui.intakeDay || todayKey();
   ui.aptAddDay = k;
   ui.aptAddStart = 101; ui.aptAddEnd = 101;
+  ui.aptAddSingle = false; /* v81: 단일동 토글 기본 꺼짐(다중동과 100% 동일) */
   openSheet('aptAdd', null);
   $('sheetTitle').textContent = '아파트 추가 · ' + fullDayLabel(k);
   $('sheetBody').innerHTML = ''
     + '<div class="field"><label for="aptName">아파트 이름 *</label><input id="aptName" type="text" maxlength="40" autocomplete="off" placeholder="' + esc(addrAcHint('aptName')) + '" value=""></div>'
     + aptSuggestFieldHtml('')
-    + '<div class="field"><label>동 범위</label>'
+    + '<div class="field"><label>동 구성</label>'
+    + '<button type="button" class="aptsinglebtn" id="aptSingleToggle" data-apt-single-toggle="1" role="switch" aria-checked="false" aria-pressed="false">단일동 (동 번호 없음 · 호수만 입력)</button>'
+    + '<p class="ahint">한 동뿐인 아파트는 켜 두면 동 번호 없이 호수만 입력하고 표시해요.</p></div>'
+    + '<div class="field" id="aptRangeField"><label>동 범위</label>'
     + '<div class="arange"><button type="button" class="pill aptoggle" data-sheet="aptrange" data-apt-range="101">101동~</button>'
     + '<button type="button" class="pill aptoggle" data-sheet="aptrange" data-apt-range="1">1동~</button>'
     + '<span class="ahint">시작 동을 고르고 끝 동을 적어요</span></div>'
@@ -16001,7 +16134,7 @@ function openAptAdd() {
   var eEl = $('aptEnd'); if (eEl) eEl.value = '101';
   var erEl = $('aptErr'); if (erEl) { erEl.hidden = true; erEl.textContent = ''; }
   var chipsEl = $('aptSugChips'); if (chipsEl) chipsEl.innerHTML = aptSuggestChipsHtml('');
-  renderAptAddPreview();
+  syncAptSingleUI('apt');
   if (nEl && nEl.focus) nEl.focus();
 }
 function saveAptAddFromSheet() {
@@ -16010,16 +16143,21 @@ function saveAptAddFromSheet() {
   var nameEl = $('aptName'), sEl = $('aptStart'), eEl = $('aptEnd'), addrEl = $('aptAddr');
   var name = String(nameEl ? nameEl.value : '').replace(/\s+/g, ' ').trim();
   if (!name) { aerr('아파트 이름을 입력해 주세요.'); if (nameEl && nameEl.focus) nameEl.focus(); return; }
-  var s = parseInt(digitsOf(sEl ? sEl.value : ''), 10), e = parseInt(digitsOf(eEl ? eEl.value : ''), 10);
-  if (isNaN(s) || isNaN(e)) { aerr('시작 동과 끝 동을 숫자로 입력해 주세요. (예: 101 ~ 105)'); return; }
-  if (s < 1 || e < 1) { aerr('동 번호는 1 이상이어야 해요.'); return; }
-  if (e < s) { aerr('끝 동은 시작 동보다 크거나 같아야 해요.'); return; }
-  if (e - s + 1 > APT_MAX_DONGS) { aerr('동은 한 번에 최대 ' + APT_MAX_DONGS + '개까지 추가할 수 있어요.'); return; }
+  var single = !!ui.aptAddSingle; /* v81: 단일동 옵션 */
+  var s = 101, e = 101;
+  if (!single) {
+    s = parseInt(digitsOf(sEl ? sEl.value : ''), 10); e = parseInt(digitsOf(eEl ? eEl.value : ''), 10);
+    if (isNaN(s) || isNaN(e)) { aerr('시작 동과 끝 동을 숫자로 입력해 주세요. (예: 101 ~ 105)'); return; }
+    if (s < 1 || e < 1) { aerr('동 번호는 1 이상이어야 해요.'); return; }
+    if (e < s) { aerr('끝 동은 시작 동보다 크거나 같아야 해요.'); return; }
+    if (e - s + 1 > APT_MAX_DONGS) { aerr('동은 한 번에 최대 ' + APT_MAX_DONGS + '개까지 추가할 수 있어요.'); return; }
+  }
   var day = ui.aptAddDay || ui.intakeDay;
   if (!parseDayKey(day)) day = ui.intakeDay;
   var aptAddrVal = String(addrEl ? addrEl.value : '').trim();
   var aptPick = acPickOf('aptAddr', aptAddrVal);
   var meta = { id: newAptId(), day: day, name: name, startDong: s, endDong: e, address: aptAddrVal, closed: false, createdAt: kstIsoNow() };
+  if (single) meta.singleDong = true; /* v81: 단일동 — 동 번호 없이 호수만 */
   if (aptPick) { meta.lat = aptPick.lat; meta.lng = aptPick.lng; }
   sSet(K.aptMeta(meta.id), JSON.stringify(meta));
   var list = aptListIds(day); list.push(meta.id); sSet(K.aptList(day), JSON.stringify(list));
@@ -16028,17 +16166,21 @@ function saveAptAddFromSheet() {
   ui.aptTab = meta.id; ui.zenithTab = 'general'; ui.zenithDongFilter = null;
   ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
   renderIntake();
-  toast(name + ' 아파트 추가했어요 · ' + fullDayLabel(day));
+  toast(aptDisplayShortName(name) + ' 아파트 추가했어요 · ' + fullDayLabel(day) + (single ? ' · 단일동' : ''));
 }
 function openAptEdit(aptId) {
   var a = aptMeta(aptId); if (!a) return;
   if (a.fixed) { toast('고정 아파트는 설정을 바꿀 수 없어요'); return; } /* v43 */
   openSheet('aptEdit', aptId);
   ui.aptEditStart = a.startDong; ui.aptEditEnd = a.endDong;
-  $('sheetTitle').textContent = a.name + ' 설정 · ' + fullDayLabel(a.day);
-  $('sheetBody').innerHTML = '<p class="notesrc">' + esc(fullDayLabel(a.day)) + ' · ' + esc(aptRangeLabel(a.startDong, a.endDong)) + ' · ' + aptUnits(a.id).length + '건</p>'
+  ui.aptEditSingle = !!a.singleDong; /* v81: 단일동 토글 현재 값 */
+  $('sheetTitle').textContent = aptDisplayShortName(a.name) + ' 설정 · ' + fullDayLabel(a.day);
+  $('sheetBody').innerHTML = '<p class="notesrc">' + esc(fullDayLabel(a.day)) + ' · ' + esc(a.singleDong ? '단일동' : aptRangeLabel(a.startDong, a.endDong)) + ' · ' + aptUnits(a.id).length + '건</p>'
     + '<div class="field"><label for="aeName">아파트 이름 *</label><input id="aeName" type="text" maxlength="40" autocomplete="off" value="' + esc(a.name) + '" placeholder="' + esc(addrAcHint('aptName')) + '"></div>'
-    + '<div class="field"><label>동 범위</label><div class="arange">'
+    + '<div class="field"><label>동 구성</label>'
+    + '<button type="button" class="aptsinglebtn" id="aeSingleToggle" data-apt-single-toggle="1" role="switch" aria-checked="' + (a.singleDong ? 'true' : 'false') + '" aria-pressed="' + (a.singleDong ? 'true' : 'false') + '">단일동 (동 번호 없음 · 호수만 입력)</button>'
+    + '<p class="ahint">한 동뿐인 아파트는 켜 두면 동 번호 없이 호수만 입력하고 표시해요.</p></div>'
+    + '<div class="field" id="aeRangeField"><label>동 범위</label><div class="arange">'
     + '<input id="aeStart" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="' + a.startDong + '" aria-label="시작 동" placeholder="시작 동">'
     + '<span class="arangejoiner">동 ~</span>'
     + '<input id="aeEnd" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="' + a.endDong + '" aria-label="끝 동" placeholder="끝 동">'
@@ -16052,7 +16194,7 @@ function openAptEdit(aptId) {
   var eEl = $('aeEnd'); if (eEl) eEl.value = String(a.endDong);
   var adEl = $('aeAddr'); if (adEl) adEl.value = a.address;
   var erEl = $('aeErr'); if (erEl) { erEl.hidden = true; erEl.textContent = ''; }
-  renderAptEditPreview();
+  syncAptSingleUI('ae');
 }
 function saveAptEditFromSheet() {
   var id = ui.sheetId; var a = aptMeta(id); if (!a) return;
@@ -16062,34 +16204,40 @@ function saveAptEditFromSheet() {
   var nameEl = $('aeName'), sEl = $('aeStart'), eEl = $('aeEnd'), addrEl = $('aeAddr');
   var name = String(nameEl ? nameEl.value : '').replace(/\s+/g, ' ').trim();
   if (!name) { aerr('아파트 이름을 입력해 주세요.'); if (nameEl && nameEl.focus) nameEl.focus(); return; }
-  var s = parseInt(digitsOf(sEl ? sEl.value : ''), 10), e = parseInt(digitsOf(eEl ? eEl.value : ''), 10);
-  if (isNaN(s) || isNaN(e)) { aerr('시작 동과 끝 동을 숫자로 입력해 주세요. (예: 101 ~ 105)'); return; }
-  if (s < 1 || e < 1) { aerr('동 번호는 1 이상이어야 해요.'); return; }
-  if (e < s) { aerr('끝 동은 시작 동보다 크거나 같아야 해요.'); return; }
-  if (e - s + 1 > APT_MAX_DONGS) { aerr('동은 한 번에 최대 ' + APT_MAX_DONGS + '개까지 추가할 수 있어요.'); return; }
+  var single = !!ui.aptEditSingle; /* v81: 단일동 옵션 */
+  var s = 101, e = 101;
+  if (!single) {
+    s = parseInt(digitsOf(sEl ? sEl.value : ''), 10); e = parseInt(digitsOf(eEl ? eEl.value : ''), 10);
+    if (isNaN(s) || isNaN(e)) { aerr('시작 동과 끝 동을 숫자로 입력해 주세요. (예: 101 ~ 105)'); return; }
+    if (s < 1 || e < 1) { aerr('동 번호는 1 이상이어야 해요.'); return; }
+    if (e < s) { aerr('끝 동은 시작 동보다 크거나 같아야 해요.'); return; }
+    if (e - s + 1 > APT_MAX_DONGS) { aerr('동은 한 번에 최대 ' + APT_MAX_DONGS + '개까지 추가할 수 있어요.'); return; }
+  }
   if (err) { err.hidden = true; err.textContent = ''; }
   var o = parseJSON(sGet(K.aptMeta(id))) || {};
   var aeAddrVal = String(addrEl ? addrEl.value : '').trim();
   var aePick = acPickOf('aeAddr', aeAddrVal);
   o.id = id; o.day = a.day; o.name = name; o.startDong = s; o.endDong = e;
+  if (single) o.singleDong = true; else delete o.singleDong; /* v81: 단일동 옵션 저장/해제 */
   o.address = aeAddrVal; o.closed = a.closed; o.createdAt = a.createdAt;
   if (aePick) { o.lat = aePick.lat; o.lng = aePick.lng; }
   sSet(K.aptMeta(id), JSON.stringify(o));
   closeSheet();
   renderIntake();
-  toast(name + ' 설정을 저장했어요');
+  toast(aptDisplayShortName(name) + ' 설정을 저장했어요' + (single ? ' · 단일동' : ''));
 }
 function aptHeaderHtml(a) {
   var units = aptUnits(a.id);
   var doneN = 0; units.forEach(function (u) { if (u.done) doneN++; });
-  var html = '<h3 class="ztitle" id="aptTitle">' + esc(a.name) + '</h3>'
+  var dname = aptDisplayShortName(a.name); /* v81: 짧은 이름 */
+  var html = '<h3 class="ztitle" id="aptTitle">' + esc(dname) + '</h3>'
     + (a.address ? '<p class="zaddr">' + esc(a.address) + '</p>' : '')
     + '<p class="zsub"><span class="badge zdaybadge">아파트</span>'
     + (a.fixed ? ' <span class="badge fixedbadge" id="aptFixedBadge">고정</span>' : '')
     + ' ' + esc(fullDayLabel(a.day)) + ' · <b class="zcount" id="aptCount">' + units.length + '건</b>'
     + (units.length ? ' · 수거 ' + doneN + ' · 남음 ' + (units.length - doneN) : '')
-    + ' · ' + aptMetaRangeHtml(a) + '</p>'; /* v69: 동 범위 줄바꿈(미라주 103동 뒤) */
-  if (a.closed) html += '<div class="ibanner closedbanner" id="aptClosedBanner"><span>이 날짜 ' + esc(a.name) + ' 접수는 마감됐어요</span></div>';
+    + ' · ' + aptMetaRangeHtml(a) + '</p>'; /* v69: 동 범위 줄바꿈(미라주 103동 뒤) · v81: 단일동은 단일동 */
+  if (a.closed) html += '<div class="ibanner closedbanner" id="aptClosedBanner"><span>이 날짜 ' + esc(dname) + ' 접수는 마감됐어요</span></div>';
   var del = !a.fixed && ui.aptDelId === a.id;
   html += '<div class="aheadacts">'
     + '<button type="button" class="pill primary zclosebtn" id="btnAptClose" data-apt-close="' + esc(a.id) + '" aria-pressed="' + (a.closed ? 'true' : 'false') + '">' + (a.closed ? '마감됨 · 다시 열기' : '마감하기') + '</button>'
@@ -16105,21 +16253,23 @@ function aptHeaderHtml(a) {
 }
 function aptUnitRowHtml(a, u) {
   var del = ui.aptUnitDelId === u.id;
+  var lbl = aptPlaceLabel(u.dong, u.ho, a.singleDong); /* v81: 단일동은 101동 없이 502호 */
+  var full = aptFullPlace(a.name, u.dong, u.ho, a.singleDong); /* v81: 한성기린 502호 */
   return '<article class="zitem aunit' + (u.done ? ' zdoneitem' : '') + (ui.jumpId === u.id ? ' jump' : '') + '" id="arow-' + esc(u.id) + '" data-apt-unit-row="' + esc(u.id) + '" data-id="' + esc(u.id) + '" data-dong="' + esc(u.dong) + '">'
     + '<div class="zunit">'
-    + '<button type="button" class="zhobtn" data-intake-map="' + esc(aptStopIdFor('apt', a.id, a.day)) + '" aria-label="' + esc(aptPlaceLabel(u.dong, u.ho) + ' 지도에서 보기') + '">' + esc(aptUnitShortLabel(u.dong, u.ho)) + '</button>' /* v78 */
-    + (isPpView(u) ? '' : '<button type="button" class="pill pricepill' + (u.price ? ' has' + priceMethodClass(u.payMethod) : '') + '" data-apt-unit-price="' + esc(u.id) + '" aria-label="' + esc(aptPlaceLabel(u.dong, u.ho) + ' 가격 ' + (fmtPriceLabel(u.price, u.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(u.price, u.payMethod) || '금액 입력') + '</button>') /* v70: PP 무상 — 가격 버튼 없음 */
+    + '<button type="button" class="zhobtn" data-intake-map="' + esc(aptStopIdFor('apt', a.id, a.day)) + '" aria-label="' + esc(lbl + ' 지도에서 보기') + '">' + esc(aptUnitShortLabel(u.dong, u.ho)) + '</button>' /* v78 */
+    + (isPpView(u) ? '' : '<button type="button" class="pill pricepill' + (u.price ? ' has' + priceMethodClass(u.payMethod) : '') + '" data-apt-unit-price="' + esc(u.id) + '" aria-label="' + esc(lbl + ' 가격 ' + (fmtPriceLabel(u.price, u.payMethod) || '입력')) + '">' + esc(fmtPriceLabel(u.price, u.payMethod) || '금액 입력') + '</button>') /* v70: PP 무상 — 가격 버튼 없음 */
     + (isPpView(u) ? '<span class="badge ppfree">무상</span>' : '') /* v70: PP 무상 배지 */
     + payBadgeHtml(u) /* v70 */
     + creditBadgeHtml(u) /* v62: 외상 배지 */
     + creditPaidBadgeHtml(u) /* v62: 수금 완료 배지 */
-    + transferChipForView(u, aptFullPlace(a.name, u.dong, u.ho)) /* v78 */
+    + transferChipForView(u, full) /* v78 · v81 */
     + unitChnTagHtml(u.channel)
     + (u.done ? '<span class="badge zdoneb">수거</span>' : '')
     + (u.goods ? '<span class="zmemo">물건 · ' + esc(u.goods) + '</span>' : '')
     + (u.memo ? '<span class="zmemo">메모 · ' + esc(u.memo) + '</span>' : '')
-    + unitPhoneHtml(u.phone, 'data-apt-unit-phone', u.id, aptPlaceLabel(u.dong, u.ho)) /* v78 */
-    + smsGuideBtnHtml('apt', u, aptFullPlace(a.name, u.dong, u.ho)) /* v52: 아파트 세대 송금 안내문자 · v78 */
+    + unitPhoneHtml(u.phone, 'data-apt-unit-phone', u.id, lbl) /* v78 */
+    + smsGuideBtnHtml('apt', u, full) /* v52: 아파트 세대 송금 안내문자 · v78 · v81 */
     + '</div>'
     + '<div class="zacts">'
     + '<button type="button" class="pill zdonebtn" data-apt-unit-done="' + esc(u.id) + '" aria-pressed="' + (u.done ? 'true' : 'false') + '">' + (u.done ? '수거됨' : '수거') + '</button>'
@@ -16134,7 +16284,8 @@ function aptUnitRowHtml(a, u) {
 function aptUnitDupHtml() {
   var d = ui.aptUnitDup;
   if (!d) return '';
-  return '<span>' + esc(aptDupMsg(d.dong, d.ho)) + '</span>' /* v78 */
+  var aa = activeAptTab(); /* v81: 단일동이면 101동 없이 502호는 이미 있어요. */
+  return '<span>' + esc(aptDupMsg(d.dong, d.ho, aa && aa.singleDong)) + '</span>'
     + '<button type="button" class="pill primary" data-apt-unit-force="1">그래도 추가</button>'
     + '<button type="button" class="pill" data-apt-unit-dupcancel="1">취소</button>';
 }
@@ -16174,6 +16325,11 @@ function syncAptAddHoUI() {
 }
 function aptAddDongBtnsHtml(a, cur) {
   if (!a) return '';
+  if (a.singleDong) { /* v81: 단일동 — 101동 칩 대신 [일반 세대](호수만) */
+    var genOn = !aptIsServiceDong(cur) && cur != null;
+    return aptServiceChipsHtml('aptadd', cur)
+      + '<button type="button" class="zdong zdongsingle" data-apt-add-dong="101" aria-pressed="' + genOn + '" aria-label="일반 세대(호수만)" title="일반 세대(호수만)">일반 세대</button>';
+  }
   return aptServiceChipsHtml('aptadd', cur) + aptBuildingList(a, aptUnits(a.id)).filter(function (d) { return !aptIsServiceDong(d); }).map(function (d) { /* v78: 경비실/관리실은 앞의 원터치 칩으로만 */
     return '<button type="button" class="zdong" data-apt-add-dong="' + esc(d) + '" aria-pressed="' + (d === cur) + '">' + esc(aptDongTitle(d)) + '</button>' + aptDongBreakHtml(a, d);
   }).join('');
@@ -16181,9 +16337,12 @@ function aptAddDongBtnsHtml(a, cur) {
 function aptUnitAddSheetHtml(a, dong) {
   var pp = (normTag(ui.aptAddTag) === 'pp');
   var asvc = aptIsServiceDong(dong); /* v78: 경비실 · 관리실 */
+  var dname = aptDisplayShortName(a.name); /* v81: 짧은 이름 */
   /* v70 순서(접수 추가 창과 동일): 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → (접수 구분 · 전화 오전·오후) */
-  return '<p class="notesrc">' + esc(a.name) + ' · ' + esc(fullDayLabel(a.day)) + '</p>'
-    + '<div class="field"><label>동</label><div class="zdonggrid" id="aptDongBtns" role="group" aria-label="동 선택">' + aptAddDongBtnsHtml(a, dong) + '</div></div>'
+  return '<p class="notesrc">' + esc(dname) + ' · ' + esc(fullDayLabel(a.day)) + '</p>'
+    + '<div class="field"><label>동</label><div class="zdonggrid" id="aptDongBtns" role="group" aria-label="동 선택">' + aptAddDongBtnsHtml(a, dong) + '</div>'
+    + (a.singleDong ? '<p class="footnote" id="aptSingleHint">단일동 아파트예요 · 동 번호 없이 호수만 입력해요.</p>' : '') /* v81 */
+    + '</div>'
     + '<div class="field" id="aptHoField"' + (asvc ? ' hidden' : '') + '><label for="aptHoInput">호수 *</label><input id="aptHoInput" class="zinput" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" maxlength="6" autocomplete="off" placeholder="예: 1302" aria-label="호수"' + (asvc ? ' disabled' : '') + '></div>'
     + '<p class="footnote" id="aptSvcNote"' + (asvc ? '' : ' hidden') + '>경비실·관리실은 호수 없이 저장돼요.</p>'
     + '<div class="field"><label for="aptGoodsInput">버릴 물건 (선택)</label><input id="aptGoodsInput" class="zinput" type="text" enterkeyhint="done" maxlength="60" autocomplete="off" placeholder="버릴 물건 (선택)" aria-label="버릴 물건 (선택)"></div>'
@@ -16203,9 +16362,11 @@ function renderAptList(a) {
   var box = $('aptList'); if (!box) return;
   var allUnits = aptUnits(a.id);
   var blds = aptBuildingList(a, allUnits);
+  var dname = aptDisplayShortName(a.name); /* v81 */
   var units = allUnits.filter(function (u) { return intakeFilterMatches(u, ui.intakePayFilter); });
   var byD = {}; blds.forEach(function (d) { byD[d] = []; });
-  units.forEach(function (u) { if (!byD[u.dong]) byD[u.dong] = []; byD[u.dong].push(u); });
+  /* v81: 단일동 — 일반 세대(어떤 숫자 동이든)는 101(세대) 그룹 하나로, 경비실·관리실은 따로 */
+  units.forEach(function (u) { var gk = (a.singleDong && !aptIsServiceDong(u.dong)) ? 101 : u.dong; if (!byD[gk]) byD[gk] = []; byD[gk].push(u); });
   var html = '', shown = 0;
   blds.forEach(function (d) {
     var list = byD[d] || [];
@@ -16213,16 +16374,21 @@ function renderAptList(a) {
     shown++;
     var doneN = 0; list.forEach(function (u) { if (u.done) doneN++; });
     var dsvc = aptIsServiceDong(d); /* v78: 경비실 · 관리실 */
-    html += '<section class="agroup" data-apt-group="' + esc(d) + '">'
-      + '<h4 class="zghead aghead">' + esc(aptDongTitle(d)) + ' <span class="agcount" id="agcount-' + esc(d) + '">(' + list.length + '건)</span>' + (doneN ? '<span class="zgdone">수거 ' + doneN + '</span>' : '') + '</h4>'
+    var singleG = !!(a.singleDong && !dsvc && d === 101); /* v81: 단일동 세대 그룹 */
+    var gKey = singleG ? '세대' : String(d);
+    var gTitle = singleG ? '세대' : aptDongTitle(d);
+    var addLabel = singleG ? '호수 추가' : (gTitle + (dsvc ? ' 접수 추가' : ' 호수 추가'));
+    var addFor = singleG ? 101 : d;
+    html += '<section class="agroup" data-apt-group="' + esc(gKey) + '">'
+      + '<h4 class="zghead aghead">' + esc(gTitle) + ' <span class="agcount" id="agcount-' + esc(gKey) + '">(' + list.length + '건)</span>' + (doneN ? '<span class="zgdone">수거 ' + doneN + '</span>' : '') + '</h4>'
       + (list.length
         ? '<div class="arowlist">' + list.map(function (u) { return aptUnitRowHtml(a, u); }).join('') + '</div>'
         : '<p class="aempty">' + (dsvc ? '아직 없어요. 아래 + 버튼으로 접수하세요.' : '아직 없어요. 아래 + 버튼으로 호수를 추가하세요.') + '</p>')
-      + '<button type="button" class="aaddbtn" data-apt-open-add="' + esc(d) + '" aria-label="' + esc(aptDongTitle(d)) + (dsvc ? ' 접수 추가' : ' 호수 추가') + '">+ ' + esc(aptDongTitle(d)) + (dsvc ? ' 접수 추가' : ' 호수 추가') + '</button>'
+      + '<button type="button" class="aaddbtn" data-apt-open-add="' + esc(addFor) + '" aria-label="' + esc(addLabel) + '">+ ' + esc(addLabel) + '</button>'
       + '</section>';
   });
-  if (!blds.length) html = '<p class="empty aemptyall">' + esc(a.name) + '에 표시할 동이 없어요. 설정에서 동 범위를 바꿔 보세요.</p>';
-  else if (!shown) html = '<p class="empty aemptyall">' + esc(a.name) + ' · ' + esc(intakePayFilterLabel(ui.intakePayFilter)) + ' 필터에 맞는 세대가 없어요.</p>';
+  if (!blds.length) html = '<p class="empty aemptyall">' + esc(dname) + '에 표시할 동이 없어요. 설정에서 동 범위를 바꿔 보세요.</p>';
+  else if (!shown) html = '<p class="empty aemptyall">' + esc(dname) + ' · ' + esc(intakePayFilterLabel(ui.intakePayFilter)) + ' 필터에 맞는 세대가 없어요.</p>';
   box.innerHTML = html;
 }
 function renderApt() {
@@ -16240,7 +16406,7 @@ function renderApt() {
 function openAptUnitAdd(dong) {
   var a = activeAptTab(); if (!a) return;
   var blds = aptBuildingList(a, aptUnits(a.id));
-  dong = normAptDong(dong); /* v43: 'A'·'B' 문자 동도 허용 · v78: 경비실/관리실 */
+  dong = normAptDong(dong); /* v43: 'A'·'B' 문자 동도 허용 · v78: 경비실/관리실 · v81: 단일동 일반 세대 101 */
   var firstBld = null; blds.forEach(function (d0) { if (firstBld == null && !aptIsServiceDong(d0)) firstBld = d0; }); /* v78: 기본 동은 일반 동 */
   if (dong == null || (!aptIsServiceDong(dong) && blds.length && blds.indexOf(dong) < 0)) dong = firstBld != null ? firstBld : (blds.length ? blds[0] : (a.dongs && a.dongs.length ? a.dongs[0] : a.startDong));
   ui.aptAddDong = dong;
@@ -16248,7 +16414,7 @@ function openAptUnitAdd(dong) {
   ui.aptAddTag = '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.aptAddPay = 'transfer'; ui.aptAddChn = 'call'; ui.aptAddPeriod = kstPeriodNow();
   openSheet('aptUnitAdd', a.id);
-  $('sheetTitle').textContent = a.name + ' 새 접수 · ' + fullDayLabel(a.day);
+  $('sheetTitle').textContent = aptDisplayShortName(a.name) + ' 새 접수 · ' + fullDayLabel(a.day); /* v81: 짧은 이름 */
   $('sheetBody').innerHTML = aptUnitAddSheetHtml(a, dong);
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">취소</button><button type="button" class="sbtn primary" id="btnAptUnitSave" data-sheet="saveaptunitadd">저장</button>';
   ['aptHoInput', 'aptGoodsInput', 'aptPayerInput', 'aptPhoneInput', 'aptPriceInput', 'aptMemoInput'].forEach(function (idn) { var e = $(idn); if (e) e.value = ''; });
@@ -16261,6 +16427,7 @@ function addAptUnitFromForm(dong, force) {
   dong = normAptDong(dong);
   if (dong == null) dong = normAptDong(ui.aptAddDong);
   if (dong == null) return; /* v43: 문자 동은 'A'/'B' 문자열 그대로 저장 */
+  if (a.singleDong && !aptIsServiceDong(dong)) dong = 101; /* v81: 단일동 일반 세대는 101로 저장(기존 데이터와 호환) */
   var aTag = normTag(ui.aptAddTag); /* v70: 일반 / PP 태그 */
   var aPp = (aTag === 'pp');
   var ho = '', memo = '', goods = '', phone = '', payer = '', price = '', pay = ui.aptAddPay === 'cash_card' ? 'cash_card' : 'transfer', chn = ui.aptAddChn === 'sms' ? 'sms' : 'call';
@@ -16268,6 +16435,7 @@ function addAptUnitFromForm(dong, force) {
   if (force && ui.aptUnitDup) {
     var d = ui.aptUnitDup;
     dong = normAptDong(d.dong); if (dong == null) return; /* v78: 경비실/관리실 포함 */
+    if (a.singleDong && !aptIsServiceDong(dong)) dong = 101; /* v81 */
     ho = aptIsServiceDong(dong) ? '' : d.ho;
     memo = d.memo || ''; goods = d.goods || ''; phone = d.phone || '';
     payer = d.payer || ''; price = d.price || ''; pay = d.pay === 'cash_card' ? 'cash_card' : 'transfer'; chn = d.chn === 'sms' ? 'sms' : 'call';
@@ -16313,7 +16481,7 @@ function addAptUnitFromForm(dong, force) {
   ui.aptUnitDup = null; ui.aptUnitDelId = null; ui.aptUnitErr = '';
   closeSheet();
   renderIntake();
-  toast(aptPlaceLabel(dong, ho) + ' 추가했어요' + (a.closed ? ' (마감된 날짜예요)' : '')); /* v78 */
+  toast(aptPlaceLabel(dong, ho, a.singleDong) + ' 추가했어요' + (a.closed ? ' (마감된 날짜예요)' : '')); /* v78 · v81: 단일동 502호 추가했어요 */
 }
 function toggleAptUnitDone(id) {
   var found = aptViewById(id); if (!found) { toast('항목을 찾지 못했어요'); return; }
@@ -16332,7 +16500,7 @@ function toggleAptUnitDone(id) {
   var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
   if (ui.intakeDay === a.day) renderIntake();
   if (ui.mapFull) renderDay({ skipMap: true }); /* v28: 전체화면 지도에서도 핀·카드·숫자 즉시 갱신 */
-  toast(aptPlaceLabel(u.dong, u.ho) + ' ' + (o.done ? '수거 완료로 표시했어요' : '수거 전으로 되돌렸어요')); /* v78 */
+  toast(aptPlaceLabel(u.dong, u.ho, a.singleDong) + ' ' + (o.done ? '수거 완료로 표시했어요' : '수거 전으로 되돌렸어요')); /* v78 · v81 */
 }
 function deleteAptUnitById(id) {
   var found = aptViewById(id); if (!found) { toast('항목을 찾지 못했어요'); return; }
@@ -16346,7 +16514,7 @@ function deleteAptUnitById(id) {
   clearCreditPaid(id); /* v62: 외상 수금 날짜 기록·로그 정리 */
   ui.aptUnitDelId = null;
   if (ui.intakeDay === a.day) renderIntake();
-  toast(aptPlaceLabel(u.dong, u.ho) + (aptIsServiceDong(u.dong) ? '을' : '를') + ' 삭제했어요'); /* v78 */
+  toast(aptPlaceLabel(u.dong, u.ho, a.singleDong) + (aptIsServiceDong(u.dong) ? '을' : '를') + ' 삭제했어요'); /* v78 · v81 */
 }
 function toggleAptClosed(aptId) {
   var a = aptMeta(aptId); if (!a) return;
@@ -16356,7 +16524,7 @@ function toggleAptClosed(aptId) {
   o.closed = !a.closed;
   sSet(K.aptMeta(aptId), JSON.stringify(o));
   renderIntake();
-  toast(o.closed ? (fullDayLabel(a.day) + ' ' + a.name + ' 접수를 마감했어요') : (a.name + ' 접수를 다시 열었어요'));
+  toast(o.closed ? (fullDayLabel(a.day) + ' ' + aptDisplayShortName(a.name) + ' 접수를 마감했어요') : (aptDisplayShortName(a.name) + ' 접수를 다시 열었어요')); /* v81 */
 }
 function deleteAptPageById(aptId) {
   var a = aptMeta(aptId); if (!a) return;
@@ -16369,10 +16537,15 @@ function deleteAptPageById(aptId) {
   ui.aptDelId = null; ui.aptAddDong = null; ui.aptUnitDup = null; ui.aptUnitErr = ''; ui.aptUnitDelId = null;
   if (ui.aptTab === aptId) { ui.aptTab = null; ui.zenithTab = 'general'; }
   renderIntake();
-  toast(a.name + ' 아파트 페이지를 삭제했어요');
+  toast(aptDisplayShortName(a.name) + ' 아파트 페이지를 삭제했어요'); /* v81 */
 }
 function aptDongBtnsHtml(a, cur) {
   if (!a) return '';
+  if (a.singleDong) { /* v81: 단일동 — 101동 칩 대신 [일반 세대](호수만) */
+    var genOn = !aptIsServiceDong(cur) && cur != null;
+    return aptServiceChipsHtml('aue', cur)
+      + '<button type="button" class="zdong zdongsingle" data-sheet="auedongset" data-dong="101" aria-pressed="' + genOn + '" aria-label="일반 세대(호수만)" title="일반 세대(호수만)">일반 세대</button>';
+  }
   return aptServiceChipsHtml('aue', cur) + aptBuildingList(a, aptUnits(a.id)).filter(function (d) { return !aptIsServiceDong(d); }).map(function (d) { /* v78: 경비실/관리실은 앞의 원터치 칩으로만 */
     return '<button type="button" class="zdong" data-sheet="auedongset" data-dong="' + esc(d) + '" aria-pressed="' + (d === cur) + '">' + esc(aptDongTitle(d)) + '</button>' + aptDongBreakHtml(a, d);
   }).join('');
@@ -16407,10 +16580,12 @@ function openAptUnitEdit(unitId) {
   ui.aueTag = isPpView(u) ? 'pp' : '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.auePay = u.payType === 'cash_card' ? 'cash_card' : 'transfer'; ui.auePayTouched = false;
   ui.aueChn = u.channel === 'sms' ? 'sms' : 'call'; ui.aueChnTouched = false;
-  $('sheetTitle').textContent = a.name + ' 수정 · ' + aptPlaceLabel(u.dong, u.ho); /* v78 */
+  $('sheetTitle').textContent = aptDisplayShortName(a.name) + ' 수정 · ' + aptPlaceLabel(u.dong, u.ho, a.singleDong); /* v78 · v81 */
   /* v70 순서(접수 수정 창과 동일): 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 */
-  $('sheetBody').innerHTML = '<p class="notesrc">' + esc(a.name) + ' · ' + esc(fullDayLabel(a.day)) + '</p>'
-    + '<div class="field"><label>동</label><div class="zdonggrid" id="aueDongs">' + aptDongBtnsHtml(a, ui.aueDong) + '</div></div>'
+  $('sheetBody').innerHTML = '<p class="notesrc">' + esc(aptDisplayShortName(a.name)) + ' · ' + esc(fullDayLabel(a.day)) + '</p>'
+    + '<div class="field"><label>동</label><div class="zdonggrid" id="aueDongs">' + aptDongBtnsHtml(a, ui.aueDong) + '</div>'
+    + (a.singleDong ? '<p class="footnote" id="aueSingleHint">단일동 아파트예요 · 동 번호 없이 호수만 입력해요.</p>' : '') /* v81 */
+    + '</div>'
     + '<div class="field" id="aueHoField"><label for="aueHo">호수 *</label><input id="aueHo" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" value="' + esc(u.ho) + '" placeholder="예: 1302"></div>'
     + '<p class="footnote" id="aueSvcNote" hidden>경비실·관리실은 호수 없이 저장돼요.</p>'
     + '<div class="field"><label for="aueGoods">버릴 물건 (선택)</label><input id="aueGoods" type="text" maxlength="60" autocomplete="off" value="' + esc(u.goods) + '" placeholder="예: 냉장고, 책장"></div>'
@@ -16441,6 +16616,7 @@ function saveAptUnitEditFromSheet() {
   function uerr(msg) { if (err) { err.textContent = msg; err.hidden = false; } }
   var hoEl = $('aueHo'), memoEl = $('aueMemo'), goodsEl = $('aueGoods'), phoneEl = $('auePhone'), payerEl = $('auePayer');
   var dong = normAptDong(ui.aueDong); if (dong == null) dong = u.dong; /* v78: 경비실/관리실 포함 */
+  if (a.singleDong && !aptIsServiceDong(dong)) dong = 101; /* v81: 단일동 일반 세대는 101로 저장 */
   var aueSvc = aptIsServiceDong(dong); /* v78: 경비실/관리실은 호수 없이 */
   var ho = aueSvc ? '' : normHo(hoEl ? hoEl.value : u.ho);
   var memo = memoEl ? String(memoEl.value || '').trim() : u.memo;
@@ -16448,7 +16624,7 @@ function saveAptUnitEditFromSheet() {
   var phone = fmtPhone(phoneEl ? phoneEl.value : u.phone);
   if (!aueSvc && !ho) { uerr('호수를 입력해 주세요.'); if (hoEl && hoEl.focus) hoEl.focus(); return; }
   var dupEntry = aptUnits(a.id).filter(function (x) { return x.id !== id && x.dong === dong && x.ho === ho; })[0];
-  if (dupEntry) { uerr(aptPlaceLabel(dong, ho) + (aueSvc ? '은' : '는') + ' 이미 있어요.'); return; } /* v78 */
+  if (dupEntry) { uerr(aptPlaceLabel(dong, ho, a.singleDong) + (aueSvc ? '은' : '는') + ' 이미 있어요.'); return; } /* v78 · v81 */
   if (err) { err.hidden = true; err.textContent = ''; }
   var aueTag = normTag(ui.aueTag); /* v70: 일반 / PP 태그 */
   var auePp = (aueTag === 'pp');
@@ -16478,7 +16654,7 @@ function saveAptUnitEditFromSheet() {
   var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
   closeSheet();
   renderIntake();
-  toast(aptPlaceLabel(dong, ho) + (aptIsServiceDong(dong) ? '을' : '를') + ' 수정했어요'); /* v78 */
+  toast(aptPlaceLabel(dong, ho, a.singleDong) + (aptIsServiceDong(dong) ? '을' : '를') + ' 수정했어요'); /* v78 · v81 */
 }
 function gotoAptResult(day, aptId, unitId) {
   var a = aptMeta(aptId);
@@ -16493,7 +16669,7 @@ function gotoAptResult(day, aptId, unitId) {
   renderIntake();
   var row = $('arow-' + unitId);
   if (row && row.scrollIntoView) { try { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
-  toast(a.name + ' ' + fullDayLabel(day) + '로 이동했어요');
+  toast(aptDisplayShortName(a.name) + ' ' + fullDayLabel(day) + '로 이동했어요'); /* v81 */
 }
 
 /* ---------------- 수거 탭 아파트 요약 카드 · 아파트 핀 (1곳 = 요약 카드 1장 + 핀 1개) ---------------- */
@@ -16540,17 +16716,23 @@ function aptCoordFor(name, address) {
   }
   return best;
 }
-function aptDongsText(dmap) {
-  /* v43: 숫자 동(101)과 문자 동(A·B) 모두 정렬 가능하게 */
+function aptDongsText(dmap, singleDong) {
+  /* v43: 숫자 동(101)과 문자 동(A·B) 모두 정렬 가능하게 · v81: 단일동이면 일반 동은 '세대' */
   var ks = Object.keys(dmap).map(function (k) { return /^\d+$/.test(k) ? parseInt(k, 10) : k; }).sort(aptDongCompare);
-  var parts = ks.map(function (d) { return aptDongTitle(d) + ' ' + dmap[String(d)]; }); /* v78: 경비실/관리실은 '경비실 1' */
+  var parts = ks.map(function (d) { return (singleDong && !aptIsServiceDong(d) ? '세대' : aptDongTitle(d)) + ' ' + dmap[String(d)]; }); /* v78: 경비실/관리실은 '경비실 1' */
   if (parts.length > 8) parts = parts.slice(0, 7).concat(['… ' + ks.length + '개 동']);
   return parts.join(' · ');
 }
-function aptDongsTextHtml(dmap, breakAfter) {
-  /* v69: 수거 목록 아파트 동 표시 — dongBreakAfter(미라주 103동) 뒤 줄바꿈 · v78: 경비실/관리실 */
+/* v81: 단일동 호수 목록 — '경비실 · 301호 · 502호' (101동 없음 · 8개 넘으면 줄임) */
+function aptUnitListText(units, singleDong) {
+  var parts = (units || []).map(function (u) { return aptPlaceLabel(u.dong, u.ho, singleDong); }).filter(function (x) { return !!x; });
+  if (parts.length > 8) parts = parts.slice(0, 7).concat(['… ' + parts.length + '세대']);
+  return parts.join(' · ');
+}
+function aptDongsTextHtml(dmap, breakAfter, singleDong) {
+  /* v69: 수거 목록 아파트 동 표시 — dongBreakAfter(미라주 103동) 뒤 줄바꿈 · v78: 경비실/관리실 · v81: 단일동 */
   var ks = Object.keys(dmap || {}).map(function (k) { return /^\d+$/.test(k) ? parseInt(k, 10) : k; }).sort(aptDongCompare);
-  var parts = ks.map(function (d) { return { d: String(d), t: aptDongTitle(d) + ' ' + dmap[String(d)] }; });
+  var parts = ks.map(function (d) { return { d: String(d), t: (singleDong && !aptIsServiceDong(d) ? '세대' : aptDongTitle(d)) + ' ' + dmap[String(d)] }; });
   if (parts.length > 8) parts = parts.slice(0, 7).concat([{ d: '', t: '… ' + ks.length + '개 동' }]);
   var br = String(breakAfter || '');
   if (!br) return esc(parts.map(function (x) { return x.t; }).join(' · '));
@@ -16587,14 +16769,16 @@ function pickupAptSummaries(day) {
     units.forEach(function (u) { dmap[u.dong] = (dmap[u.dong] || 0) + 1; if (u.done) doneN++; });
     var c = (a.lat != null && a.lng != null) ? { lat: a.lat, lng: a.lng } : aptCoordFor(a.name, a.address);
     var dispAddr = a.address || (c ? c.address : '');
+    var dispName = aptDisplayShortName(a.name); /* v81: 짧은 이름 */
+    var unitText = a.singleDong ? aptUnitListText(units, true) : ''; /* v81: 단일동은 호수 목록 */
     out.push({
       key: a.id, kind: 'apt', aptId: a.id,
-      name: a.name,
+      name: dispName,
       address: dispAddr,
       naverQuery: dispAddr ? (dispAddr + ' ' + a.name) : a.name,
       total: units.length, doneCount: doneN, leftCount: units.length - doneN,
       allDone: units.length > 0 && doneN === units.length,
-      dongsText: aptDongsText(dmap), dongsHtml: aptDongsTextHtml(dmap, a.dongBreakAfter), dongBreakAfter: a.dongBreakAfter || '', dongBreakdown: dmap,
+      dongsText: a.singleDong ? unitText : aptDongsText(dmap), dongsHtml: a.singleDong ? esc(unitText) : aptDongsTextHtml(dmap, a.dongBreakAfter), dongBreakAfter: a.dongBreakAfter || '', dongBreakdown: dmap, singleDong: !!a.singleDong,
       coord: c ? { lat: c.lat, lng: c.lng } : null
     });
   });
@@ -16792,6 +16976,7 @@ function statusTagHtml(v) {
   return '';
 }
 function rowHtml(v, dup, missHint, seqNo) {
+  var dispAddr = aptShortAddress(v.address); /* v81: 표시용 짧은 주소 */
   var dot = tagColorOf(v.tag);
   var tel = telHref(v.phone);
   var sms = smsHref(v.phone); /* v48: 문자 버튼 */
@@ -16820,7 +17005,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   flags += '<button type="button" class="pill tagpill" data-act="tag" data-id="' + esc(v.id) + '" aria-label="폴더 태그 변경"><i class="dot" style="background:' + dot + '"></i>' + esc(v.tag) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   var gimg = '';
   if (v.goodsImg) {
-    gimg = '<div class="gphotowrap"><button type="button" class="gphotobtn" data-goodsimg="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 손글씨 품목 크게 보기"><img src="' + v.goodsImg + '" alt="' + esc((v.goods || '품목') + ' 손글씨') + '"></button></div>';
+    gimg = '<div class="gphotowrap"><button type="button" class="gphotobtn" data-goodsimg="' + esc(v.id) + '" aria-label="' + esc(dispAddr) + ' 손글씨 품목 크게 보기"><img src="' + v.goodsImg + '" alt="' + esc((v.goods || '품목') + ' 손글씨') + '"></button></div>';
   } else if (v.goodsImgPruned) {
     /* 보관 기간(14일)이 지나 사진만 정리된 건: 깨진 이미지·죽은 버튼 없이 텍스트만 보여줌 */
     gimg = '<div class="gphotowrap gprunedwrap"><span class="gpruned">사진 보관 기간 만료 (텍스트만 유지)</span></div>';
@@ -16830,33 +17015,33 @@ function rowHtml(v, dup, missHint, seqNo) {
   var acts = ''; /* v45 1줄(자주 쓰는 것): 금액 입력 · 네이버지도 · 전화 */
   var subActs = ''; /* v45 2줄(보조): 상태 · 지도 · 복사 · 메모 · 수정 */
   var priceLabel = fmtPriceLabel(v.price, v.payMethod);
-  if (!isPpView(v)) acts += '<button type="button" class="pill pricepill' + (v.price ? ' has' + priceMethodClass(v.payMethod) : '') + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 가격 ' + esc(priceLabel || '입력') + '">' + (priceLabel ? esc(priceLabel) : '금액 입력') + '</button>'; /* v32: PP는 무상 — 가격 버튼 없음 */
+  if (!isPpView(v)) acts += '<button type="button" class="pill pricepill' + (v.price ? ' has' + priceMethodClass(v.payMethod) : '') + '" data-price-edit="' + esc(v.id) + '" aria-label="' + esc(dispAddr) + ' 가격 ' + esc(priceLabel || '입력') + '">' + (priceLabel ? esc(priceLabel) : '금액 입력') + '</button>'; /* v32: PP는 무상 — 가격 버튼 없음 */
   acts += '<a class="pill" ' + naverLinkHtml(v) + '>네이버지도</a>';
   if (tel) acts += '<a class="pill" href="' + esc(tel) + '">전화</a>';
   if (sms) acts += '<a class="pill smsbtn" href="' + esc(sms) + '">문자</a>'; /* v48: 전화 옆 문자 버튼(번호 있을 때만) */
   subActs += '<button type="button" class="pill stpill" data-act="status" data-id="' + esc(v.id) + '" aria-label="수거 상태 변경 (지금: ' + statusLabel(st) + ')"><i class="dot" style="background:' + statusDot(st) + '"></i>' + statusLabel(st) + '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
   subActs += '<button type="button" class="pill" data-act="map" data-id="' + esc(v.id) + '">지도</button>';
-  subActs += '<button type="button" class="pill" data-copy="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 주소 복사">복사</button>';
+  subActs += '<button type="button" class="pill" data-copy="' + esc(v.id) + '" aria-label="' + esc(dispAddr) + ' 주소 복사">복사</button>';
   subActs += '<button type="button" class="pill" data-act="memo" data-id="' + esc(v.id) + '">메모</button>';
   subActs += '<button type="button" class="pill" data-act="edit" data-id="' + esc(v.id) + '">수정</button>';
   if (v.override) subActs += '<button type="button" class="pill" data-act="revert" data-id="' + esc(v.id) + '">원래대로</button>';
   var seqBtn = seqNo ? (canReorder
-    ? '<button type="button" class="seqbtn" data-seq-move="' + esc(v.id) + '" aria-label="' + seqNo + '번 · ' + esc(v.address) + ' 순서 변경" title="눌러서 순서 바꾸기"><span class="seqnum' + (seqNo >= 100 ? ' w' : '') + '" style="background:' + dot + ';color:' + pinInk(dot) + '">' + seqNo + '</span></button>'
+    ? '<button type="button" class="seqbtn" data-seq-move="' + esc(v.id) + '" aria-label="' + seqNo + '번 · ' + esc(dispAddr) + ' 순서 변경" title="눌러서 순서 바꾸기"><span class="seqnum' + (seqNo >= 100 ? ' w' : '') + '" style="background:' + dot + ';color:' + pinInk(dot) + '">' + seqNo + '</span></button>'
     : '<span class="seqbtn seqstatic" aria-hidden="true" title="노트순에서는 순서 변경이 꺼져 있어요"><span class="seqnum' + (seqNo >= 100 ? ' w' : '') + '" style="background:' + dot + ';color:' + pinInk(dot) + '">' + seqNo + '</span></span>') : '';
   return '<article class="row' + stCls + (ui.selectedId === v.id ? ' sel' : '') + (ui.jumpId === v.id ? ' jump' : '') + '" data-id="' + esc(v.id) + '" id="row-' + esc(v.id) + '">'
     + seqBtn
-    + '<label class="chk" aria-label="' + esc(v.address) + ' 수거 완료"><input type="checkbox" data-done="' + esc(v.id) + '"' + (v.done ? ' checked' : '') + '><span class="box"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg><span class="stmark" aria-hidden="true">' + (st === 'missing' ? '?' : '') + '</span></span></label>'
+    + '<label class="chk" aria-label="' + esc(dispAddr) + ' 수거 완료"><input type="checkbox" data-done="' + esc(v.id) + '"' + (v.done ? ' checked' : '') + '><span class="box"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg><span class="stmark" aria-hidden="true">' + (st === 'missing' ? '?' : '') + '</span></span></label>'
     + '<div class="rbody">'
-    + '<button type="button" class="addr" data-act="map" data-id="' + esc(v.id) + '">' + esc(v.address) + '</button>'
+    + '<button type="button" class="addr" data-act="map" data-id="' + esc(v.id) + '">' + esc(dispAddr) + '</button>' /* v81: 짧은 이름 */
     + gimg
     + (meta.length ? '<p class="meta' + (v.goodsImg ? ' hasimg' : '') + '">' + meta.map(function (m, mi) { return (mi && m.indexOf('<span class="sep">') !== 0 && m.indexOf('<span class="phonepair">') !== 0 && m.indexOf('<span class="namepair">') !== 0) ? '<span class="sep">·</span>' + m : m; }).join('') + '</p>' : '') /* v55: 전화 앞 '·' 는 phonepair 안에 이미 포함 */
     + (flags ? '<div class="flags">' + flags + '</div>' : '')
     + memo
     + '<div class="acts acts-main">' + acts + '</div>'
     + '<div class="acts acts-sub">' + subActs + '</div>'
-    + (smsGuideEligible('item', v) ? '<div class="acts acts-guide">' + smsGuideBtnHtml('item', v, v.address) + '</div>' : '') /* v52: 송금+금액+전화 건만 안내문자 */
+    + (smsGuideEligible('item', v) ? '<div class="acts acts-guide">' + smsGuideBtnHtml('item', v, dispAddr) + '</div>' : '') /* v52: 송금+금액+전화 건만 안내문자 · v81 */
     + '</div>'
-    + (canReorder ? '<button type="button" class="draghandle" data-drag="' + esc(v.id) + '" aria-label="' + esc(v.address) + ' 순서 옮기기" title="꾹 눌러서 순서 옮기기">≡</button>' : '')
+    + (canReorder ? '<button type="button" class="draghandle" data-drag="' + esc(v.id) + '" aria-label="' + esc(dispAddr) + ' 순서 옮기기" title="꾹 눌러서 순서 옮기기">≡</button>' : '')
     + '</article>';
 }
 function renderList(list, dupMap, missMap, seqOf) {
@@ -16894,7 +17079,7 @@ function renderHidden(hiddenViews) {
     if (v.goods) sub.push(esc(v.goods));
     if (v.phone) sub.push('<span class="hphone">' + esc(v.phone) + '</span>'); /* v55: 숨김 목록 전화번호 한 줄 고정 */
     if (isSameDayAdded(v)) sub.push('당일 추가'); /* v55: 등록일(KST) == 수거일일 때만 */
-    return '<div class="hrow"><div class="hmain">' + esc(v.address) + (sub.length ? '<div class="hsub">' + sub.join(' · ') + '</div>' : '')
+    return '<div class="hrow"><div class="hmain">' + esc(aptShortAddress(v.address)) + (sub.length ? '<div class="hsub">' + sub.join(' · ') + '</div>' : '')
       + '</div><button type="button" class="pill" data-act="restore" data-id="' + esc(v.id) + '">복원</button></div>';
   }).join('');
 }
@@ -17432,7 +17617,7 @@ function acBuildIndex() {
   return idx;
 }
 function acValueOf(name, address) {
-  var a = String(address || '').trim(), n = String(name || '').trim();
+  var a = String(address || '').trim(), n = aptDisplayShortName(String(name || '').trim()); /* v81: 선택값은 짧은 이름 */
   if (!a) return n;
   if (!n || a.indexOf(n) >= 0) return a;
   return a + ' (' + n + ')';
@@ -17503,7 +17688,7 @@ function acRenderList(inputId, items, q) {
     var sub = it.sub || '';
     if (it.src === 'kakao') sub = sub ? (sub + ' · 카카오') : '카카오';
     return '<button type="button" class="acitem" data-ac-pick="' + esc(inputId) + '" data-ac-idx="' + i + '" role="option">'
-      + '<span class="acname">' + esc(it.name) + '</span>'
+      + '<span class="acname">' + esc(aptDisplayShortName(it.name)) + '</span>' /* v81: 목록 표시도 짧은 이름 */
       + (sub ? '<span class="acsub">' + esc(sub) + '</span>' : '')
       + '</button>';
   }).join('');
@@ -22610,6 +22795,9 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  el = t.closest('[data-apt-single-toggle]');
+  if (el) { toggleAptSingleOption(); return; } /* v81: 단일동 토글 */
+
   el = t.closest('[data-apt-add]');
   if (el) { openAptAdd(); return; }
 
@@ -22653,7 +22841,7 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-apt-unit-phone]');
   if (el) {
     var apv = aptViewById(el.getAttribute('data-apt-unit-phone'));
-    if (apv) openUnitPhoneSheet('aptUnitPhone', apv.unit.id, '전화번호 입력 · ' + aptFullPlace(apv.apt.name, apv.unit.dong, apv.unit.ho), apv.unit.phone); /* v78 */
+    if (apv) openUnitPhoneSheet('aptUnitPhone', apv.unit.id, '전화번호 입력 · ' + aptFullPlace(apv.apt.name, apv.unit.dong, apv.unit.ho, apv.apt.singleDong), apv.unit.phone); /* v78 · v81 */
     return;
   }
 

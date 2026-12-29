@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v80) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v80", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v81) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v81", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1127,6 +1127,27 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **검증(v80)** — QuickJS 4606 ok / FAIL 0(v80 신규 29건: 기본순 v79 정렬 회귀 0 · 칩 렌더/aria-pressed/위치 · transferPaidSortTime(KST ISO·epoch ms) · 최신순 내림차순 · 오래된순 오름차순 · 시각 없는 옛 완료 뒤 · 미입금 맨 아래 · 재렌더 유지 · 상태/요일 필터 연동 · 입금 확인 클릭/해제 즉시 재배치 · 기본순 복귀 · 모르는 값 정규화 · initIntake 초기화 · 저장 쓰기 0건) · Playwright 44/44(오프라인 360/390px × 일반·큰 글씨 — 가로 넘침 0 · 페이지 오류 0) · 라이브 8/8 · APK `downloads/apk-v80-fixed-sign/donggu-waste-pickup-v80-signed.apk`(4,905,964B · sha256 `697878e3…` · `versionCode` 191 · `versionName` v80 · 고정 서명키 4C:DC:C9:0C:…:78:ED:7F 일치 · 내장 index == 로컬 v80 `255859ff…`) · 라이브 index.html/sw.js/version.json SHA-256 로컬과 일치.
 - 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v80` 로 올라갑니다.
 
+## 5-72. 짧은 아파트 이름 통일 · 단일동 101동 숨김 · 추가 아파트 단일동 옵션 (v81)
+
+- **① 짧은 아파트 이름 통일** — 아파트 이름이 접수 · 아파트 탭 · 수거 목록 · 지도 · 검색 · 정산 · 안내문자 · 입금자명 팝업 · 배출신고서(`.hwp`/`.hwpx`) 어디에 들어와도 **짧은 이름**으로 표시됩니다.
+  - `한성기린프라자`(· `한성기린프라자아파트`) → **`한성기린`**
+  - `좌천서린엘마르더뷰`(· `좌천서린엘마르더뷰아파트` · `좌천서린엘마르` · `서린엘마르` · `좌천서린`) → **`서린`**
+  - `좌천동원드림타운`(· `좌천동원드림타운아파트` · `동원드림타운` · `동원A`) → **`동원드림`**
+  - `범일역 삼정그린코아더시티`(· `삼정그린코아`) → **`삼정`** · 고정 아파트는 `shortName`(`협성휴포레` · `미라주` 포함)을 사용합니다.
+  - **표시 함수** — `APT_SHORT_NAMES` · `aptDisplayShortName(name)`(아파트 이름) · `aptShortAddress(addr)`(일반 접수 주소 문자열 속 정식 단지명 → 짧은 이름, 예 `좌천동원드림타운아파트 (고관로 173)` → `동원드림` 표시). `aptFullPlace` · `aptPlaceLabel` · `aptDupMsg` · `aptDongTitle` · `reportAptAddress` · `reportGeneralAddress` · `reportNormComplex` · `acValueOf` · `acRenderList` 에 일관되게 적용했습니다.
+  - **주소 자동완성** — 목록 표시와 선택 시 입력값이 짧은 이름으로 들어갑니다(예 `동원A` → `부산 동구 고관로 173 (동원드림)`). **검색**(`ADDR_DICT` 별칭 · `APT_COORDS` keys)은 정식명·약칭 모두 그대로 검색됩니다. 전역 검색도 아파트 정식명(`searchAlias`)으로 계속 찾을 수 있습니다.
+  - **저장 데이터는 그대로** — `w.aptMeta.name` · `w.aptUnit.dong` · 일반 접수 주소 원문은 바꾸지 않고 표시할 때만 짧은 이름으로 바꿉니다. 기존 주소록/추가 아파트/신고서에 정식 명칭이 들어 있어도 표시·신고서에서 짧은 이름으로 나옵니다.
+  - **배출신고서** — `reportAptAddress` · `reportGeneralAddress` · `reportNormComplex` 가 정식명을 짧은 이름으로 바꿔 출력합니다(예 `부산 동구 고관로 173 (좌천동원드림타운아파트)` → `동원드림`, `부산 동구 홍곡로 1 (좌천서린 101동 502호)` → `서린 101동 502호`).
+- **② 단일동 아파트 `101동` 숨김** — `BEOMIL_FIXED_APTS` 의 **`한성기린`(`hanseong_girin`) · `삼정`(`samjeong_greencore`)** 에 `singleDong: true` 를 지정했습니다(초량 고정 아파트 중 단일동 0곳 · 미라주·서린은 다중동 그대로). 단일동이면:
+  - **접수/수정 창** — 동 선택 칩이 **[경비실] · [관리실] · [일반 세대](호수만)** 으로 바뀌고 `101동` 칩이 사라집니다. 기본은 `일반 세대`(호수만 입력)이고, `+ 새 접수` 를 누르면 바로 호수 칸에 커서가 갑니다. 안내 `단일동 아파트예요 · 동 번호 없이 호수만 입력해요.`
+  - **목록** — `101동 (1건)` 그룹 대신 **`세대 (N건)`** 그룹과 **`+ 호수 추가`** 버튼으로 표시합니다(`101동` 글자 없음).
+  - **표시** — 카드 · 수거 탭 요약(호수 목록 `301호 · 502호`) · 지도 · 전체화면 지도 시트 · 안내문자 · 검색 · 정산 · 배출신고서 모두 **`한성기린 502호` · `삼정 301호`** 처럼 동 번호 없이 출력합니다. `경비실` · `관리실` 은 v78 그대로 **`한성기린 · 경비실` · `삼정 · 관리실`** 입니다.
+  - **기존 데이터 호환** — 이미 `dong: 101` 로 저장된 한성기린·삼정 세대 건도 읽기/표시/신고서에서 `101동` 을 생략합니다(원본 `dong` 필드는 그대로 유지 · 새로 추가하는 일반 세대도 기존 데이터와 호환되게 `dong: 101` 로 저장). 추가 SQL 0건.
+  - **기존 추가 아파트 자동 인식** — `singleDong` 옵션이 없던 기존 추가 아파트도 이름이 한성기린·삼정 계열이고 동이 `101` 하나뿐이면 `aptMeta` 가 `singleDong: true` 로 읽습니다(저장 데이터 변경 0).
+- **③ 추가 아파트 `단일동` 옵션** — `+ 아파트 추가`(`openAptAdd`)와 아파트 `설정`(`openAptEdit`) 창에 **`단일동 (동 번호 없음 · 호수만 입력)`** 토글 버튼(`#aptSingleToggle`/`#aeSingleToggle` · `role="switch"` · `aria-pressed`)이 생겼습니다. 켜면 동 범위 칸이 숨겨지고 미리보기가 `단일동 · 동 번호 없이 호수만 입력해요` 로 바뀌며, 저장하면 `singleDong: true`(`startDong`/`endDong` 101)로 저장되어 고정 단일동 아파트와 똑같이 동 번호 없이 입력·표시·신고서 출력합니다. 끄면 다중동 아파트와 100% 동일합니다.
+- **④ 그대로인 것** — 다중동 아파트(서린 101~104동 · 제니스 101~108동 · 초량 고정 아파트 · 기존 추가 아파트) · 경비실/관리실 칩 · 백업/동기화 · `.hwp/.hwpx` 양식 · 추가 SQL 0건.
+- 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v81` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1252,3 +1273,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 68. **v78 아파트 경비실 · 관리실 접수** — 5-69번. 범일팀·초량팀 전체 아파트(두산위브더제니스 · 고정 아파트 · 추가 아파트) 공통 — 동 선택 칩 줄 맨 앞 [경비실] · [관리실] 원터치 칩(새 접수 · 수정 5곳) · 선택하면 호수 입력칸을 숨기고 비활성화해 호수 없이 바로 저장 · 저장 구조 100% 호환(`dong: '경비실'/'관리실'` + `ho: ''` · 추가 SQL 0건 · 기존 숫자/문자 동 세대 그대로) · `aptDongCompare` 정렬 경비실 → 관리실 → 숫자 동 → 문자 동(맨 앞 · startDong~endDong 범위에 안 섞임) · 표시 라벨 헬퍼(`aptPlaceLabel` · `aptUnitShortLabel` · `aptFullPlace` · `zenithFullPlace` · `aptDongTitle` · `aptDupMsg`)로 목록 · 카드 · 수거 요약 · 전체화면 시트 · 중복 안내 · 정산 · 안내문자 · 검색 · 가격/전화 시트 · 배출신고서까지 통일(`범양레우스 · 경비실` · `두산위브더제니스 · 관리실`) — `경비실동` · `관리실동` · `경비실동 호` 깨짐 0 · 수정 창에서 일반 세대 ↔ 경비실 ↔ 관리실 상호 전환 · 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v77` → `v78`.
 69. **v79 정산 → 송금 이전 주 미입금 표시 · [입금 완료] 바로 체크** — 5-70번. 송금 탭 미매칭 입금 메모 바로 아래 · 송금 대조 제목 위 앰버 카드 `⏳ 이전 주 미입금 N건 · X원`(`#prevUnpaidCard`) — 현재 주간 시작일(금요일)보다 이전 날짜 전체를 v68 누적 스캔(`settleDataDayKeysForCum`)으로 모아 순수 계좌이체 미입금만(`!transferPaid` · PP·외상 제외 · 금액 > 0 또는 입금 확인) 최근 → 과거 순 표시 · 0건이면 숨김 · 이번 주 요약·요일 칩 합계와 분리(카드 별도 합계) · 요일 필터와 무관하게 항상 표시 · 각 행 날짜 · 이름 · 금액 · 주소/품목 · [이름](#payerPop 재사용) · [입금 완료](`data-prev-paid` → 기존 `transferPaid` 키 그대로 · 추가 SQL 0건) · 누르면 즉시 목록·건수·금액·합산 누적 미수 감소 + 토스트 `되돌리기`(4초) · 배출신고서 `reportGeneralAddress` 메모가 주소로 새어 들어가던 버그 수정(메모는 주소로 쓰지 않고 도로명 + 괄호 안 단지명만 · v35 메모 기대 단언 갱신) · 접수·수거 입력 창 `수거 날짜` 선택칸을 폼 맨 위로 이동(#iaDate · #ieDate · #zeDate · v70/v73 순서 단언 갱신) · 입금 확인 누른 시각 `transferPaidAt.<id>`(KST ISO · w./t2. 자동) 저장·삭제 + 행·칩에 `입금 MM/DD HH:MM` 표시(옛 완료 건은 표시 안 함 · v19/v20/v68 단언 갱신) · `CACHE_NAME` `donggu-waste-pickup-v78` → `v79`.
 70. **v80 정산 → 송금 입금 확인 시간순 정렬** — 5-71번. 상태 필터 줄 아래 정렬 칩 `정렬` + `기본순` | `입금 최신순` | `입금 오래된순`(`#transferSortChips` · `data-transfer-sort` · aria-pressed · flex-wrap) · ui.transferSort(메모리 · 재렌더/체크 후 유지 · initIntake 초기화 · 저장/동기화 없음) · v79 transferPaidAt 재사용(transferPaidSortTime · settleTransferSortCompare): 입금 확인 + 시각 있음 최신/오래된순 → 옛 완료(시각 없음) → 미입금 맨 아래(그룹 안 기본순) · 상태·요일 필터와 함께 동작 · 입금 확인 클릭/해제 즉시 재배치 · 합계·이전 주 미입금 카드·미매칭 메모·마지막 입금 확인 불변 · 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v79` → `v80`.
+71. **v81 짧은 아파트 이름 통일 · 단일동 101동 숨김 · 추가 아파트 단일동 옵션** — 5-72번. APT_SHORT_NAMES(한성기린프라자→한성기린 · 좌천서린엘마르더뷰→서린 · 좌천동원드림타운→동원드림 · 삼정그린코아→삼정 · 고정 아파트 shortName) · aptDisplayShortName · aptShortAddress · aptPlaceLabel/aptFullPlace/aptDupMsg/aptDongTitle singleDong 인자 · reportAptAddress/reportGeneralAddress/reportNormComplex · acValueOf/acRenderList(목록·선택값 짧은 이름 · 검색은 정식명·약칭 그대로) · 접수·아파트 탭·수거·지도·검색·정산·안내문자·배출신고서(.hwp/.hwpx) 통일 · BEOMIL_FIXED_APTS 한성기린·삼정 singleDong:true · 단일동 동 칩 [경비실]·[관리실]·[일반 세대](호수만) · 목록 「세대 (N건)」·「+ 호수 추가」 · 한성기린 502호 · 삼정 301호 · 경비실/관리실은 한성기린 · 경비실 유지 · 기존 dong:101 데이터 그대로(원본 dong 파괴 0) · 추가 아파트 단일동 토글(#aptSingleToggle/#aeSingleToggle · singleDong:true 저장) · 다중동 100% 그대로 · 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v80` → `v81`.
