@@ -1223,7 +1223,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 **⑩ (긴급 수정) 송금 정렬 버튼 클릭 위임**
 - `#transferList` 컨테이너에도 `data-transfer-sort`(현재 정렬 값)가 붙어 있어 `t.closest('[data-transfer-sort]')`가 목록 안 클릭을 정렬 핸들러로 가로채고 있었습니다. 위임 셀렉터를 `t.closest('button[data-transfer-sort]')`로 좁혀 정렬 버튼(기본순 · 입금 최신순 · 입금 오래된순)만 처리하도록 고쳤습니다.
 
-- **검증(v84)** — @QJS_V84@
+- **검증(v84)** — QuickJS **4881 ok / FAIL 0**(v84 신규 90건: memoFallbackNameOf·payerFallbackNameOf·payBadgeText·transferPayerOf·송금 탭 원터치 옮기기·payer 보존 5곳·금액 버튼 CSS·fsAptUnitGroups 동별 헤더/물건없음/삭제·acIsJibeonQuery 지번 원문 보존·settleSubTab sessionStorage 복원·송금 금액 검색·정렬 클릭 위임 — 기존 v59 기대값 1건은 note 이름 fallback 으로 `송금 · 김노트` 로 변경) · Playwright 오프라인 **36/36 × 3**(390px·360px 일반 · 390px 큰 글씨 = 108/108 · 페이지 오류 0 · 가로 넘침 0 · 캡처 66장 `work/v84-shots/v84_*.png`) · Playwright 라이브(GitHub Pages 390px) **14/14**(캡처 10장 `work/v84-shots/v84_live_*.png`) · APK run `52705776739` **versionCode 195** · 고정 서명키 지문 `4C:DC:C9:0C:6F:D2:EE:B8:D5:AE:39:16:8F:BD:E5:32:31:FD:82:24:2F:E0:B6:67:2D:3A:CF:86:3F:78:ED:7F` 일치(v1·v2) · 내장 `assets/public/index.html` == 로컬 == 라이브 SHA-256 `0ba6a73b7bd0dac11db78f5b90d070786273fd83180a12faf8041c1f2374fbd1` · 4,930,194 bytes · SHA-256 `3b9e5af69a86b248a7e5801f262f93304b875ac64a37d2b7cc84ece9c2c1a51a` · 커밋 `ba57a8f` · Pages run `52705776697` — 5-75번 · 변경 이력 74 · 파일 표 v84 · version.json v84.
 - 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v84` 로 올라갑니다.
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
