@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v84) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v84", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v85) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v85", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1226,6 +1226,21 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **검증(v84)** — QuickJS **4881 ok / FAIL 0**(v84 신규 90건: memoFallbackNameOf·payerFallbackNameOf·payBadgeText·transferPayerOf·송금 탭 원터치 옮기기·payer 보존 5곳·금액 버튼 CSS·fsAptUnitGroups 동별 헤더/물건없음/삭제·acIsJibeonQuery 지번 원문 보존·settleSubTab sessionStorage 복원·송금 금액 검색·정렬 클릭 위임 — 기존 v59 기대값 1건은 note 이름 fallback 으로 `송금 · 김노트` 로 변경) · Playwright 오프라인 **36/36 × 3**(390px·360px 일반 · 390px 큰 글씨 = 108/108 · 페이지 오류 0 · 가로 넘침 0 · 캡처 66장 `work/v84-shots/v84_*.png`) · Playwright 라이브(GitHub Pages 390px) **14/14**(캡처 10장 `work/v84-shots/v84_live_*.png`) · APK run `52705776739` **versionCode 195** · 고정 서명키 지문 `4C:DC:C9:0C:6F:D2:EE:B8:D5:AE:39:16:8F:BD:E5:32:31:FD:82:24:2F:E0:B6:67:2D:3A:CF:86:3F:78:ED:7F` 일치(v1·v2) · 내장 `assets/public/index.html` == 로컬 == 라이브 SHA-256 `0ba6a73b7bd0dac11db78f5b90d070786273fd83180a12faf8041c1f2374fbd1` · 4,930,194 bytes · SHA-256 `3b9e5af69a86b248a7e5801f262f93304b875ac64a37d2b7cc84ece9c2c1a51a` · 커밋 `ba57a8f` · Pages run `52705776697` — 5-75번 · 변경 이력 74 · 파일 표 v84 · version.json v84.
 - 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v84` 로 올라갑니다.
 
+## 5-76. 송금 체크 되돌리기 · 입금 확인 초 단위 표시 + 밀리초 정렬 (v85)
+
+**① 미입금 필터에서 방금 입금 확인한 송금 건 유지 + `[되돌리기]`**
+- 정산 → 송금 탭의 `미입금` 필터(`ui.transferFilter === 'unpaid'`)에서 어떤 행의 `[입금 대기]`를 눌러 입금 확인 처리하면, 그 건의 ID를 메모리 Set(`ui.transferJustPaid`)에 기록하고 목록에서 바로 사라지지 않게 제자리에 흐리게(`.trow.justpaidrow` · 연한 초록 배경) + `방금 입금됨` 배지(`.tjustpaid`)로 남겨 둡니다. 버튼은 즉시 `[되돌리기]`(`.tcheck.undojust`)로 바뀝니다.
+- `[되돌리기]`를 누르면 기존 `toggleTransferPaid`와 동일하게 `paid`·`paidAt`을 해제하고 `ui.transferJustPaid`에서도 지워 다시 `입금 대기`로 복구합니다. 상단 요약 숫자(`확인` / `미입금` / 칩 건수)는 실제 상태 기준으로 즉시 정확히 갱신됩니다.
+- `ui.transferJustPaid`는 필터 칩 변경 · 요일/주간 이동 · 정산 서브 탭 이동 · 메인 탭 이동 · 새로고침(`initIntake`) · 팀 전환 · 이전 주 이동(`settleGotoPrevUnpaid`) 시 비웁니다(`transferJustPaidClear`). 저장/동기화/추가 SQL 0건.
+- 기존 `전체` / `입금 확인` 필터 동작은 그대로이고, 이전 주 미입금 카드(`#prevUnpaidCard`)도 미입금 필터에서는 방금 `[입금 완료]`한 행이 흐리게 + `방금 입금됨` + `[되돌리기]`로 남습니다(`.pucheck.undojust`). 정렬 비교기는 이 행을 미입금 그룹(제자리)으로 취급합니다(`transferJustPaidKept`).
+
+**② 입금 확인 시각 초 단위 표시 + 밀리초(`ms`) 정렬**
+- `kstIsoNow()` 포맷은 다른 호출부 때문에 그대로 두고, 전용 `kstIsoNowMs()`(`YYYY-MM-DDTHH:mm:ss.sss+09:00`)를 만들어 `toggleTransferPaid` · `togglePrevUnpaidPaid`의 `K.transferPaidAt(id)` 저장에 씁니다. 기존 ISO 초 단위 · epoch ms 값도 그대로 호환됩니다.
+- `transferPaidTimeText(id)` 표시는 `MM/DD HH:mm:ss`(초 단위 포함)로 바뀝니다. 초가 없는 옛 `paidAt` 문자열은 `fmtShortDateTime`(`MM/DD HH:MM`)으로 안전하게 폴백합니다.
+- `transferPaidParseMs(raw)` — ISO 문자열을 정규식으로 직접 파싱해 epoch ms를 계산합니다(iOS Safari·구형 WebView의 `Date.parse`/`new Date(문자열)` NaN 대비 · epoch ms 호환 · 형식이 다르면 `Date.parse` 폴백). `transferPaidSortTime`이 이 헬퍼를 쓰므로 `입금 최신순` / `입금 오래된순`이 밀리초까지 정확히, 실제로 누른 순서대로 정렬됩니다.
+- **검증(v85)** — @QJS_V85@
+- 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v85` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1355,3 +1370,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 72. **v82 같은 건물 주소 묶음 박스(접수 탭 + 수거 탭)** — 5-73번. 접수 탭(`일반 접수`)과 수거 탭(`노트순`·`동선순`)에서 `addrGroupKeyOf(v)` 기준 같은 건물 주소 2건 이상을 `.sameaddr-group` 한 박스로 묶어 표시 — 헤더 `📍 {대표 짧은 주소} · {N}건` + `수거 x/N` · 박스 안 카드는 개별 유지(체크·결제·수정·삭제·사진·메모·전화·`seqNo` 그대로) · 1건짜리 일반 주소·아파트 묶음 카드·`내 순서`(수동 정렬)는 기존 그대로 · 표시 전용(`sameAddrGroupedHtml` / `sameAddrGroupLabel`) · 원본 저장 데이터 순서 불변 · 추가 SQL 0건.
 73. **v83 주소 검색 뒤 상세내용 유지·보완** — 5-74번. 주소 자동완성에서 원래 주소(또는 약어·아파트명) 뒤에 상세를 덧붙여도 검색·선택 유지 — `acSplitBaseSuffix` 로 입력 전체 검색 0건일 때 뒤에 덧붙인 상세를 뗀 기본 주소(`base`)로 재검색(도로명+건물번호 뒤 · 동+번지 뒤 · 오프라인 사전 약어·이름 뒤 · 번길 주소는 자르지 않음) · 카카오 실시간 검색도 `base` 로(`acKakaoQueryOf` · `acApplyKakaoResults` 가드 유지 · `acMergeKakaoResults` `suffix` 유지) · 후보 선택(`acPickIndex` · `acPickValueOf`) 시 덧붙인 상세 보존 + 중복 미부착 + `el.__acPick.value` 최종 입력값으로 `acPickOf` 좌표 유지 · `addrNormInfo` 붙여쓴 접미어 보완(`acRoadTokenParse` · `numSplit`: `좌천남로 18앞` · `수정남로 25-6옆` · `망양로864앞` → `좌천남로 18` · `수정남로 25-6` · `망양로 864`) · `renderAddrHist` · `addrGroupKeyOf`/`groupSameAddrOrder` 반영 · 초량팀 전용 약어 팀 분리 유지 · 추가 SQL 0건.
 74. **v84 메모·이름 입금자명 fallback · 금액 버튼 가독성 · 전체화면 아파트 동별 구분/물건없음/삭제** — 5-75번. `memoFallbackNameOf`·`payerFallbackNameOf`로 메모·노트의 이름을 보수적으로 인식해 `payBadgeText`·`transferPayerOf`·`payerPopEditName`에 표시용 fallback(원본 memo·note 불변) · 송금 탭 `[메모 이름 N건 입금자명으로 옮기기]`(payer 공백 송금 건 1건 이상일 때만 · 확인 후 `setPayerForKind` 저장) · 현금/카드·미정 payer 보존 5곳 보완 · 금액 버튼 `.pricepill` 내용 폭 고정으로 글자-테두리 겹침/잘림 수정 · 전체화면 지도 아파트 세대 동별 구분 헤더(`fsAptUnitGroups` · 경비실→관리실→숫자 동→문자 동 · 단일동은 헤더 없음) · 전체화면 아파트 세대 `[물건없음]` 토글(`toggleZenithMissing`·`toggleAptUnitMissing`) · `[삭제]` 확인창 후 삭제(`fsAskDeleteUnit`·`fsDeleteUnit`) · 지번주소 원문 보존(`acIsJibeonQuery`·`acPickIndex` — 지번 검색 후보 선택 시 입력칸·`__acPick.value` 지번 그대로 + 후보 좌표 유지 · 도로명·약어는 v83 그대로 · `reportGeneralAddress` 지번 유지) · 정산 서브 탭 새로고침 유지(`w.settleSubTab` sessionStorage) · 송금 금액 검색(`#transferAmtSearch`·`ui.transferAmtQuery`·이전 주 미입금 함께) · 정렬 클릭 위임 `button[data-transfer-sort]` 수정 · 추가 SQL 0건.
+75. **v85 송금 체크 되돌리기 · 입금 확인 초 단위 표시 + 밀리초 정렬** — 5-76번. 미입금 필터에서 방금 입금 확인한 행을 `ui.transferJustPaid` 메모리 Set 으로 기억해 흐리게 + `방금 입금됨` 배지 + `[되돌리기]`로 제자리 유지(이전 주 미입금 카드 포함 · 필터/날짜/서브 탭/메인 탭/새로고침/팀 전환 시 초기화) · `kstIsoNowMs()`(밀리초 ISO)를 `toggleTransferPaid`·`togglePrevUnpaidPaid`의 `K.transferPaidAt(id)` 저장에 사용 · `transferPaidTimeText` 표시 `MM/DD HH:mm:ss`(초 없는 옛 값은 폴백) · `transferPaidParseMs` 정규식 직접 파싱으로 iOS Safari 안전 + ms 단위 정렬 · 추가 SQL 0건.

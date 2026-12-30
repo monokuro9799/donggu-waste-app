@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v84">
+<meta name="app-version" content="v85">
+<!-- v85: 송금 체크 되돌리기·초단위 정렬 — ① 미입금 필터에서 방금 입금 확인한 송금 건 유지 + [되돌리기](ui.transferJustPaid 메모리 Set · 추가 저장/동기화 0건 · settleTransferHtml·prevUnpaidRowHtml·settlePrevUnpaidCardHtml): 미입금 필터에서만 방금 체크·완료한 행을 제거하지 않고 제자리에 흐리게(.trow.justpaidrow · 연한 초록 배경) + `방금 입금됨` 배지(.tjustpaid) + 버튼 [되돌리기](.tcheck.undojust/.pucheck.undojust → 같은 data-transfer-paid/data-prev-paid → toggleTransferPaid/togglePrevUnpaidPaid 가 paid·paidAt 해제 + Set 제거 → 입금 대기 복구) · 상단 요약(확인/미입금/칩 건수)은 실제 상태 기준 · 정렬 비교기 settleTransferSortCompare 는 transferJustPaidKept 행을 미입금 그룹(제자리)으로 취급 · transferJustPaidClear() 는 필터 칩 변경 · 요일/주간 이동 · 정산 서브 탭 이동 · 메인 탭 이동(setMode) · 새로고침/팀 전환(initIntake) · 이전 주 이동(settleGotoPrevUnpaid) 마다 초기화 · 기존 전체/입금 확인 필터 동작 그대로 · ② 입금 확인 시각 초 단위 표시 + 밀리초(ms) 정렬 — kstIsoNow() 는 그대로 두고 전용 kstIsoNowMs()(YYYY-MM-DDTHH:mm:ss.sss+09:00) 를 toggleTransferPaid·togglePrevUnpaidPaid 의 K.transferPaidAt(id) 저장에 사용 · transferPaidTimeText(id) 표시 MM/DD HH:mm:ss(초 단위 · 초 없는 옛 값은 fmtShortDateTime MM/DD HH:MM 폴백) · transferPaidParseMs(raw) 로 ISO 문자열을 정규식 직접 파싱(iOS Safari·구형 WebView 의 Date.parse/new Date 문자열 NaN 대비 · epoch ms 호환 · 실패 시 Date.parse 폴백) → transferPaidSortTime 이 ms 단위 정확 정렬 · 밀리초 ISO·초 ISO·epoch ms 모두 호환 · ③ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v85 -->
 <!-- v84: 메모·이름 입금자명 fallback + 금액 버튼 가독성 + 전체화면 아파트 동별 구분 · 물건없음 · 삭제 — ① 메모·이름 속 이름 자동 인식(memoFallbackNameOf · payerFallbackNameOf): · / , / / / 줄바꿈으로 나눈 조각 중 전화번호·숫자·주소·동/호·장소·결제 키워드를 뺀 순수 한글 2~4자만 보수적으로 이름 인식(010-****-**** · 홍길동 → 홍길동 · 문 앞에 둠, 2층 → 없음 · 빌라 입구 → 없음 · 김철수 → 김철수) · payBadgeText · transferPayerOf(settleTransferItemsForDays 에 memo 포함) · payerPopEditName 이 payer 빈칸이면 메모·노트 이름(note)을 표시용 fallback 으로 사용(원본 memo·note 불변 · 저장 안 함) · 송금 탭 제목(#settleTransferTitle) 아래 payer 공백이면서 이름을 뽑을 수 있는 송금 건이 1건 이상일 때만 `[메모 이름 N건 입금자명으로 옮기기]`(#memoPayerFixBtn · 0건이면 공간 0) → 확인창(askConfirm) 후 setPayerForKind 로 payer 저장 · 원본 memo·note 그대로 · ② 현금/카드·미정 이름(payer) 보존 옛 조건 보완 5곳 — applyPriceCommand(제니스·아파트) · toggleZenithDone · saveUnitPhoneFromSheet(아파트·제니스) 에 `else if (payer && tag !== pp)` 추가(v77 toggleAptUnitDone 과 동일 패턴) · ③ 수거 완료 카드 금액 버튼(송금 35,000원 · 카드 29,000원) 글자-테두리 겹침/잘림 수정 — 원인은 `.acts.acts-main .pill{flex:1 1 0;min-width:0}` 로 금액 버튼이 글자 폭보다 좁게 줄어들며 2px inset 테두리와 글자가 겹치던 것 · `.acts.acts-main .pricepill{flex:0 0 auto;min-width:78px;padding:0 10px;letter-spacing:-0.01em}` + 나머지 버튼 `flex:1 1 auto;min-width:max-content`(360~410px 패딩 9px · 큰 글씨 10px · 좁으면 자연스럽게 줄바꿈) → 흰 글씨/검정 배경 대비 유지하며 390·360px 일반·큰 글씨 모두 글자 잘림 0 · ④ 전체화면 지도 시트(#fsInfo #fsActions) 아파트 세대 목록 동별 구분 — fsAptUnitGroups 로 aptDongCompare 순서(경비실 → 관리실 → 숫자 동 → 문자 동) 묶음 + 각 동 머리 `.fsdonghead` `101동 · 4세대 (수거 2/4)` / `경비실 · 1건 (수거 0/1)` · 물건없음 있으면 `· 물건없음 N` · 단일동(singleDong)은 동 헤더 없이 기존 호수 목록(경비실/관리실이 섞이면 그 부분만 헤더) · 행 라벨·이름·완료 버튼·선택 강조·가격/완료 연동 유지 · ⑤ 전체화면 아파트 세대 [물건없음] 토글(fsToggleMissing · toggleZenithMissing · toggleAptUnitMissing) — 기존 세대 객체에 status/missing/statusAt 저장(추가 SQL 0건) · done 해제 · 물건없음 세대는 행 메타 `물건없음 · 금액` · 행 오른쪽 버튼 `물건없음`(주황 강조 · 누르면 해제) · 선택 세대 [물건없음 ✓ · 해제] · 동 헤더 `(수거 x/y · 물건없음 N)` · 아파트 묶음 요약 `· 물건없음 N` · 금액 저장 자동 완료·수거 완료 체크 시 물건없음 해제 · 일반 건 전체화면에도 [물건없음] 버튼 · ⑥ 전체화면 아파트 세대 [삭제](data-fs-del-id → fsAskDeleteUnit) — 빨간 확인창(askConfirm · 취소하면 삭제 안 함) 후 기존 deleteZenithItemById/deleteAptUnitById 실행 · 선택 세대였으면 다음 세대로 이동 · 마지막 세대까지 지우면 아파트 핀 사라지고 빈 상태 안내(오류 0) · ⑦ 지번주소는 입력 그대로 보존(acIsJibeonQuery · acPickIndex) — 범일동 123-4 · 범일1동 22-3 · 좌천동 68-1 2층 · 부산 동구 수정동 55-2앞 · 초량동 산12-3 같은 지번을 검색해 자동완성 후보를 골라도 입력칸(el.value)과 el.__acPick.value 에는 사용자가 친 지번 원문(앞뒤 공백만 정리)을 그대로 넣고 후보의 lat/lng 좌표만 저장(지도 핀·동선·거리·acPickOf 그대로) · 도로명(~로·~길·~번길)과 약어·건물명(변기집 · 액자공장 · 그라시아 · 한성기린)은 v83 동작 그대로 도로명 변환+상세(suffix) 보존 · 배출신고서 reportGeneralAddress 는 지번주소 그대로 유지(부산시 동구 접두만 제거) · ⑧ 정산 서브 탭 새로고침 유지(w.settleSubTab · sessionStorage 전용) — setSettleSubTab 전환 시 ssSet 저장 · initIntake 에서 settleSubTabNorm(ssGet) 복원(summary·transfer·combined·report 외에는 summary) · 정산 → 송금 탭에서 새로고침해도 송금 그대로 · localStorage/Supabase 동기화·추가 SQL 0건 · ⑨ 송금 탭 금액 검색(#transferAmtSearch · #transferAmtClear × · #transferAmtNote · #transferAmtEmpty · 메모리 상태 ui.transferAmtQuery · initIntake 초기화) — 정렬 칩 바로 아래 1줄 검색바 · 숫자만 남긴 쿼리(transferAmtDigits)로 35000/35,000/35000원 동일 · 숫자 포함 매칭(transferAmtMatchNum)으로 이번 주 #transferList 와 이전 주 미입금 카드(#prevUnpaidCard) 행(data-amt)을 함께 필터 · input 중에는 renderSettle() 없이 행 hidden 만 토글(입력칸·포커스·모바일 키보드 유지) · 일치 건수 안내 "금액 35,000원 검색: N건" · 0건이면 금액 "q"에 맞는 송금 건이 없어요 · 빈 검색어면 전체 복귀 · 요약 합계·요일 칩·정렬·상태 필터 숫자는 그대로(AND 동작) · renderSettle 재렌더에도 검색어·필터 유지 · ⑩ (긴급 수정) 송금 정렬 클릭 위임 — t.closest('[data-transfer-sort]') 가 #transferList 컨테이너(data-transfer-sort=현재 정렬)에도 걸려 목록 클릭을 가로채던 것을 t.closest('button[data-transfer-sort]') 로 좁혀 정렬 버튼만 처리 · ⑪ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v84 -->
 <!-- v83: 주소 검색 뒤 상세내용 유지·보완 — ① 주소 자동완성 검색어 분리(acSplitBaseSuffix · acKakaoQueryOf): 입력 전체(q)로 먼저 찾고 0건이면 뒤에 덧붙인 상세를 뗀 기본 주소(base)로 다시 찾는다 — 도로명+건물번호 뒤(수정남로 25-6 302호 · 좌천남로 18앞 · 수정남로 25-6(문앞) · 망양로864앞) · 동+번지 뒤(범일동 12-3 2층) · 오프라인 사전 약어·이름·건물명 뒤(변기집 2층 · 한성기린 502호 · 그라시아302호) · 수정공원로12번길 6 같은 번길 주소는 건물번호로 자르지 않음 · ② 카카오 실시간 검색(acFetchKakaoServices · acFetchKakao)도 base 로 검색(입력값 가드 acApplyKakaoResults 유지 · acMergeKakaoResults suffix 유지·중복 제거 · acFetchKakaoLive 경유 그대로) · ③ 후보 선택(acPickIndex · acPickValueOf) 시 뒤에 적은 상세(suffix) 보존 — 예: 수정남로 25-6 302호 → 부산 동구 수정남로 25-6 302호 · 괄호 메모는 공백+괄호((문앞)) · 후보 값에 이미 같은 문자열이 들어 있으면 중복 미부착 · el.__acPick.value 최종 입력값 → acPickOf 좌표 그대로 · 상세가 없으면 기존과 100% 동일 · 초량팀 전용 약어(변기집 · 액자공장) 범일팀 미혼입 유지 · ④ addrNormInfo 붙여쓴 접미어 보완(acRoadTokenParse · numSplit) — 좌천남로 18앞 · 수정남로 25-6옆 · 망양로864앞 → key 좌천남로 18 · 수정남로 25-6 · 망양로 864 (101동 · 502호 · 1층 · 37번길 등과 충돌 없음 · detail 에 접미어 보존) → renderAddrHist · addrGroupKeyOf/groupSameAddrOrder 반영 · ⑤ (추가 스티어링) 배출신고서 아파트 주소 형식 — 신고서 전용으로 다중동 아파트를 `101-1234` 형식으로(reportAptAddress·reportNormComplex: 서린 101-1234 · 제니스 102-501 · 동원드림 103-802 · 마리나G7 A-1204 · 제니스 보고서 행도 reportAptAddress · 단일동 101 은 기존 `한성기린 502호`·`삼정 301호` 유지 · 경비실/관리실 `범양레우스 · 경비실` 유지 · reportGeneralAddress 부산시 동구 접두도 제거 · 앱 화면·목록·지도·안내문자는 기존 `101동 1234호` 그대로) · ⑥ 추가 SQL 0건 · CACHE v83 -->
 <!-- v82: 같은 건물 주소 «한 박스» 묶음 — ① 접수 탭(일반 접수 목록 · renderIntakeList)과 수거 탭(노트순·동선순 · renderList) 모두 v73 addrGroupKeyOf 기준 같은 건물 주소 2건 이상을 첫 등장 위치에 나란히 나열하는 데 그치지 않고 하나의 묶음 박스(.sameaddr-group)로 감쌈 — 상단 헤더 1줄 `📍 {대표 짧은 주소} · {N}건` + `수거 x/N`(완료 건수) · 박스 안 각 세대 카드는 개별 행/카드 그대로(완료 체크·결제·수정·삭제·사진·메모·전화·순서 번호 seqNo 전부 기존대로 · 얇은 구분선) · 1건짜리 일반 주소·아파트 묶음 카드(isAptStop)는 기존 카드 모양 그대로(묶음 박스 없음) · 수거 탭 내 순서(수동 정렬 · ui.sort === 'mine')는 묶음 박스 없음 · 기본 펼침(접힘 없음) · 합계·건수·필터(전체/현금/카드/송금/미정/무상/미수거)·지도 핀 번호·seqNo 100% 기존과 동일 · 원본 저장 데이터(w.intake · w.addedItem · w.addedIds · w.order) 순서/값 변경 0 · 표시 전용 sameAddrGroupedHtml / sameAddrGroupLabel · 제니스/고정/추가 아파트 탭은 기존 동·호수 정렬 그대로 · 추가 SQL 0건 · CACHE v82 -->
@@ -1759,6 +1760,11 @@
   .trow .tacts .tpaidat{min-height:38px;padding:0 4px;}
   .trow .tcheck.on{background:#2563EB;color:#FFFFFF;box-shadow:none;}
   .trow.paidrow{opacity:.86;}
+  /* v85: 미입금 필터에서 방금 입금 확인한 송금 행 — 제자리에 흐리게 + 연한 초록 배경 + `방금 입금됨` 배지 + [되돌리기] */
+  .trow.justpaidrow{opacity:.7;background:#ECFDF5;border-radius:12px;padding:11px 8px;border-top-color:#A7F3D0;}
+  .prevunpaidcard .purow.justpaidrow{background:#ECFDF5;border-top-color:#A7F3D0;}
+  .tjustpaid{flex:none;display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:999px;background:#059669;color:#FFFFFF;font-size:11.5px;font-weight:800;line-height:1.2;white-space:nowrap;}
+  .trow .tcheck.undojust,.prevunpaidcard .tacts .pill.pucheck.undojust{background:#B45309;color:#FFFFFF;box-shadow:none;font-weight:800;}
   .transferempty{margin:10px 2px 2px;font-size:12.5px;line-height:1.5;color:var(--quiet);}
   /* v20: 송금 대조 — 수거 전(!done) 건 회색 배지 · 금액 미입력 제외 안내 */
   .trow .tundone{flex:none;font-size:11.5px;font-weight:800;line-height:1.5;padding:0 7px;border-radius:999px;background:var(--fill);color:var(--quiet);white-space:nowrap;}
@@ -1866,6 +1872,8 @@
     .prevunpaidcard .pucnote{color:#FDE68A;} /* v79 */
     .prevunpaidcard .purow{border-top-color:rgb(252 211 77 / .35);} /* v79 */
     .prevunpaidcard .tacts .pill.pucheck{background:#16A34A;color:#FFFFFF;box-shadow:none;} /* v79 */
+    .trow.justpaidrow,.prevunpaidcard .purow.justpaidrow{background:rgb(5 150 105 / .18);border-top-color:rgb(110 231 183 / .4);} /* v85 */
+    .trow .tcheck.undojust,.prevunpaidcard .tacts .pill.pucheck.undojust{background:#D97706;color:#FFFFFF;box-shadow:none;} /* v85 */
     .tdchip.hol[aria-pressed="true"] .tdw,.tdchip.hol[aria-pressed="true"] .tdd{color:#C8374B;} /* v50 */
   }
   /* v62: 외상(후불) — 주황 배지 · 가격 필 · 선택 버튼 · 송금 탭 외상 행 */
@@ -2168,6 +2176,7 @@
   html.large-text .trow .tacts .pill{font-size:15px;min-height:44px;}
   html.large-text .tpaidat{font-size:13.5px;min-height:38px;} /* v79 */
   html.large-text .trow .tacts .tpaidat{min-height:44px;} /* v79 */
+  html.large-text .tjustpaid{font-size:13.5px;min-height:26px;} /* v85 */
   html.large-text .transferempty{font-size:15px;}
   html.large-text .trow .tundone{font-size:13px;}
   html.large-text .transferexcl{font-size:13.5px;}
@@ -2699,7 +2708,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v84 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v85 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4671,7 +4680,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v84'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v85'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -4811,7 +4820,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptAddSingle: false, /* v81: 추가 아파트 단일동 토글 */ aptEditStart: 101, aptEditEnd: 101, aptEditSingle: false, /* v81: 수정 아파트 단일동 토글 */ aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferSort: 'default', /* v80: 송금 입금 확인 시간순 정렬('default' | 'paid_desc' | 'paid_asc') */ transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptAddSingle: false, /* v81: 추가 아파트 단일동 토글 */ aptEditStart: 101, aptEditEnd: 101, aptEditSingle: false, /* v81: 수정 아파트 단일동 토글 */ aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferSort: 'default', /* v80: 송금 입금 확인 시간순 정렬('default' | 'paid_desc' | 'paid_asc') */ transferJustPaid: new Set(), /* v85: 방금 입금 확인한 송금 건 ID(메모리 Set — 미입금 필터에서 흐리게 유지 + [되돌리기] · 저장/동기화 없음) */ transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -4898,6 +4907,16 @@ function kstIsoNow() {
   var d = new Date(Date.now() + 9 * 60 * 60 * 1000);
   return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate())
     + 'T' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ':' + pad2(d.getUTCSeconds()) + '+09:00';
+}
+/* v85: 한국 시간(+09:00) 밀리초 ISO(YYYY-MM-DDTHH:mm:ss.sss+09:00) — 송금 입금 확인 시각(K.transferPaidAt) 저장 전용.
+   kstIsoNow() 포맷은 다른 호출부(신고서·외상·로그 등)가 그대로 쓰므로 건드리지 않는다. */
+function kstIsoNowMs() {
+  var nowMs = Date.now();
+  var d = new Date(nowMs + 9 * 60 * 60 * 1000);
+  var mmm = d.getUTCMilliseconds();
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate())
+    + 'T' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ':' + pad2(d.getUTCSeconds())
+    + '.' + (mmm < 100 ? (mmm < 10 ? '00' : '0') : '') + mmm + '+09:00';
 }
 /* 현재 한국 시각의 분(0~1439, 00:00 = 0) */
 function kstMinuteNow() {
@@ -9844,6 +9863,7 @@ function initIntake() {
   ui.transferDayFilter = ''; /* v50: 송금 요일 필터 초기화 */
   ui.transferSort = 'default'; /* v80: 송금 입금 확인 정렬 기본순으로 초기화 */
   ui.transferAmtQuery = ''; /* v84: 송금 금액 검색 초기화 */
+  transferJustPaidClear(); /* v85: 방금 입금됨 표시 초기화(새로고침·팀 전환) */
   ui.summaryDayFilter = ''; /* v66: 요약 요일 필터 초기화 */
   ui.iaDay = tk;
   ui.iaPay = 'cash_card';
@@ -9905,6 +9925,7 @@ function setMode(mode) {
   var nextMode = (mode === 'intake') ? 'intake' : (mode === 'settle' ? 'settle' : 'pickup');
   var prevMode = ui.mode;
   ui.mode = nextMode;
+  transferJustPaidClear(); /* v85: 메인 탭 이동 시 방금 입금됨 표시 초기화 */
   if (nextMode === 'intake' && prevMode !== 'intake') ui.zenithDongFilter = null; /* v32: 다른 탭에서 접수 탭으로 들어오면 동 필터 초기화 */
   ssSet('w.mode', ui.mode);
   /* v18: 수거 ↔ 접수 탭 전환 시 선택한 날짜를 서로 이어 준다 (같은 주간 날짜 탭 공유) */
@@ -11903,21 +11924,65 @@ function settleAuditUnack(id) {
    - 팀 라우팅(범일 w.* / 초량 t2.*) · 클라우드 동기화 · 팀별 백업/복원 · 보기 전용/마스터 편집 가드는 기존 sGet/sSet/sDel 훅 그대로 탄다. */
 function transferPaid(id) { return !!id && sGet(K.transferPaid(id)) === '1'; }
 /* v79: 입금 확인 누른 시각 — 별도 키 w.transferPaidAt.<id> (초량 t2.* 자동 라우팅) 에 KST ISO(또는 epoch ms) 저장 · 해제 시 삭제.
-   옛 입금 완료 건(transferPaidAt 없음)은 시간을 지어내지 않고 표시하지 않는다. 표시는 KST MM/DD HH:MM (fmtShortDateTime). */
+   옛 입금 완료 건(transferPaidAt 없음)은 시간을 지어내지 않고 표시하지 않는다.
+   v85: 표시는 KST MM/DD HH:mm:ss(초 단위) · 초 없는 옛 값은 fmtShortDateTime(MM/DD HH:MM) 로 안전 폴백. */
 function transferPaidAtOf(id) { return id ? String(sGet(K.transferPaidAt(id)) || '') : ''; }
+/* v85: transferPaidAt 값(밀리초 ISO · 초 ISO · epoch ms)을 epoch ms 로 — 문자열 Date.parse/new Date 에 기대지 않고 정규식으로 직접 계산.
+   iOS Safari 는 'YYYY-MM-DD HH:mm:ss'(공백 구분) 같은 비표준 문자열을 Invalid Date 로 만들고, 구형 WebView 는 밀리초·오프셋 ISO 를 NaN 으로 떨어뜨릴 수 있다.
+   형식이 정규식에 안 맞으면 마지막에만 Date.parse 로 폴백한다(둘 다 실패하면 0 → 시각 없음으로 취급). */
+function transferPaidParseMs(raw) {
+  var str = String(raw == null ? '' : raw).trim();
+  if (!str) return 0;
+  if (/^\d{10,}$/.test(str)) {
+    var n = parseInt(str, 10); if (n < 1e12) n *= 1000;
+    return (isFinite(n) && n > 0) ? n : 0;
+  }
+  var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3})\d*)?)?\s*(Z|[+-]\d{2}:\d{2})?$/.exec(str);
+  if (m) {
+    var msTxt = m[7] ? String(m[7] + '00').slice(0, 3) : '000';
+    var utc = Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10),
+      parseInt(m[4], 10), parseInt(m[5], 10), parseInt(m[6] || '0', 10), parseInt(msTxt, 10));
+    if (!isFinite(utc)) return 0;
+    var off = 0, z = m[8] || '';
+    if (z && z !== 'Z') {
+      var sgn = z.charAt(0) === '-' ? -1 : 1;
+      off = sgn * (parseInt(z.slice(1, 3), 10) * 60 + parseInt(z.slice(4, 6), 10)) * 60000;
+    }
+    var t = utc - off;
+    return (isFinite(t) && t > 0) ? t : 0;
+  }
+  var p = Date.parse(str);
+  return (isFinite(p) && p > 0) ? p : 0;
+}
+function transferPaidHasSeconds(raw) {
+  var str = String(raw || '');
+  return /^\d{10,}$/.test(str) || /[T ]\d{1,2}:\d{2}:\d{2}/.test(str);
+}
 function transferPaidTimeText(id) {
   var raw = transferPaidAtOf(id);
   if (!raw) return '';
-  if (/^\d{10,}$/.test(raw)) {
-    var ms = parseInt(raw, 10); if (ms < 1e12) ms *= 1000;
-    try { return fmtShortDateTime(new Date(ms).toISOString()); } catch (e) { return ''; }
-  }
-  return fmtShortDateTime(raw);
+  if (!transferPaidHasSeconds(raw)) return fmtShortDateTime(raw); /* v85: 초 없는 옛 문자열은 MM/DD HH:MM 로 안전 폴백 */
+  var ms = transferPaidParseMs(raw);
+  if (!ms) return fmtShortDateTime(raw);
+  var k = new Date(ms + 9 * 60 * 60 * 1000); /* 표시는 한국 시간(KST) 기준 — 숫자 epoch ms 만 사용(iOS Safari 안전) */
+  if (isNaN(k.getTime())) return fmtShortDateTime(raw);
+  return pad2(k.getUTCMonth() + 1) + '/' + pad2(k.getUTCDate()) + ' ' + pad2(k.getUTCHours()) + ':' + pad2(k.getUTCMinutes()) + ':' + pad2(k.getUTCSeconds());
 }
 function transferPaidStampHtml(id) {
   var t = transferPaidTimeText(id);
   return t ? '<span class="tpaidat" data-transfer-paid-at="' + esc(id) + '" aria-label="' + esc('입금 ' + t) + '">입금 ' + esc(t) + '</span>' : '';
 }
+/* v85: 미입금 필터에서 방금 입금 확인한 송금 건 ID 기억 — 메모리 Set(ui.transferJustPaid) · 저장/동기화 없음.
+   필터 칩 변경 · 요일/주간 이동 · 정산 서브 탭 이동 · 메인 탭 이동 · 새로고침(initIntake) · 팀 전환 시 비운다. */
+function transferJustPaidSet() {
+  if (!ui.transferJustPaid || typeof ui.transferJustPaid.has !== 'function') ui.transferJustPaid = new Set(); /* JSON 스냅샷 복원 후 {} 가 되어도 안전 */
+  return ui.transferJustPaid;
+}
+function transferJustPaidHas(id) { return !!id && transferJustPaidSet().has(String(id)); }
+function transferJustPaidAdd(id) { if (id) transferJustPaidSet().add(String(id)); }
+function transferJustPaidDel(id) { if (id) transferJustPaidSet().delete(String(id)); }
+function transferJustPaidClear() { return transferJustPaidSet().clear(); }
+function transferJustPaidCount() { return transferJustPaidSet().size; }
 /* ---------------- v80: 정산 → 송금 입금 확인 시간순 정렬 (기본순 | 입금 최신순 | 입금 오래된순) ----------------
    - 추가 SQL 0건 · v79 의 transferPaidAt(id)(KST ISO 또는 epoch ms) 를 그대로 읽어 정렬만 바꾼다. 저장/동기화 없음(ui.transferSort 메모리 상태).
    - 그룹 0: 입금 확인 + 시각 있음(입금 최신순 = 최근 누른 순 내림차순 · 입금 오래된순 = 먼저 누른 순 오름차순)
@@ -12012,23 +12077,21 @@ function applyTransferAmtFilter() {
   if (cb) cb.hidden = !q;
   return mainShown + prevShown;
 }
-/* v80: 입금 확인 누른 시각(transferPaidAt · KST ISO 또는 epoch ms)을 ms 로 — 없으면 0 */
+/* v80: 입금 확인 누른 시각(transferPaidAt · KST ISO 또는 epoch ms)을 ms 로 — 없으면 0
+   v85: transferPaidParseMs 로 직접 파싱(밀리초까지 정확 · iOS Safari Date.parse 문자열 파싱 의존 제거) */
 function transferPaidSortTime(id) {
-  var raw = transferPaidAtOf(id);
-  if (!raw) return 0;
-  if (/^\d{10,}$/.test(raw)) {
-    var ms = parseInt(raw, 10); if (ms < 1e12) ms *= 1000;
-    return (isFinite(ms) && ms > 0) ? ms : 0;
-  }
-  var t = Date.parse(raw);
-  return (isFinite(t) && t > 0) ? t : 0;
+  return transferPaidParseMs(transferPaidAtOf(id));
 }
-/* v80: 정렬 비교기 — picked 항목은 { it: settleTransferItemsForDays 항목, i: 원래 순서 } */
+/* v85: 미입금 필터에서 방금 입금 확인해 흐리게 남긴 행인지 — 정렬에서는 미입금 그룹(제자리)으로 취급 */
+function transferJustPaidKept(it) { return !!it && !!it.paid && (ui.transferFilter || 'all') === 'unpaid' && transferJustPaidHas(it.id); }
+/* v80: 정렬 비교기 — picked 항목은 { it: settleTransferItemsForDays 항목, i: 원래 순서 } · v85: transferJustPaidKept 는 미입금 그룹으로 */
 function settleTransferSortCompare(a, b, mode) {
-  var ta = a.it.paid ? transferPaidSortTime(a.it.id) : 0;
-  var tb = b.it.paid ? transferPaidSortTime(b.it.id) : 0;
-  var ga = !a.it.paid ? 2 : (ta ? 0 : 1);
-  var gb = !b.it.paid ? 2 : (tb ? 0 : 1);
+  var ja = transferJustPaidKept(a.it), jb = transferJustPaidKept(b.it);
+  var pa = a.it.paid && !ja, pb = b.it.paid && !jb;
+  var ta = pa ? transferPaidSortTime(a.it.id) : 0;
+  var tb = pb ? transferPaidSortTime(b.it.id) : 0;
+  var ga = !pa ? 2 : (ta ? 0 : 1);
+  var gb = !pb ? 2 : (tb ? 0 : 1);
   if (ga !== gb) return ga - gb;
   if (ga === 0 && ta !== tb) return (mode === 'paid_asc') ? (ta - tb) : (tb - ta);
   if (a.it.day !== b.it.day) return a.it.day < b.it.day ? -1 : 1;
@@ -12245,7 +12308,7 @@ function toggleTransferPaid(id) {
   var pk = physKey(K.transferPaid(id));
   if (blockReadOnlyWrite(pk)) return;
   var on = transferPaid(id);
-  if (on) { sDel(K.transferPaid(id)); sDel(K.transferPaidAt(id)); } else { sSet(K.transferPaid(id), '1'); sSet(K.transferPaidAt(id), kstIsoNow()); } /* v79: 누른 시각 저장 · 해제 시 삭제 */
+  if (on) { sDel(K.transferPaid(id)); sDel(K.transferPaidAt(id)); transferJustPaidDel(id); } else { sSet(K.transferPaid(id), '1'); sSet(K.transferPaidAt(id), kstIsoNowMs()); if (ui.mode === 'settle' && ui.transferFilter === 'unpaid') transferJustPaidAdd(id); } /* v85: 누른 시각 밀리초 ISO 저장 · 미입금 필터에선 방금 체크한 행을 흐리게 유지 + [되돌리기] · 해제 시 Set 에서도 제거 */
   toast(on ? '입금 대기로 되돌렸어요' : ('입금 확인으로 표시했어요 · 입금 ' + transferPaidTimeText(id)));
   if (ui.mode === 'settle') renderSettle();
   else if (ui.mode === 'intake') renderIntake();
@@ -12700,6 +12763,7 @@ function settleGotoPrevUnpaid(weekStart) {
   var target = parseDayKey(weekStart) ? settleWeekStartOf(weekStart) : addDays(cur, -7);
   ui.settleStart = target;
   ui.summaryDayFilter = ''; /* v66: 이전 주 이동 시 요약 요일 필터 전체로 */
+  transferJustPaidClear(); /* v85: 이전 주로 이동(필터·주간 변경) 시 방금 입금됨 표시 초기화 */
   ui.transferFilter = 'unpaid';
   ui.transferDayFilter = '';
   renderSettle();
@@ -12801,8 +12865,10 @@ function prevUnpaidRowHtml(it) {
   var p = String(it.day).split('-');
   var dateTxt = String(parseInt(p[1], 10)) + '/' + String(parseInt(p[2], 10)) + ' (' + WD_LABEL[dayOfWeek(it.day)] + ')';
   var payerTxt = transferPayerOf(it);
-  return '<article class="trow purow" data-prev-unpaid-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '" data-amt="' + esc(String(parseInt(it.price, 10) || 0)) + '">' /* v84: 금액 검색용 숫자 */
+  var justPaid = !!it.paid; /* v85: 미입금 필터에서 방금 [입금 완료]한 행 — 흐리게 + 방금 입금됨 배지 + [되돌리기] */
+  return '<article class="trow purow' + (justPaid ? ' justpaidrow' : '') + '" data-prev-unpaid-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '" data-amt="' + esc(String(parseInt(it.price, 10) || 0)) + '">' /* v84: 금액 검색용 숫자 */
     + '<div class="trowtop"><span class="tdate">' + esc(dateTxt) + '</span>'
+    + (justPaid ? '<span class="tjustpaid">방금 입금됨</span>' : '')
     + (it.done ? '' : '<span class="tundone">수거 전</span>')
     + '<button type="button" class="tpayer tpayername" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 입금자명 수정') + '">' + esc(payerTxt) + '</button>'
     + '<span class="tamt">' + esc(won(it.price)) + '</span></div>'
@@ -12811,18 +12877,41 @@ function prevUnpaidRowHtml(it) {
     + '</p>'
     + '<div class="tacts">'
     + '<button type="button" class="pill tpayerbtn" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 입금자명 수정') + '">이름</button>'
-    + '<button type="button" class="pill pucheck" data-prev-paid="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' ' + won(it.price) + ' 입금 완료로 표시') + '">입금 완료</button>'
+    + (justPaid
+        ? '<button type="button" class="pill pucheck undojust" data-prev-paid="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' ' + won(it.price) + ' 입금 완료 되돌리기') + '">되돌리기</button>'
+        : '<button type="button" class="pill pucheck" data-prev-paid="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' ' + won(it.price) + ' 입금 완료로 표시') + '">입금 완료</button>')
+    + (justPaid ? transferPaidStampHtml(it.id) : '') /* v85: 방금 입금 완료한 행에 입금 시각(초) 표시 */
     + '</div></article>';
 }
 function settlePrevUnpaidCardHtml(weekStartKey) {
   var s = settlePrevUnpaidItems(weekStartKey);
-  if (!s.count) return ''; /* v79: 0건이면 완전히 숨김(공간 0) */
+  var cardItems = s.items;
+  var justRows = 0; /* v85: 미입금 필터에서 방금 [입금 완료]한 이전 주 건 — 제자리에 흐리게 + [되돌리기] */
+  if ((ui.transferFilter || 'all') === 'unpaid' && transferJustPaidCount() > 0) {
+    var jdays = settleDataDayKeysForCum().filter(function (d) { return d < s.start; }).sort();
+    var jraw = settleTransferItemsForDays(jdays), jseen = {}, jl = [];
+    jraw.forEach(function (it, i) {
+      if (it.paid && !transferJustPaidHas(it.id)) return;
+      if (it.id) { if (jseen[it.id]) return; jseen[it.id] = 1; }
+      if (it.paid) justRows++;
+      jl.push({ it: it, i: i });
+    });
+    if (justRows) {
+      jl.sort(function (a, b) {
+        if (a.it.day !== b.it.day) return a.it.day < b.it.day ? 1 : -1; /* 최근 → 오래된 날짜 */
+        return a.i - b.i;
+      });
+      cardItems = jl.map(function (x) { return x.it; });
+    }
+  }
+  if (!justRows) { if (!s.count) return ''; /* v79: 0건이면 완전히 숨김(공간 0) */ }
+  if (!cardItems.length) return '';
   var html = '<section class="prevunpaidcard" id="prevUnpaidCard" data-prev-unpaid-start="' + esc(s.start) + '" aria-label="' + esc('이전 주 미입금 ' + s.count + '건 · ' + won(s.totalAmt)) + '">'
     + '<div class="puchead"><span class="pucwarn" aria-hidden="true">⏳</span>'
     + '<span class="puctitle">이전 주 미입금 <b id="prevUnpaidCount">' + s.count + '건</b> · <b id="prevUnpaidAmt">' + esc(won(s.totalAmt)) + '</b></span></div>'
     + '<p class="pucnote">이번 주 합계와 별개예요 · 입금되면 [입금 완료]를 눌러 주세요</p>'
     + '<div class="puclist" id="prevUnpaidList">';
-  s.items.forEach(function (it) { html += prevUnpaidRowHtml(it); });
+  cardItems.forEach(function (it) { html += prevUnpaidRowHtml(it); });
   html += '</div></section>';
   return html;
 }
@@ -12831,7 +12920,7 @@ function togglePrevUnpaidPaid(id) {
   var pk = physKey(K.transferPaid(id));
   if (blockReadOnlyWrite(pk)) return false;
   var on = transferPaid(id);
-  if (on) { sDel(K.transferPaid(id)); sDel(K.transferPaidAt(id)); } else { sSet(K.transferPaid(id), '1'); sSet(K.transferPaidAt(id), kstIsoNow()); } /* v79: 기존 transferPaid 키 그대로 — 추가 SQL 0건 · 누른 시각 transferPaidAt 저장/삭제 */
+  if (on) { sDel(K.transferPaid(id)); sDel(K.transferPaidAt(id)); transferJustPaidDel(id); } else { sSet(K.transferPaid(id), '1'); sSet(K.transferPaidAt(id), kstIsoNowMs()); if (ui.mode === 'settle' && ui.transferFilter === 'unpaid') transferJustPaidAdd(id); } /* v85: 기존 transferPaid 키 그대로 — 추가 SQL 0건 · 누른 시각 밀리초 ISO 저장/삭제 · 미입금 필터에선 방금 입금 완료 행을 흐리게 유지 */
   if (ui.mode === 'settle') renderSettle();
   else if (ui.mode === 'intake') renderIntake();
   else renderDay({ skipMap: true });
@@ -12888,7 +12977,7 @@ function settleTransferHtml(startKey) {
   var picked = [];
   s.items.forEach(function (it, i) {
     if (f === 'paid' && !it.paid) return;
-    if (f === 'unpaid' && it.paid) return;
+    if (f === 'unpaid' && it.paid && !transferJustPaidHas(it.id)) return; /* v85: 미입금 필터에서 방금 입금 확인한 행은 제자리에 흐리게 유지 */
     picked.push({ it: it, i: i });
   });
   picked.sort(function (a, b) {
@@ -12910,8 +12999,10 @@ function settleTransferHtml(startKey) {
     var p = String(it.day).split('-');
     var dateTxt = String(parseInt(p[1], 10)) + '/' + String(parseInt(p[2], 10)) + ' (' + WD_LABEL[dayOfWeek(it.day)] + ')';
     var payerTxt = transferPayerOf(it);
-    html += '<article class="trow' + (it.paid ? ' paidrow' : '') + '" data-transfer-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '" data-amt="' + esc(String(parseInt(it.price, 10) || 0)) + '">' /* v84: 금액 검색용 숫자 */
+    var justPaid = (f === 'unpaid' && it.paid && transferJustPaidHas(it.id)); /* v85: 방금 입금 확인 → 흐리게 + 방금 입금됨 배지 + [되돌리기] */
+    html += '<article class="trow' + (it.paid ? ' paidrow' : '') + (justPaid ? ' justpaidrow' : '') + '" data-transfer-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '" data-amt="' + esc(String(parseInt(it.price, 10) || 0)) + '">' /* v84: 금액 검색용 숫자 */
       + '<div class="trowtop"><span class="tdate">' + esc(dateTxt) + '</span>'
+      + (justPaid ? '<span class="tjustpaid">방금 입금됨</span>' : '')
       + (it.done ? '' : '<span class="tundone">수거 전</span>')
       + '<button type="button" class="tpayer tpayername" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 입금자명 수정') + '">' + esc(payerTxt) + '</button>'
       + '<span class="tamt">' + (it.price > 0 ? esc(won(it.price)) : '금액 미입력') + '</span></div>'
@@ -12923,7 +13014,9 @@ function settleTransferHtml(startKey) {
       + (it.phone ? '<a class="pill tsms" href="' + esc(smsHref(it.phone)) + '">문자</a>' : '') /* v48: 문자 버튼 */
       + (it.phone && it.price > 0 ? '<button type="button" class="pill tsms smsguidebtn" data-sms-guide="' + esc(it.kind) + '" data-sms-guide-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 송금 안내문자 보내기') + '">안내문자</button>' : '') /* v52 */
       + '<button type="button" class="pill tpayerbtn" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 입금자명 수정') + '">이름</button>' /* v68: 입금자명만 수정 */
-      + '<button type="button" class="pill tcheck' + (it.paid ? ' on' : '') + '" data-transfer-paid="' + esc(it.id) + '" aria-pressed="' + it.paid + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 송금 입금 ' + (it.paid ? ('확인' + (transferPaidTimeText(it.id) ? ' · 입금 ' + transferPaidTimeText(it.id) : '')) : '대기')) + '">' + (it.paid ? '입금 확인 ✓' : '입금 대기') + '</button>'
+      + (justPaid
+        ? '<button type="button" class="pill tcheck undojust" data-transfer-paid="' + esc(it.id) + '" aria-pressed="true" aria-label="' + esc(it.address + ' ' + payerTxt + ' 송금 입금 확인 되돌리기') + '">되돌리기</button>'
+        : '<button type="button" class="pill tcheck' + (it.paid ? ' on' : '') + '" data-transfer-paid="' + esc(it.id) + '" aria-pressed="' + it.paid + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 송금 입금 ' + (it.paid ? ('확인' + (transferPaidTimeText(it.id) ? ' · 입금 ' + transferPaidTimeText(it.id) : '')) : '대기')) + '">' + (it.paid ? '입금 확인 ✓' : '입금 대기') + '</button>')
       + (it.paid ? transferPaidStampHtml(it.id) : '') /* v79: 입금 확인 누른 시각 (없으면 표시 안 함) */
       + '</div></article>';
   });
@@ -13782,6 +13875,7 @@ function applySettleSubTab() {
 function setSettleSubTab(v) {
   ui.settleSubTab = settleSubTabNorm(v);
   ssSet('w.settleSubTab', ui.settleSubTab); /* v84: 새로고침해도 정산 서브 탭 유지(sessionStorage 전용 · 추가 SQL/동기화 0건) */
+  transferJustPaidClear(); /* v85: 정산 서브 탭 이동 시 방금 입금됨 표시 초기화 */
   if (ui.settleSubTab !== 'combined') combEditClear(); /* v71: 합산 탭을 벗어나면 수정 중 초안은 버리고 잠금 유지 */
   applySettleSubTab();
   renderSettleWeekBar(); /* v51: 서브 탭 전환 시 #settleWeekBar 즉시 재렌더(송금이면 요일 칩 표시 · 다른 탭이면 숨김) */
@@ -13791,6 +13885,7 @@ function settleShiftWeek(dir) {
   else ui.settleStart = addDays(ui.settleStart || settleWeekStartOf(todayKey()), dir * 7);
   ui.transferDayFilter = ''; /* v50: 주간 이동 시 요일 필터 전체로 초기화 */
   ui.summaryDayFilter = ''; /* v66: 주간 이동 시 요약 요일 필터 전체로 초기화 */
+  transferJustPaidClear(); /* v85: 주간 이동 시 방금 입금됨 표시 초기화 */
   renderSettle();
 }
 function settleGotoIntake(dayKey) {
@@ -23212,6 +23307,7 @@ document.addEventListener('click', function (e) {
   if (el) {
     var tfv = el.getAttribute('data-transfer-filter');
     ui.transferFilter = (tfv === 'unpaid' || tfv === 'paid') ? tfv : 'all';
+    transferJustPaidClear(); /* v85: 필터 칩 변경 시 방금 입금됨 표시 초기화 */
     renderSettle();
     return;
   }
@@ -23243,6 +23339,7 @@ document.addEventListener('click', function (e) {
     var tdv = el.getAttribute('data-transfer-day') || '';
     if (tdv && !parseDayKey(tdv)) tdv = '';
     ui.transferDayFilter = (tdv && ui.transferDayFilter === tdv) ? '' : tdv; /* 같은 요일 다시 누르면 전체 */
+    transferJustPaidClear(); /* v85: 요일 이동 시 방금 입금됨 표시 초기화 */
     renderSettle();
     return;
   }
