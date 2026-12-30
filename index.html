@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v82">
+<meta name="app-version" content="v83">
+<!-- v83: 주소 검색 뒤 상세내용 유지·보완 — ① 주소 자동완성 검색어 분리(acSplitBaseSuffix · acKakaoQueryOf): 입력 전체(q)로 먼저 찾고 0건이면 뒤에 덧붙인 상세를 뗀 기본 주소(base)로 다시 찾는다 — 도로명+건물번호 뒤(수정남로 25-6 302호 · 좌천남로 18앞 · 수정남로 25-6(문앞) · 망양로864앞) · 동+번지 뒤(범일동 12-3 2층) · 오프라인 사전 약어·이름·건물명 뒤(변기집 2층 · 한성기린 502호 · 그라시아302호) · 수정공원로12번길 6 같은 번길 주소는 건물번호로 자르지 않음 · ② 카카오 실시간 검색(acFetchKakaoServices · acFetchKakao)도 base 로 검색(입력값 가드 acApplyKakaoResults 유지 · acMergeKakaoResults suffix 유지·중복 제거 · acFetchKakaoLive 경유 그대로) · ③ 후보 선택(acPickIndex · acPickValueOf) 시 뒤에 적은 상세(suffix) 보존 — 예: 수정남로 25-6 302호 → 부산 동구 수정남로 25-6 302호 · 괄호 메모는 공백+괄호((문앞)) · 후보 값에 이미 같은 문자열이 들어 있으면 중복 미부착 · el.__acPick.value 최종 입력값 → acPickOf 좌표 그대로 · 상세가 없으면 기존과 100% 동일 · 초량팀 전용 약어(변기집 · 액자공장) 범일팀 미혼입 유지 · ④ addrNormInfo 붙여쓴 접미어 보완(acRoadTokenParse · numSplit) — 좌천남로 18앞 · 수정남로 25-6옆 · 망양로864앞 → key 좌천남로 18 · 수정남로 25-6 · 망양로 864 (101동 · 502호 · 1층 · 37번길 등과 충돌 없음 · detail 에 접미어 보존) → renderAddrHist · addrGroupKeyOf/groupSameAddrOrder 반영 · ⑤ (추가 스티어링) 배출신고서 아파트 주소 형식 — 신고서 전용으로 다중동 아파트를 `101-1234` 형식으로(reportAptAddress·reportNormComplex: 서린 101-1234 · 제니스 102-501 · 동원드림 103-802 · 마리나G7 A-1204 · 제니스 보고서 행도 reportAptAddress · 단일동 101 은 기존 `한성기린 502호`·`삼정 301호` 유지 · 경비실/관리실 `범양레우스 · 경비실` 유지 · reportGeneralAddress 부산시 동구 접두도 제거 · 앱 화면·목록·지도·안내문자는 기존 `101동 1234호` 그대로) · ⑥ 추가 SQL 0건 · CACHE v83 -->
 <!-- v82: 같은 건물 주소 «한 박스» 묶음 — ① 접수 탭(일반 접수 목록 · renderIntakeList)과 수거 탭(노트순·동선순 · renderList) 모두 v73 addrGroupKeyOf 기준 같은 건물 주소 2건 이상을 첫 등장 위치에 나란히 나열하는 데 그치지 않고 하나의 묶음 박스(.sameaddr-group)로 감쌈 — 상단 헤더 1줄 `📍 {대표 짧은 주소} · {N}건` + `수거 x/N`(완료 건수) · 박스 안 각 세대 카드는 개별 행/카드 그대로(완료 체크·결제·수정·삭제·사진·메모·전화·순서 번호 seqNo 전부 기존대로 · 얇은 구분선) · 1건짜리 일반 주소·아파트 묶음 카드(isAptStop)는 기존 카드 모양 그대로(묶음 박스 없음) · 수거 탭 내 순서(수동 정렬 · ui.sort === 'mine')는 묶음 박스 없음 · 기본 펼침(접힘 없음) · 합계·건수·필터(전체/현금/카드/송금/미정/무상/미수거)·지도 핀 번호·seqNo 100% 기존과 동일 · 원본 저장 데이터(w.intake · w.addedItem · w.addedIds · w.order) 순서/값 변경 0 · 표시 전용 sameAddrGroupedHtml / sameAddrGroupLabel · 제니스/고정/추가 아파트 탭은 기존 동·호수 정렬 그대로 · 추가 SQL 0건 · CACHE v82 -->
 <!-- v81: 짧은 아파트명 통일(한성기린·서린·동원드림·삼정) + 단일동 101동 숨김 + 추가 아파트 단일동 옵션: ① APT_SHORT_NAMES — 한성기린프라자(아파트)→한성기린 · 좌천서린엘마르더뷰(좌천서린·좌천서린엘마르·서린엘마르)→서린 · 좌천동원드림타운(아파트·동원드림타운·동원A)→동원드림 · 삼정그린코아더시티→삼정 · 고정 아파트는 shortName(미라주·협성휴포레 포함) · aptDisplayShortName(name) / aptShortAddress(addr) 로 접수·아파트 탭·수거·지도·검색·정산·안내문자·입금자명 팝업·배출신고서(.hwp/.hwpx) 전수 통일 · 주소 자동완성 선택값(acValueOf)·목록 표시도 짧은 이름 · 검색(ADDR_DICT 별칭·APT_COORDS keys)은 정식명·약칭 그대로 · 저장 데이터(name·address)는 안 바꿈 · 배출신고서 reportAptAddress·reportGeneralAddress·reportNormComplex 도 짧은 이름 + 단일동 101동 생략 · ② 단일동 — BEOMIL_FIXED_APTS 한성기린(hanseong_girin)·삼정(samjeong_greencore) singleDong:true (초량 고정은 단일동 0) · 기존 추가 아파트도 이름이 한성기린·삼정이고 101동 하나뿐이면 aptMeta 가 singleDong:true 로 읽음(저장 데이터 변경 0) · 동 선택 칩: 경비실 · 관리실 · [일반 세대](호수만) — 101동 칩 없음 · 목록 그룹 「세대 (N건)」 · 「+ 호수 추가」 · 표시 헬퍼(aptPlaceLabel·aptFullPlace·aptDupMsg·aptDongTitle)에 singleDong 인자 — 101동 생략: 한성기린 502호 · 삼정 301호 · 경비실/관리실은 한성기린 · 경비실 유지 · 기존 dong:101 데이터 그대로 호환(읽기/표시/신고서만 생략 · 원본 dong 파괴 0) · ③ 추가 아파트(openAptAdd/openAptEdit) [단일동 (동 번호 없음 · 호수만 입력)] 토글 → singleDong:true 저장 · startDong/endDong 101 · ④ 다중동 아파트(서린 101~104동 · 제니스 · 초량 고정 · 기존 추가 아파트)는 100% 그대로 · 추가 SQL 0건 · CACHE v81 -->
 <!-- v80: 정산 → 송금 — 입금 확인 시간순 정렬: ① `정산 → 송금` 탭 상태 필터 줄(#transferFilterChips) 바로 아래 작은 정렬 칩 줄(#transferSortChips · .transfersortchips · .tschip) `정렬` + `기본순` | `입금 최신순` | `입금 오래된순` (data-transfer-sort · aria-pressed) ② ui.transferSort = 'default'(기본값 · v79 정렬 100% 그대로 · 회귀 0) | 'paid_desc' | 'paid_asc' · 화면 재렌더·입금 확인 체크 후에도 유지 · 팀 전환/초기화(initIntake) 시 기본순 · localStorage/서버 동기화 없음 · 추가 SQL 0건 ③ 정렬 기준(settleTransferSortCompare — v79 transferPaidAt 그대로 사용 · transferPaidSortTime(ms · KST ISO/epoch ms)): 그룹 0 = 입금 확인 + 시각 있음 → `입금 최신순`은 가장 최근에 누른 순(내림차순), `입금 오래된순`은 가장 먼저 누른 순(오름차순) · 그룹 1 = 입금 확인(옛 완료 · transferPaidAt 없음 · 시각 지어내지 않음) → 그룹 0 뒤 · 그룹 2 = 미입금 → 맨 아래(그룹 1·2 안은 기존 기본순: 날짜 오름차순 → 원래 순서) ④ 상태 필터(전체|미입금|입금 확인)·요일 칩(ui.transferDayFilter)과 AND 로 자연스럽게 함께 동작 · `입금 확인` 클릭/해제(toggleTransferPaid → renderSettle) 시 현재 정렬 기준으로 즉시 재배치(해제하면 미입금 그룹 맨 아래로 이동) · 합계(#transferSummary)·건수·이전 주 미입금 카드(#prevUnpaidCard)·미매칭 입금 메모·마지막 입금 확인은 그대로 · 모바일 360/390px 일반·큰 글씨 가로 넘침 0(flex-wrap) · 서비스 워커 CACHE v80 -->
@@ -2654,7 +2655,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v82 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v83 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4626,7 +4627,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v82'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v83'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -5517,6 +5518,23 @@ function addrNormString(s) {
   }
   return t.replace(/\s+/g, ' ').trim();
 }
+/* v83: 도로명 토큰 해석 — 도로명만(수정남로 · 수정공원로12번길) 또는 붙여쓴 도로명+건물번호(+공백 없이 붙은 접미어: 망양로864앞 · 수정남로25-6(문앞)).
+   '수정공원로12번길' 같은 번길 도로명은 건물번호로 자르지 않고 가장 긴 도로명을 도로명으로 본다. '101동'·'502호'·'1층'·'37번길' 같은 토큰은 건물번호/접미어로 보지 않는다. */
+function acRoadTokenParse(tk) {
+  var s = String(tk || '');
+  if (!/^[가-힣a-z]/.test(s)) return null;
+  if (/^[가-힣a-z][가-힣a-z0-9]*(?:로|길)$/.test(s) && s !== '번길' && !/^\d+번[가-힣]?길$/.test(s)) return { road: s, num: '', rest: '', roadOnly: true };
+  var re = /[가-힣](?:로|길)/g, m, best = null;
+  while ((m = re.exec(s)) !== null) {
+    var end = m.index + m[0].length;
+    var dm = /^(\d+(?:-\d+)?)(.*)$/.exec(s.slice(end));
+    if (!dm) continue;
+    var rest = dm[2] || '';
+    if (rest && /^(?:동|호|층|번|가길?)/.test(rest)) continue;
+    best = { road: s.slice(0, end), num: dm[1], rest: rest, roadOnly: false };
+  }
+  return best;
+}
 function addrNormInfo(s) {
   var norm = addrNormString(s);
   var raw = norm ? norm.split(' ') : [];
@@ -5530,36 +5548,45 @@ function addrNormInfo(s) {
       toks.push(tk);
     }
   }
-  var key = '', keyIdx = -1, numIdx = -1, road = '', num = '';
-  function numOf(tk) {
-    var m = /^산?(\d+)(?:-(\d+))?(?:번지)?$/.exec(tk);
-    if (!m) return '';
-    return m[1] + (m[2] ? '-' + m[2] : '');
+  var key = '', keyIdx = -1, numIdx = -1, road = '', num = '', numRest = '';
+  function numSplit(tk) {
+    /* v83: 건물번호 뒤에 공백 없이 붙은 한글/메모 접미어 분리 — '18앞' · '25-6옆' · '25-6(문앞)' → 번호 + 접미어.
+       단 '101동' · '502호' · '1층' · '37번길' 같은 동·호수·층·번길 토큰은 건물번호로 보지 않는다. */
+    var m = /^산?(\d+)(?:-(\d+))?(?:번지)?(.*)$/.exec(tk);
+    if (!m) return null;
+    var rest = m[3] || '';
+    if (rest && /^(?:동|호|층|번|가길?)/.test(rest)) return null;
+    return { num: m[1] + (m[2] ? '-' + m[2] : ''), rest: rest };
   }
+  function numOf(tk) { var ns = numSplit(tk); return ns ? ns.num : ''; }
   for (i = 0; i < toks.length; i++) {
     var a = toks[i];
-    if (!/^[가-힣a-z]/.test(a)) continue;
-    var mAtt = /^(.*[가-힣](?:로|길))(\d+(?:-\d+)?)$/.exec(a); /* 붙여쓴 도로명+번호: 망양로864 · 망양로824-1 */
-    var rd = mAtt ? mAtt[1] : a;
+    var rp = acRoadTokenParse(a); /* 붙여쓴 도로명+번호: 망양로864 · 망양로824-1 · 망양로864앞 */
+    if (!rp) continue;
+    var rd = rp.road;
     if (!/^[가-힣a-z0-9]+(?:로|길)$/.test(rd)) continue;
     if (/^\d+번[가-힣]?길$/.test(rd) || rd === '번길') continue;
-    var nm = mAtt ? mAtt[2] : '';
+    var nm = rp.num || '';
+    var nrest = rp.rest || '';
     if (!rd) continue;
-    if (!nm && i + 1 < toks.length) nm = numOf(toks[i + 1]);
-    if (nm) { key = rd + ' ' + nm; keyIdx = i; numIdx = i + (mAtt ? 0 : 1); road = rd; num = nm; break; }
+    if (!nm && i + 1 < toks.length) { var ns1 = numSplit(toks[i + 1]); if (ns1) { nm = ns1.num; nrest = ns1.rest; } }
+    if (nm) { key = rd + ' ' + nm; keyIdx = i; numIdx = i + (rp.roadOnly ? 1 : 0); road = rd; num = nm; numRest = nrest; break; }
   }
   /* 도로명이 없으면 '동 + 번지' 한 번 시도 (예: 범일동 12-3) */
   if (!key) {
     for (i = 0; i + 1 < toks.length; i++) {
       if (/^[가-힣a-z]+동$/.test(toks[i])) {
-        var nm2 = numOf(toks[i + 1]);
-        if (nm2) { key = toks[i] + ' ' + nm2; keyIdx = i; numIdx = i + 1; road = toks[i]; num = nm2; break; }
+        var ns2 = numSplit(toks[i + 1]);
+        if (ns2) { key = toks[i] + ' ' + ns2.num; keyIdx = i; numIdx = i + 1; road = toks[i]; num = ns2.num; numRest = ns2.rest; break; }
       }
     }
   }
   var detailToks = [];
   for (i = 0; i < toks.length; i++) {
-    if (i === keyIdx || i === numIdx) continue;
+    if (i === keyIdx || i === numIdx) {
+      if (i === numIdx && numRest) detailToks.push(numRest); /* v83: 번호에 붙어 있던 접미어는 상세로 (붙여쓴 도로명+번호는 keyIdx === numIdx) */
+      continue;
+    }
     detailToks.push(toks[i]);
   }
   return { norm: norm, compact: toks.join(''), tokens: toks, key: key, road: road, num: num, detail: detailToks.join(' ') };
@@ -13914,7 +13941,8 @@ function reportNormComplex(s) {
   if (m) {
     var nm1 = aptDisplayShortName(m[1].trim()); /* v81 */
     var sgl1 = aptIsSingleDongName(nm1); /* v81: 한성기린·삼정은 101동 생략 */
-    return nm1 + ' ' + (sgl1 && String(m[2]) === '101' ? '' : (m[2] + '동 ')) + m[3] + '호';
+    if (sgl1 && String(m[2]) === '101') return nm1 + ' ' + m[3] + '호'; /* v83: 단일동 101 은 '한성기린 502호' */
+    return nm1 + ' ' + m[2] + '-' + m[3]; /* v83: 신고서 다중동 아파트 주소는 '서린 101-1234' 형식 */
   }
   m = /^(.+?[^\d\s])\s*(\d{3,4})\s*호?$/.exec(t);
   if (m) return aptDisplayShortName(m[1].trim()) + ' ' + m[2] + '호'; /* v81 */
@@ -13927,7 +13955,7 @@ function reportGeneralAddress(addrRaw, memoRaw) {
   var pm = /^(.+?)\s*\((.+)\)\s*$/.exec(addr);
   var inner = pm ? pm[2].trim() : '';
   if (inner && (REPORT_COMPLEX_RE.test(inner) || /\d+\s*(동|호)/.test(inner))) return reportNormComplex(inner);
-  var cleaned = addr.replace(/^(부산광역시|부산)\s+동구\s+/, '').trim();
+  var cleaned = addr.replace(/^(부산광역시|부산시|부산)\s+동구\s+/, '').trim(); /* v83: 부산시 동구 접두도 제거 */
   if (REPORT_COMPLEX_RE.test(cleaned) && /\d/.test(cleaned)) return reportNormComplex(cleaned);
   return aptShortAddress(cleaned); /* v81: 주소 속 정식 단지명 → 짧은 이름 */
 }
@@ -13937,7 +13965,10 @@ function reportAptAddress(aptName, dong, ho, singleDong) {
   var single = (!!singleDong) || aptIsSingleDongName(name); /* v81: 단일동 — 101동 생략 */
   var d = String(dong == null ? '' : dong).trim().replace(/동$/, '');
   var h = String(ho == null ? '' : ho).trim().replace(/호$/, '');
-  if (d && h) return (name + ' ' + (single && d === '101' ? '' : d + '동 ') + h + '호').trim();
+  if (d && h) {
+    if (single && d === '101') return (name + ' ' + h + '호').trim(); /* v83: 단일동은 '한성기린 502호' 유지 */
+    return (name + ' ' + d + '-' + h).trim(); /* v83: 신고서 다중동 아파트 주소는 '서린 101-1234' 형식 */
+  }
   if (h) return (name + ' ' + h + '호').trim();
   return name;
 }
@@ -14028,7 +14059,7 @@ function reportRowsForDay(dayKey) {
     if (isPpView(z) || isMissingReportView(z)) return; /* v48: 물건없음 자동 제외 */
     if (isCreditView(z)) return; /* v62: 미수 외상 제외 */
     var raw = zenithItem(z.id) || {};
-    out.push(reportRowFromView(z, '제니스', zenithFullPlace(z), reportPriceOf(z.id, raw.price != null ? raw.price : z.price))); /* v78 */
+    out.push(reportRowFromView(z, '제니스', reportAptAddress('제니스', z.dong, z.ho, false), reportPriceOf(z.id, raw.price != null ? raw.price : z.price))); /* v83: 신고서도 101-1234 형식 */
   });
   /* 3) 추가 아파트 세대 — 단지명 + 동·호수 */
   aptMetasForDay(day).forEach(function (a) {
@@ -17692,7 +17723,121 @@ function acItemFromEntry(it, srcName) {
   else sub = it.address && it.address !== it.name ? it.address : it.kind;
   return { name: it.name, address: it.address, lat: it.lat, lng: it.lng, value: value, sub: sub, src: srcName };
 }
+function acOfflineExactHit(nq) {
+  /* v83: 정규화한 문자열이 사전 항목의 이름·주소·별칭(약어)과 정확히 같은지 */
+  if (!nq) return false;
+  var idx = acBuildIndex();
+  for (var i = 0; i < idx.length; i++) {
+    var it = idx[i];
+    if (it.nn === nq || it.na === nq) return true;
+    for (var j = 0; j < it.aliases.length; j++) if (it.aliases[j] && it.aliases[j] === nq) return true;
+  }
+  return false;
+}
+function acOrigPrefixOf(rawQ, n) {
+  /* 정규화(공백 제거·소문자) 기준 앞 n글자가 원문에서 끝나는 위치까지 원문 접두어를 돌려준다 */
+  var cnt = 0;
+  for (var i = 0; i < rawQ.length; i++) {
+    if (/\s/.test(rawQ.charAt(i))) continue;
+    cnt++;
+    if (cnt >= n) return rawQ.slice(0, i + 1).trim();
+  }
+  return rawQ;
+}
+/* v83: 주소 검색어를 앞쪽 기본 주소(base)와 뒤에 덧붙인 상세(suffix)로 분리한다.
+   - 도로명+건물번호 뒤: '부산 동구 수정남로 25-6 302호' → base '부산 동구 수정남로 25-6' · suffix '302호'
+     '좌천남로 18앞' → base '좌천남로 18' · suffix '앞' / '수정남로 25-6(문앞)' → suffix '(문앞)' / '망양로864앞' → base '망양로864' · suffix '앞'
+   - 동+번지 뒤: '범일동 12-3 2층' → base '범일동 12-3' · suffix '2층'
+   - 오프라인 사전 약어·이름·건물명 뒤: '변기집 2층' → base '변기집' · suffix '2층' / '한성기린 502호' → base '한성기린' · suffix '502호'
+   - '수정공원로12번길 6' 처럼 번길 주소는 건물번호로 자르지 않는다. */
+function acSplitBaseSuffix(q) {
+  var rawQ = String(q == null ? '' : q).trim();
+  var same = { base: rawQ, suffix: '' };
+  if (!rawQ) return same;
+  var nq = normAcText(rawQ);
+  if (acOfflineExactHit(nq)) return same; /* 입력 전체가 사전 이름·별칭·주소와 정확히 같으면 그대로 검색 */
+  var toks = [], rawToks = rawQ.split(/\s+/), i, k;
+  for (i = 0; i < rawToks.length; i++) {
+    var tk = rawToks[i];
+    /* '수정중로 37번길' 처럼 떨어진 번길 은 앞 도로명에 붙여 한 토큰으로 (addrNormInfo 와 같은 규칙) */
+    if (toks.length && /[로길]$/.test(toks[toks.length - 1]) && /^\d+번[가-힣]?길$/.test(tk) && !/\d+번[가-힣]?길$/.test(toks[toks.length - 1])) toks[toks.length - 1] += tk;
+    else toks.push(tk);
+  }
+  /* 1) 도로명 + 건물번호 뒤의 덧붙인 내용 */
+  for (i = 0; i < toks.length; i++) {
+    var rp = acRoadTokenParse(toks[i]);
+    if (!rp) continue;
+    if (rp.roadOnly) {
+      if (i + 1 >= toks.length) continue;
+      var m2 = /^산?(\d+(?:-\d+)?)(?:번지)?(.*)$/.exec(toks[i + 1]);
+      if (!m2) continue;
+      var rest2 = m2[2] || '';
+      if (rest2 && /^(?:동|호|층|번|가길?)/.test(rest2)) continue; /* '101동'·'502호'·'1층'·'37번길' 등은 건물번호가 아님 */
+      var more = [rest2].concat(toks.slice(i + 2)).join(' ').trim();
+      if (!more) continue; /* 덧붙인 말 없음 → 자르지 않음 */
+      var numText = toks[i + 1].slice(0, toks[i + 1].length - rest2.length);
+      return { base: toks.slice(0, i + 1).concat([numText]).join(' '), suffix: more };
+    }
+    /* 한 토큰에 붙여쓴 도로명+번호(+접미어): 망양로864앞 · 수정남로25-6(문앞) */
+    var more1 = [rp.rest].concat(toks.slice(i + 1)).join(' ').trim();
+    if (!more1) continue;
+    return { base: toks.slice(0, i).concat([rp.road + rp.num]).join(' '), suffix: more1 };
+  }
+  /* 2) 동 + 번지 뒤의 덧붙인 내용: 범일동 12-3 2층 */
+  for (i = 0; i + 1 < toks.length; i++) {
+    if (!/^[가-힣a-z]+동$/.test(toks[i])) continue;
+    var m3 = /^산?(\d+(?:-\d+)?)(?:번지)?(.*)$/.exec(toks[i + 1]);
+    if (!m3) continue;
+    var rest3 = m3[2] || '';
+    if (rest3 && /^(?:동|호|층|번|가길?)/.test(rest3)) continue;
+    var more3 = [rest3].concat(toks.slice(i + 2)).join(' ').trim();
+    if (!more3) continue;
+    var numText3 = toks[i + 1].slice(0, toks[i + 1].length - rest3.length);
+    return { base: toks.slice(0, i + 1).concat([numText3]).join(' '), suffix: more3 };
+  }
+  /* 3) 오프라인 사전 약어·이름·건물명 뒤: 전체 q 검색이 0건일 때 가장 긴 접두어를 찾는다 */
+  if (toks.length >= 2) {
+    for (k = toks.length - 1; k >= 1; k--) {
+      var pre = toks.slice(0, k).join(' ');
+      var pn = normAcText(pre);
+      if (pn.length < 2) continue;
+      var sfx = toks.slice(k).join(' ').trim();
+      if (!sfx) continue;
+      if (/^산?\d/.test(sfx) && /[로길]$/.test(pre)) continue; /* 도로명 + 건물번호는 접미어가 아니라 주소의 번호 */
+      if (acOfflineExactHit(pn)) return { base: pre, suffix: sfx };
+    }
+  }
+  /* 띄어쓰기 없이 붙여쓴 이름·약어 + 상세: 그라시아302호 · 변기집2층 */
+  for (k = nq.length - 1; k >= 2; k--) {
+    var p2 = nq.slice(0, k), s2 = nq.slice(k);
+    if (!/^(?:\(|앞|옆|뒤|\d)/.test(s2)) continue;
+    var baseOrig = acOrigPrefixOf(rawQ, k);
+    if (/^산?\d/.test(s2) && /[로길]$/.test(baseOrig)) continue; /* 도로명 + 건물번호 */
+    if (acOfflineExactHit(p2)) {
+      var sfxOrig = rawQ.slice(baseOrig.length).trim();
+      if (sfxOrig) return { base: baseOrig, suffix: sfxOrig };
+    }
+  }
+  return same;
+}
+function acKakaoQueryOf(q) {
+  /* v83: 카카오 검색은 덧붙인 상세를 뗀 기본 주소(base)로 — 자를 수 없으면 입력 그대로 */
+  var sp = acSplitBaseSuffix(q);
+  return (sp && sp.suffix && sp.base && normAcText(sp.base) !== normAcText(q)) ? sp.base : String(q == null ? '' : q).trim();
+}
 function acOfflineSearch(q) {
+  /* v83: 입력 전체(q)로 먼저 찾고, 0건이면 뒤에 덧붙인 상세를 뗀 기본 주소(base)로 다시 찾는다.
+     결과 항목에는 suffix 를 붙여 두어 후보를 탭할 때 덧붙인 상세를 입력값에 그대로 살린다(acPickIndex). */
+  var raw = acOfflineSearchRaw(q);
+  if (raw.length) return raw;
+  var sp = acSplitBaseSuffix(q);
+  if (!sp || !sp.suffix || !sp.base || normAcText(sp.base) === normAcText(q)) return raw;
+  var r2 = acOfflineSearchRaw(sp.base);
+  if (!r2.length) return raw;
+  for (var i = 0; i < r2.length; i++) { if (!r2[i].suffix) r2[i].suffix = sp.suffix; }
+  return r2;
+}
+function acOfflineSearchRaw(q) {
   var nq = normAcText(q);
   if (!nq) return [];
   var idx = acBuildIndex(), out = [];
@@ -17778,11 +17923,18 @@ function acPickOf(inputId, address) {
   if (typeof p.lat !== 'number' || typeof p.lng !== 'number' || !isFinite(p.lat) || !isFinite(p.lng)) return null;
   return p;
 }
+function acPickValueOf(it) {
+  /* v83: 후보 값 + 뒤에 덧붙인 상세(suffix)를 보존한 최종 입력값 — 이미 후보 값에 같은 문자열이 들어 있으면 중복으로 붙이지 않는다 */
+  var baseVal = String((it && (it.value || acValueOf(it.name, it.address))) || '');
+  var sfx = String((it && it.suffix) || '').trim();
+  if (sfx && normAcText(baseVal).indexOf(normAcText(sfx)) < 0) return baseVal + ' ' + sfx;
+  return baseVal;
+}
 function acPickIndex(inputId, idx) {
   var it = ui.acItems && ui.acItems[idx];
   var el = $(inputId);
   if (!it || !el) return;
-  el.value = it.value || acValueOf(it.name, it.address);
+  el.value = acPickValueOf(it); /* v83: 선택해도 뒤에 적은 상세(302호 등) 유지 */
   el.__acPick = { value: el.value, lat: it.lat, lng: it.lng, name: it.name, src: it.src };
   acHide(inputId);
   if (inputId === 'iaAddress' || inputId === 'ieAddress') renderIntakeAddrHist(inputId === 'ieAddress' ? 'edit' : 'new'); /* v73: 주소 검색 결과 선택 시 같은 주소 안내 갱신 */
@@ -17835,13 +17987,19 @@ function acFetchKakaoLive(inputId, q) {
   });
 }
 function acMergeKakaoResults(q, addrDocs, kwDocs) {
+  var sp = acSplitBaseSuffix(q); /* v83: 뒤에 덧붙인 상세(suffix) — 결과 항목에 실어 두어 선택 시 보존 */
+  var sfx = (sp && sp.suffix) ? String(sp.suffix).trim() : '';
   var merged = acOfflineSearch(q).slice();
   var seen = {};
-  merged.forEach(function (it) { seen[normAcText(it.value)] = 1; });
+  function withSuffix(it) {
+    if (sfx && it && !it.suffix && it.value && normAcText(it.value).indexOf(normAcText(sfx)) < 0) it.suffix = sfx;
+    return it;
+  }
+  merged.forEach(function (it) { withSuffix(it); seen[normAcText(it.value)] = 1; });
   function pushItem(it) {
     var k = normAcText(it.value);
     if (!k || seen[k] || merged.length >= 12) return;
-    seen[k] = 1; merged.push(it);
+    seen[k] = 1; merged.push(withSuffix(it));
   }
   addrDocs = addrDocs || [];
   for (var i = 0; i < addrDocs.length; i++) {
@@ -17884,6 +18042,7 @@ function acFetchKakaoServices(inputId, q) {
   var K = kakaoApi();
   if (!K || !K.maps || !K.maps.services) return false;
   var S = K.maps.services;
+  var qk = acKakaoQueryOf(q); /* v83: 뒤에 덧붙인 상세를 뗀 기본 주소로 검색(전체 q 검색이 되는 경우는 q 그대로) */
   var addrDocs = [], kwDocs = [], addrDone = false, kwDone = false, finished = false;
   function finish() {
     if (finished) return;
@@ -17894,7 +18053,7 @@ function acFetchKakaoServices(inputId, q) {
   function okStatus(status) { return status === undefined || !S.Status || status === S.Status.OK; }
   try {
     var geo = new S.Geocoder();
-    geo.addressSearch(q, function (res, status) {
+    geo.addressSearch(qk, function (res, status) {
       if (addrDone) return; addrDone = true;
       if (res && res.length && okStatus(status)) addrDocs = res;
       check();
@@ -17910,7 +18069,7 @@ function acFetchKakaoServices(inputId, q) {
         if (S.SortBy && S.SortBy.DISTANCE !== undefined) opts.sort = S.SortBy.DISTANCE;
       }
     } catch (e2) {}
-    places.keywordSearch(q, function (data, status) {
+    places.keywordSearch(qk, function (data, status) {
       if (kwDone) return; kwDone = true;
       if (data && data.length && okStatus(status)) kwDocs = data;
       check();
@@ -17922,9 +18081,10 @@ function acFetchKakaoServices(inputId, q) {
 function acFetchKakao(inputId, q) {
   var key = kakaoRestKey();
   if (!key || typeof fetch !== 'function') return;
+  var qk = acKakaoQueryOf(q); /* v83: 뒤에 덧붙인 상세를 뗀 기본 주소로 검색 */
   var headers = { Authorization: 'KakaoAK ' + key };
-  var addrUrl = 'https://dapi.kakao.com/v2/local/search/address.json?size=8&query=' + encodeURIComponent(q);
-  var kwUrl = 'https://dapi.kakao.com/v2/local/search/keyword.json?size=8&sort=distance&x=129.0506&y=35.135&radius=20000&query=' + encodeURIComponent(q);
+  var addrUrl = 'https://dapi.kakao.com/v2/local/search/address.json?size=8&query=' + encodeURIComponent(qk);
+  var kwUrl = 'https://dapi.kakao.com/v2/local/search/keyword.json?size=8&sort=distance&x=129.0506&y=35.135&radius=20000&query=' + encodeURIComponent(qk);
   function getJson(u) {
     return fetch(u, { headers: headers }).then(function (r) {
       if (!r || !r.ok) throw new Error('http');
