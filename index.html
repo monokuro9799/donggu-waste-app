@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v83">
+<meta name="app-version" content="v84">
+<!-- v84: 메모·이름 입금자명 fallback + 금액 버튼 가독성 + 전체화면 아파트 동별 구분 · 물건없음 · 삭제 — ① 메모·이름 속 이름 자동 인식(memoFallbackNameOf · payerFallbackNameOf): · / , / / / 줄바꿈으로 나눈 조각 중 전화번호·숫자·주소·동/호·장소·결제 키워드를 뺀 순수 한글 2~4자만 보수적으로 이름 인식(010-****-**** · 홍길동 → 홍길동 · 문 앞에 둠, 2층 → 없음 · 빌라 입구 → 없음 · 김철수 → 김철수) · payBadgeText · transferPayerOf(settleTransferItemsForDays 에 memo 포함) · payerPopEditName 이 payer 빈칸이면 메모·노트 이름(note)을 표시용 fallback 으로 사용(원본 memo·note 불변 · 저장 안 함) · 송금 탭 제목(#settleTransferTitle) 아래 payer 공백이면서 이름을 뽑을 수 있는 송금 건이 1건 이상일 때만 `[메모 이름 N건 입금자명으로 옮기기]`(#memoPayerFixBtn · 0건이면 공간 0) → 확인창(askConfirm) 후 setPayerForKind 로 payer 저장 · 원본 memo·note 그대로 · ② 현금/카드·미정 이름(payer) 보존 옛 조건 보완 5곳 — applyPriceCommand(제니스·아파트) · toggleZenithDone · saveUnitPhoneFromSheet(아파트·제니스) 에 `else if (payer && tag !== pp)` 추가(v77 toggleAptUnitDone 과 동일 패턴) · ③ 수거 완료 카드 금액 버튼(송금 35,000원 · 카드 29,000원) 글자-테두리 겹침/잘림 수정 — 원인은 `.acts.acts-main .pill{flex:1 1 0;min-width:0}` 로 금액 버튼이 글자 폭보다 좁게 줄어들며 2px inset 테두리와 글자가 겹치던 것 · `.acts.acts-main .pricepill{flex:0 0 auto;min-width:78px;padding:0 10px;letter-spacing:-0.01em}` + 나머지 버튼 `flex:1 1 auto;min-width:max-content`(360~410px 패딩 9px · 큰 글씨 10px · 좁으면 자연스럽게 줄바꿈) → 흰 글씨/검정 배경 대비 유지하며 390·360px 일반·큰 글씨 모두 글자 잘림 0 · ④ 전체화면 지도 시트(#fsInfo #fsActions) 아파트 세대 목록 동별 구분 — fsAptUnitGroups 로 aptDongCompare 순서(경비실 → 관리실 → 숫자 동 → 문자 동) 묶음 + 각 동 머리 `.fsdonghead` `101동 · 4세대 (수거 2/4)` / `경비실 · 1건 (수거 0/1)` · 물건없음 있으면 `· 물건없음 N` · 단일동(singleDong)은 동 헤더 없이 기존 호수 목록(경비실/관리실이 섞이면 그 부분만 헤더) · 행 라벨·이름·완료 버튼·선택 강조·가격/완료 연동 유지 · ⑤ 전체화면 아파트 세대 [물건없음] 토글(fsToggleMissing · toggleZenithMissing · toggleAptUnitMissing) — 기존 세대 객체에 status/missing/statusAt 저장(추가 SQL 0건) · done 해제 · 물건없음 세대는 행 메타 `물건없음 · 금액` · 행 오른쪽 버튼 `물건없음`(주황 강조 · 누르면 해제) · 선택 세대 [물건없음 ✓ · 해제] · 동 헤더 `(수거 x/y · 물건없음 N)` · 아파트 묶음 요약 `· 물건없음 N` · 금액 저장 자동 완료·수거 완료 체크 시 물건없음 해제 · 일반 건 전체화면에도 [물건없음] 버튼 · ⑥ 전체화면 아파트 세대 [삭제](data-fs-del-id → fsAskDeleteUnit) — 빨간 확인창(askConfirm · 취소하면 삭제 안 함) 후 기존 deleteZenithItemById/deleteAptUnitById 실행 · 선택 세대였으면 다음 세대로 이동 · 마지막 세대까지 지우면 아파트 핀 사라지고 빈 상태 안내(오류 0) · ⑦ 지번주소는 입력 그대로 보존(acIsJibeonQuery · acPickIndex) — 범일동 123-4 · 범일1동 22-3 · 좌천동 68-1 2층 · 부산 동구 수정동 55-2앞 · 초량동 산12-3 같은 지번을 검색해 자동완성 후보를 골라도 입력칸(el.value)과 el.__acPick.value 에는 사용자가 친 지번 원문(앞뒤 공백만 정리)을 그대로 넣고 후보의 lat/lng 좌표만 저장(지도 핀·동선·거리·acPickOf 그대로) · 도로명(~로·~길·~번길)과 약어·건물명(변기집 · 액자공장 · 그라시아 · 한성기린)은 v83 동작 그대로 도로명 변환+상세(suffix) 보존 · 배출신고서 reportGeneralAddress 는 지번주소 그대로 유지(부산시 동구 접두만 제거) · ⑧ 정산 서브 탭 새로고침 유지(w.settleSubTab · sessionStorage 전용) — setSettleSubTab 전환 시 ssSet 저장 · initIntake 에서 settleSubTabNorm(ssGet) 복원(summary·transfer·combined·report 외에는 summary) · 정산 → 송금 탭에서 새로고침해도 송금 그대로 · localStorage/Supabase 동기화·추가 SQL 0건 · ⑨ 송금 탭 금액 검색(#transferAmtSearch · #transferAmtClear × · #transferAmtNote · #transferAmtEmpty · 메모리 상태 ui.transferAmtQuery · initIntake 초기화) — 정렬 칩 바로 아래 1줄 검색바 · 숫자만 남긴 쿼리(transferAmtDigits)로 35000/35,000/35000원 동일 · 숫자 포함 매칭(transferAmtMatchNum)으로 이번 주 #transferList 와 이전 주 미입금 카드(#prevUnpaidCard) 행(data-amt)을 함께 필터 · input 중에는 renderSettle() 없이 행 hidden 만 토글(입력칸·포커스·모바일 키보드 유지) · 일치 건수 안내 "금액 35,000원 검색: N건" · 0건이면 금액 "q"에 맞는 송금 건이 없어요 · 빈 검색어면 전체 복귀 · 요약 합계·요일 칩·정렬·상태 필터 숫자는 그대로(AND 동작) · renderSettle 재렌더에도 검색어·필터 유지 · ⑩ (긴급 수정) 송금 정렬 클릭 위임 — t.closest('[data-transfer-sort]') 가 #transferList 컨테이너(data-transfer-sort=현재 정렬)에도 걸려 목록 클릭을 가로채던 것을 t.closest('button[data-transfer-sort]') 로 좁혀 정렬 버튼만 처리 · ⑪ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v84 -->
 <!-- v83: 주소 검색 뒤 상세내용 유지·보완 — ① 주소 자동완성 검색어 분리(acSplitBaseSuffix · acKakaoQueryOf): 입력 전체(q)로 먼저 찾고 0건이면 뒤에 덧붙인 상세를 뗀 기본 주소(base)로 다시 찾는다 — 도로명+건물번호 뒤(수정남로 25-6 302호 · 좌천남로 18앞 · 수정남로 25-6(문앞) · 망양로864앞) · 동+번지 뒤(범일동 12-3 2층) · 오프라인 사전 약어·이름·건물명 뒤(변기집 2층 · 한성기린 502호 · 그라시아302호) · 수정공원로12번길 6 같은 번길 주소는 건물번호로 자르지 않음 · ② 카카오 실시간 검색(acFetchKakaoServices · acFetchKakao)도 base 로 검색(입력값 가드 acApplyKakaoResults 유지 · acMergeKakaoResults suffix 유지·중복 제거 · acFetchKakaoLive 경유 그대로) · ③ 후보 선택(acPickIndex · acPickValueOf) 시 뒤에 적은 상세(suffix) 보존 — 예: 수정남로 25-6 302호 → 부산 동구 수정남로 25-6 302호 · 괄호 메모는 공백+괄호((문앞)) · 후보 값에 이미 같은 문자열이 들어 있으면 중복 미부착 · el.__acPick.value 최종 입력값 → acPickOf 좌표 그대로 · 상세가 없으면 기존과 100% 동일 · 초량팀 전용 약어(변기집 · 액자공장) 범일팀 미혼입 유지 · ④ addrNormInfo 붙여쓴 접미어 보완(acRoadTokenParse · numSplit) — 좌천남로 18앞 · 수정남로 25-6옆 · 망양로864앞 → key 좌천남로 18 · 수정남로 25-6 · 망양로 864 (101동 · 502호 · 1층 · 37번길 등과 충돌 없음 · detail 에 접미어 보존) → renderAddrHist · addrGroupKeyOf/groupSameAddrOrder 반영 · ⑤ (추가 스티어링) 배출신고서 아파트 주소 형식 — 신고서 전용으로 다중동 아파트를 `101-1234` 형식으로(reportAptAddress·reportNormComplex: 서린 101-1234 · 제니스 102-501 · 동원드림 103-802 · 마리나G7 A-1204 · 제니스 보고서 행도 reportAptAddress · 단일동 101 은 기존 `한성기린 502호`·`삼정 301호` 유지 · 경비실/관리실 `범양레우스 · 경비실` 유지 · reportGeneralAddress 부산시 동구 접두도 제거 · 앱 화면·목록·지도·안내문자는 기존 `101동 1234호` 그대로) · ⑥ 추가 SQL 0건 · CACHE v83 -->
 <!-- v82: 같은 건물 주소 «한 박스» 묶음 — ① 접수 탭(일반 접수 목록 · renderIntakeList)과 수거 탭(노트순·동선순 · renderList) 모두 v73 addrGroupKeyOf 기준 같은 건물 주소 2건 이상을 첫 등장 위치에 나란히 나열하는 데 그치지 않고 하나의 묶음 박스(.sameaddr-group)로 감쌈 — 상단 헤더 1줄 `📍 {대표 짧은 주소} · {N}건` + `수거 x/N`(완료 건수) · 박스 안 각 세대 카드는 개별 행/카드 그대로(완료 체크·결제·수정·삭제·사진·메모·전화·순서 번호 seqNo 전부 기존대로 · 얇은 구분선) · 1건짜리 일반 주소·아파트 묶음 카드(isAptStop)는 기존 카드 모양 그대로(묶음 박스 없음) · 수거 탭 내 순서(수동 정렬 · ui.sort === 'mine')는 묶음 박스 없음 · 기본 펼침(접힘 없음) · 합계·건수·필터(전체/현금/카드/송금/미정/무상/미수거)·지도 핀 번호·seqNo 100% 기존과 동일 · 원본 저장 데이터(w.intake · w.addedItem · w.addedIds · w.order) 순서/값 변경 0 · 표시 전용 sameAddrGroupedHtml / sameAddrGroupLabel · 제니스/고정/추가 아파트 탭은 기존 동·호수 정렬 그대로 · 추가 SQL 0건 · CACHE v82 -->
 <!-- v81: 짧은 아파트명 통일(한성기린·서린·동원드림·삼정) + 단일동 101동 숨김 + 추가 아파트 단일동 옵션: ① APT_SHORT_NAMES — 한성기린프라자(아파트)→한성기린 · 좌천서린엘마르더뷰(좌천서린·좌천서린엘마르·서린엘마르)→서린 · 좌천동원드림타운(아파트·동원드림타운·동원A)→동원드림 · 삼정그린코아더시티→삼정 · 고정 아파트는 shortName(미라주·협성휴포레 포함) · aptDisplayShortName(name) / aptShortAddress(addr) 로 접수·아파트 탭·수거·지도·검색·정산·안내문자·입금자명 팝업·배출신고서(.hwp/.hwpx) 전수 통일 · 주소 자동완성 선택값(acValueOf)·목록 표시도 짧은 이름 · 검색(ADDR_DICT 별칭·APT_COORDS keys)은 정식명·약칭 그대로 · 저장 데이터(name·address)는 안 바꿈 · 배출신고서 reportAptAddress·reportGeneralAddress·reportNormComplex 도 짧은 이름 + 단일동 101동 생략 · ② 단일동 — BEOMIL_FIXED_APTS 한성기린(hanseong_girin)·삼정(samjeong_greencore) singleDong:true (초량 고정은 단일동 0) · 기존 추가 아파트도 이름이 한성기린·삼정이고 101동 하나뿐이면 aptMeta 가 singleDong:true 로 읽음(저장 데이터 변경 0) · 동 선택 칩: 경비실 · 관리실 · [일반 세대](호수만) — 101동 칩 없음 · 목록 그룹 「세대 (N건)」 · 「+ 호수 추가」 · 표시 헬퍼(aptPlaceLabel·aptFullPlace·aptDupMsg·aptDongTitle)에 singleDong 인자 — 101동 생략: 한성기린 502호 · 삼정 301호 · 경비실/관리실은 한성기린 · 경비실 유지 · 기존 dong:101 데이터 그대로 호환(읽기/표시/신고서만 생략 · 원본 dong 파괴 0) · ③ 추가 아파트(openAptAdd/openAptEdit) [단일동 (동 번호 없음 · 호수만 입력)] 토글 → singleDong:true 저장 · startDong/endDong 101 · ④ 다중동 아파트(서린 101~104동 · 제니스 · 초량 고정 · 기존 추가 아파트)는 100% 그대로 · 추가 SQL 0건 · CACHE v81 -->
@@ -2325,6 +2326,49 @@
     .seg button:active:not(:disabled),.tagchip:active:not(:disabled),.feechip:active:not(:disabled),.teamopt:active:not(:disabled),
     .teamchip:active:not(:disabled),.tcheck:active:not(:disabled),button:active:not(:disabled){transform:none !important;opacity:1 !important;}
   }
+
+  /* v84: 완료 카드 금액 버튼(송금 35,000원 · 카드 29,000원) — 내용 폭만큼 버튼을 넓혀 글자가 2px 테두리와 겹치거나 잘리지 않게 */
+  .acts.acts-main .pricepill{flex:0 0 auto;min-width:78px;padding:0 10px;letter-spacing:-0.01em;}
+  .acts.acts-main .pill:not(.pricepill):not([href^="tel:"]):not(.smsbtn){flex:1 1 auto;min-width:max-content;}
+  @media (max-width:410px){
+    .acts.acts-main .pricepill{min-width:0;padding:0 9px;letter-spacing:0;}
+  }
+  html.large-text .acts.acts-main .pricepill{padding:0 10px;}
+  /* v84: 전체화면 지도 시트 아파트 세대 — 동별 구분 헤더 · 물건없음(미수거 강조) · 삭제(빨강) */
+  .fsdonghead{margin:2px 0 -1px;padding:4px 2px 0;font-size:12px;font-weight:800;line-height:1.35;color:var(--quiet);letter-spacing:-0.01em;}
+  .fsdonghead:first-child{margin-top:0;padding-top:0;}
+  .fsu.missrow .fsupick{border-color:#F59E0B;background:#FFF9F0;}
+  .fsrunitdone.miss{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 1.5px #F59E0B;}
+  .fsauxrow{display:flex;gap:8px;align-items:stretch;}
+  .fspartbtn{flex:1;min-width:0;min-height:46px;justify-content:center;padding:0 10px;font-size:13.5px;font-weight:800;background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--faint);white-space:nowrap;}
+  .fmissingbtn.on{background:#FFF4E5;color:#B45309;box-shadow:inset 0 0 0 2px #F59E0B;}
+  .fsdelbtn{flex:0 0 76px;background:#FEF2F2;color:#DC2626;box-shadow:inset 0 0 0 1.5px #FCA5A5;}
+  @media (max-width:360px){ .fsdelbtn{flex:0 0 68px;} .fspartbtn{font-size:13px;padding:0 8px;} }
+  html.large-text .fsdonghead{font-size:14px;}
+  html.large-text .fspartbtn{font-size:15.5px;min-height:52px;}
+  html.large-text .fsdelbtn{flex:0 0 82px;}
+  @media (prefers-color-scheme: dark){
+    .fsu.missrow .fsupick{border-color:#F59E0B;background:rgb(245 158 11 / .14);}
+    .fsrunitdone.miss{background:rgb(245 158 11 / .2);color:#FCD34D;box-shadow:inset 0 0 0 1.5px #F59E0B;}
+    .fmissingbtn.on{background:rgb(245 158 11 / .2);color:#FCD34D;box-shadow:inset 0 0 0 2px #F59E0B;}
+    .fsdelbtn{background:rgb(220 38 38 / .2);color:#FCA5A5;box-shadow:inset 0 0 0 1.5px rgb(252 165 165 / .5);}
+  }
+  /* v84: 정산 → 송금 금액 검색 바 (정렬 칩 바로 아래 · 목록 위 · 입력 중 포커스/키보드 유지) */
+  .transferamtbar{display:flex;align-items:center;gap:6px;margin:8px 0 0;min-width:0;max-width:100%;}
+  .tamtin{flex:1 1 auto;min-width:0;min-height:38px;padding:0 12px;border:1.5px solid var(--fill);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:700;line-height:1.2;}
+  .tamtin::placeholder{color:var(--faint);font-weight:600;}
+  .tamtin:focus{outline:none;border-color:#2563EB;}
+  .tamtclear{flex:0 0 38px;min-width:38px;min-height:38px;padding:0;border:0;border-radius:999px;background:var(--fill);color:var(--quiet);font:inherit;font-size:18px;font-weight:800;line-height:1;cursor:pointer;}
+  .tamtnote{flex:1 1 100%;order:3;font-size:12px;font-weight:800;line-height:1.3;color:var(--quiet);}
+  .tamtnote:empty{display:none;}
+  @media (max-width:360px){ .tamtin{font-size:13.5px;} .tamtclear{flex-basis:36px;min-width:36px;} }
+  html.large-text .tamtin{font-size:16.5px;min-height:46px;}
+  html.large-text .tamtclear{flex-basis:46px;min-width:46px;min-height:46px;font-size:22px;}
+  html.large-text .tamtnote{font-size:15px;}
+  @media (prefers-color-scheme: dark){
+    .tamtin{background:var(--fill);border-color:rgb(255 255 255 / .16);}
+    .tamtin:focus{border-color:#60A5FA;}
+  }
 </style>
 </head>
 <body>
@@ -2655,7 +2699,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v83 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v84 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4627,7 +4671,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v83'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v84'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -5190,7 +5234,7 @@ function aptStopsForDay(day) {
       lng: (a.coord && typeof a.coord.lng === 'number') ? a.coord.lng : null,
       units: a.total, total: a.total,
       doneUnits: a.doneCount, doneCount: a.doneCount,
-      remainingUnits: a.leftCount, leftCount: a.leftCount,
+      remainingUnits: a.leftCount, leftCount: a.leftCount, missingUnits: a.missingCount || 0, /* v84 */
       dongBreakdown: a.dongBreakdown || {}, dongText: a.dongsText || '', dongBreakAfter: a.dongBreakAfter || '', dongHtml: a.dongsHtml || '',
       done: allDone, status: allDone ? 'done' : 'none', missing: false, hidden: false,
       tag: '일반', memo: '', phone: '', goods: '', added: false, edited: false, override: false,
@@ -5241,10 +5285,51 @@ function payBadgeKind(v) {
   if (v.payType === 'cash_card') return 'cash_card';
   return '';
 }
+/* v84: 메모·이름 글에서 입금자명으로 쓸 이름만 보수적으로 뽑는다 — · / , / / / 줄바꿈으로 나눈 조각 중
+   전화번호·숫자·주소·동/호·장소·결제 키워드를 뺀 순수 한글 2~4자 조각만 이름으로 인식한다.
+   원본 메모·이름 값은 바꾸지 않고 표시·제안용으로만 쓴다. */
+var MEMO_NAME_STOPWORDS = {
+  '앞': 1, '옆': 1, '입구': 1, '문앞': 1, '경비실': 1, '관리실': 1, '현관': 1, '계단': 1, '빌라': 1, '아파트': 1,
+  '주차장': 1, '엘베': 1, '택배': 1, '당일': 1, '오전': 1, '오후': 1, '송금': 1, '현금': 1, '카드': 1, '외상': 1,
+  '입금': 1, '확인': 1, '완료': 1, '취소': 1, '보류': 1, '연락': 1, '전화': 1, '문자': 1, '없음': 1, '미정': 1,
+  '무상': 1, '일반': 1, '기타': 1, '메모': 1, '이름': 1, '층수': 1, '옆집': 1, '앞집': 1, '뒷집': 1, '아래': 1, '위층': 1
+};
+function memoFallbackNameOf(text) {
+  var s = String(text == null ? '' : text);
+  if (!s.trim()) return '';
+  var parts = s.split(/[·,\/\n\r]+/);
+  for (var i = 0; i < parts.length; i++) {
+    var t = String(parts[i] == null ? '' : parts[i]).replace(/^\s+|\s+$/g, '');
+    if (!/^[가-힣]{2,4}$/.test(t)) continue;
+    if (MEMO_NAME_STOPWORDS[t]) continue;
+    return t;
+  }
+  return '';
+}
+/* v84: 송금 배지·송금 탭 표시용 이름 — payer → 메모에서 뽑은 이름 → 노트 이름(note, 이름 모양일 때만) */
+function payerFallbackNameOf(v) {
+  if (!v) return '';
+  var mn = memoFallbackNameOf(v.memo);
+  if (mn) return mn;
+  var nn = String(v.note == null ? '' : v.note).replace(/^\s+|\s+$/g, '');
+  if (!nn) return '';
+  if (/^[가-힣]{2,4}$/.test(nn) && !MEMO_NAME_STOPWORDS[nn]) return nn;
+  var ps = nn.split(/[·,\/\n\r]+/), cnt = 0;
+  for (var i = 0; i < ps.length; i++) {
+    var p = String(ps[i] == null ? '' : ps[i]).replace(/^\s+|\s+$/g, '');
+    if (!p) continue;
+    if (!/^[가-힣]{2,4}$/.test(p) || MEMO_NAME_STOPWORDS[p]) return '';
+    cnt++;
+  }
+  return cnt ? nn : '';
+}
 function payBadgeText(v) {
   var k = payBadgeKind(v);
   if (k === 'cash_card') return '당일 전화 · 현금/카드';
-  if (k === 'transfer') return '송금' + (v.payer ? ' · ' + v.payer : ' · 입금자 미입력');
+  if (k === 'transfer') {
+    var nm = v.payer || payerFallbackNameOf(v); /* v84: 메모·노트 이름 fallback (원본 메모는 그대로) */
+    return '송금' + (nm ? ' · ' + nm : ' · 입금자 미입력');
+  }
   return '';
 }
 function payBadgeHtml(v) {
@@ -8431,7 +8516,50 @@ function fsAptUnitKind(v) { return (v && v.aptKind === 'zenith') ? 'zenith' : 'a
 function fsUnitMetaLabel(u) {
   var pm = unitPayMethod(u.payMethod) || (u.payType === 'transfer' ? 'transfer' : '');
   var pl = fmtPriceLabel(u.price, pm);
-  return (u.done ? '완료' : '미수거') + ' · ' + (pl || '금액 미입력');
+  var stTxt = fsIsMissing(u) ? '물건없음' : (u.done ? '완료' : '미수거'); /* v84 */
+  return stTxt + ' · ' + (pl || '금액 미입력');
+}
+/* v84: 전체화면 지도 시트 — 아파트 세대 동별 구분 · 물건없음 · 삭제 헬퍼 */
+function fsIsMissing(v) { return !!(v && (v.status === 'missing' || v.missing === true)); }
+function fsAptUnitGroups(units, single) {
+  /* aptDongCompare 순서(경비실 → 관리실 → 숫자 동 → 문자 동)로 묶고 각 동 머리에 구분 헤더를 만든다.
+     다중동: 모든 동 헤더 · 단일동: 경비실/관리실 부분만 헤더(일반 세대는 기존처럼 호수만). */
+  var order = [], map = {};
+  (units || []).forEach(function (u) {
+    var k = String(u.dong);
+    if (!map[k]) { map[k] = { dong: u.dong, units: [] }; order.push(k); }
+    map[k].units.push(u);
+  });
+  order.sort(function (a, b) { return aptDongCompare(map[a].dong, map[b].dong); });
+  return order.map(function (k) {
+    var g = map[k], svc = aptIsServiceDong(g.dong);
+    var doneN = 0, missN = 0;
+    g.units.forEach(function (u) { if (u.done) doneN++; else if (fsIsMissing(u)) missN++; });
+    var showHead = !single || svc;
+    var title = svc ? aptServiceDong(g.dong) : (single ? '세대' : (String(g.dong) + '동'));
+    var cnt = svc ? (g.units.length + '건') : (g.units.length + '세대');
+    var head = showHead ? (title + ' · ' + cnt + ' (수거 ' + doneN + '/' + g.units.length + (missN ? ' · 물건없음 ' + missN : '') + ')') : '';
+    return { dong: g.dong, units: g.units, showHead: showHead, head: head };
+  });
+}
+function fsAptUnitRowHtml(u, kind, selId, fsSingle, dis) {
+  var miss = fsIsMissing(u);
+  var lbl = aptPlaceLabel(u.dong, u.ho, fsSingle); /* v81: 단일동은 101동 없이 502호 */
+  var st = miss ? 'miss' : (u.done ? 'done' : 'todo');
+  return '<div class="fsu' + (miss ? ' missrow' : '') + '">'
+    + '<button type="button" class="fsupick" data-fs-unit-pick="' + esc(u.id) + '" aria-pressed="' + (u.id === selId) + '">'
+    + '<span class="fsuh">' + esc(lbl) + (u.payer ? '<span class="fsname">' + esc(u.payer) + '</span>' : '') + '</span>' /* v78 · v81 */
+    + '<span class="fsumeta">' + esc(fsUnitMetaLabel(u)) + '</span></button>'
+    + '<button type="button" class="pill fsrunitdone' + (u.done ? ' on' : '') + (miss ? ' miss' : '') + '" data-fs-done-id="' + esc(u.id) + '" data-fs-done-kind="' + esc(kind) + '" data-fs-unit-state="' + st + '" aria-pressed="' + (!!u.done) + '" aria-label="' + esc(lbl + ' ' + (miss ? '물건없음 해제' : (u.done ? '수거 완료 취소' : '수거 체크'))) + '"' + dis + '>' + (miss ? '물건없음' : (u.done ? '완료 ✓' : '수거')) + '</button>'
+    + '</div>';
+}
+function fsMissingBtnHtml(kind, id, missing, editable) {
+  var dis = editable ? '' : ' disabled';
+  return '<button type="button" class="pill fspartbtn fmissingbtn' + (missing ? ' on' : '') + '" data-fs-missing-id="' + esc(id) + '" data-fs-missing-kind="' + esc(kind) + '" aria-pressed="' + (!!missing) + '"' + dis + '>' + (missing ? '물건없음 ✓ · 해제' : '물건없음') + '</button>';
+}
+function fsDelBtnHtml(kind, id, label, editable) {
+  var dis = editable ? '' : ' disabled';
+  return '<button type="button" class="pill fspartbtn fsdelbtn" data-fs-del-id="' + esc(id) + '" data-fs-del-kind="' + esc(kind) + '" aria-label="' + esc(label + ' 세대 삭제') + '"' + dis + '>삭제</button>';
 }
 function renderFsActions(v) {
   var box = $('fsActions'); if (!box) return;
@@ -8453,16 +8581,16 @@ function renderFsActions(v) {
     }
     var selUnit = null, dis = editable ? '' : ' disabled';
     var fsSingle = fsAptSingleDong(v); /* v81: 단일동이면 101동 생략 */
-    var rows = units.map(function (u) {
-      if (u.id === selId) selUnit = u;
-      return '<div class="fsu">'
-        + '<button type="button" class="fsupick" data-fs-unit-pick="' + esc(u.id) + '" aria-pressed="' + (u.id === selId) + '">'
-        + '<span class="fsuh">' + esc(aptPlaceLabel(u.dong, u.ho, fsSingle)) + (u.payer ? '<span class="fsname">' + esc(u.payer) + '</span>' : '') + '</span>' /* v78 · v81 */
-        + '<span class="fsumeta">' + esc(fsUnitMetaLabel(u)) + '</span></button>'
-        + '<button type="button" class="pill fsrunitdone' + (u.done ? ' on' : '') + '" data-fs-done-id="' + esc(u.id) + '" data-fs-done-kind="' + kind + '" aria-pressed="' + (!!u.done) + '" aria-label="' + esc(aptPlaceLabel(u.dong, u.ho, fsSingle) + ' ' + (u.done ? '수거 완료 취소' : '수거 체크')) + '"' + dis + '>' + (u.done ? '완료 ✓' : '수거') + '</button>'
-        + '</div>';
+    var groups = fsAptUnitGroups(units, fsSingle); /* v84: 동별 구분 헤더(경비실 → 관리실 → 숫자 동 → 문자 동) */
+    var rows = groups.map(function (g) {
+      var h = g.showHead ? '<div class="fsdonghead" data-fs-dong="' + esc(g.dong) + '">' + esc(g.head) + '</div>' : '';
+      var rr = g.units.map(function (u) {
+        if (u.id === selId) selUnit = u;
+        return fsAptUnitRowHtml(u, kind, selId, fsSingle, dis);
+      }).join('');
+      return h + rr;
     }).join('');
-    if (!selUnit) selUnit = units[0];
+    if (!selUnit) { selUnit = units[0]; if (selUnit) ui.fsUnitSel = selUnit.id; }
     var pkey = kind + '|' + selUnit.id;
     var storedM = unitPayMethod(selUnit.payMethod) || (selUnit.payType === 'transfer' ? 'transfer' : '');
     if (FS_PRICE.key !== pkey) {
@@ -8472,9 +8600,14 @@ function renderFsActions(v) {
       /* 저장된 결제 방법이 바뀌면(가격 시트·동기화 반영) 선택 칩도 맞춘다 — 사용자가 아직 저장 전 바꾼 칩은 유지 */
       FS_PRICE.stored = storedM; FS_PRICE.method = storedM;
     }
+    var fsSelLbl = aptPlaceLabel(selUnit.dong, selUnit.ho, fsSingle);
     box.innerHTML = '<div class="fsunits" id="fsUnits">' + rows + '</div>'
-      + '<p class="fsselhead" id="fsSelHead">' + esc(aptPlaceLabel(selUnit.dong, selUnit.ho, fsSingle) + (selUnit.goods ? ' · ' + selUnit.goods : '')) + '</p>' /* v78 · v81 */
+      + '<p class="fsselhead" id="fsSelHead">' + esc(fsSelLbl + (selUnit.goods ? ' · ' + selUnit.goods : '')) + '</p>' /* v78 · v81 */
       + fsDoneBtnHtml(kind, selUnit.id, selUnit.done, editable)
+      + '<div class="fsauxrow" id="fsAuxRow">' /* v84: 물건없음 · 삭제(확인 후) */
+      + fsMissingBtnHtml(kind, selUnit.id, fsIsMissing(selUnit), editable)
+      + fsDelBtnHtml(kind, selUnit.id, fsSelLbl, editable)
+      + '</div>'
       + fsPriceControlsHtml(kind, selUnit.id, selUnit.price, FS_PRICE.method, selUnit.payType, editable)
       + hint;
     return;
@@ -8487,13 +8620,16 @@ function renderFsActions(v) {
   } else if (FS_PRICE.stored !== storedM2) {
     FS_PRICE.stored = storedM2; FS_PRICE.method = storedM2;
   }
+  var itemAux = '<div class="fsauxrow" id="fsAuxRow">' + fsMissingBtnHtml('item', v.id, fsIsMissing(v), editable) + '</div>'; /* v84: 일반 건도 물건없음 토글 */
   if (isPpView(v)) { /* v32: PP는 무상 — 수거 체크만, 가격·결제 칸 숨김 */
     box.innerHTML = fsDoneBtnHtml('item', v.id, !!v.done, editable)
+      + itemAux
       + '<p class="fscur fsfree" id="fsPriceFree">pp · 무상 수거예요 · 가격 입력이 없어요</p>'
       + hint;
     return;
   }
   box.innerHTML = fsDoneBtnHtml('item', v.id, !!v.done, editable)
+    + itemAux
     + fsPriceControlsHtml('item', v.id, v.price, FS_PRICE.method, v.payType, editable)
     + hint;
 }
@@ -8526,9 +8662,11 @@ function applyPriceCommand(kind, id, raw, method) {
     if (z.phone) oz.phone = z.phone;
     if (z.payType) oz.payType = z.payType;
     if (z.payType === 'transfer') oz.payer = z.payer || '';
+    else if (z.payer && z.tag !== 'pp') oz.payer = z.payer; /* v84: 현금/카드·미정도 보존한 이름 유지 (PP 무상 제외) */
     if (z.channel) oz.channel = z.channel;
     oz.done = !!z.done; oz.createdAt = oz.createdAt || z.createdAt || '';
     if (autoDone && !oz.done) { oz.done = true; oz.doneAt = nowStamp(); } /* v39: 금액 저장 시 자동 수거 완료(doneAt 기록) */
+    if (autoDone) { delete oz.status; delete oz.missing; delete oz.statusAt; } /* v84: 금액 저장 자동 완료 시 물건없음 해제 */
     if (price) { oz.price = price; if (method) oz.payMethod = method; else delete oz.payMethod; }
     else { delete oz.price; delete oz.payMethod; }
     creditAfterPriceChange(id, price, method); /* v62 */
@@ -8543,9 +8681,11 @@ function applyPriceCommand(kind, id, raw, method) {
   if (found.unit.phone) o.phone = found.unit.phone;
   if (found.unit.payType) o.payType = found.unit.payType;
   if (found.unit.payType === 'transfer') o.payer = found.unit.payer || '';
+  else if (found.unit.payer && found.unit.tag !== 'pp') o.payer = found.unit.payer; /* v84: 현금/카드·미정도 보존한 이름 유지 (PP 무상 제외) */
   if (found.unit.channel) o.channel = found.unit.channel;
   o.done = !!found.unit.done; o.createdAt = o.createdAt || found.unit.createdAt || '';
   if (autoDone && !o.done) { o.done = true; o.doneAt = nowStamp(); } /* v39: 금액 저장 시 자동 수거 완료(doneAt 기록) */
+  if (autoDone) { delete o.status; delete o.missing; delete o.statusAt; } /* v84: 금액 저장 자동 완료 시 물건없음 해제 */
   if (price) { o.price = price; if (method) o.payMethod = method; else delete o.payMethod; }
   else { delete o.price; delete o.payMethod; }
   creditAfterPriceChange(id, price, method); /* v62 */
@@ -8561,6 +8701,47 @@ function fsToggleDone(kind, id) {
   if (kind === 'apt') { toggleAptUnitDone(id); return; }
   var v = viewById(id); if (!v) return;
   onToggleDone(id, !v.done);
+}
+/* v84: 전체화면 지도 시트 — 물건없음 토글 · 세대 삭제(확인창) */
+function fsToggleMissing(kind, id) {
+  if (!id) return;
+  kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : 'item');
+  var logical = kind === 'zenith' ? K.zenithItem(id) : (kind === 'apt' ? K.aptUnit(id) : K.status(id));
+  if (!fsCheckWrite(physKey(logical))) return;
+  if (kind === 'zenith') { toggleZenithMissing(id); return; }
+  if (kind === 'apt') { toggleAptUnitMissing(id); return; }
+  var cur = currentStatus(id);
+  if (cur === 'missing') { setStatus(id, 'none'); toast('미수거로 되돌렸어요'); }
+  else { setStatus(id, 'missing'); toast('물건없음으로 표시했어요'); }
+  renderDay({ skipMap: true });
+  if (ui.mode === 'intake') renderIntake();
+}
+function fsAskDeleteUnit(kind, id) {
+  if (!id) return false;
+  kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : '');
+  if (!kind) return false;
+  if (!fsCanWrite()) { toast(fsLockedNow() ? (typeof LOCK_MSG === 'string' ? LOCK_MSG : '잠금 상태라 수정할 수 없어요') : '보기 전용 (다른 팀)이에요 · 삭제는 내 팀에서만 할 수 있어요'); return false; }
+  var label = '';
+  if (kind === 'zenith') { var z = zenithViewById(id); if (!z) { toast('항목을 찾지 못했어요'); return false; } label = zenithFullPlace(z); }
+  else { var f = aptViewById(id); if (!f) { toast('항목을 찾지 못했어요'); return false; } label = aptFullPlace(f.apt.name, f.unit.dong, f.unit.ho, f.apt.singleDong); }
+  askConfirm({
+    title: '세대를 삭제할까요?',
+    body: label + ' 세대를 삭제해요.\n삭제하면 이 기기와 팀 동기화에서 바로 빠지고, 금액·입금 확인 기록도 함께 지워져요.',
+    warn: '삭제한 세대는 되돌릴 수 없어요.',
+    okLabel: '삭제', cancelLabel: '취소', danger: true,
+    onOk: function () { fsDeleteUnit(kind, id); }
+  });
+  return true;
+}
+function fsDeleteUnit(kind, id) {
+  kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : '');
+  if (!kind || !id) return false;
+  if (ui.fsUnitSel === id) ui.fsUnitSel = null;
+  FS_PRICE.key = ''; FS_PRICE.kind = ''; FS_PRICE.id = ''; FS_PRICE.method = ''; FS_PRICE.stored = '';
+  if (kind === 'zenith') deleteZenithItemById(id); else deleteAptUnitById(id);
+  if (ui.mapFull) renderDay({ skipMap: true });
+  if (ui.mode === 'intake') renderIntake();
+  return true;
 }
 function saveFsPrice(kind, id) {
   if (!id) return;
@@ -8734,10 +8915,10 @@ function payerPopMaybeOpen(src, kind, id) {
 /* v68: 송금 탭 이름 수정 — 기존 #payerPop 재사용 · 현재 저장된 입금자명(payer 우선, 없으면 note)을 미리 채워 연다 */
 function payerPopEditName(kind, id) {
   kind = payerPopKind(kind);
-  if (kind === 'zenith') { var z = zenithViewById(id); return z ? String(z.payer || z.note || '').trim() : ''; }
-  if (kind === 'apt') { var f = aptViewById(id); return f ? String(f.unit.payer || f.unit.note || '').trim() : ''; }
+  if (kind === 'zenith') { var z = zenithViewById(id); return z ? String(z.payer || memoFallbackNameOf(z.memo) || z.note || '').trim() : ''; } /* v84 */
+  if (kind === 'apt') { var f = aptViewById(id); return f ? String(f.unit.payer || memoFallbackNameOf(f.unit.memo) || f.unit.note || '').trim() : ''; } /* v84 */
   var v = viewById(id) || intakeViewById(id);
-  return v ? String(v.payer || v.note || '').trim() : '';
+  return v ? String(v.payer || memoFallbackNameOf(v.memo) || v.note || '').trim() : ''; /* v84 */
 }
 function openPayerPopEdit(kind, id) {
   if (!id) return false;
@@ -9654,6 +9835,7 @@ function setActiveTeam(team, quiet) {
 function initIntake() {
   var sm = ssGet('w.mode');
   ui.mode = (sm === 'intake') ? 'intake' : (sm === 'settle' ? 'settle' : 'pickup');
+  ui.settleSubTab = settleSubTabNorm(ssGet('w.settleSubTab')); /* v84: 새로고침해도 정산 서브 탭 유지(요약·송금·합산·신고서) — sessionStorage 전용 · 동기화/DB 0건 */
   var tk = todayKey();
   if (!isWeekdayKey(tk)) tk = nextMondayOf(tk);
   ui.intakeDay = tk;
@@ -9661,6 +9843,7 @@ function initIntake() {
   ui.settleStart = settleWeekStartOf(todayKey());
   ui.transferDayFilter = ''; /* v50: 송금 요일 필터 초기화 */
   ui.transferSort = 'default'; /* v80: 송금 입금 확인 정렬 기본순으로 초기화 */
+  ui.transferAmtQuery = ''; /* v84: 송금 금액 검색 초기화 */
   ui.summaryDayFilter = ''; /* v66: 요약 요일 필터 초기화 */
   ui.iaDay = tk;
   ui.iaPay = 'cash_card';
@@ -11129,15 +11312,39 @@ function toggleZenithDone(id) {
   if (z.phone) o.phone = z.phone;
   if (z.payType) o.payType = z.payType;
   if (z.payType === 'transfer') o.payer = z.payer || '';
+  else if (z.payer && z.tag !== 'pp') o.payer = z.payer; /* v84: 현금/카드·미정도 보존한 이름 유지 (PP 무상 제외) */
   if (z.channel) o.channel = z.channel;
   o.createdAt = o.createdAt || z.createdAt || '';
   o.done = !z.done;
+  if (o.done) { delete o.status; delete o.missing; delete o.statusAt; } /* v84: 수거 완료로 바꾸면 물건없음 해제 */
   sSet(K.zenithItem(id), JSON.stringify(o));
   var ids = zenithIds(z.day);
   if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.zenithIds(z.day), JSON.stringify(ids)); }
   if (ui.intakeDay === z.day) { renderZenithHead(); renderZenithList(); renderIntakeMap(); }
   if (ui.mapFull) renderDay({ skipMap: true }); /* v28: 전체화면 지도에서도 핀·카드·숫자 즉시 갱신 */
   toast(aptPlaceLabel(z.dong, z.ho) + ' ' + (o.done ? '수거 완료로 표시했어요' : '수거 전으로 되돌렸어요')); /* v78 */
+}
+/* v84: 제니스 세대 물건없음 토글 — 기존 세대 객체에 status/missing 저장(추가 SQL 0건) · done 은 해제 */
+function toggleZenithMissing(id) {
+  var z = zenithViewById(id); if (!z) { toast('항목을 찾지 못했어요'); return; }
+  var o = zenithItem(id) || {};
+  o.id = id; o.day = z.day; o.dong = z.dong; o.ho = z.ho; o.memo = z.memo;
+  if (z.goods) o.goods = z.goods;
+  if (z.phone) o.phone = z.phone;
+  if (z.payType) o.payType = z.payType;
+  if (z.payType === 'transfer') o.payer = z.payer || '';
+  else if (z.payer && z.tag !== 'pp') o.payer = z.payer; /* v84: 현금/카드·미정도 보존한 이름 유지 */
+  if (z.channel) o.channel = z.channel;
+  o.createdAt = o.createdAt || z.createdAt || '';
+  var wasMiss = (o.status === 'missing' || o.missing === true);
+  if (wasMiss) { delete o.status; delete o.missing; delete o.statusAt; }
+  else { o.status = 'missing'; o.missing = true; o.statusAt = nowStamp(); o.done = false; delete o.doneAt; }
+  sSet(K.zenithItem(id), JSON.stringify(o));
+  var ids = zenithIds(z.day);
+  if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.zenithIds(z.day), JSON.stringify(ids)); }
+  if (ui.intakeDay === z.day) { renderZenithHead(); renderZenithList(); renderIntakeMap(); }
+  if (ui.mapFull) renderDay({ skipMap: true });
+  toast(aptPlaceLabel(z.dong, z.ho) + (wasMiss ? ' 물건없음 해제 · 미수거로 되돌렸어요' : ' 물건없음으로 표시했어요')); /* v78 */
 }
 function deleteZenithItemById(id) {
   var z = zenithViewById(id); if (!z) { toast('항목을 찾지 못했어요'); return; }
@@ -11261,7 +11468,7 @@ function saveZenithEditFromSheet() {
     else { delete o.price; delete o.payMethod; }
   }
   if (chnApply) o.channel = chn; else delete o.channel;
-  o.done = !!z.done; o.createdAt = o.createdAt || z.createdAt || '';
+  o.done = !!z.done; o.createdAt = o.createdAt || z.createdAt || ''; if (o.done) { delete o.status; delete o.missing; delete o.statusAt; } /* v84 */
   sSet(K.zenithItem(id), JSON.stringify(o));
   closeSheet();
   ui.intakeDay = day; ui.weekStart = mondayOf(day); ui.zenithTab = 'zenith';
@@ -11727,6 +11934,83 @@ function transferSortChipsHtml() {
       return '<button type="button" class="tschip" data-transfer-sort="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '" aria-label="' + esc('송금 정렬 ' + o[1]) + '">' + o[1] + '</button>';
     }).join('')
     + '</div>';
+}
+/* ---------------- v84: 정산 → 송금 금액 검색 (메모리 상태 ui.transferAmtQuery · 추가 SQL/동기화 0건) ----------------
+   - 숫자만 남긴 쿼리(transferAmtDigits)로 이번 주 #transferList 와 이전 주 미입금 카드(#prevUnpaidCard) 행을 동시에 거른다.
+   - input 중에는 renderSettle() 을 돌리지 않고 행 hidden 만 토글 → 입력칸·포커스·커서(모바일 키보드) 100% 유지.
+   - 요약(#transferSummary)·요일 칩·정렬·상태 필터 숫자는 건드리지 않고, 일치 건수 안내(#transferAmtNote)만 갱신.
+   - renderSettle() 로 다시 그릴 때도 ui.transferAmtQuery 값을 그대로 반영(settleTransferHtml + renderSettleTransfer 의 applyTransferAmtFilter). */
+function transferAmtDigits(q) { return String(q == null ? '' : q).replace(/[^\d]/g, ''); }
+function transferAmtMatchNum(price, qd) {
+  if (!qd) return true;
+  return String(parseInt(price, 10) || 0).indexOf(qd) >= 0;
+}
+function transferAmtFilterItems(items, q) {
+  var qd = transferAmtDigits(q);
+  var list = (items || []).slice();
+  if (!qd) return list;
+  return list.filter(function (it) { return transferAmtMatchNum(it && it.price, qd); });
+}
+function transferAmtNoteText(q, n) {
+  var qd = transferAmtDigits(q);
+  if (!qd) return '';
+  return '금액 ' + won(parseInt(qd, 10) || 0) + ' 검색: ' + (parseInt(n, 10) || 0) + '건';
+}
+function transferAmtEmptyText(q) {
+  var qt = String(q == null ? '' : q).trim();
+  return '금액 "' + qt + '"에 맞는 송금 건이 없어요';
+}
+function transferAmtBarHtml() {
+  var q = String(ui.transferAmtQuery || '');
+  return '<div class="transferamtbar" id="transferAmtBar">'
+    + '<input id="transferAmtSearch" class="tamtin" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="search" placeholder="금액 검색 (예: 35000, 15,000)" aria-label="송금 금액 검색" value="' + esc(q) + '">'
+    + '<button type="button" class="tamtclear" id="transferAmtClear" data-transfer-amt-clear="1" aria-label="금액 검색 지우기"' + (q ? '' : ' hidden') + '>×</button>'
+    + '<span class="tamtnote" id="transferAmtNote" aria-live="polite"></span>'
+    + '</div>';
+}
+function applyTransferAmtFilter() {
+  var q = String(ui.transferAmtQuery || '');
+  var qd = transferAmtDigits(q);
+  var mainShown = 0, mainTotal = 0, prevShown = 0, prevTotal = 0;
+  var list = $('transferList');
+  if (list && list.querySelectorAll) {
+    var rows = list.querySelectorAll('.trow');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var ok = transferAmtMatchNum(r.getAttribute('data-amt'), qd);
+      r.hidden = !ok;
+      mainTotal++;
+      if (ok) mainShown++;
+    }
+  }
+  var plist = $('prevUnpaidList');
+  if (plist && plist.querySelectorAll) {
+    var prows = plist.querySelectorAll('.trow');
+    for (var j = 0; j < prows.length; j++) {
+      var pr = prows[j];
+      var pok = transferAmtMatchNum(pr.getAttribute('data-amt'), qd);
+      pr.hidden = !pok;
+      prevTotal++;
+      if (pok) prevShown++;
+    }
+  }
+  var card = $('prevUnpaidCard');
+  if (card && prevTotal) card.hidden = !!(qd && !prevShown);
+  var note = $('transferAmtNote');
+  if (note) note.textContent = qd ? transferAmtNoteText(q, mainShown + prevShown) : '';
+  var emp = $('transferAmtEmpty');
+  if (emp) {
+    if (qd && mainTotal > 0 && mainShown === 0 && prevShown === 0) {
+      emp.textContent = transferAmtEmptyText(q);
+      emp.hidden = false;
+    } else {
+      emp.textContent = '';
+      emp.hidden = true;
+    }
+  }
+  var cb = $('transferAmtClear');
+  if (cb) cb.hidden = !q;
+  return mainShown + prevShown;
 }
 /* v80: 입금 확인 누른 시각(transferPaidAt · KST ISO 또는 epoch ms)을 ms 로 — 없으면 0 */
 function transferPaidSortTime(id) {
@@ -12235,7 +12519,7 @@ function settleTransferItemsForDays(days) {
     if (!transferCheckTarget(v)) return; /* v20: 금액 미입력(입금 확인 전) 송금 건은 송금 대조에서 제외 */
     out.push({
       id: v.id, day: v.day || '', kind: kind,
-      payer: String(v.payer || ''), note: String(v.note || ''),
+      payer: String(v.payer || ''), note: String(v.note || ''), memo: String(v.memo || ''), /* v84: 메모 속 이름 fallback 용 */
       address: addr || v.address || '', goods: String(v.goods || ''), phone: String(v.phone || ''),
       price: parseInt(normPrice(v.price), 10) || 0,
       done: !!v.done,
@@ -12361,7 +12645,45 @@ function settleTransferSummaryUpTo(dayKey) {
   });
   return s;
 }
-function transferPayerOf(it) { return it.payer || it.note || '입금자 미입력'; }
+function transferPayerOf(it) { return it.payer || payerFallbackNameOf(it) || it.note || '입금자 미입력'; } /* v84: payer → 메모에서 뽑은 이름 → 노트 이름 */
+/* v84: 송금 탭 — payer 가 비어 있지만 메모·이름에서 이름을 뽑을 수 있는 송금 건 목록 */
+function transferMemoPayerCandidates(items) {
+  var out = [], seen = {};
+  (items || []).forEach(function (it) {
+    if (!it || !it.id) return;
+    if (String(it.payer || '').trim()) return;
+    var nm = payerFallbackNameOf(it);
+    if (!nm) return;
+    var key = String(it.kind || 'item') + '|' + it.id;
+    if (seen[key]) return;
+    seen[key] = 1;
+    out.push({ kind: (it.kind === 'zenith' ? 'zenith' : (it.kind === 'apt' ? 'apt' : 'item')), id: it.id, name: nm });
+  });
+  return out;
+}
+function transferMemoPayerBtnHtml(items) {
+  var list = transferMemoPayerCandidates(items);
+  if (!list.length) return ''; /* v84: 0건이면 완전히 숨김(공간 0) */
+  var lbl = '메모 이름 ' + list.length + '건 입금자명으로 옮기기';
+  return '<button type="button" class="pill memopayerfix" id="memoPayerFixBtn" data-transfer-memo-payer="1" aria-label="' + esc(lbl) + '">' + esc(lbl) + '</button>';
+}
+function applyMemoNamesToPayerFromTransfer() {
+  var start = settleWeekStartOf(ui.settleStart || todayKey());
+  var list = transferMemoPayerCandidates(settleTransferItemsForDays(settleTransferWeekDays(start)));
+  if (!list.length) { toast('옮길 메모 이름이 없어요'); return false; }
+  askConfirm({
+    title: '메모 이름 ' + list.length + '건을 입금자명으로 옮길까요?',
+    body: '입금자명이 비어 있는 송금 ' + list.length + '건에 메모·이름의 이름을 입금자명으로 채워요.\n원본 메모는 그대로 둬요.',
+    okLabel: '입금자명으로 옮기기', cancelLabel: '취소', danger: false,
+    onOk: function () {
+      var n = 0;
+      list.forEach(function (x) { if (setPayerForKind(x.kind, x.id, x.name)) n++; });
+      if (ui.mode === 'settle') renderSettle(); else if (ui.mode === 'intake') renderIntake(); else renderDay({ skipMap: true });
+      toast('메모 이름 ' + n + '건을 입금자명으로 옮겼어요');
+    }
+  });
+  return true;
+}
 function transferShortRangeText(startKey) { /* v50: 이전 주 배너용 짧은 범위 M/D~M/D */
   var s = String(startKey).split('-'), e = String(settleWeekEndOf(startKey)).split('-');
   return parseInt(s[1], 10) + '/' + parseInt(s[2], 10) + '~' + parseInt(e[1], 10) + '/' + parseInt(e[2], 10);
@@ -12479,7 +12801,7 @@ function prevUnpaidRowHtml(it) {
   var p = String(it.day).split('-');
   var dateTxt = String(parseInt(p[1], 10)) + '/' + String(parseInt(p[2], 10)) + ' (' + WD_LABEL[dayOfWeek(it.day)] + ')';
   var payerTxt = transferPayerOf(it);
-  return '<article class="trow purow" data-prev-unpaid-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '">'
+  return '<article class="trow purow" data-prev-unpaid-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '" data-amt="' + esc(String(parseInt(it.price, 10) || 0)) + '">' /* v84: 금액 검색용 숫자 */
     + '<div class="trowtop"><span class="tdate">' + esc(dateTxt) + '</span>'
     + (it.done ? '' : '<span class="tundone">수거 전</span>')
     + '<button type="button" class="tpayer tpayername" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 입금자명 수정') + '">' + esc(payerTxt) + '</button>'
@@ -12532,7 +12854,8 @@ function settleTransferHtml(startKey) {
   /* v50: 직전 주(금~목 -7일) 미입금 — 1건 이상일 때만 앰버 배너 버튼(제목 바로 아래 · 요약 칩 위) · v68: 송금 미입금만 */
   var prevStart = addDays(start, -7);
   var prev = settleTransferSummary(prevStart);
-  var html = lastPaidBarHtml() + unmatchedMemoBarHtml() + settlePrevUnpaidCardHtml(start) + '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>'; /* v66: 송금 탭 상단 마지막 입금 확인 메모 · v69: 미매칭 입금 메모 sticky 바 · v79: 미매칭 메모 바로 아래 이전 주 미입금 카드 */
+  var html = lastPaidBarHtml() + unmatchedMemoBarHtml() + settlePrevUnpaidCardHtml(start) + '<h2 class="settlelab" id="settleTransferTitle">송금 대조 · ' + esc(settleWeekRangeText(start)) + '</h2>'
+    + transferMemoPayerBtnHtml(week.items); /* v84: 제목 바로 아래 — 메모·이름에서 이름을 뽑을 수 있는 payer 공백 송금 건이 있을 때만(0건이면 공간 0) */ /* v66: 송금 탭 상단 마지막 입금 확인 메모 · v69: 미매칭 입금 메모 sticky 바 · v79: 미매칭 메모 바로 아래 이전 주 미입금 카드 */
   if (prev.unpaid > 0) {
     var prevRange = transferShortRangeText(prevStart);
     var prevPlain = '미입금 ' + prev.unpaid + '건 ' + won(prev.unpaidAmt);
@@ -12553,6 +12876,7 @@ function settleTransferHtml(startKey) {
     + '<button type="button" class="tfchip tf-paid" data-transfer-filter="paid" aria-pressed="' + (f === 'paid') + '">입금 확인 <span class="n">' + s.paid + '</span></button>'
     + '</div>';
   html += transferSortChipsHtml(); /* v80: 상태 필터 줄 바로 아래 정렬 칩 (기본순 | 입금 최신순 | 입금 오래된순) */
+  html += transferAmtBarHtml(); /* v84: 정렬 칩 바로 아래 금액 검색 바 (#transferAmtSearch · #transferAmtClear × · #transferAmtNote) */
   /* v51: 요일별 필터 칩(#transferDayChips)은 상단 #settleWeekBar(송금 서브 탭일 때만)로 이동 — settleTransferDayChipsHtml() · 카드 안 중복 제거 */
   /* v20: 금액 미입력 송금 건은 목록·집계에서 빠지고, 하단에 작은 회색 안내 한 줄만 (0건이면 표시 안 함) */
   var exclNote = s.excluded > 0 ? '<p class="transferexcl" id="transferExcluded">※ 금액 미입력 송금 ' + s.excluded + '건 제외</p>' : '';
@@ -12572,8 +12896,12 @@ function settleTransferHtml(startKey) {
     if (a.it.day !== b.it.day) return a.it.day < b.it.day ? -1 : 1;
     return a.i - b.i;
   });
+  /* v84: 금액 검색 — 상태 필터·요일 필터·정렬 뒤에 AND 로 거른다(합계·칩 숫자는 그대로) */
+  var amtQ = String(ui.transferAmtQuery || '');
+  var amtQd = transferAmtDigits(amtQ);
+  if (amtQd) picked = picked.filter(function (pk) { return transferAmtMatchNum(pk.it.price, amtQd); });
   if (!picked.length) {
-    html += '<p class="transferempty" id="transferEmpty">' + (f === 'paid' ? '입금 확인한 송금 건이 없어요' : '미입금 송금 건이 없어요') + '</p>' + exclNote;
+    html += '<p class="transferempty" id="transferEmpty">' + (amtQd ? esc(transferAmtEmptyText(amtQ)) : (f === 'paid' ? '입금 확인한 송금 건이 없어요' : '미입금 송금 건이 없어요')) + '</p>' + exclNote;
     return html;
   }
   html += '<div class="transferlist" id="transferList" data-transfer-sort="' + esc(sortMode) + '">';
@@ -12582,7 +12910,7 @@ function settleTransferHtml(startKey) {
     var p = String(it.day).split('-');
     var dateTxt = String(parseInt(p[1], 10)) + '/' + String(parseInt(p[2], 10)) + ' (' + WD_LABEL[dayOfWeek(it.day)] + ')';
     var payerTxt = transferPayerOf(it);
-    html += '<article class="trow' + (it.paid ? ' paidrow' : '') + '" data-transfer-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '">'
+    html += '<article class="trow' + (it.paid ? ' paidrow' : '') + '" data-transfer-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '" data-amt="' + esc(String(parseInt(it.price, 10) || 0)) + '">' /* v84: 금액 검색용 숫자 */
       + '<div class="trowtop"><span class="tdate">' + esc(dateTxt) + '</span>'
       + (it.done ? '' : '<span class="tundone">수거 전</span>')
       + '<button type="button" class="tpayer tpayername" data-transfer-payer="' + esc(it.kind) + '" data-transfer-payer-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' ' + payerTxt + ' 입금자명 수정') + '">' + esc(payerTxt) + '</button>'
@@ -12600,12 +12928,14 @@ function settleTransferHtml(startKey) {
       + '</div></article>';
   });
   html += '</div>';
+  html += '<p class="transferempty" id="transferAmtEmpty" hidden></p>'; /* v84: 입력 중 DOM 필터로 0건일 때만 표시 */
   html += exclNote;
   return html;
 }
 function renderSettleTransfer() {
   var box = $('settleTransfer'); if (!box) return;
   box.innerHTML = settleTransferHtml(ui.settleStart || settleWeekStartOf(todayKey()));
+  applyTransferAmtFilter(); /* v84: 다시 그려도 ui.transferAmtQuery 유지 — 이전 주 미입금 카드·안내 건수 갱신 */
 }
 /* ---------------- v34: 범일+초량 합산 정산 카드 (일별 한눈에 표 · 매일매일 정산) ----------------
    - 정산 주(금~목)의 평일 5일(금·월·화·수·목 · 토·일은 저장 기록이나 접수 데이터가 있을 때만)을
@@ -13451,6 +13781,7 @@ function applySettleSubTab() {
 }
 function setSettleSubTab(v) {
   ui.settleSubTab = settleSubTabNorm(v);
+  ssSet('w.settleSubTab', ui.settleSubTab); /* v84: 새로고침해도 정산 서브 탭 유지(sessionStorage 전용 · 추가 SQL/동기화 0건) */
   if (ui.settleSubTab !== 'combined') combEditClear(); /* v71: 합산 탭을 벗어나면 수정 중 초안은 버리고 잠금 유지 */
   applySettleSubTab();
   renderSettleWeekBar(); /* v51: 서브 탭 전환 시 #settleWeekBar 즉시 재렌더(송금이면 요일 칩 표시 · 다른 탭이면 숨김) */
@@ -15634,6 +15965,7 @@ function saveUnitPhoneFromSheet() {
     if (found.unit.goods) o.goods = found.unit.goods;
     if (found.unit.payType === 'transfer') { o.payType = 'transfer'; o.payer = found.unit.payer || ''; }
     else if (found.unit.payType === 'cash_card') { o.payType = 'cash_card'; o.callDay = true; }
+    if (found.unit.payer && found.unit.tag !== 'pp') o.payer = found.unit.payer; /* v84: 현금/카드·미정도 보존한 이름 유지 (PP 무상 제외) */
     if (found.unit.channel) o.channel = found.unit.channel;
     o.done = !!found.unit.done; o.createdAt = o.createdAt || found.unit.createdAt || '';
     o.phone = phone;
@@ -15645,6 +15977,7 @@ function saveUnitPhoneFromSheet() {
     if (z.goods) oz.goods = z.goods;
     if (z.payType === 'transfer') { oz.payType = 'transfer'; oz.payer = z.payer || ''; }
     else if (z.payType === 'cash_card') { oz.payType = 'cash_card'; oz.callDay = true; }
+    if (z.payer && z.tag !== 'pp') oz.payer = z.payer; /* v84: 현금/카드·미정도 보존한 이름 유지 (PP 무상 제외) */
     if (z.channel) oz.channel = z.channel;
     oz.done = !!z.done; oz.createdAt = oz.createdAt || z.createdAt || '';
     oz.phone = phone;
@@ -16587,11 +16920,34 @@ function toggleAptUnitDone(id) {
   if (u.channel) o.channel = u.channel;
   o.createdAt = o.createdAt || u.createdAt || '';
   o.done = !u.done;
+  if (o.done) { delete o.status; delete o.missing; delete o.statusAt; } /* v84: 수거 완료로 바꾸면 물건없음 해제 */
   sSet(K.aptUnit(id), JSON.stringify(o));
   var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
   if (ui.intakeDay === a.day) renderIntake();
   if (ui.mapFull) renderDay({ skipMap: true }); /* v28: 전체화면 지도에서도 핀·카드·숫자 즉시 갱신 */
   toast(aptPlaceLabel(u.dong, u.ho, a.singleDong) + ' ' + (o.done ? '수거 완료로 표시했어요' : '수거 전으로 되돌렸어요')); /* v78 · v81 */
+}
+/* v84: 아파트 세대 물건없음 토글 — 기존 세대 객체에 status/missing 저장(추가 SQL 0건) · done 은 해제 */
+function toggleAptUnitMissing(id) {
+  var found = aptViewById(id); if (!found) { toast('항목을 찾지 못했어요'); return; }
+  var a = found.apt, u = found.unit;
+  var o = aptUnitItem(id) || {};
+  o.id = id; o.aptId = a.id; o.day = a.day; o.dong = u.dong; o.ho = u.ho; o.memo = u.memo;
+  if (u.goods) o.goods = u.goods;
+  if (u.phone) o.phone = u.phone;
+  if (u.payType) o.payType = u.payType;
+  if (u.payType === 'transfer') o.payer = u.payer || '';
+  else if (u.payer && u.tag !== 'pp') o.payer = u.payer; /* v84 */
+  if (u.channel) o.channel = u.channel;
+  o.createdAt = o.createdAt || u.createdAt || '';
+  var wasMiss = (o.status === 'missing' || o.missing === true);
+  if (wasMiss) { delete o.status; delete o.missing; delete o.statusAt; }
+  else { o.status = 'missing'; o.missing = true; o.statusAt = nowStamp(); o.done = false; delete o.doneAt; }
+  sSet(K.aptUnit(id), JSON.stringify(o));
+  var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
+  if (ui.intakeDay === a.day) renderIntake();
+  if (ui.mapFull) renderDay({ skipMap: true });
+  toast(aptPlaceLabel(u.dong, u.ho, a.singleDong) + (wasMiss ? ' 물건없음 해제 · 미수거로 되돌렸어요' : ' 물건없음으로 표시했어요')); /* v78 · v81 */
 }
 function deleteAptUnitById(id) {
   var found = aptViewById(id); if (!found) { toast('항목을 찾지 못했어요'); return; }
@@ -16740,7 +17096,7 @@ function saveAptUnitEditFromSheet() {
     else { delete o.price; delete o.payMethod; }
   }
   if (chnApply) o.channel = chn; else delete o.channel;
-  o.done = !!u.done; o.createdAt = o.createdAt || u.createdAt || '';
+  o.done = !!u.done; o.createdAt = o.createdAt || u.createdAt || ''; if (o.done) { delete o.status; delete o.missing; delete o.statusAt; } /* v84 */
   sSet(K.aptUnit(id), JSON.stringify(o));
   var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
   closeSheet();
@@ -16838,15 +17194,15 @@ function pickupAptSummaries(day) {
   if (isZenithDay(day)) {
     var ze = zenithEntries(day);
     if (ze.length) {
-      var dmapZ = {}, doneZ = 0;
-      ze.forEach(function (z) { dmapZ[z.dong] = (dmapZ[z.dong] || 0) + 1; if (z.done) doneZ++; });
+      var dmapZ = {}, doneZ = 0, missZ = 0;
+      ze.forEach(function (z) { dmapZ[z.dong] = (dmapZ[z.dong] || 0) + 1; if (z.done) doneZ++; else if (fsIsMissing(z)) missZ++; }); /* v84 */
       var cz = aptCoordFor(ZENITH_APTN, ZENITH_ADDR);
       out.push({
         key: 'zenith', kind: 'zenith', aptId: '',
         name: '제니스 (101~108동)',
         address: ZENITH_APTN + ' (범일로 21)',
         naverQuery: ZENITH_ADDR + ' ' + ZENITH_APTN,
-        total: ze.length, doneCount: doneZ, leftCount: ze.length - doneZ,
+        total: ze.length, doneCount: doneZ, leftCount: ze.length - doneZ, missingCount: missZ, /* v84 */
         allDone: doneZ === ze.length,
         dongsText: aptDongsText(dmapZ), dongBreakdown: dmapZ,
         coord: cz ? { lat: cz.lat, lng: cz.lng } : null
@@ -16856,8 +17212,8 @@ function pickupAptSummaries(day) {
   aptMetasForDay(day).forEach(function (a) {
     var units = aptUnits(a.id);
     if (a.fixed && !units.length) return; /* v43: 고정 아파트는 세대가 있을 때만 수거 목록·지도에 표시 */
-    var doneN = 0, dmap = {};
-    units.forEach(function (u) { dmap[u.dong] = (dmap[u.dong] || 0) + 1; if (u.done) doneN++; });
+    var doneN = 0, missN = 0, dmap = {};
+    units.forEach(function (u) { dmap[u.dong] = (dmap[u.dong] || 0) + 1; if (u.done) doneN++; else if (fsIsMissing(u)) missN++; }); /* v84 */
     var c = (a.lat != null && a.lng != null) ? { lat: a.lat, lng: a.lng } : aptCoordFor(a.name, a.address);
     var dispAddr = a.address || (c ? c.address : '');
     var dispName = aptDisplayShortName(a.name); /* v81: 짧은 이름 */
@@ -16867,7 +17223,7 @@ function pickupAptSummaries(day) {
       name: dispName,
       address: dispAddr,
       naverQuery: dispAddr ? (dispAddr + ' ' + a.name) : a.name,
-      total: units.length, doneCount: doneN, leftCount: units.length - doneN,
+      total: units.length, doneCount: doneN, leftCount: units.length - doneN, missingCount: missN, /* v84 */
       allDone: units.length > 0 && doneN === units.length,
       dongsText: a.singleDong ? unitText : aptDongsText(dmap), dongsHtml: a.singleDong ? esc(unitText) : aptDongsTextHtml(dmap, a.dongBreakAfter), dongBreakAfter: a.dongBreakAfter || '', dongBreakdown: dmap, singleDong: !!a.singleDong,
       coord: c ? { lat: c.lat, lng: c.lng } : null
@@ -16878,13 +17234,13 @@ function pickupAptSummaries(day) {
 function aptStopMetaLine(v) {
   var bits = [];
   if (v.roadAddress) bits.push(v.roadAddress);
-  bits.push(v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')');
+  bits.push(v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')' + (v.missingUnits ? ' · 물건없음 ' + v.missingUnits : '')); /* v84 */
   if (v.dongText) bits.push(v.dongText);
   return bits.join(' · ');
 }
 function aptStopRowHtml(v, seqNo) {
   var isSel = (ui.selectedId === v.id) || (!!ui.aptPinSel && ui.aptPinSel === v.aptKey);
-  var metaTxt = v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')';
+  var metaTxt = v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')' + (v.missingUnits ? ' · 물건없음 ' + v.missingUnits : ''); /* v84 */
   var label = v.aptName + ' · ' + metaTxt + (v.roadAddress ? ' · ' + v.roadAddress : '');
   var canReorderApt = reorderAllowed(); /* v45: 노트순에서는 순서 변경 꺼짐 */
   var seqBtn = seqNo ? (canReorderApt
@@ -17930,11 +18286,38 @@ function acPickValueOf(it) {
   if (sfx && normAcText(baseVal).indexOf(normAcText(sfx)) < 0) return baseVal + ' ' + sfx;
   return baseVal;
 }
+/* v84: 입력(또는 acSplitBaseSuffix(q).base)이 지번주소인지 — '범일동 123-4' · '범일1동 22-3' · '좌천동 68-1 2층' ·
+   '부산 동구 수정동 55-2앞' · '초량동 산12-3' 은 true · 도로명('수정남로 25-6' · '수정동로 16번길')·약어/건물명
+   ('변기집 2층' · '그라시아 302호' · '한성기린 502호')은 false. */
+function acIsJibeonQuery(q) {
+  var raw = String(q == null ? '' : q).replace(/^\s+|\s+$/g, '');
+  if (!raw) return false;
+  var re = /^(?:부산(?:광역시|시)?\s*)?(?:동구\s*)?[가-힣]+(?:[1-9]\d*)?동\s*(?:산\s*)?\d+(?:-\d+)?/;
+  function hit(t) {
+    var s = String(t == null ? '' : t).replace(/^\s+|\s+$/g, '');
+    if (!s) return false;
+    var m = re.exec(s);
+    if (!m) return false;
+    var rest = s.charAt(m[0].length);
+    if (rest && /[0-9-]/.test(rest)) return false; /* '범일동 123-4-5' 처럼 번지가 깨진 입력은 지번으로 보지 않는다 */
+    if (/[로길]\s*\d/.test(m[0])) return false; /* 도로명(~로·~길) 제외 */
+    return true;
+  }
+  if (hit(raw)) return true;
+  var sp = acSplitBaseSuffix(raw);
+  return !!(sp && sp.base && sp.base !== raw && !/^[0-9-]/.test(String(sp.suffix || '')) && hit(sp.base));
+}
 function acPickIndex(inputId, idx) {
   var it = ui.acItems && ui.acItems[idx];
   var el = $(inputId);
   if (!it || !el) return;
-  el.value = acPickValueOf(it); /* v83: 선택해도 뒤에 적은 상세(302호 등) 유지 */
+  var typed = String(el.value == null ? '' : el.value).replace(/^\s+|\s+$/g, '');
+  var jibeon = acIsJibeonQuery(typed); /* v84: 지번으로 검색했으면 고른 뒤에도 입력칸엔 지번 원문 그대로 — 좌표만 후보에서 가져온다 */
+  if (jibeon) {
+    el.value = typed; /* v84: 지번 원문 보존(앞뒤 공백 정리) */
+  } else {
+    el.value = acPickValueOf(it); /* v83: 선택해도 뒤에 적은 상세(302호 등) 유지 */
+  }
   el.__acPick = { value: el.value, lat: it.lat, lng: it.lng, name: it.name, src: it.src };
   acHide(inputId);
   if (inputId === 'iaAddress' || inputId === 'ieAddress') renderIntakeAddrHist(inputId === 'ieAddress' ? 'edit' : 'new'); /* v73: 주소 검색 결과 선택 시 같은 주소 안내 갱신 */
@@ -22629,6 +23012,12 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target; if (!t) return;
+  if (t.id === 'transferAmtSearch') {
+    /* v84: 입력마다 renderSettle() 금지 — 입력칸·포커스·커서 유지, 행 hidden 만 토글 */
+    ui.transferAmtQuery = String(t.value || '');
+    applyTransferAmtFilter();
+    return;
+  }
   if (typeof reportIsReportInput === 'function' && reportIsReportInput(t)) { onReportFieldInput(t); return; }
   if (combFieldByEl(t)) { onCombSettleInput(t); return; }
   if (t.id === 'feeSearch') { ui.feeQuery = String(t.value || ''); renderFeeList(); return; }
@@ -22799,6 +23188,10 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-transfer-payer]');
   if (el) { openPayerPopEdit(el.getAttribute('data-transfer-payer'), el.getAttribute('data-transfer-payer-id')); return; }
 
+  /* v84: 송금 탭 — 메모·이름에서 뽑은 이름을 입금자명으로 옮기기 (확인 후 payer 저장 · 원본 메모 불변) */
+  el = t.closest('[data-transfer-memo-payer]');
+  if (el) { applyMemoNamesToPayerFromTransfer(); return; }
+
   /* v19: 송금 입금 대조 — 입금 확인 토글 · 전체 | 미입금 | 입금 확인 필터 */
   el = t.closest('[data-transfer-paid]');
   if (el) { toggleTransferPaid(el.getAttribute('data-transfer-paid')); return; }
@@ -22824,10 +23217,20 @@ document.addEventListener('click', function (e) {
   }
 
   /* v80: 송금 탭 입금 확인 시간순 정렬 칩 — 기본순 | 입금 최신순 | 입금 오래된순 (ui.transferSort · 재렌더/체크 후 유지) */
-  el = t.closest('[data-transfer-sort]');
+  /* v84: #transferList 컨테이너에도 data-transfer-sort(현재 정렬)가 있어서 t.closest('[data-transfer-sort]') 가 목록 클릭을 가로챘다 → 버튼만 잡는다 */
+  el = t.closest('button[data-transfer-sort]');
   if (el) {
     ui.transferSort = transferSortNorm(el.getAttribute('data-transfer-sort') || '');
     renderSettle();
+    return;
+  }
+
+  /* v84: 송금 금액 검색 지우기(×) — 입력칸 비우고 전체 행 복구 · renderSettle 없이 DOM 만 */
+  el = t.closest('[data-transfer-amt-clear]');
+  if (el) {
+    ui.transferAmtQuery = '';
+    var tamtIn = $('transferAmtSearch'); if (tamtIn) { tamtIn.value = ''; try { tamtIn.focus(); } catch (e) {} }
+    applyTransferAmtFilter();
     return;
   }
 
@@ -23092,7 +23495,16 @@ document.addEventListener('click', function (e) {
 
   /* v28: 전체화면 지도 카드 — 수거 체크 · 가격 저장 · 결제 방법 · 아파트 세대 선택 */
   el = t.closest('[data-fs-done-id]');
-  if (el) { fsToggleDone(el.getAttribute('data-fs-done-kind'), el.getAttribute('data-fs-done-id')); return; }
+  if (el) {
+    if (el.getAttribute('data-fs-unit-state') === 'miss') { fsToggleMissing(el.getAttribute('data-fs-done-kind'), el.getAttribute('data-fs-done-id')); return; } /* v84: 물건없음 → 해제 */
+    fsToggleDone(el.getAttribute('data-fs-done-kind'), el.getAttribute('data-fs-done-id')); return;
+  }
+
+  el = t.closest('[data-fs-missing-id]');
+  if (el) { fsToggleMissing(el.getAttribute('data-fs-missing-kind'), el.getAttribute('data-fs-missing-id')); return; } /* v84: 전체화면 물건없음 */
+
+  el = t.closest('[data-fs-del-id]');
+  if (el) { fsAskDeleteUnit(el.getAttribute('data-fs-del-kind'), el.getAttribute('data-fs-del-id')); return; } /* v84: 전체화면 세대 삭제(확인창) */
 
   el = t.closest('[data-fs-price-save]');
   if (el) { saveFsPrice(el.getAttribute('data-fs-price-kind'), el.getAttribute('data-fs-price-save')); return; }

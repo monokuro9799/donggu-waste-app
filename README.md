@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v83) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v83", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v84) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v84", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1179,6 +1179,53 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **검증(v83)** — QuickJS 4791 ok / FAIL 0(v83 신규 55건: acSplitBaseSuffix 도로명+번호·동+번지·사전 약어·번길 보존·붙여쓴 상세 / acKakaoQueryOf / acOfflineSearch base 재검색+suffix / 초량팀 약어 팀 분리 / 카카오 services·REST base 검색·입력값 가드·중복 제거 / acPickValueOf·acPickIndex 상세 보존·중복 미부착·__acPick 좌표·저장 / acPickOf / addrNormInfo 붙여쓴 접미어·충돌 없음 / renderAddrHist·addrGroupKeyOf·groupSameAddrOrder / 배출신고서 아파트 `101-1234` 형식(reportAptAddress·reportNormComplex·reportGeneralAddress·reportRowsForDay·부산시 동구) · 기존 4736건 전체 회귀 0) · Playwright 오프라인 27/27(390px · 360px 일반 · 390px 큰 글씨 — 실제 입력 → 자동완성 → 후보 탭 → 상세 보존 · 가로 넘침 0 · 페이지 오류 0 · 캡처 `work/v83-shots/`) · 라이브 GitHub Pages 390px 7/7(실입력 → 자동완성 → 후보 탭 → 상세 보존 · 가로 넘침 0 · 페이지 오류 0 · 라이브 `index.html` sha256 `0c09119934596a1f7e24c5e47050bebdd61d69a32e4b82b56d0d9ce01c60f5a7` == 로컬) · APK `versionCode 194` / `versionName v83` · 고정 서명키 v1·v2 지문 일치(`4C:DC:…:ED:7F`) · 내장 index == 로컬 · `downloads/apk-v83-fixed-sign/donggu-waste-pickup-v83-signed.apk`(4,919,756 bytes · SHA-256 `cbed585f4b3f6d0e695134e165cfe4755217db43def0e30afaffc1862161abf0`)
 - 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v83` 로 올라갑니다.
 
+## 5-75. 메모·이름 입금자명 fallback · 금액 버튼 가독성 · 전체화면 아파트 동별 구분/물건없음/삭제 (v84)
+
+**① 메모·이름 속 이름 자동 인식 + 송금 배지·송금 탭 보완**
+- `memoFallbackNameOf(text)` — · / , / / / 줄바꿈으로 나눈 조각 중 전화번호·숫자·주소·동/호·장소·결제 키워드(`앞` `옆` `입구` `문앞` `경비실` `관리실` `현관` `계단` `빌라` `아파트` `주차장` `엘베` `택배` `당일` `오전` `오후` `송금` `현금` `카드` `외상` `입금` `확인` `완료` `취소` `보류` `연락` `전화` `문자` `없음` `미정` `무상` `pp` 등)를 뺀 **순수 한글 2~4자**만 이름으로 보수적으로 인식합니다. `010-****-**** · 홍길동` → `홍길동`, `010-****-**** · 홍길순` → `홍길순`, `문 앞에 둠, 2층` → ``, `빌라 입구` → ``, `김철수` → `김철수`.
+- `payerFallbackNameOf(v)` — `payer`가 비어 있으면 메모에서 뽑은 이름(`memoFallbackNameOf(v.memo)`) → 노트 이름(`v.note`, 이름 모양일 때만) 순으로 표시용 이름을 고릅니다. **원본 `memo`·`note`는 자동 삭제·덮어쓰기 하지 않습니다.**
+- `payBadgeText(v)` · `transferPayerOf(it)` — `payer`가 비어 있으면 이 이름을 표시합니다(`송금 · 홍길동`, `송금 · 홍길순`). `settleTransferItemsForDays` 항목에 `memo`를 함께 넘깁니다.
+- `[이름]` 팝업(`openPayerPopEdit` · `payerPopEditName`) — `payer`가 비어 있으면 `memoFallbackNameOf(memo)`를 기본값으로 미리 채워 한 번에 확인·저장할 수 있습니다.
+- **송금 탭 원터치** — `정산 → 송금` 제목 바로 아래에 `payer`가 비어 있으면서 이름을 뽑을 수 있는 송금 건이 1건 이상일 때만 `[메모 이름 N건 입금자명으로 옮기기]`(`#memoPayerFixBtn`)가 보입니다(0건이면 공간 0). 누르면 확인창(`askConfirm`) 후 `setPayerForKind`로 `payer`만 채우고 원본 `memo`·`note`는 그대로 둡니다.
+
+**② 현금/카드·미정 이름(`payer`) 누락 옛 조건 5곳 보완**
+- `applyPriceCommand`(제니스·아파트) · `toggleZenithDone` · `saveUnitPhoneFromSheet`(아파트·제니스)에서 `payType === 'transfer'`일 때만 `payer`를 복사하던 조건에 `else if (payer && tag !== 'pp')`를 추가해(v77 `toggleAptUnitDone`과 같은 패턴) 현금/카드·미정으로도 보존한 이름이 유지됩니다.
+
+**③ 수거 완료 카드 금액 버튼 가독성**
+- 원인은 `.acts.acts-main .pill{flex:1 1 0;min-width:0}` 때문에 `송금 35,000원`·`카드 29,000원` 버튼이 글자 폭보다 좁게 줄어들어 2px inset 테두리와 글자가 겹치고 잘리던 것이었습니다. `.acts.acts-main .pricepill{flex:0 0 auto;min-width:78px;padding:0 10px;letter-spacing:-0.01em}` + 나머지 버튼 `flex:1 1 auto;min-width:max-content`로 바꿔 진한 배경·흰 글씨 대비를 유지하면서 390px/360px 일반·큰 글씨 모두 글자 잘림 0으로 확인했습니다.
+
+**④ 전체화면 지도 아파트 세대 목록 동별 구분**
+- `#fsInfo`의 아파트 세대 목록(제니스 · 고정 아파트 · 추가 아파트 모두)을 `fsAptUnitGroups`로 `aptDongCompare` 순서(**경비실 → 관리실 → 숫자 동 → 문자 동**)로 묶고 각 동 맨 위에 `.fsdonghead` 헤더(`101동 · 4세대 (수거 2/4)`, `경비실 · 1건 (수거 0/1)`, 물건없음이 있으면 `· 물건없음 N`)를 표시합니다. 단일동(`singleDong: true`)은 동 헤더 없이 기존 호수 목록(`502호`) 그대로이며 경비실/관리실이 섞여 있으면 그 부분만 헤더를 답니다.
+- 세대 선택·완료 토글·금액 저장·`#fsNum` 순서 변경 등 기존 연동은 그대로입니다.
+
+**⑤ 전체화면 아파트 세대 `물건없음`**
+- 선택 세대 액션 영역에 `[물건없음]` 버튼을 추가했습니다(`fsToggleMissing` → `toggleZenithMissing` · `toggleAptUnitMissing` — 기존 세대 객체에 `status: 'missing'` · `missing: true` · `statusAt` 저장, 추가 SQL 0건, `done` 해제). 이미 `물건없음`이면 `[물건없음 ✓ · 해제]`로 강조되고 다시 누르면 미수거로 돌아갑니다.
+- `물건없음` 세대는 세대 행 메타(`물건없음 · 금액`)·행 오른쪽 버튼(`물건없음` 주황 강조, 누르면 해제)·동 헤더 `(수거 x/y · 물건없음 N)`·아파트 묶음 요약 `· 물건없음 N`에 즉시 반영되며, 금액 저장 자동 완료·수거 완료 체크 시 물건없음이 해제됩니다. 일반 건 전체화면 시트에도 같은 `[물건없음]` 버튼을 두었습니다.
+
+**⑥ 전체화면 아파트 세대 `삭제`**
+- 선택 세대 액션 영역에 빨간 `[삭제]` 버튼을 추가했습니다. 누르면 빨간 확인창(`askConfirm`, `세대를 삭제할까요?`)이 먼저 뜨고 취소하면 아무것도 지우지 않습니다. 확인하면 기존 `deleteZenithItemById`/`deleteAptUnitById`로 세대를 지우고 금액·입금 확인 기록도 함께 정리합니다. 삭제 직후 목록·동별 헤더·지도 핀·아파트 세대 수가 즉시 줄고, 선택 세대였으면 다음 세대로 옮겨가며 마지막 세대까지 지우면 아파트 핀이 사라지고 빈 상태 안내로 처리됩니다(오류 0).
+
+**⑦ 지번주소는 입력 그대로 보존**
+- `acIsJibeonQuery(q)` — 입력 문자열(또는 `acSplitBaseSuffix(q).base`)이 지번주소 패턴(`범일동 123-4` · `범일1동 22-3` · `좌천동 68-1 2층` · `부산 동구 수정동 55-2앞` · `초량동 산12-3`)이면 `true`, 도로명(`수정남로 25-6` · `수정동로 16번길`)이나 약어·건물명(`변기집 2층` · `그라시아 302호` · `한성기린 502호`)은 `false`입니다.
+- 지번으로 검색해 자동완성 후보를 누르면 목록에서는 후보(도로명·좌표)를 그대로 보여 주되, **선택 후 입력칸(`el.value`)과 `el.__acPick.value`에는 사용자가 친 지번 원문(앞뒤 공백만 정리)을 그대로** 넣고 후보의 `lat`/`lng` 좌표만 저장합니다. 지도 핀·동선·거리 계산·`acPickOf`는 그대로 동작합니다.
+- 도로명 입력·약어/건물명 입력은 v83 동작(후보 도로명 변환 + 덧붙인 상세 suffix 보존) 100% 그대로입니다. 배출신고서 `reportGeneralAddress`도 지번주소를 그대로 두고 `부산(광역시|시) 동구 ` 접두어만 제거합니다.
+
+**⑧ 정산 서브 탭(`ui.settleSubTab`) 새로고침 유지**
+- `setSettleSubTab(v)`가 `ssSet('w.settleSubTab', ui.settleSubTab)`로 `sessionStorage`에 저장하고, `initIntake()`가 `ui.settleSubTab = settleSubTabNorm(ssGet('w.settleSubTab'))`로 복원합니다(`summary`·`transfer`·`combined`·`report` 외의 값은 `summary`). 정산 → 송금 탭에서 새로고침해도 다시 송금 탭으로 열립니다. `localStorage`·Supabase 동기화·추가 SQL은 건드리지 않습니다.
+- 기존 v80 `transferSort`는 `initIntake()`에서 기본순(`default`)으로 초기화되는 동작을 그대로 둡니다.
+
+**⑨ 송금 탭 금액 검색**
+- `정산 → 송금`의 정렬 칩(`#transferSortChips`) 바로 아래에 1줄 검색바 `#transferAmtSearch`(`inputmode="numeric"`, placeholder `금액 검색 (예: 35000, 15,000)`, `aria-label="송금 금액 검색"`), 입력값이 있으면 `[×]` 지우기 버튼(`#transferAmtClear`), 일치 건수 안내(`#transferAmtNote`), 0건 안내(`#transferAmtEmpty`)를 둡니다. 상태는 메모리 `ui.transferAmtQuery`(추가 SQL 0건 · 동기화 0건 · `initIntake`에서 초기화).
+- 숫자만 남긴 쿼리(`transferAmtDigits`)로 비교해 `35000` · `35,000` · `35000원`이 모두 같습니다. 숫자 포함 매칭(`transferAmtMatchNum`)으로 이번 주 `#transferList` 행과 이전 주 미입금 카드(`#prevUnpaidCard` · `#prevUnpaidList`) 행(`data-amt`)을 함께 거릅니다.
+- `input` 이벤트에서는 `renderSettle()`을 다시 돌리지 않고 `applyTransferAmtFilter()`가 행 `hidden`만 토글해 입력칸·포커스·커서(모바일 키보드)를 그대로 유지합니다. `renderSettle()`/`renderSettleTransfer()`로 다시 그려질 때도 `ui.transferAmtQuery` 값과 필터를 그대로 반영합니다.
+- 요약 합계(`#transferSummary`)·요일 칩·정렬·상태 필터 숫자는 그대로이고, 상태·요일·정렬 필터와 AND로 동작합니다. 일치 0건이면 `금액 "…"에 맞는 송금 건이 없어요`, 빈 검색어면 전체 복귀입니다.
+
+**⑩ (긴급 수정) 송금 정렬 버튼 클릭 위임**
+- `#transferList` 컨테이너에도 `data-transfer-sort`(현재 정렬 값)가 붙어 있어 `t.closest('[data-transfer-sort]')`가 목록 안 클릭을 정렬 핸들러로 가로채고 있었습니다. 위임 셀렉터를 `t.closest('button[data-transfer-sort]')`로 좁혀 정렬 버튼(기본순 · 입금 최신순 · 입금 오래된순)만 처리하도록 고쳤습니다.
+
+- **검증(v84)** — @QJS_V84@
+- 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v84` 로 올라갑니다.
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1307,3 +1354,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 71. **v81 짧은 아파트 이름 통일 · 단일동 101동 숨김 · 추가 아파트 단일동 옵션** — 5-72번. APT_SHORT_NAMES(한성기린프라자→한성기린 · 좌천서린엘마르더뷰→서린 · 좌천동원드림타운→동원드림 · 삼정그린코아→삼정 · 고정 아파트 shortName) · aptDisplayShortName · aptShortAddress · aptPlaceLabel/aptFullPlace/aptDupMsg/aptDongTitle singleDong 인자 · reportAptAddress/reportGeneralAddress/reportNormComplex · acValueOf/acRenderList(목록·선택값 짧은 이름 · 검색은 정식명·약칭 그대로) · 접수·아파트 탭·수거·지도·검색·정산·안내문자·배출신고서(.hwp/.hwpx) 통일 · BEOMIL_FIXED_APTS 한성기린·삼정 singleDong:true · 단일동 동 칩 [경비실]·[관리실]·[일반 세대](호수만) · 목록 「세대 (N건)」·「+ 호수 추가」 · 한성기린 502호 · 삼정 301호 · 경비실/관리실은 한성기린 · 경비실 유지 · 기존 dong:101 데이터 그대로(원본 dong 파괴 0) · 추가 아파트 단일동 토글(#aptSingleToggle/#aeSingleToggle · singleDong:true 저장) · 다중동 100% 그대로 · 추가 SQL 0건 · `CACHE_NAME` `donggu-waste-pickup-v80` → `v81`.
 72. **v82 같은 건물 주소 묶음 박스(접수 탭 + 수거 탭)** — 5-73번. 접수 탭(`일반 접수`)과 수거 탭(`노트순`·`동선순`)에서 `addrGroupKeyOf(v)` 기준 같은 건물 주소 2건 이상을 `.sameaddr-group` 한 박스로 묶어 표시 — 헤더 `📍 {대표 짧은 주소} · {N}건` + `수거 x/N` · 박스 안 카드는 개별 유지(체크·결제·수정·삭제·사진·메모·전화·`seqNo` 그대로) · 1건짜리 일반 주소·아파트 묶음 카드·`내 순서`(수동 정렬)는 기존 그대로 · 표시 전용(`sameAddrGroupedHtml` / `sameAddrGroupLabel`) · 원본 저장 데이터 순서 불변 · 추가 SQL 0건.
 73. **v83 주소 검색 뒤 상세내용 유지·보완** — 5-74번. 주소 자동완성에서 원래 주소(또는 약어·아파트명) 뒤에 상세를 덧붙여도 검색·선택 유지 — `acSplitBaseSuffix` 로 입력 전체 검색 0건일 때 뒤에 덧붙인 상세를 뗀 기본 주소(`base`)로 재검색(도로명+건물번호 뒤 · 동+번지 뒤 · 오프라인 사전 약어·이름 뒤 · 번길 주소는 자르지 않음) · 카카오 실시간 검색도 `base` 로(`acKakaoQueryOf` · `acApplyKakaoResults` 가드 유지 · `acMergeKakaoResults` `suffix` 유지) · 후보 선택(`acPickIndex` · `acPickValueOf`) 시 덧붙인 상세 보존 + 중복 미부착 + `el.__acPick.value` 최종 입력값으로 `acPickOf` 좌표 유지 · `addrNormInfo` 붙여쓴 접미어 보완(`acRoadTokenParse` · `numSplit`: `좌천남로 18앞` · `수정남로 25-6옆` · `망양로864앞` → `좌천남로 18` · `수정남로 25-6` · `망양로 864`) · `renderAddrHist` · `addrGroupKeyOf`/`groupSameAddrOrder` 반영 · 초량팀 전용 약어 팀 분리 유지 · 추가 SQL 0건.
+74. **v84 메모·이름 입금자명 fallback · 금액 버튼 가독성 · 전체화면 아파트 동별 구분/물건없음/삭제** — 5-75번. `memoFallbackNameOf`·`payerFallbackNameOf`로 메모·노트의 이름을 보수적으로 인식해 `payBadgeText`·`transferPayerOf`·`payerPopEditName`에 표시용 fallback(원본 memo·note 불변) · 송금 탭 `[메모 이름 N건 입금자명으로 옮기기]`(payer 공백 송금 건 1건 이상일 때만 · 확인 후 `setPayerForKind` 저장) · 현금/카드·미정 payer 보존 5곳 보완 · 금액 버튼 `.pricepill` 내용 폭 고정으로 글자-테두리 겹침/잘림 수정 · 전체화면 지도 아파트 세대 동별 구분 헤더(`fsAptUnitGroups` · 경비실→관리실→숫자 동→문자 동 · 단일동은 헤더 없음) · 전체화면 아파트 세대 `[물건없음]` 토글(`toggleZenithMissing`·`toggleAptUnitMissing`) · `[삭제]` 확인창 후 삭제(`fsAskDeleteUnit`·`fsDeleteUnit`) · 지번주소 원문 보존(`acIsJibeonQuery`·`acPickIndex` — 지번 검색 후보 선택 시 입력칸·`__acPick.value` 지번 그대로 + 후보 좌표 유지 · 도로명·약어는 v83 그대로 · `reportGeneralAddress` 지번 유지) · 정산 서브 탭 새로고침 유지(`w.settleSubTab` sessionStorage) · 송금 금액 검색(`#transferAmtSearch`·`ui.transferAmtQuery`·이전 주 미입금 함께) · 정렬 클릭 위임 `button[data-transfer-sort]` 수정 · 추가 SQL 0건.
