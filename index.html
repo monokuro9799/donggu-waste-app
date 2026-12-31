@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v87">
+<meta name="app-version" content="v88">
+<!-- v88: 외상(미수) 전체 정보 표시 + 날짜·가격 수정 시 외상/수금 기록 동기화(중복·옛 금액 합산 버그 수정) — ① 원인: 접수 수정(saveIntakeEditFromSheet)에서 날짜·금액을 함께 바꿔도 수금 기록(w.creditLog.<수금일>)을 갱신하지 않아 수금일 합계(정산·수거 탭 카드/외상 수금 표시줄)에 옛 금액·옛 원래 수거일이 그대로 더해지고(예: 12/28 외상 41,000 → 12/31 카드 53,000 수정 시 카드 합계 94,000) 수거·접수 수정이 노트 원본을 새 날짜로 옮길 때(moveBaseItemToDay)는 새 id 로 가격·payMethod(credit)·수거 상태·creditPaid/creditPaidAt·transferPaid 를 옮기지 않아 외상이 사라지던 것 · ② 수정: creditRecordSnapshotOf · creditSyncAfterItemEdit · creditLogRenameId · carryItemOverrides — 금액·날짜·주소·품목·입금자·전화·메모를 바꾸면 수금 기록을 현재 항목 값으로 즉시 동기화하고 노트 원본 날짜 이동 시 id별 키를 새 id 로 이관(구 id 찌꺼기 삭제) · creditLogResolvedForDay(방어 로직) — 합계·표시 계산 시 수금 기록을 지금 항목과 대조해 옛 금액/옛 날짜/중복 수금 기록은 자동 제외(이미 깨진 기존 데이터도 새로 열면 53,000 만 한 번 집계) · ③ 외상 전체 정보: 미수 외상 바 행(unpaidCreditRowHtml)에 원래 수거일·요일·수거 상태·입금자/신청인·금액·주소·품목·전화번호·메모·접수 구분·접수일 + [수정] 버튼(openCreditEditFromBar → 접수/제니스/세대 수정 모달) · 수거·접수 카드(외상 이름 배지 creditNameBadgeHtml) · 외상 수금 표시줄 아래 수금 상세 목록(creditCollectedDetailHtml) · 정산 → 요약 `외상 수금 상세` 카드(#settleCreditLog) · ④ 접수·제니스·아파트 세대 수정 창 결제 방식에 외상 선택지(ie/ze/aue) + 외상으로 바꾸면 payMethod credit 저장 · ⑤ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v88 -->
 <!-- v87: 전체화면 아파트 세대 스크롤 유지 + 하단 시트 한 화면 컴팩트 + 아파트 패널 네이버지도/주소 복사 제거 — ① 전체화면 지도 하단 아파트/제니스 상세 패널에서 세대 목록(#fsUnits)을 스크롤한 뒤 호수 선택·수거 체크·물건없음·금액 저장·삭제를 해도 스크롤이 맨 위로 튀던 버그 수정: renderFsActions 가 #fsActions 를 innerHTML 로 통째로 다시 그리며 안쪽 스크롤 컨테이너 #fsUnits 가 새로 만들어져 scrollTop 이 0 이 되던 것 → FS_SCROLL 메모리 상태(키 = 핀 id)로 같은 핀 재렌더에서는 #fsUnits·#fsInfo scrollTop 을 되돌리고(fsScrollSnapshot/fsScrollRestore), 다른 핀(다른 주소·아파트)으로 바꿀 때와 전체화면 열기·닫기(fsSheetReset) 때만 맨 위 0 으로 초기화(fsScrollReset) · 저장/동기화/추가 SQL 0건 · ② 한 화면(스크롤 없이)에 주소·품목·버튼·금액 입력·저장·현금/카드/송금/외상 버튼까지: v86 규칙은 그대로 두고 뒤에서 덮어쓰는 v87 컴팩트 CSS — .fsinfo 패딩 4px · .fshead 핸들 28px(68px peek 줄에 핸들+주소만 남도록 padding-bottom 20px) · .fsacts margin/gap 4px · [수거 체크]·[물건없음] 한 줄 46px(큰 글씨 48px) · 아파트 [수거 체크] 44px · [물건없음]+[삭제] 42px · 금액 입력·저장 44px · 결제 버튼 42px · .fsunits max-height clamp(96px,16vh,180px) · 안내 문구 축약(빈칸·0 저장 시 비워요) · 터치 높이 42px 이상 유지 · ③ 전체화면 아파트/제니스 패널에서 [네이버지도 열기]·[주소 복사] 숨김(renderFullMapInfo 아파트 분기 · 남는 버튼이 없으면 .maplinks 줄 #fsLinks 통째로 숨김 · 일반 건 패널의 네이버지도 열기·주소 복사·전화·문자 그대로 · 전화/문자 버튼과 다른 탭 아파트 버튼 그대로) · CACHE v87 -->
 <!-- v86: 전체화면 지도 하단 시트 — [수거 체크]·[물건없음] 한 줄 + 드래그로 끌어내려 접기(peek)·다시 올리기 — ① 일반 건 전체화면 지도 하단 상세(#fsActions)의 [수거 체크]와 [물건없음]을 한 줄(가로 2열)로 나란히: fsItemDoneRowHtml(.fstoprow.fsdonerow · flex:1 1 0 둘씩 · gap 8px · 높이 50px 유지 · white-space:nowrap · 360px 이하 좌우 패딩 8px · 큰 글씨 17px/52px) · renderFsActions 일반 건(PP 무상 포함)에 적용 · 기존 토글(setStatus/fsToggleMissing)·상태 색/테두리·aria-label·클릭 위임·저장/동기화 그대로 · fsDoneBtnHtml 은 아파트 세대 버튼 줄에서 그대로 사용(아파트 fsauxrow [물건없음]+[삭제] 유지) · ② 드래그 핸들(#fsGrab · .fsgrabber 얇은 회색 막대 · .fshead 터치 영역 32px+번호/주소 제목 줄 · touch-action:none)을 잡고 아래로 끌면 시트가 손가락을 따라 내려가고 56px 이상 또는 빠른 플릭(0.45px/ms)이면 접힘(peek)으로 스냅: .mapfs.fs-sheet-peek .fsinfo 에 transform:translateY(calc(100% - 68px)) 로 핸들+번호·주소 한 줄(68px)만 바닥에 남김 · 접힌 상태에서 핸들/제목 줄을 위로 끌어올리거나 한 번 탭(또는 Enter/Space)하면 transition:transform .22s ease 로 펼침 복귀 · 본문 내부 스크롤·지도 팬/핀치와 충돌 없음(드래그는 .fshead 핸들·제목에서만 시작 · 버튼/링크/input/[data-seq-move] 제외) · ③ 끌려 내려가는 동안 .mapfs.fs-sheet-away — 시트가 흐름에서 빠져(fsinfo position:absolute · z-index:3) 지도 영역(.fswrap)이 아래까지 넓어짐 · 오프라인 SVG #fsMap 은 펼침 때 높이(--fs-map-h)로 고정해 핀 위치 그대로 + 아래는 배경 격자 연장(긴 아파트 시트처럼 펼침 지도가 세로로 눌린 경우엔 가로 채우는 높이 = 폭×H/W 로 보정) · 실시간 카카오맵은 relayout · 펼침 복귀 240ms 뒤 흐름 복귀 · ④ 핀을 새로 누르거나 같은 핀을 다시 누르면(selectPin · selectAptPin) 펼침으로 · openMapFull/closeMapFull → fsSheetReset · PointerEvents(down/move/up/cancel) + 미지원 구형 웹뷰 터치 폴백 · FS_SHEET 메모리 상태(저장/동기화 0건) · 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v86 -->
 <!-- v85: 송금 체크 되돌리기·초단위 정렬 — ① 미입금 필터에서 방금 입금 확인한 송금 건 유지 + [되돌리기](ui.transferJustPaid 메모리 Set · 추가 저장/동기화 0건 · settleTransferHtml·prevUnpaidRowHtml·settlePrevUnpaidCardHtml): 미입금 필터에서만 방금 체크·완료한 행을 제거하지 않고 제자리에 흐리게(.trow.justpaidrow · 연한 초록 배경) + `방금 입금됨` 배지(.tjustpaid) + 버튼 [되돌리기](.tcheck.undojust/.pucheck.undojust → 같은 data-transfer-paid/data-prev-paid → toggleTransferPaid/togglePrevUnpaidPaid 가 paid·paidAt 해제 + Set 제거 → 입금 대기 복구) · 상단 요약(확인/미입금/칩 건수)은 실제 상태 기준 · 정렬 비교기 settleTransferSortCompare 는 transferJustPaidKept 행을 미입금 그룹(제자리)으로 취급 · transferJustPaidClear() 는 필터 칩 변경 · 요일/주간 이동 · 정산 서브 탭 이동 · 메인 탭 이동(setMode) · 새로고침/팀 전환(initIntake) · 이전 주 이동(settleGotoPrevUnpaid) 마다 초기화 · 기존 전체/입금 확인 필터 동작 그대로 · ② 입금 확인 시각 초 단위 표시 + 밀리초(ms) 정렬 — kstIsoNow() 는 그대로 두고 전용 kstIsoNowMs()(YYYY-MM-DDTHH:mm:ss.sss+09:00) 를 toggleTransferPaid·togglePrevUnpaidPaid 의 K.transferPaidAt(id) 저장에 사용 · transferPaidTimeText(id) 표시 MM/DD HH:mm:ss(초 단위 · 초 없는 옛 값은 fmtShortDateTime MM/DD HH:MM 폴백) · transferPaidParseMs(raw) 로 ISO 문자열을 정규식 직접 파싱(iOS Safari·구형 WebView 의 Date.parse/new Date 문자열 NaN 대비 · epoch ms 호환 · 실패 시 Date.parse 폴백) → transferPaidSortTime 이 ms 단위 정확 정렬 · 밀리초 ISO·초 ISO·epoch ms 모두 호환 · ③ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v85 -->
@@ -2433,6 +2434,46 @@
     .tamtin{background:var(--fill);border-color:rgb(255 255 255 / .16);}
     .tamtin:focus{border-color:#60A5FA;}
   }
+  /* v88: 외상 전체 정보 — 바 행 상세(상태·전화번호·메모·접수구분·접수일) · [수정] 버튼 · 수금 상세 목록 · 외상 이름 배지 */
+  .badge.creditname{background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px rgb(17 18 20 / .10);}
+  .unpaidcreditbar .ucbstate{flex:none;display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;background:#F1F5F9;color:#475569;font-size:11px;font-weight:800;white-space:nowrap;}
+  .unpaidcreditbar .ucbstate.done{background:#E8F8EE;color:#15803D;}
+  .unpaidcreditbar .ucbstate.missing{background:#FEF3C7;color:#B45309;}
+  .unpaidcreditbar .ucbdetail{margin:0;font-size:12.5px;line-height:1.45;color:var(--quiet);min-width:0;overflow-wrap:anywhere;}
+  .unpaidcreditbar .ucbdetail .sep{margin:0 4px;color:var(--faint);}
+  .unpaidcreditbar .ucbphonetext{font-weight:800;color:var(--text);white-space:nowrap;}
+  .unpaidcreditbar .ucbmemo{color:var(--text);}
+  .unpaidcreditbar .ucbactsextra{display:flex;flex-wrap:wrap;gap:5px;min-width:0;}
+  .unpaidcreditbar .pill.ucbedit{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1.5px #FDBA74;font-weight:800;}
+  .creditcollectedlist{display:flex;flex-direction:column;gap:6px;margin:6px 0 0;min-width:0;}
+  .creditcollectedlist .clrow{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 10px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px #99F6E4;}
+  .creditcollectedlist .clrowtop{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-width:0;}
+  .creditcollectedlist .clorig{font-size:12px;font-weight:800;color:#0F766E;}
+  .creditcollectedlist .clpaid{font-size:12px;font-weight:700;color:var(--quiet);}
+  .creditcollectedlist .clmethod{flex:none;display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;}
+  .creditcollectedlist .clmethod.cash{background:#16A34A;color:#FFFFFF;}
+  .creditcollectedlist .clmethod.card{background:#0D9488;color:#FFFFFF;}
+  .creditcollectedlist .clamt{margin-left:auto;font-size:14px;font-weight:800;color:#0F766E;white-space:nowrap;}
+  .creditcollectedlist .clmeta{margin:0;font-size:12.5px;line-height:1.4;color:var(--text);min-width:0;overflow-wrap:anywhere;}
+  .creditcollectedlist .clmeta .sep,.creditcollectedlist .cldetail .sep{color:var(--faint);}
+  .creditcollectedlist .cldetail{margin:0;font-size:12.5px;line-height:1.4;color:var(--quiet);min-width:0;overflow-wrap:anywhere;}
+  .creditcollectedlist .cldetail .cldetail-memo{color:var(--text);}
+  .creditcollectedlist .cldetail .cldetail-phone{font-weight:800;color:var(--text);white-space:nowrap;}
+  .settlelab#settleCreditLogTitle{margin-top:14px;}
+  #settleCreditLog:empty{display:none;}
+  html.large-text .unpaidcreditbar .ucbstate{font-size:13px;min-height:24px;}
+  html.large-text .unpaidcreditbar .ucbdetail{font-size:15px;}
+  html.large-text .creditcollectedlist .clorig,html.large-text .creditcollectedlist .clpaid{font-size:14.5px;}
+  html.large-text .creditcollectedlist .clamt{font-size:17px;}
+  html.large-text .creditcollectedlist .clmeta,html.large-text .creditcollectedlist .cldetail{font-size:15px;}
+  @media (prefers-color-scheme: dark){
+    .unpaidcreditbar .ucbstate{background:rgb(255 255 255 / .10);color:#CBD5E1;}
+    .unpaidcreditbar .ucbstate.done{background:rgb(22 163 74 / .25);color:#86EFAC;}
+    .unpaidcreditbar .ucbstate.missing{background:rgb(217 119 6 / .25);color:#FCD34D;}
+    .unpaidcreditbar .pill.ucbedit{background:rgb(0 0 0 / .18);color:#FDBA74;box-shadow:inset 0 0 0 1.5px rgb(249 115 22 / .55);}
+    .creditcollectedlist .clrow{background:rgb(0 0 0 / .18);box-shadow:inset 0 0 0 1px rgb(94 234 212 / .35);}
+    .creditcollectedlist .clorig,.creditcollectedlist .clamt{color:#5EEAD4;}
+  }
 </style>
 </head>
 <body>
@@ -2652,6 +2693,7 @@
     <section class="card transfercard" id="settleTransfer" data-settle-panel="transfer" aria-label="송금 입금 대조" hidden></section>
     <section class="card reportcard" id="settleReport" data-settle-panel="report" aria-label="대형폐기물 배출신고서 (.hwpx)" hidden></section>
     <section class="card settledays" id="settleDays" data-settle-panel="summary" aria-label="금~목 일별 정산"></section>
+    <section class="card creditlogcard" id="settleCreditLog" data-settle-panel="summary" aria-label="외상 수금 상세"></section>
     <p class="settleempty" id="settleEmpty" data-settle-panel="summary">송금 건은 위 송금 대조에서 입금 확인을 켜고 끌 수 있어요. 날짜 줄을 누르면 그 날짜만 요약해요(다시 누르면 주간 전체). 빠진 가격을 입력하거나 수정할 수 있어요.</p>
   </div>
 </div>
@@ -2766,7 +2808,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v87 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v88 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4738,7 +4780,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v87'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v88'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -5420,6 +5462,14 @@ function isCreditView(v) { return settlePayKind(v) === 'credit'; }
 function creditBadgeHtml(v) {
   if (!isCreditView(v)) return '';
   return '<span class="badge creditbadge" title="외상 · 나중에 받을 돈(미수)">외상</span>';
+}
+/* v88: 외상 건 카드에도 입금자/신청인 이름을 표시 — 외상은 결제·이름 배지(payNameBadgeHtml)가 숨어 있어 이름이 빠지던 것 */
+function creditNameBadgeHtml(v) {
+  if (!v || isPpView(v)) return '';
+  if (!isCreditView(v)) return '';
+  var nm = String(v.payer || '').trim() || String(v.note || '').trim() || payerFallbackNameOf(v);
+  if (!nm) return '';
+  return '<span class="badge creditname">이름 · ' + esc(nm) + '</span>';
 }
 /* v47: 이름 / 입금자명 배지 — 송금 배지(payBadgeHtml)에 이미 이름이 붙는 송금 건과 PP 무상 건은 빼고, 현금·카드·미정 카드에 payer 를 보여 준다 */
 function payNameBadgeHtml(v) {
@@ -8763,7 +8813,7 @@ function applyPriceCommand(kind, id, raw, method) {
   if (kind === 'item') {
     setItemPrice(id, price);
     setItemPayMethod(id, price ? method : '');
-    creditAfterPriceChange(id, price, method); /* v62: 외상 수금 기록 정리(다시 외상·다른 방법·금액 없음) */
+    creditAfterPriceChange(id, price, method, 'item'); /* v62: 외상 수금 기록 정리(다시 외상·다른 방법·금액 없음) · v88 kind */
     if (autoDone) {
       var iv = viewById(id);
       if (!isPpView(iv) && currentStatus(id) !== 'done') setStatus(id, 'done'); /* v39: done=1 + doneAt(nowStamp) · 이미 완료면 건드리지 않음 */
@@ -8785,8 +8835,8 @@ function applyPriceCommand(kind, id, raw, method) {
     if (autoDone) { delete oz.status; delete oz.missing; delete oz.statusAt; } /* v84: 금액 저장 자동 완료 시 물건없음 해제 */
     if (price) { oz.price = price; if (method) oz.payMethod = method; else delete oz.payMethod; }
     else { delete oz.price; delete oz.payMethod; }
-    creditAfterPriceChange(id, price, method); /* v62 */
     sSet(K.zenithItem(id), JSON.stringify(oz));
+    creditAfterPriceChange(id, price, method, 'zenith'); /* v62 · v88: 저장 뒤 수금 기록을 현재 값으로 동기화 */
     return price;
   }
   var found = aptViewById(id); if (!found) return null;
@@ -8804,8 +8854,8 @@ function applyPriceCommand(kind, id, raw, method) {
   if (autoDone) { delete o.status; delete o.missing; delete o.statusAt; } /* v84: 금액 저장 자동 완료 시 물건없음 해제 */
   if (price) { o.price = price; if (method) o.payMethod = method; else delete o.payMethod; }
   else { delete o.price; delete o.payMethod; }
-  creditAfterPriceChange(id, price, method); /* v62 */
   sSet(K.aptUnit(id), JSON.stringify(o));
+  creditAfterPriceChange(id, price, method, 'apt'); /* v62 · v88: 저장 뒤 수금 기록을 현재 값으로 동기화 */
   return price;
 }
 function fsToggleDone(kind, id) {
@@ -9982,7 +10032,7 @@ function saveEdit(id, patch) {
   setTag(id, tag);
   setMemo(id, memo);
   if (patch.payer !== undefined) setItemPayer(id, patch.payer); /* v47: 수거 수정 창 이름 / 입금자명 */
-  if (patch.payMethod !== undefined) { setItemPayMethod(id, unitPayMethod(patch.payMethod)); creditAfterPriceChange(id, normPrice(sGet(K.price(id))), unitPayMethod(patch.payMethod)); } /* v62: 수정 모달 결제 방법 · 외상(수금 기록 정리 포함) */
+  if (patch.payMethod !== undefined) { setItemPayMethod(id, unitPayMethod(patch.payMethod)); creditAfterPriceChange(id, normPrice(sGet(K.price(id))), unitPayMethod(patch.payMethod), 'item'); } /* v62: 수정 모달 결제 방법 · 외상(수금 기록 정리 포함) */
   var hasPick = (typeof patch.lat === 'number' && isFinite(patch.lat) && typeof patch.lng === 'number' && isFinite(patch.lng));
   var same = address === String(b.address || '').trim() && goods === String(b.goods || '').trim() && phone === String(b.phone || '').trim();
   var prev = parseJSON(sGet(K.edit(id)));
@@ -9998,6 +10048,7 @@ function saveEdit(id, patch) {
     var ao = addedItem(id);
     if (ao) { ao.lat = patch.lat; ao.lng = patch.lng; sSet(K.addedItem(id), JSON.stringify(ao)); }
   }
+  creditSyncAfterItemEdit('item', id); /* v88: 주소·품목·전화·메모·이름이 바뀌면 수금 기록(creditLog) 스냅샷도 함께 갱신 */
   return true;
 }
 /* v47: 이름 / 입금자명(payer) 저장 — 기존 저장 키 규칙 그대로 재사용(팀 스코프 w.* / t2.* · 동기화 · 3-way 병합 대상 키)
@@ -10436,7 +10487,7 @@ function renderIntakeDayCard() {
   $('intakeDayCard').innerHTML = html;
 }
 function intakeRowHtml(v) {
-  var flags = '<span class="badge idaybadge">' + esc(fullDayLabel(v.day)) + '</span>' + creditBadgeHtml(v) + creditPaidBadgeHtml(v) + payBadgeHtml(v) + payNameBadgeHtml(v); /* v47: 비송금 건 이름 배지 */ /* v62: 외상 배지 · 수금 배지 */
+  var flags = '<span class="badge idaybadge">' + esc(fullDayLabel(v.day)) + '</span>' + creditBadgeHtml(v) + creditNameBadgeHtml(v) + creditPaidBadgeHtml(v) + payBadgeHtml(v) + payNameBadgeHtml(v); /* v47: 비송금 건 이름 배지 */ /* v62: 외상 배지 · 수금 배지 */ /* v88: 외상 이름 배지 */
   if (isPpView(v)) flags += '<span class="badge ppfree">무상</span>'; /* v32: PP 무상 */
   if (v.status === 'done') flags += '<span class="badge sdone">완료</span>';
   else if (v.status === 'missing') flags += '<span class="badge smissing">물건없음</span>';
@@ -11027,7 +11078,7 @@ function openIntakeEdit(id) {
   ui.intakeEditId = id;
   ADDR_HIST_POOL = null; ADDR_HIST_POOL_SIG = ''; /* v73: 같은 주소 안내 풀 새로 계산 */
   ui.ieDay = v.day;
-  ui.iePay = v.payType || 'cash_card';
+  ui.iePay = unitPayMethod(v.payMethod) === 'credit' ? 'credit' : (v.payType || 'cash_card'); /* v88: 외상이면 외상 선택 표시 */
   ui.iePayTouched = false;
   ui.ieTag = isPpView(v) ? 'pp' : '일반'; /* v70: 일반 / PP 태그 토글 */
   ui.ieChannel = v.channel === 'sms' ? 'sms' : 'call';
@@ -11170,6 +11221,7 @@ function moveBaseItemToDay(v, newDay, fields) {
     sSet(K.addedItem(o.id), JSON.stringify(o));
     item = o;
   }
+  carryItemOverrides(v.id, item.id); /* v88: 가격·결제 방법(외상 포함)·수거 상태·수금 기록을 새 id 로 이관 — 날짜를 옮겨도 외상이 사라지지 않는다 */
   hideItem(v.id);
   return item;
 }
@@ -11195,9 +11247,11 @@ function saveIntakeEditFromSheet() {
   if (err) err.hidden = true;
   var ieTag = normTag(ui.ieTag); /* v70: 태그 토글로 고른 일반 / PP */
   var iePp = (ieTag === 'pp'); /* v32: PP는 무상 — 저장해도 가격·결제 값은 건드리지 않는다 */
-  var payType = ui.iePay === 'transfer' ? 'transfer' : (ui.iePay === 'cash_card' ? 'cash_card' : '');
+  var ieMethod = (ui.iePay === 'credit') ? 'credit' : (ui.iePay === 'transfer' ? 'transfer' : 'cash_card'); /* v88: 외상 포함 결제 방식 */
+  var methodTouched = !iePp && !!ui.iePayTouched; /* v88: 결제 방식을 직접 바꿨을 때 */
+  var payType = (ieMethod === 'transfer') ? 'transfer' : (ieMethod === 'cash_card' ? 'cash_card' : '');
   var payer = $('iePayer') ? String($('iePayer').value || '').trim() : '';
-  var payApply = !iePp && (ui.iePayTouched || !!v.payType);
+  var payApply = !iePp && (methodTouched || !!v.payType);
   var phone = $('iePhone') ? $('iePhone').value : '';
   var memo = $('ieMemo') ? $('ieMemo').value : '';
   var iePriceEl = $('iePrice');
@@ -11214,6 +11268,7 @@ function saveIntakeEditFromSheet() {
     payApply: payApply, payType: payType, payer: payer, /* v47: 현금·카드·미정도 payer 보존 */
     channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null
   };
+  var targetId = id;
   if (v.added) {
     if (day !== oldDay) moveAddedItemToDay(id, day);
     updateAddedItem(id, {
@@ -11222,22 +11277,35 @@ function saveIntakeEditFromSheet() {
       channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null
     });
     if (!payApply && payerChanged) setItemPayer(id, payer);
-    if (!iePp) { setItemPrice(id, iePrice); if (!iePrice) setItemPayMethod(id, ''); }
   } else {
     if (day !== oldDay) {
       var movedIt = moveBaseItemToDay(v, day, fields);
-      if (movedIt && !iePp) { setItemPrice(movedIt.id, iePrice); if (!iePrice) setItemPayMethod(movedIt.id, ''); }
-      if (movedIt && !payApply && payerChanged) setItemPayer(movedIt.id, payer);
+      if (movedIt) {
+        targetId = movedIt.id;
+        if (!payApply && payerChanged) setItemPayer(targetId, payer);
+      }
     } else {
       saveEdit(id, { address: address, goods: goods, phone: phone, tag: ieTag, memo: memo, channel: channel, lat: iePick ? iePick.lat : null, lng: iePick ? iePick.lng : null });
       if (payApply) setBasePayOverride(id, payType, payer);
       else if (payerChanged) setItemPayer(id, payer);
-      if (!iePp) { setItemPrice(id, iePrice); if (!iePrice) setItemPayMethod(id, ''); }
     }
+  }
+  if (!iePp && targetId) {
+    /* v88: 날짜를 바꿔 새 항목으로 옮겼든 같은 항목이든 — 바뀐 금액·결제 방식(외상 포함)을 저장하고
+       수금 기록(creditLog)을 현재 날짜·금액·내용으로 동기화한다(옛 금액·옛 날짜로 남아 두 번 합산되지 않게) */
+    setItemPrice(targetId, iePrice);
+    if (!iePrice) setItemPayMethod(targetId, '');
+    else if (methodTouched) {
+      if (ieMethod === 'credit') setItemPayMethod(targetId, 'credit');
+      else if (ieMethod === 'transfer') setItemPayMethod(targetId, 'transfer');
+      else { var cm0 = itemPayMethodOf(targetId); if (cm0 === 'credit' || cm0 === 'transfer') setItemPayMethod(targetId, ''); }
+    }
+    creditSyncAfterItemEdit('item', targetId);
   }
   closeSheet();
   if (day !== oldDay) { ui.intakeDay = day; ui.weekStart = mondayOf(day); ui.zenithDongFilter = null; }
   renderIntake();
+  refreshPickupAfterCreditEdit(); /* v88: 수거 탭·정산 탭에서 열었으면 그 화면도 즉시 갱신 */
   if (day !== oldDay) toast(fullDayLabel(day) + '로 옮겼어요');
   else toast('접수 내용을 저장했어요');
 }
@@ -11468,6 +11536,7 @@ function zenithRowHtml(z) {
     + (isPpView(z) ? '<span class="badge ppfree">무상</span>' : '') /* v70: PP 무상 배지 */
     + payBadgeHtml(z) /* v70 */
     + creditBadgeHtml(z) /* v62: 외상 배지 */
+    + creditNameBadgeHtml(z) /* v88: 외상 입금자 이름 */
     + creditPaidBadgeHtml(z) /* v62: 수금 완료 배지 */
     + transferChipForView(z)
     + unitChnTagHtml(z.channel)
@@ -11755,7 +11824,7 @@ function openZenithEdit(id) {
   openSheet('zenithEdit', id);
   ui.zeDong = z.dong; ui.zeDay = z.day;
   ui.zeTag = isPpView(z) ? 'pp' : '일반'; /* v70: 일반 / PP 태그 토글 */
-  ui.zePay = z.payType === 'cash_card' ? 'cash_card' : 'transfer'; ui.zePayTouched = false;
+  ui.zePay = unitPayMethod(z.payMethod) === 'credit' ? 'credit' : (z.payType === 'cash_card' ? 'cash_card' : 'transfer'); ui.zePayTouched = false; /* v88: 외상 */
   ui.zeChn = z.channel === 'sms' ? 'sms' : 'call'; ui.zeChnTouched = false;
   $('sheetTitle').textContent = '제니스 수정 · ' + fullDayLabel(z.day);
   /* v70 순서(접수 수정 창과 동일): (v79: 수거 날짜 맨 위) → 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 */
@@ -11834,7 +11903,8 @@ function saveZenithEditFromSheet() {
   var phone = fmtPhone(phoneEl ? phoneEl.value : z.phone);
   var zeTag = normTag(ui.zeTag); /* v70: 일반 / PP 태그 */
   var zePp = (zeTag === 'pp');
-  var pay = ui.zePay === 'cash_card' ? 'cash_card' : 'transfer';
+  var zeMethod = ui.zePay === 'credit' ? 'credit' : (ui.zePay === 'cash_card' ? 'cash_card' : 'transfer'); /* v88: 외상 포함 */
+  var pay = zeMethod === 'cash_card' ? 'cash_card' : (zeMethod === 'credit' ? (z.payType || 'cash_card') : 'transfer');
   var payWas = (z.payType === 'cash_card' || z.payType === 'transfer');
   var payApply = payWas || ui.zePayTouched;
   var payer = (!zePp && payerEl) ? String(payerEl.value || '').trim() : '';
@@ -11845,20 +11915,28 @@ function saveZenithEditFromSheet() {
   if (zePp) o.tag = 'pp'; else delete o.tag; /* v70: PP 무상 — 결제·금액 값은 건드리지 않는다 */
   if (!zePp) {
     if (payApply) { o.payType = pay; if (pay === 'transfer') o.payer = payer; else { o.callDay = true; if (payer) o.payer = payer; else delete o.payer; } } /* v70: 현금/카드도 이름 보존 */
-    else { delete o.payType; delete o.payer; }
+    else { delete o.payType; if (o.payMethod === 'credit' || o.payMethod === 'cash' || o.payMethod === 'card') { if (payer) o.payer = payer; else delete o.payer; } else delete o.payer; } /* v88: 외상·수금 건은 이름 유지 */
     var zpriceEl = $('zePrice');
     var zprice = normPrice(zpriceEl ? zpriceEl.value : z.price);
-    if (zprice) { o.price = zprice; if (pay === 'transfer') { if (!o.payMethod) o.payMethod = 'transfer'; } else if (o.payMethod === 'transfer') delete o.payMethod; }
-    else { delete o.price; delete o.payMethod; }
+    if (zprice) {
+      o.price = zprice;
+      if (ui.zePayTouched) { /* v88: 결제 방식을 직접 바꿨을 때 — 외상·송금·직접 현금/카드 */
+        if (zeMethod === 'credit') o.payMethod = 'credit';
+        else if (zeMethod === 'transfer') o.payMethod = 'transfer';
+        else if (o.payMethod === 'credit' || o.payMethod === 'transfer') delete o.payMethod;
+      } else if (pay === 'transfer') { if (!o.payMethod) o.payMethod = 'transfer'; } else if (o.payMethod === 'transfer') delete o.payMethod;
+    } else { delete o.price; delete o.payMethod; }
   }
   if (chnApply) o.channel = chn; else delete o.channel;
   o.done = !!z.done; o.createdAt = o.createdAt || z.createdAt || ''; if (o.done) { delete o.status; delete o.missing; delete o.statusAt; } /* v84 */
   sSet(K.zenithItem(id), JSON.stringify(o));
+  creditSyncAfterItemEdit('zenith', id); /* v88: 날짜·금액·내용이 바뀌면 수금 기록 동기화(옛 금액·날짜로 남지 않게) */
   closeSheet();
   ui.intakeDay = day; ui.weekStart = mondayOf(day); ui.zenithTab = 'zenith';
   ui.zenithDelId = null; ui.zenithDup = null;
   if (day !== oldDay) ui.zenithDongFilter = null;
   renderIntake();
+  refreshPickupAfterCreditEdit(); /* v88 */
   toast((day !== oldDay) ? ('제니스 ' + fullDayLabel(day) + '로 옮겼어요') : '제니스를 수정했어요');
 }
 function gotoZenithResult(day, id) {
@@ -11941,8 +12019,8 @@ function priceTotalsFor(day) {
   intakeEntries(day).forEach(function (v) { if (isPpView(v)) return; add(v.price, v.payMethod, v); }); /* v32: PP 무상 — 합계 제외 */
   zenithEntries(day).forEach(function (z) { if (isPpView(z)) return; add(z.price, z.payMethod, z); }); /* v70: 제니스 PP 무상 제외 */
   aptMetasForDay(day).forEach(function (a) { aptUnits(a.id).forEach(function (u) { if (isPpView(u)) return; add(u.price, u.payMethod, u); }); }); /* v70: 아파트 세대 PP 무상 제외 */
-  /* v62: 이 날(수금일) 받은 외상 수금 중 다른 날 수거분 — 그 날 현금/카드 합계에 더한다 */
-  creditLogForDay(day).forEach(function (r) {
+  /* v62: 이 날(수금일) 받은 외상 수금 중 다른 날 수거분 — 그 날 현금/카드 합계에 더한다 · v88: 현재 항목과 대조한 기록 */
+  creditLogResolvedForDay(day).forEach(function (r) {
     if (r.day === day) return;
     var n = parseInt(normPrice(r.price), 10) || 0;
     if (!(n > 0)) return;
@@ -11976,7 +12054,7 @@ function renderPriceSummaries() {
     var cp = ui.day ? creditCollectedSummaryForDay(ui.day) : null; /* v62: 이 날(수금일) 받은 외상 수금 */
     if (tp.count > 0 || (cp && cp.count > 0)) {
       pb.hidden = false;
-      pb.innerHTML = (tp.count > 0 ? '<p class="psumline" id="priceSummaryText">' + priceSummaryHtml(tp) + '</p>' : '') + creditCollectedStripHtml(cp, 'priceSummaryCollected');
+      pb.innerHTML = (tp.count > 0 ? '<p class="psumline" id="priceSummaryText">' + priceSummaryHtml(tp) + '</p>' : '') + creditCollectedStripHtml(cp, 'priceSummaryCollected') + creditCollectedDetailHtml(cp); /* v88: 수금 건 전체 정보 */
     } else { pb.hidden = true; pb.innerHTML = ''; }
   }
   var ib = $('intakePriceSummary');
@@ -11985,7 +12063,7 @@ function renderPriceSummaries() {
     var ci = ui.intakeDay ? creditCollectedSummaryForDay(ui.intakeDay) : null; /* v62 */
     if (ti.count > 0 || (ci && ci.count > 0)) {
       ib.hidden = false;
-      ib.innerHTML = (ti.count > 0 ? '<p class="psumline" id="intakePriceSummaryText">' + priceSummaryHtml(ti) + '</p>' : '') + creditCollectedStripHtml(ci, 'intakePriceSummaryCollected');
+      ib.innerHTML = (ti.count > 0 ? '<p class="psumline" id="intakePriceSummaryText">' + priceSummaryHtml(ti) + '</p>' : '') + creditCollectedStripHtml(ci, 'intakePriceSummaryCollected') + creditCollectedDetailHtml(ci); /* v88: 수금 건 전체 정보 */
     } else { ib.hidden = true; ib.innerHTML = ''; }
   }
 }
@@ -12040,8 +12118,8 @@ function settleDayTotals(dayKey) {
   intakeEntries(dayKey).forEach(add);
   zenithEntries(dayKey).forEach(add);
   aptMetasForDay(dayKey).forEach(function (a) { aptUnits(a.id).forEach(add); });
-  /* v62: 다른 날 수거했지만 이 날(수금일) 돈을 받은 외상 수금 */
-  creditLogForDay(dayKey).forEach(function (r) {
+  /* v62: 다른 날 수거했지만 이 날(수금일) 돈을 받은 외상 수금 · v88: 현재 항목과 대조한 기록(옛 금액·옛 날짜 제외) */
+  creditLogResolvedForDay(dayKey).forEach(function (r) {
     if (r.day === dayKey) return; /* 같은 날 수금은 위 add() 가 이미 셌다 */
     var p = parseInt(normPrice(r.price), 10) || 0;
     if (!(p > 0)) return;
@@ -12740,19 +12818,112 @@ function clearCreditPaid(id) {
   if (sGet(K.creditPaid(id)) !== null) sDel(K.creditPaid(id));
   if (sGet(K.creditPaidAt(id)) !== null) sDel(K.creditPaidAt(id));
 }
-function creditAfterPriceChange(id, price, method) {
+function creditLogRenameId(oldId, newId) {
+  /* v88: 항목 id 가 바뀌면(노트 원본 → 새 날짜 추가 항목 복사) 수금 기록(creditLog)의 id 도 새 id 로 옮긴다 */
+  if (!oldId || !newId || oldId === newId) return;
+  creditLogAllDays().forEach(function (d) {
+    var arr = creditLogForDay(d), hit = false;
+    arr.forEach(function (r) { if (r && r.id === oldId) { r.id = newId; hit = true; } });
+    if (hit) sSet(K.creditLog(d), JSON.stringify(arr));
+  });
+}
+/* v88: 항목 id 에 묶인 저장 키(가격·결제 방법·수거 상태·입금 확인·외상 수금 기록 등)를 새 id 로 그대로 옮긴다(원래 id 의 찌꺼기 키는 삭제) */
+function carryItemOverrides(oldId, newId) {
+  if (!oldId || !newId || oldId === newId) return;
+  [K.price, K.payMethod, K.done, K.doneAt, K.status, K.statusAt, K.transferPaid, K.transferPaidAt, K.creditPaid, K.creditPaidAt, K.priceAck].forEach(function (kf) {
+    var val = sGet(kf(oldId));
+    if (val !== null) { sSet(kf(newId), val); sDel(kf(oldId)); }
+  });
+  creditLogRenameId(oldId, newId);
+}
+/* v88: 수금 기록(creditLog) 스냅샷 — 지금 화면이 쓰는 항목 값 그대로(원래 수거일·결제수단·금액·입금자·주소·품목·전화·메모) */
+function creditRecordSnapshotOf(kind, id) {
+  if (!id) return null;
+  if (kind === 'zenith') {
+    var z = null; try { z = zenithViewById(id); } catch (e) { z = null; }
+    if (!z) return null;
+    return { day: z.day || '', method: unitPayMethod(z.payMethod), price: normPrice(z.price), payer: String(z.payer || ''), address: zenithFullPlace(z), goods: String(z.goods || ''), phone: String(z.phone || ''), memo: String(z.memo || '') };
+  }
+  if (kind === 'apt') {
+    var f = null; try { f = aptViewById(id); } catch (e2) { f = null; }
+    if (!f) return null;
+    var u = f.unit;
+    return { day: f.apt.day || u.day || '', method: unitPayMethod(u.payMethod), price: normPrice(u.price), payer: String(u.payer || ''), address: aptFullPlace(f.apt.name, u.dong, u.ho, f.apt.singleDong), goods: String(u.goods || ''), phone: String(u.phone || ''), memo: String(u.memo || '') };
+  }
+  var v = null; try { v = intakeViewById(id); } catch (e3) { v = null; }
+  if (!v) { try { v = viewById(id); } catch (e4) { v = null; } }
+  if (!v) return null;
+  return { day: v.day || '', method: unitPayMethod(v.payMethod), price: normPrice(v.price), payer: String(v.payer || v.note || ''), address: aptShortAddress(String(v.address || '')), goods: String(v.goods || ''), phone: String(v.phone || ''), memo: String(v.memo || '') };
+}
+/* v88: 수금 기록(creditLog)을 지금 원본 항목과 대조해 돌려준다 — 날짜·금액·결제수단·주소·품목·입금자·전화·메모가 수정됐거나 기록이 상했으면
+   현재 항목 기준으로 바로잡아 옛 금액/날짜가 그대로 합산되거나 두 번 더해지지 않게 한다.
+   · 원본 항목이 있고 숨김 아님 + 지금도 외상 수금 상태(cash/card + creditPaid) → 현재 값으로 맞춘 사본 · 수금일이 이 로그 날짜와 다르면 제외
+   · 원본 항목이 있는데 지금은 외상 수금 상태가 아님(다시 외상·송금 등으로 바뀜) → 제외
+   · 원본 항목을 찾을 수 없으면(옛 기록 등) 저장된 스냅샷 그대로 사용 */
+function creditLogLiveViewOf(rec) {
+  if (!rec || !rec.id) return null;
+  try {
+    if (rec.kind === 'zenith') return zenithViewById(rec.id);
+    if (rec.kind === 'apt') { var f = aptViewById(rec.id); return f ? f.unit : null; }
+  } catch (e) { return null; }
+  var v = null;
+  try { v = intakeViewById(rec.id); } catch (e2) { v = null; }
+  if (!v) { try { v = viewById(rec.id); } catch (e3) { v = null; } }
+  return v;
+}
+function creditLogResolvedForDay(dayKey) {
+  if (!parseDayKey(dayKey)) return [];
+  var out = [];
+  creditLogForDay(dayKey).forEach(function (r) {
+    if (!r || !r.id) return;
+    var view = creditLogLiveViewOf(r);
+    if (view && !view.hidden) {
+      if (!isCreditCollectedView(view)) return;
+      if (creditPaidDayOf(r.id) !== dayKey) return;
+      var snap = creditRecordSnapshotOf(r.kind, r.id) || { day: view.day || '', method: unitPayMethod(view.payMethod), price: normPrice(view.price), payer: String(view.payer || ''), address: String(r.address || ''), goods: String(view.goods || ''), phone: String(view.phone || ''), memo: String(view.memo || '') };
+      out.push({ id: r.id, kind: r.kind, day: snap.day || '', method: snap.method, price: snap.price, at: r.at || '', payer: snap.payer, address: snap.address, goods: snap.goods, phone: snap.phone, memo: snap.memo });
+      return;
+    }
+    out.push({
+      id: r.id, kind: r.kind, day: String(r.day || ''), method: (r.method === 'card' ? 'card' : 'cash'), price: normPrice(r.price), at: r.at || '',
+      payer: String(r.payer || ''), address: String(r.address || ''), goods: String(r.goods || ''), phone: String(r.phone || ''), memo: String(r.memo || '')
+    });
+  });
+  return out;
+}
+function creditAfterPriceChange(id, price, method, kind) {
   if (!id) return;
   if (!parseDayKey(creditPaidDayOf(id))) return;
   if ((method !== 'cash' && method !== 'card') || !price) { clearCreditPaid(id); return; }
-  creditLogUpdate(id, { method: method, price: normPrice(price) });
+  /* v88: 금액만 바뀌어도 수금 기록의 금액·원래 수거일·주소·품목·입금자·전화·메모를 현재 항목 기준으로 갱신 */
+  if (kind !== 'zenith' && kind !== 'apt') kind = 'item';
+  if (!kind || kind === 'item') { try { if (zenithViewById(id)) kind = 'zenith'; else if (aptViewById(id)) kind = 'apt'; } catch (e) { kind = 'item'; } }
+  var snap = creditRecordSnapshotOf(kind, id);
+  if (snap) { snap.method = method; snap.price = normPrice(price); creditLogUpdate(id, snap); }
+  else creditLogUpdate(id, { method: method, price: normPrice(price) });
+}
+/* v88: 항목 수정 저장 뒤 — 수금 기록(creditLog)을 현재 항목 값으로 맞추거나(금액·날짜·메모 등) 수금 상태가 아니게 됐으면 정리 */
+function creditSyncAfterItemEdit(kind, id) {
+  if (!id) return false;
+  if (!parseDayKey(creditPaidDayOf(id))) return false;
+  var snap = creditRecordSnapshotOf(kind, id);
+  if (!snap) return false;
+  if ((snap.method !== 'cash' && snap.method !== 'card') || !snap.price) { clearCreditPaid(id); return true; }
+  creditLogUpdate(id, snap);
+  return true;
+}
+/* v88: 수거 탭·정산 탭에서 외상 수정 창을 열었을 때도 저장 직후 그 화면을 다시 그린다 */
+function refreshPickupAfterCreditEdit() {
+  if (ui.mode === 'pickup') renderDay({ skipMap: true });
+  else if (ui.mode === 'settle') renderSettle();
 }
 function creditLogForDays(days) {
   var out = [];
-  (days || []).forEach(function (d) { creditLogForDay(d).forEach(function (r) { out.push(r); }); });
+  (days || []).forEach(function (d) { creditLogResolvedForDay(d).forEach(function (r) { out.push(r); }); }); /* v88: 현재 항목과 대조한 기록 */
   return out;
 }
 function creditCollectedSummaryForDay(dayKey) {
-  var items = creditLogForDay(dayKey);
+  var items = creditLogResolvedForDay(dayKey); /* v88: 현재 항목과 대조(옛 금액·날짜 제거) */
   var s = { day: dayKey, count: items.length, total: 0, cash: 0, card: 0, items: items };
   items.forEach(function (r) {
     var n = parseInt(normPrice(r.price), 10) || 0;
@@ -12772,6 +12943,56 @@ function creditCollectedStripHtml(cc, id) {
   var origTxt = days.length ? ' · 원래 수거일 ' + days.map(creditDayShort).join(' · ') : '';
   return '<p class="psumline creditcollected" id="' + esc(id) + '"><span class="ccchip">외상 수금</span> ' + cc.count + '건 · ' + won(cc.total) + ' (' + parts.join(' · ') + ')' + origTxt + '</p>';
 }
+/* v88: 외상 수금 건 전체 정보 한 줄 — 수금일(시각)·결제수단·금액·원래 수거일·주소·품목·입금자·전화·메모 */
+function creditCollectedDayLabel(dayKey) {
+  if (!parseDayKey(dayKey)) return '';
+  var p = String(dayKey).split('-');
+  return parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + ' (' + WD_LABEL[dayOfWeek(dayKey)] + ')';
+}
+function creditCollectedAtText(at) {
+  var s = String(at || '');
+  var m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})[T ]([0-9]{2}):([0-9]{2})/.exec(s);
+  if (!m) return '';
+  return m[4] + ':' + m[5];
+}
+function creditCollectedDetailRowHtml(r, paidDay) {
+  var methodTxt = (r.method === 'card') ? '카드' : '현금';
+  var parts = [];
+  if (r.address) parts.push('<span class="cldetail-addr">' + esc(r.address) + '</span>');
+  if (r.goods) parts.push('<span class="cldetail-goods">' + esc(r.goods) + '</span>');
+  var extra = [];
+  if (r.payer) extra.push('<span class="cldetail-payer">입금자 · ' + esc(r.payer) + '</span>');
+  if (r.phone) extra.push('<span class="cldetail-phone">' + esc(r.phone) + '</span>');
+  if (r.memo) extra.push('<span class="cldetail-memo">메모 · ' + esc(r.memo) + '</span>');
+  var atTxt = creditCollectedAtText(r.at);
+  return '<div class="clrow" data-credit-log-id="' + esc(r.id) + '" data-credit-log-day="' + esc(paidDay) + '">'
+    + '<div class="clrowtop"><span class="clorig">원래 수거일 ' + esc(creditCollectedDayLabel(r.day) || '-') + '</span>'
+    + '<span class="clpaid">수금 ' + esc(creditCollectedDayLabel(paidDay)) + (atTxt ? ' ' + esc(atTxt) : '') + '</span>'
+    + '<span class="clmethod ' + (r.method === 'card' ? 'card' : 'cash') + '">' + methodTxt + '</span>'
+    + '<span class="clamt">' + esc(won(r.price)) + '</span></div>'
+    + '<p class="clmeta">' + parts.join('<span class="sep"> · </span>') + '</p>'
+    + (extra.length ? '<p class="cldetail">' + extra.join('<span class="sep"> · </span>') + '</p>' : '')
+    + '</div>';
+}
+function creditCollectedDetailHtml(cc) {
+  if (!cc || !cc.count) return '';
+  var rows = creditLogResolvedForDay(cc.day).map(function (r) { return creditCollectedDetailRowHtml(r, cc.day); }).join('');
+  return '<div class="creditcollectedlist" id="' + esc(cc.day ? ('creditCollectedList-' + cc.day) : 'creditCollectedList') + '">' + rows + '</div>';
+}
+/* v88: 정산 → 요약 '외상 수금 상세' 카드 — 선택 날짜(요일 필터) 또는 주간 전체의 수금 건 전체 정보 */
+function settleCreditCollectedHtml(start, dayF) {
+  var days = [];
+  if (dayF && parseDayKey(dayF)) days = [dayF];
+  else { for (var i = 0; i < 7; i++) days.push(addDays(start, i)); }
+  var recs = [];
+  days.forEach(function (d) { creditLogResolvedForDay(d).forEach(function (r) { recs.push({ rec: r, paidDay: d }); }); });
+  if (!recs.length) return '';
+  var total = 0;
+  recs.forEach(function (x) { total += parseInt(normPrice(x.rec.price), 10) || 0; });
+  var head = '외상 수금 상세 · ' + recs.length + '건 · ' + won(total) + (dayF ? (' · ' + creditCollectedDayLabel(dayF)) : ' · 이번 주');
+  return '<h2 class="settlelab" id="settleCreditLogTitle">' + esc(head) + '</h2>'
+    + '<div class="creditcollectedlist" id="settleCreditLogList">' + recs.map(function (x) { return creditCollectedDetailRowHtml(x.rec, x.paidDay); }).join('') + '</div>';
+}
 /* ---------------- v62: 외상(후불) — 정산 → 송금 탭 함께 노출 · [현금]/[카드] 수금 ----------------
    - 외상 판정: settlePayKind(v) === 'credit' (payMethod 'credit' · PP 무상 제외).
    - 송금 금액(계좌이체)과 섞지 않는다: 송금 대조 요약(송금 총/확인/미입금)은 transfer 만, 외상은 별도 주황 요약으로 따로 센다.
@@ -12784,9 +13005,12 @@ function settleCreditItemsForDays(days) {
     if (settlePayKind(v) !== 'credit') return;
     out.push({
       id: v.id, day: v.day || '', kind: kind, credit: true,
-      payer: String(v.payer || ''), note: String(v.note || ''),
+      payer: String(v.payer || ''), note: String(v.note || ''), name: String(v.name || ''),
       address: addr || v.address || '', goods: String(v.goods || ''), phone: String(v.phone || ''),
+      memo: String(v.memo || ''), channel: String(v.channel || ''), createdAt: String(v.createdAt || ''), /* v88: 메모·접수 구분·접수일 */
+      tag: normTag(v.tag || '일반'),
       price: parseInt(normPrice(v.price), 10) || 0, done: !!v.done, paid: false,
+      status: v.status || (v.done ? 'done' : 'none'), /* v88: 수거 상태 */
       missing: !!(v.missing || v.status === 'missing') /* v63: 미수 외상 바에서 물건없음 제외 */
     });
   }
@@ -12895,20 +13119,54 @@ function unpaidCreditRowHtml(it) {
   var dateTxt = String(parseInt(p[1], 10)) + '/' + String(parseInt(p[2], 10)) + ' (' + WD_LABEL[dayOfWeek(it.day)] + ')';
   var tel = telHref(it.phone), sms = smsHref(it.phone);
   var payer = String(it.payer || it.note || '').trim();
+  /* v88: 외상 항목 전체 정보 — 원래 수거일·수거 상태·접수 구분·접수일·주소·품목·금액·입금자/신청인·전화번호·메모 + [수정] */
+  var stTxt = it.missing ? '물건없음' : (it.done ? '수거 완료' : '미수거');
+  var stCls = it.missing ? ' missing' : (it.done ? ' done' : '');
+  var chnTxt = it.channel === 'sms' ? '문자 접수' : (it.channel === 'call' ? '전화 접수' : '');
+  var recv = '';
+  if (it.createdAt && /^[0-9]{4}-[0-9]{2}-[0-9]{2}/.test(it.createdAt)) recv = it.createdAt.slice(5, 10).replace('-', '/') + ' 접수';
+  var detail = '';
+  if (it.phone) detail += '<span class="ucbphonetext">' + esc(it.phone) + '</span>';
+  if (it.memo) detail += '<span class="sep">·</span><span class="ucbmemo">메모 · ' + esc(it.memo) + '</span>';
+  if (chnTxt) detail += '<span class="sep">·</span><span class="ucbchn">' + esc(chnTxt) + '</span>';
+  if (recv) detail += '<span class="sep">·</span><span class="ucbrecv">' + esc(recv) + '</span>';
   return '<article class="ucbrow" data-credit-row="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '">'
     + '<div class="ucbrowtop"><span class="ucbday">' + esc(dateTxt) + '</span>'
     + '<span class="ucbbadge">외상</span>'
+    + '<span class="ucbstate' + stCls + '">' + esc(stTxt) + '</span>'
     + (payer ? '<span class="ucbpayer">' + esc(payer) + '</span>' : '')
     + '<span class="ucbamt">' + (it.price > 0 ? esc(won(it.price)) : '금액 미입력') + '</span></div>'
     + '<p class="ucbmeta"><span class="ucbaddr">' + esc(it.address) + '</span>'
     + (it.goods ? '<span class="sep">·</span><span class="ucbgoods">' + esc(it.goods) + '</span>' : '')
     + '</p>'
+    + (detail ? '<p class="ucbdetail">' + detail + '</p>' : '')
     + '<div class="ucbacts">'
     + (tel ? '<a class="pill ucbphone" href="' + esc(tel) + '">전화</a>' : '')
     + (sms ? '<a class="pill ucbsms" href="' + esc(sms) + '">문자</a>' : '')
+    + '<button type="button" class="pill ucbedit" data-credit-edit="1" data-credit-kind="' + esc(it.kind) + '" data-credit-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 외상 ' + (it.price > 0 ? won(it.price) : '') + ' 수정') + '">수정</button>'
     + '<button type="button" class="pill ucbcollect ucbcollect-cash" data-credit-collect="cash" data-credit-kind="' + esc(it.kind) + '" data-credit-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 외상 ' + won(it.price) + ' 현금으로 받음 · 수금 완료') + '">현금</button>'
     + '<button type="button" class="pill ucbcollect ucbcollect-card" data-credit-collect="card" data-credit-kind="' + esc(it.kind) + '" data-credit-id="' + esc(it.id) + '" aria-label="' + esc(it.address + ' 외상 ' + won(it.price) + ' 카드로 받음 · 수금 완료') + '">카드</button>'
     + '</div></article>';
+}
+/* v88: 미수 외상 바에서 [수정] — 정확한 원본 항목을 가리키는 기존 수정 모달을 연다
+   (일반·추가 → 접수 수정: 날짜·금액·결제수단·결제일 등 · 제니스 → 제니스 수정 · 아파트 세대 → 세대 수정) */
+function openCreditEditFromBar(kind, id) {
+  if (!id) return false;
+  kind = kind === 'zenith' ? 'zenith' : (kind === 'apt' ? 'apt' : 'item');
+  if (kind === 'zenith') {
+    if (!zenithViewById(id)) { toast('항목을 찾지 못했어요'); return false; }
+    openZenithEdit(id);
+    return true;
+  }
+  if (kind === 'apt') {
+    if (!aptViewById(id)) { toast('항목을 찾지 못했어요'); return false; }
+    openAptUnitEdit(id);
+    return true;
+  }
+  var v = null; try { v = intakeViewById(id); } catch (e) { v = null; }
+  if (!v) { toast('항목을 찾지 못했어요'); return false; }
+  openIntakeEdit(id);
+  return true;
 }
 function unpaidCreditBarHtml(s) {
   if (!s || !s.count) return ''; /* 0건이면 완전히 숨김 */
@@ -13181,7 +13439,7 @@ function settleSummaryDayChipsHtml(startKey) {
     var isWeekend = (i === 1 || i === 2); /* 정산 주간: 0=금 · 1=토 · 2=일 · 3=월 · 4=화 · 5=수 · 6=목 */
     var d = dayMap[k] || { count: 0, collected: 0, moved: 0 };
     var cnt = d.count || 0;
-    var hasCredit = (d.collected || 0) > 0 || (d.moved || 0) > 0 || creditLogForDay(k).length > 0; /* v66: 외상 수금·이동 기록 */
+    var hasCredit = (d.collected || 0) > 0 || (d.moved || 0) > 0 || creditLogResolvedForDay(k).length > 0; /* v66: 외상 수금·이동 기록 · v88 대조 */
     if (isWeekend && cnt < 1 && !hasCredit) return; /* 주말 칩은 정산 건수 또는 외상 수금·이동 기록이 있을 때만 */
     var hol = krHolidayName(k);
     var p = String(k).split('-');
@@ -14102,7 +14360,7 @@ function settleDaysHtml(t) {
     var hol = krHolidayName(d.day); /* v45: 공휴일(빨간날) */
     var sel = !!(dayF && d.day === dayF); /* v66: 요약에서 선택한 날짜 행 하이라이트 */
     var isWeekend = (di === 1 || di === 2); /* 정산 주간: 0=금 · 1=토 · 2=일 · 3=월 · 4=화 · 5=수 · 6=목 */
-    var hasCreditRec = creditLogForDay(d.day).length > 0;
+    var hasCreditRec = creditLogResolvedForDay(d.day).length > 0; /* v88 대조 */
     var weekendData = d.count > 0 || (d.moved || 0) > 0 || (d.collected || 0) > 0 || hasCreditRec;
     if (isWeekend && !weekendData) return; /* v66: 0건 토·일 행 제거 — 데이터(정산 건수·외상 수금/이동)가 있는 주말만 표시 */
     var zeroRow = d.count === 0 && !(d.moved > 0) && !((d.collected || 0) > 0);
@@ -14201,6 +14459,8 @@ function renderSettle() {
   if (days) {
     days.innerHTML = '<h2 class="settlelab" id="settleDaysTitle">금 ~ 목 일별 합계 · ' + esc(teamLabel(activeTeam())) + '</h2>' + settleDaysHtml(t);
   }
+  var clBox = $('settleCreditLog');
+  if (clBox) clBox.innerHTML = settleCreditCollectedHtml(start, dayF); /* v88: 외상 수금 상세(전체 정보) — 없으면 빈칸 */
   renderSettleTransfer();
   renderSettleCombined();
   renderSettleReport();
@@ -14211,7 +14471,7 @@ function renderSettle() {
    - 기존 카드·데이터·DOM ID·이벤트는 그대로 두고 hidden 으로 보이기만 전환한다.
    - summary: 주간 합계(#settleSummary) + 일별 합계 목록(#settleDays) · transfer: 송금 입금 대조 · combined: 범일+초량 합산 정산 · report: 배출신고서 (.hwpx) */
 var SETTLE_SUB_TABS = [['summary', '요약', 'settleSummary'], ['transfer', '송금', 'settleTransfer'], ['combined', '합산', 'settleCombined'], ['report', '신고서', 'settleReport']];
-var SETTLE_SUB_PANELS = { summary: ['settleSummary', 'settleDays', 'settleEmpty'], transfer: ['settleTransfer'], combined: ['settleCombined'], report: ['settleReport'] };
+var SETTLE_SUB_PANELS = { summary: ['settleSummary', 'settleDays', 'settleEmpty', 'settleCreditLog'], transfer: ['settleTransfer'], combined: ['settleCombined'], report: ['settleReport'] }; /* v88: 외상 수금 상세 */
 function settleSubTabNorm(v) {
   return (v === 'transfer' || v === 'combined' || v === 'report') ? v : 'summary';
 }
@@ -16369,13 +16629,16 @@ function stepTallyPp(delta) {
 function unitPayType(v) { return (v === 'cash_card' || v === 'transfer') ? v : ''; }
 function unitChannel(v) { return (v === 'call' || v === 'sms') ? v : ''; }
 function unitPayBtnsHtml(attr, cur, sheetPrefix) {
-  var c = cur === 'cash_card' ? 'cash_card' : 'transfer';
+  var c = cur === 'cash_card' ? 'cash_card' : (cur === 'credit' ? 'credit' : 'transfer'); /* v88: 외상 선택지 */
   function btn(kind, label) {
-    var cls = 'paybtn' + (kind === 'transfer' ? ' paytransfer' : ' paycash');
+    var cls = 'paybtn' + (kind === 'transfer' ? ' paytransfer' : (kind === 'credit' ? ' paycredit' : ' paycash')); /* v88: 외상 버튼 색 */
     if (sheetPrefix) return '<button type="button" class="' + cls + '" data-sheet="' + sheetPrefix + 'payset" data-pay="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
     return '<button type="button" class="' + cls + '" ' + attr + '="' + kind + '" aria-pressed="' + (c === kind) + '">' + label + '</button>';
   }
-  return btn('transfer', '집에 없음 · 송금') + btn('cash_card', '직접 현금/카드');
+  var out = btn('transfer', '집에 없음 · 송금') + btn('cash_card', '직접 현금/카드');
+  /* v88: 수정 창(접수 ie · 제니스 ze · 아파트 세대 aue)에서만 외상 선택지 — 새 접수(ia)·추가 창은 기존 2칸 그대로 */
+  if (sheetPrefix === 'ie' || sheetPrefix === 'ze' || sheetPrefix === 'aue') out += btn('credit', '외상');
+  return out;
 }
 function unitChnBtnsHtml(attr, cur, sheetPrefix) {
   var c = cur === 'sms' ? 'sms' : 'call';
@@ -17144,6 +17407,7 @@ function aptUnitRowHtml(a, u) {
     + (isPpView(u) ? '<span class="badge ppfree">무상</span>' : '') /* v70: PP 무상 배지 */
     + payBadgeHtml(u) /* v70 */
     + creditBadgeHtml(u) /* v62: 외상 배지 */
+    + creditNameBadgeHtml(u) /* v88: 외상 입금자 이름 */
     + creditPaidBadgeHtml(u) /* v62: 수금 완료 배지 */
     + transferChipForView(u, full) /* v78 · v81 */
     + unitChnTagHtml(u.channel)
@@ -17483,7 +17747,7 @@ function openAptUnitEdit(unitId) {
   openSheet('aptUnitEdit', unitId);
   ui.aueDong = u.dong; ui.aueAptId = a.id;
   ui.aueTag = isPpView(u) ? 'pp' : '일반'; /* v70: 일반 / PP 태그 토글 */
-  ui.auePay = u.payType === 'cash_card' ? 'cash_card' : 'transfer'; ui.auePayTouched = false;
+  ui.auePay = unitPayMethod(u.payMethod) === 'credit' ? 'credit' : (u.payType === 'cash_card' ? 'cash_card' : 'transfer'); ui.auePayTouched = false; /* v88: 외상 */
   ui.aueChn = u.channel === 'sms' ? 'sms' : 'call'; ui.aueChnTouched = false;
   $('sheetTitle').textContent = aptDisplayShortName(a.name) + ' 수정 · ' + aptPlaceLabel(u.dong, u.ho, a.singleDong); /* v78 · v81 */
   /* v70 순서(접수 수정 창과 동일): 동 → 호수 → 버릴 물건 → 메모 → 일반/PP → 결제 방식 · 이름/입금자명 · 금액 → 전화번호 → 접수 구분 */
@@ -17533,7 +17797,8 @@ function saveAptUnitEditFromSheet() {
   if (err) { err.hidden = true; err.textContent = ''; }
   var aueTag = normTag(ui.aueTag); /* v70: 일반 / PP 태그 */
   var auePp = (aueTag === 'pp');
-  var pay = ui.auePay === 'cash_card' ? 'cash_card' : 'transfer';
+  var aueMethod = ui.auePay === 'credit' ? 'credit' : (ui.auePay === 'cash_card' ? 'cash_card' : 'transfer'); /* v88: 외상 포함 */
+  var pay = aueMethod === 'cash_card' ? 'cash_card' : (aueMethod === 'credit' ? (u.payType || 'cash_card') : 'transfer');
   var payWas = (u.payType === 'cash_card' || u.payType === 'transfer');
   var payApply = payWas || ui.auePayTouched;
   var payer = (!auePp && payerEl) ? String(payerEl.value || '').trim() : '';
@@ -17547,18 +17812,26 @@ function saveAptUnitEditFromSheet() {
   if (auePp) o.tag = 'pp'; else delete o.tag; /* v70: PP 무상 — 결제·금액 값은 건드리지 않는다 */
   if (!auePp) {
     if (payApply) { o.payType = pay; if (pay === 'transfer') o.payer = payer; else { o.callDay = true; if (payer) o.payer = payer; else delete o.payer; } } /* v70: 현금/카드도 이름 보존 */
-    else { delete o.payType; delete o.payer; }
+    else { delete o.payType; if (o.payMethod === 'credit' || o.payMethod === 'cash' || o.payMethod === 'card') { if (payer) o.payer = payer; else delete o.payer; } else delete o.payer; } /* v88: 외상·수금 건은 이름 유지 */
     var apriceEl = $('auePrice');
     var aprice = normPrice(apriceEl ? apriceEl.value : u.price);
-    if (aprice) { o.price = aprice; if (pay === 'transfer') { if (!o.payMethod) o.payMethod = 'transfer'; } else if (o.payMethod === 'transfer') delete o.payMethod; }
-    else { delete o.price; delete o.payMethod; }
+    if (aprice) {
+      o.price = aprice;
+      if (ui.auePayTouched) { /* v88: 결제 방식을 직접 바꿨을 때 — 외상·송금·직접 현금/카드 */
+        if (aueMethod === 'credit') o.payMethod = 'credit';
+        else if (aueMethod === 'transfer') o.payMethod = 'transfer';
+        else if (o.payMethod === 'credit' || o.payMethod === 'transfer') delete o.payMethod;
+      } else if (pay === 'transfer') { if (!o.payMethod) o.payMethod = 'transfer'; } else if (o.payMethod === 'transfer') delete o.payMethod;
+    } else { delete o.price; delete o.payMethod; }
   }
   if (chnApply) o.channel = chn; else delete o.channel;
   o.done = !!u.done; o.createdAt = o.createdAt || u.createdAt || ''; if (o.done) { delete o.status; delete o.missing; delete o.statusAt; } /* v84 */
   sSet(K.aptUnit(id), JSON.stringify(o));
+  creditSyncAfterItemEdit('apt', id); /* v88: 금액·내용이 바뀌면 수금 기록 동기화 */
   var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
   closeSheet();
   renderIntake();
+  refreshPickupAfterCreditEdit(); /* v88 */
   toast(aptPlaceLabel(dong, ho, a.singleDong) + (aptIsServiceDong(dong) ? '을' : '를') + ' 수정했어요'); /* v78 · v81 */
 }
 function gotoAptResult(day, aptId, unitId) {
@@ -17903,6 +18176,7 @@ function rowHtml(v, dup, missHint, seqNo) {
   if (v.edited) flags += '<span class="badge edited">수정됨</span>';
   flags += payBadgeHtml(v);
   flags += creditBadgeHtml(v); /* v62: 외상 주황 배지 */
+  flags += creditNameBadgeHtml(v); /* v88: 외상 건 입금자/신청인 이름 */
   flags += creditPaidBadgeHtml(v); /* v62: 외상 수금 완료 — M/D 수금 초록 배지 */
   flags += payNameBadgeHtml(v); /* v47: 이름 / 입금자명(비송금 건) */
   if (isPpView(v)) flags += '<span class="badge ppfree">무상</span>'; /* v32: PP 무상 — 가격·결제 배지 없이 무상 배지만 */
@@ -23663,6 +23937,10 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-unpaid-credit-toggle]');
   if (el) { toggleUnpaidCreditBar(); return; }
 
+  /* v88: 미수 외상 바 [수정] — 원본 항목 수정 모달(접수/제니스/세대 수정) */
+  el = t.closest('[data-credit-edit]');
+  if (el) { openCreditEditFromBar(el.getAttribute('data-credit-kind'), el.getAttribute('data-credit-id')); return; }
+
   /* v62: 외상 수금 [현금]/[카드] */
   el = t.closest('[data-credit-collect]');
   if (el) { collectCreditItem(el.getAttribute('data-credit-kind'), el.getAttribute('data-credit-id'), el.getAttribute('data-credit-collect')); return; }
@@ -24301,7 +24579,8 @@ $('sheet').addEventListener('click', function (e) {
     return;
   }
   if (act === 'iepayset') {
-    ui.iePay = el.getAttribute('data-pay') === 'transfer' ? 'transfer' : 'cash_card';
+    var iep = el.getAttribute('data-pay');
+    ui.iePay = iep === 'transfer' ? 'transfer' : (iep === 'credit' ? 'credit' : 'cash_card'); /* v88: 외상 */
     ui.iePayTouched = true;
     syncIntakeEditPayUI();
     return;
@@ -24329,7 +24608,8 @@ $('sheet').addEventListener('click', function (e) {
     return;
   }
   if (act === 'zepayset') {
-    ui.zePay = el.getAttribute('data-pay') === 'cash_card' ? 'cash_card' : 'transfer';
+    var zep = el.getAttribute('data-pay');
+    ui.zePay = zep === 'cash_card' ? 'cash_card' : (zep === 'credit' ? 'credit' : 'transfer'); /* v88: 외상 */
     ui.zePayTouched = true; syncUnitSheetUI('ze'); return;
   }
   if (act === 'zechnset') {
@@ -24337,7 +24617,8 @@ $('sheet').addEventListener('click', function (e) {
     ui.zeChnTouched = true; syncUnitSheetUI('ze'); return;
   }
   if (act === 'auepayset') {
-    ui.auePay = el.getAttribute('data-pay') === 'cash_card' ? 'cash_card' : 'transfer';
+    var auep = el.getAttribute('data-pay');
+    ui.auePay = auep === 'cash_card' ? 'cash_card' : (auep === 'credit' ? 'credit' : 'transfer'); /* v88: 외상 */
     ui.auePayTouched = true; syncUnitSheetUI('aue'); return;
   }
   if (act === 'auechnset') {
