@@ -1433,7 +1433,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 **⑥ 유지** — v86~v91 기능(요약·송금 금아침 칩 `#settleMorning` · 요약 탭 범일+초량 합산 카드 `#settleBothTeams` · 합산 탭 일별 정산 v71/v72 저장·잠금·수정·잠금 해제 · 외상 수금 일반 당일 전환 · 전체화면 지도 등) · 4개 서브 탭 · 추가 SQL 0건(`supabase/*.sql` 8개 그대로). 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v92` 로 올라갑니다. `APP_VERSION = 'v92'` · `version.json` `v92`.
 
-- **검증(v92)** — @V92_VERIFY@
+- **검증(v92)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5205 ok / FAIL 0** (v92 신규 **48건** — 합산 표 목 바로 아래 `MM/DD (금아침)` 행 위치·4컬럼·저장 전 — 3칸·선택 파란 테두리·저장만 ✓/저장·잠금 🔒 · 행 클릭 토큰 `fri:<주 시작일>`·폼 제목 `YYYY-MM-DD (금아침) 합산 정산`·기존 입력 폼 연결·[복사] · 상단 금아침 칩 = 같은 행 선택·날짜 칩 해제 · 전날 총 가져오기=목요일 총 2,700,000 · 두 팀 값 불러오기=전날 총+송금액 0+목요일까지 누적 미입금(금요일 아침 입금 확인 반영·1/1 실제 건 미혼입)·총/미수/입금(계좌)=총−미수 · 저장 키 `w.combFriDay.<주 시작일>`+`combSettle.fri.<주 시작일>` 분리(2029-06-01 일반 금요일 `w.combDay.2029-06-01`과 충돌 0) · 저장·잠금·잠금 상태 가드·[🔓 잠금 해제] 확인·[✏️ 수정] 확인/초안/취소·[초기화] 확인·복사 텍스트 · 주간 이동·sessionStorage `w.combFriRow` 새로고침 고정·v91 잔존 플래그 무시·72시간 오프라인 잠금 가드) · Playwright 오프라인 `work/_v92/verify_v92_playwright.py` **60/60** (20항목 × 390px·360px 일반 · 390px 큰 글씨) 페이지 오류 0 · 가로 넘침 0 · 글자 잘림 0 · 캡처 `work/v92-shots/v92_*.png` 15장 (`work/_v92/pw_final.out`) · Playwright 라이브 `work/_v92/verify_v92_live.py` **15/15** (`work/_v92/live_v92.out` · 캡처 `work/v92-shots/v92_live_*.png` 3장) · APK `work/_v92/verify_apk_v92.py` — **ALL APK CHECKS PASSED** (Build Android APK run `52948140783` versionCode 203 / versionName v92 · 고정 서명키 지문 `4C:DC:C9:0C:…:ED:7F` 일치 · 내장 index == 로컬 == 라이브 SHA-256 `9fe4e4b8…5e01ba` · APK 4,987,179 bytes SHA-256 `e1303b10…7fd058` · `downloads/apk-v92-fixed-sign/donggu-waste-pickup-v92-signed.apk`) · Deploy PWA run `52948139368` success · 커밋 `6c1823d`
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
