@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v91">
+<meta name="app-version" content="v92">
+<!-- v92: 정산 → 합산 표 `목` 바로 아래 `MM/DD (금아침)` 행 추가 — ① `범일+초량 합산 정산` 일별 표(#combDayTable · combDayRowsHtml)의 마지막 행 `목` 바로 아래에 항상 `MM/DD (금아침)` 행(combFriDayRowHtml · 주간 목요일 다음 날 금요일 · 예 12/25~12/31 → 01/01 (금아침) · 같은 4컬럼 날짜|총|미수|입금(계좌) · 저장 전 — — — · 저장되면 숫자(같은 색/정렬) · 선택되면 파란 테두리 .selected · 저장·잠금되면 🔒 / 저장만 되면 ✓ 표시) ② 행 클릭(data-comb-fri-day) = 선택 토큰 ui.combDay = 'fri:<주 시작일>' → 기존 일별 합산 정산 입력 폼 그대로(combSettleHtml · `YYYY-MM-DD (금아침) 합산 정산` · ① 입금돼야 할 금액 / ② 미수 / 입금(계좌) · [두 팀 값 불러오기] · [전날 총 가져오기] · [초기화] · [복사] · [저장·잠금] · [잠금 해제] · [✏️ 수정]) ③ 금아침 스마트 규칙: 전날 총 = 그 주간 목요일 저장 총(combPrevDayOf → 목요일) · 범일팀/초량팀 송금액 = 0(새 수거 없음 · 직접 수정 가능) · [두 팀 값 불러오기] = 전날 총(목요일 총) + 송금액 0 + 미수는 목요일까지 전체 미입금 송금 누적(금요일 아침 입금 확인 최신 반영 · settleTransferSummaryUpTo(목요일)) · 입금(계좌) = 총 − 미수 ④ 저장 키 분리: 팀 스코프 동기화 w.combFriDay.<주 시작일>(초량 t2.combFriDay.*) + 옛 로컬 미러 combSettle.fri.<주 시작일> — 기존 일별 w.combDay.<날짜> · combSettle.day.<날짜> 와 충돌 없음(다음 주 금요일 실제 금요일 일별 행과 안 섞임) · 추가 SQL 0건(team_state 동기화·백업 자동) ⑤ 상단 #combDayChips `금아침` 칩(friCloseChipHtml combined · data-comb-chip-fri) = 표의 `MM/DD (금아침)` 행 선택과 완전히 동일 · 잠긴 금아침 행 저장값 있으면 ✓ 배지 · v91 `combFriClose` 요약 패널 제거하고 일별 입력 폼으로 일원화(기존 요약·송금 탭 v90 금아침 w.friClose.* 그대로) · sessionStorage w.combFriRow 새로고침 고정 · 주간 이동 시 금아침 행 유지 ⑥ v86~v91 기능(요약·송금 금아침 v90 · 요약 탭 합산 카드 · 합산 일별 표 v71/v72) 유지 · CACHE v92 · versionCode 203 -->
 <!-- v91: 정산 → 합산 탭에도 `목` 바로 다음에 `금아침 M/D` 칩(합산 아침마감) — ① 합산 서브 탭(#combDayChips · #settleWeekBar)에 요일 칩 금·월·화·수·목 + 목 바로 오른쪽 `금아침 01/01` 칩(friCloseChipHtml(start, 'combined') · id combFriChip · data-comb-fri-open · 잠긴 합산 아침마감 저장값이 있으면 ✓ 배지 .frisaved/.friok — v90 요약·송금 금아침 칩과 같은 규칙 · flex-wrap 래핑 360/390 일반·큰 글씨 가로 넘침 0) · ② 합산 날짜 칩 클릭 = 그 날짜 선택(기존 표 행 클릭과 동일 ui.combDay · 합산 금아침 보기면 닫힘) · `금아침` 칩 클릭 = 합산 아침마감 패널(#combFriPanel · #settleCombined 안) · sessionStorage w.combFriCloseView/w.combFriCloseWeek 로 새로고침 고정(합산+금아침) · ③ 합산 아침마감 값 = 그 주간(금~목) 두 팀 아침마감 저장값(w.friClose.<주 시작일> / t2.friClose.<주 시작일>) 기준 — 저장된 팀은 확정값(배지 저장됨 · savedAt), 저장 전 팀은 실시간(배지 실시간)으로 합산(bothTeamStat/withTeamRead 재사용) · 합산 총(건수) · 현금 · 카드 · 송금 입금확인(건수) · 송금 미입금(건수) · 외상 미수(건수) · 미분류 + 3칸 요약(합산 총 / 미수=송금 미입금만 / 입금(계좌)=합산 총−미수) + 범일팀·초량팀·합산 표 · ④ 저장·잠금: 팀 스코프 키 w.combFriClose.<주 시작일>(초량 팀 화면·계정 t2.combFriClose.* · combDayWriteTeam 규칙 · rawSet+noteLocalWrite → team_state 3-way 동기화·백업 자동 · 추가 SQL 0건 · unlocked 는 새 updatedAt 묘비로 재살아남 방지)에 { v:1, locked:true, savedAt:kstIsoNow(), savedBy, memo, start, end, teamSaved, teamSavedAt, beomil, choryang, sum, unpaid, account, updatedAt } 저장 · 잠긴 저장값이 있으면 화면 고정 · 이후 달라지면 `🔔 합산 아침마감 이후 변동` 배너(총 합계·현금·카드·송금 입금·송금 미입금·외상 미수·미분류 + 팀 아침마감 상태 변화) + [다시 저장](확인 창 전/후 diff · 자동 덮어쓰기 금지) · [합산 아침마감 복사] · [🔓 잠금 해제](확인 창 → 묘비 기록 · 실시간 합산 복귀) · 메모 입력(선택) · ⑤ 절대 다음 주 금요일(예 01/01) 실제 수거 건은 이 주간(12/25~12/31) 합산에 안 섞임(settleTransferWeekDays 금~목 7일만) · 기존 합산 일별 정산(combDay·combSettle.day)·v86~v90 기능 그대로 · 추가 SQL 0건 · 4개 서브 탭 유지 -->
 <!-- v90: 금요일 아침마감 — 정산(금~목) 주간 흐름의 요일 칩 `목` 바로 다음에 `금아침` 칩 추가(서브 탭은 기존 4개 요약·송금·합산·신고서 그대로) — ① 요약·송금 요일 칩(#summaryDayChips · #transferDayChips) 맨 끝(목 바로 오른쪽)에 `금아침 M/D` 칩(friCloseChipHtml · 대상 주간의 목요일 다음 날 금요일 = 아침마감일 · 예: 12/25~12/31 주간 → 금아침 01/01) · 저장·잠금되면 ✓ 배지(.frisaved .friok) · 요일 칩 컨테이너를 flex-wrap 으로 바꿔 360px/390px 일반·큰 글씨에서 가로 넘침 없이 한 줄(넘치면 2줄 래핑) · ② `금아침` 칩을 누르면 요약 서브 탭 안의 #settleMorning 패널(applySettleSubTab 이 요약/일별 대신 이것만 표시 · sessionStorage w.friCloseView/w.friCloseWeek 로 새로고침 고정 · 다른 요일 칩·서브 탭을 누르면 닫힘) · 패널: 대상 주간(12/25(금)~12/31(목)) 제목 · 저장 전엔 실시간 합계(총 합계·건수, 현금, 카드, 송금 입금확인 건수/금액, 송금 미입금 건수/금액, 외상 미수 건수/금액, 미분류·미입력/미수거 안내) + 메모 입력(선택) + [아침마감 저장 · 잠금] · 미입금 송금 빠른 체크 리스트(그 주간에 아직 입금 확인 안 된 송금 건 · [입금 확인] 토글은 기존 data-transfer-paid → toggleTransferPaid/transferPaidAt 재사용 · 0건이면 `미입금 송금 없음 ✓` · 금액 미입력 송금 N건 제외 안내) · 일별 합계 · ③ 저장·잠금: 팀 스코프 키 w.friClose.<주 시작일>(초량팀 t2.friClose.* · physKey 자동 분리 · 추가 SQL 0건 · team_state 3-way 동기화·백업 자동 포함)에 { locked:true, savedAt:kstIsoNow(초 단위), savedBy:로그인 이름, start/end, memo, count/total/cash/card/transfer/other/credit, transferPaidCnt/Amt, transferUnpaidCnt/Amt, creditCnt/Amt, noPrice/undone, days[금~목 일별], updatedAt } 저장 · 잠긴 저장값이 있으면 새로고침·다른 사람·금요일 신규 건과 무관하게 저장값 고정 표시(🔒 아침마감 저장됨 · YYYY-MM-DD HH:mm:ss · 이름) · ④ 마감 이후 변동 감지(friCloseDiff): 저장 스냅샷 vs 현재 라이브를 비교해 다르면 `🔔 아침마감 이후 변동` 안내 바(총 합계·현금·카드·송금 입금 +N건/+N원·송금 미입금·외상 미수·미분류) + [다시 저장](확인 창 · 전/후 비교 diff · 자동 덮어쓰기 절대 금지) · [아침마감 복사](카톡·메모장용 텍스트 — 저장값 기준 · 저장 전엔 실시간) · [🔓 잠금 해제](확인 창 → 저장값 삭제 · 실시간 합계 복귀) · ⑤ 금요일(KST)엔 initIntake 기본 주간을 지난 주간(어제 목요일까지 금~목)으로 — 목 바로 옆 금아침 칩이 오늘(금) 마감 · 금아침 칩은 스냅샷·체크 전용이라 금요일(다음 날) 실제 수거 건은 다음 주간 합계에 그대로 속하고 이 주간 합계에 섞지 않는다 · ⑥ 기존 v86~v89 기능·4개 서브 탭·추가 SQL 0건 유지 · CACHE v90 -->
 <!-- v89: 외상 수금 = 받은 날의 일반 현금/카드 건으로 완전 전환(외상 표시 전부 제거) — ① [현금]/[카드] 수금(collectCreditItem → creditConvertToPaidDay)이 그 건을 수금일(KST 오늘)로 실제로 옮긴다: 노트 원본(base)은 moveBaseItemToDay + carryItemOverrides(새 날짜 새 id·옛 id 키 정리·w.hide 만 유지), 추가 항목(added)은 day 와 w.addedIds.<날짜> 이동, 제니스·아파트 세대는 수금일의 일반 추가 항목으로 전환(금액·주소·품목·전화·이름·메모·좌표 유지) 뒤 원래 세대 기록 정리 · payMethod cash/card + 수거 완료(done) + creditPaid/creditPaidAt/creditLog 삭제 → 원래 수거일에서는 빠지고 수금일에는 일반 현금/카드 건으로 딱 1회(이중 합산 0) · ② 수금 완료 건의 외상 표시 제거: creditPaidBadgeHtml(`M/D 수금`) · creditCollectedStripHtml(`외상 수금` 표시줄) · creditCollectedDetailHtml(수금 상세 목록) · settleCreditCollectedHtml(정산 요약 상세 카드) 미노출 · 정산 요약 외상 수금/수금일 정산 칩 · 일별 합계 paycollected/paymoved 칩 · 참고 줄 외상 수금 제거 · priceTotalsFor/settleDayTotals 의 수금 이동·수금 기록 합산 제거 · ③ 방어: creditLegacyMigrate() 가 앱 시작(boot)·팀 전환(setActiveTeam)·동기화/가져오기 반영(refreshAfterImport) 때 v88 이하 방식 creditPaid/creditLog 잔존 건(동서가구 53,000 등 · 옛 41,000 찌꺼기 포함)을 수금일의 일반 현금/카드 건으로 안전하게 전환(멱등·결정적 id `m`+id·동시 실행 중복 0·저장 데이터 임의 삭제 없음) · ④ 미수 외상(수금 전)은 기존 v88 그대로 이전 미수 외상 바 전체 정보 + [전화][문자][수정][현금][카드] · 송금 탭 외상 0회 유지 · 추가 SQL 0건 · v86·v87·v88 유지 · CACHE v89 -->
@@ -2588,6 +2589,20 @@
   .comb3 .c3box.acct .c3val{color:#1D4ED8;}
   .comb3 .c3box.acct .c3val .u{color:#1D4ED8;opacity:.75;}
   .combfricard .combnoteline{margin:0;font-size:11.5px;line-height:1.45;color:var(--quiet);}
+  /* ===== v92: 합산 표 `금아침` 행 · 금아침 전용 입력(복사 버튼) ===== */
+  .combfrirow .cdc-date{font-size:12px;letter-spacing:-0.03em;}
+  .combfrirow .cdfrimark{font-style:normal;margin-left:3px;font-size:10px;font-weight:800;color:var(--quiet);vertical-align:1px;}
+  .combfrirow.locked .cdfrimark{color:#1D4ED8;}
+  .combfrirow.hol .cdc-date em.cdfrimark{font-size:10px;font-weight:800;color:var(--quiet);}
+  .combfrirow.hol.locked .cdc-date em.cdfrimark{color:#1D4ED8;}
+  .combacts .combcopybtn{flex:0 0 auto;padding:0 14px;}
+  .combfriacts .combcopybtn{flex:1 1 100%;min-height:44px;font-size:13.5px;font-weight:800;background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--faint);}
+  .combfrihint{color:var(--quiet);}
+  html.large-text .combfrirow .cdc-date{font-size:13px;}
+  html.large-text .combfrirow .cdfrimark{font-size:11px;}
+  @media (prefers-color-scheme: dark){
+    .combfrirow.locked .cdfrimark,.combfrirow.hol.locked .cdc-date em.cdfrimark{color:#93C5FD;}
+  }
   html.large-text .comb3 .c3lab{font-size:12.5px;}
   html.large-text .comb3 .c3val{font-size:17px;}
   html.large-text .combfricard .combnoteline{font-size:13.5px;}
@@ -2931,7 +2946,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v91 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v92 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4903,7 +4918,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v91'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v92'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -10410,9 +10425,9 @@ function initIntake() {
     var fcw = settleWeekStartOf(ssGet('w.friCloseWeek'));
     if (parseDayKey(fcw)) { ui.friCloseOpen = true; ui.settleStart = fcw; }
   }
-  if (ui.settleSubTab === 'combined' && ssGet('w.combFriCloseView') === '1' && parseDayKey(ssGet('w.combFriCloseWeek') || '')) { /* v91: 새로고침해도 합산 금아침 선택 상태 유지(sessionStorage 전용) */
-    var cfcw = settleWeekStartOf(ssGet('w.combFriCloseWeek'));
-    if (parseDayKey(cfcw)) { ui.combFriOpen = true; ui.settleStart = cfcw; }
+  if (ui.settleSubTab === 'combined' && parseDayKey(ssGet('w.combFriRow') || '')) { /* v92: 새로고침해도 합산 금아침 행 선택 상태 유지(sessionStorage 전용) */
+    var cfrw = settleWeekStartOf(ssGet('w.combFriRow'));
+    if (parseDayKey(cfrw)) { ui.settleStart = cfrw; ui.combDay = combFriSelKeyOf(cfrw); }
   }
   ui.iaDay = tk;
   ui.iaPay = 'cash_card';
@@ -13696,21 +13711,20 @@ function settleSummaryDayChipsHtml(startKey) {
 function settleCombinedDayChipsHtml(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var days = combWeekDayList(start);
-  var friOpen = combFriIsOpen();
-  var sel = combSelectedDay(start);
+  var sel = combSelectedDay(start); /* v92: 금아침 행이면 'fri:<주 시작일>' 토큰 */
   var html = '<div class="transferdaychips combdaychips" id="combDayChips" role="group" aria-label="합산 정산 요일 선택">';
   days.forEach(function (k) {
     var hol = krHolidayName(k);
     var p = String(k).split('-');
     var wd = WD_LABEL[dayOfWeek(k)];
-    var pressed = (!friOpen && sel === k);
+    var pressed = (sel === k);
     var alabel = fullDayLabel(k) + (hol ? ' · 공휴일 ' + hol : '') + ' 합산 정산 날짜' + (pressed ? ' · 선택됨' : ' · 눌러서 이 날짜 편집');
     html += '<button type="button" class="tdchip' + (hol ? ' hol' : '') + '" data-comb-chip-day="' + esc(k) + '" aria-pressed="' + pressed + '" aria-label="' + esc(alabel) + '">'
       + '<span class="tdw">' + esc(wd) + '</span>'
       + '<span class="tdd">' + parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + '</span>'
       + '</button>';
   });
-  html += friCloseChipHtml(start, 'combined'); /* v91: 목 바로 다음 — 합산 금요일 아침마감 칩 */
+  html += friCloseChipHtml(start, 'combined'); /* v92: 목 바로 다음 — 합산 표의 `MM/DD (금아침)` 행 선택 칩 */
   html += '</div>';
   return html;
 }
@@ -13947,6 +13961,26 @@ var COMB_EDIT_DRAFT = null; /* 수정 중 화면에 보이는 값 (저장 전까
 function combSettleKey(weekStart) { return COMB_SETTLE_PREFIX + weekStart; } /* v33 주별 키 형식 — 읽거나 지우지 않는다 */
 function combDayKey(dayKey) { return COMB_DAY_PREFIX + dayKey; }
 function combDaySyncKey(team, dayKey) { return (team === 'choryang' ? 't2.' : 'w.') + COMB_DAY_SYNC_PREFIX + dayKey; }
+/* ---------------- v92: 합산 표 `금아침` 행 (목요일 다음 날 금요일 아침) — 별도 키 네임스페이스 ----------------
+   - 선택 토큰: 'fri:<주 시작일>'(예 fri:2026-12-25) → 그 주간 목요일(12/31) 다음 날 금요일(01/01) 아침 행.
+   - 저장 키: 팀 스코프 동기화 w.combFriDay.<주 시작일> / t2.combFriDay.<주 시작일>(초량) + 옛 로컬 미러 combSettle.fri.<주 시작일>.
+     기존 일별 키(w.combDay.<날짜> · combSettle.day.<날짜>)와 완전히 분리 — 다음 주 금요일(01/01 등)의 실제 금요일 일별 행과 섞이지 않는다. 추가 SQL 0건(team_state 동기화 재사용). */
+var COMB_FRI_SEL_PREFIX = 'fri:';
+var COMB_FRI_DAY_LOCAL_PREFIX = 'combSettle.fri.';
+var COMB_FRI_DAY_SYNC_PREFIX = 'combFriDay.';
+function combFriSelKeyOf(weekStart) { return COMB_FRI_SEL_PREFIX + settleWeekStartOf(weekStart); }
+function combIsFriSel(sel) { var s = String(sel || ''); return s.indexOf(COMB_FRI_SEL_PREFIX) === 0 && !!parseDayKey(s.slice(COMB_FRI_SEL_PREFIX.length)); }
+function combFriSelWeekStart(sel) { return combIsFriSel(sel) ? String(sel).slice(COMB_FRI_SEL_PREFIX.length) : ''; }
+function combFriRowDate(weekStart) { return addDays(settleWeekStartOf(weekStart || todayKey()), 7); } /* 주간 목요일 다음 날 금요일 = 금아침 행 날짜 */
+function combFriRowMd(weekStart) { return friCloseMd2Text(combFriRowDate(weekStart)); } /* 01/01 */
+function combFriDaySyncKey(team, weekStart) { return (team === 'choryang' ? 't2.' : 'w.') + COMB_FRI_DAY_SYNC_PREFIX + settleWeekStartOf(weekStart); }
+function combFriDayLocalKey(weekStart) { return COMB_FRI_DAY_LOCAL_PREFIX + settleWeekStartOf(weekStart); }
+function combSelHolidayDate(sel) { return combIsFriSel(sel) ? combFriRowDate(combFriSelWeekStart(sel)) : sel; }
+function combSelLabel(sel) { /* 화면 라벨 — 금아침 행은 'YYYY-MM-DD (금아침)' */
+  if (combIsFriSel(sel)) return combFriRowDate(combFriSelWeekStart(sel)) + ' (금아침)';
+  return fullDayLabel(sel);
+}
+function combSelHoliday(sel) { return krHolidayName(combSelHolidayDate(sel)); }
 function combSettleNorm(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 9); }
 function combSettleNum(v) { var n = parseInt(combSettleNorm(v), 10); return (isFinite(n) && n > 0) ? n : 0; }
 /* v56: 합산 정산은 두 팀 공용 — 어느 팀 화면에서 고쳐도 내가 쓸 수 있는 팀의 team_state 행(w.combDay.* / t2.combDay.*)에 올라간다.
@@ -13975,7 +14009,26 @@ function combDayUpdatedAtOf(o) {
 }
 /* v56: w.combDay.<날짜> 와 t2.combDay.<날짜> 중 updatedAt 이 가장 최신인 기록을 고른다(같으면 내 팀 우선).
    두 팀 키가 모두 없을 때만 옛 로컬 키 combSettle.day.<날짜> 로 폴백(v55 이전 기록 보존 · 첫 저장 시 팀 키로 승격). */
+function combFriDayRecord(weekStart) { /* v92: w.combFriDay.<주 시작일> / t2.combFriDay.<주 시작일> 중 updatedAt 최신 기록 · 없으면 옛 로컬 미러 combSettle.fri.<주 시작일> */
+  var start = settleWeekStartOf(weekStart);
+  var own = combDayWriteTeam();
+  var order = own === 'choryang' ? ['choryang', 'beomil'] : ['beomil', 'choryang'];
+  var best = null;
+  for (var i = 0; i < order.length; i++) {
+    var t = order[i];
+    var o = parseJSON(rawGet(combFriDaySyncKey(t, start)));
+    if (!o) continue;
+    var at = combDayUpdatedAtOf(o);
+    if (!best || at > best.at) best = { src: t, at: at, vals: combDayNormFields(o), locked: o.locked === true, savedAt: (typeof o.savedAt === 'string' ? o.savedAt : '') };
+  }
+  if (!best) {
+    var lo = parseJSON(rawGet(combFriDayLocalKey(start)));
+    if (lo) best = { src: 'legacy', at: 0, vals: combDayNormFields(lo), locked: false, savedAt: '' };
+  }
+  return best;
+}
 function combDayRecord(dayKey) {
+  if (combIsFriSel(dayKey)) return combFriDayRecord(combFriSelWeekStart(dayKey)); /* v92: 금아침 행 전용 레코드 */
   var own = combDayWriteTeam();
   var order = own === 'choryang' ? ['choryang', 'beomil'] : ['beomil', 'choryang'];
   var best = null;
@@ -14036,11 +14089,14 @@ function combDaySave(dayKey, vals, opt) {
   rec.updatedAt = at;
   /* v71: [💾 저장] → locked:true · savedAt(KST ISO) 를 기존 팀 스코프 레코드에 함께 저장(동기화·백업 자동 포함 · 추가 SQL 0건) */
   if (opt.locked === true) { rec.locked = true; rec.savedAt = opt.savedAt || kstIsoNow(); }
-  var pk = combDaySyncKey(combDayWriteTeam(), dayKey);
+  var isFri = combIsFriSel(dayKey); /* v92: 금아침 행 — combSettle.fri.<주 시작일> · w.combFriDay.<주 시작일> 별도 키 */
+  var ws = isFri ? combFriSelWeekStart(dayKey) : '';
+  var pk = isFri ? combFriDaySyncKey(combDayWriteTeam(), ws) : combDaySyncKey(combDayWriteTeam(), dayKey);
   rawSet(pk, JSON.stringify(rec));
   if (typeof noteLocalWrite === 'function') noteLocalWrite(pk); /* v56: 내 팀 team_state 행으로 동기화 예약 */
-  if (any) rawSet(combDayKey(dayKey), JSON.stringify(o));
-  else rawDel(combDayKey(dayKey));
+  var lk = isFri ? combFriDayLocalKey(ws) : combDayKey(dayKey);
+  if (any) rawSet(lk, JSON.stringify(o));
+  else rawDel(lk);
   return rec;
 }
 function combSettleRead(weekStart) { /* v33 주별 키 형식 보존(옛 기록) — 화면 계산에는 일별 키만 쓴다 */
@@ -14105,6 +14161,7 @@ function combWeekDayList(startKey) {
 }
 /* 직전 영업일: 화→월 · 수→화 · 목→수 · 월→금(주말 건너뜀) · 금→전주 목. 토·일은 저장 기록이 있으면 그대로 인정 */
 function combPrevDayOf(dayKey) {
+  if (combIsFriSel(dayKey)) return settleWeekEndOf(combFriSelWeekStart(dayKey)); /* v92: 금아침 행의 전날 = 그 주간 목요일 */
   var d = addDays(dayKey, -1), guard = 0;
   while (guard < 40) {
     var w = dayOfWeek(d);
@@ -14125,6 +14182,7 @@ function combDefaultDay(startKey) {
 function combSelectedDay(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var days = combWeekDayList(start);
+  if (ui.combDay === combFriSelKeyOf(start)) return ui.combDay; /* v92: 금아침 행 선택 유지 */
   if (ui.combDay && days.indexOf(ui.combDay) >= 0) return ui.combDay;
   ui.combDay = combDefaultDay(start);
   return ui.combDay;
@@ -14147,9 +14205,30 @@ function combDayRowHtml(day, selDay) {
     + '<span class="cdc cdc-account">' + accTxt + '</span>'
     + '</button>';
 }
+function combFriDayRowHtml(weekStart, selDay) { /* v92: 합산 표 `목` 바로 아래 `MM/DD (금아침)` 행 — 날짜|총|미수|입금(계좌) 4컬럼 · 저장 전 — · 저장·잠금 🔒 / 저장만 ✓ */
+  var start = settleWeekStartOf(weekStart);
+  var sel = combFriSelKeyOf(start);
+  var fri = combFriRowDate(start);
+  var has = combDayHasSaved(sel);
+  var locked = combDayLocked(sel);
+  var c = combSettleCalc(combDayRead(sel));
+  var hol = krHolidayName(fri);
+  var dateTxt = combFriRowMd(start) + ' (금아침)';
+  var totalTxt = has ? commaNum(String(c.deposit)) : '—';
+  var unpaidTxt = has ? commaNum(String(c.unpaid)) : '—';
+  var accTxt = has ? comboSigned(c.account) : '—';
+  var mark = locked ? '<em class="cdfrimark locked" aria-hidden="true">🔒</em>' : (has ? '<em class="cdfrimark saved" aria-hidden="true">✓</em>' : '');
+  var aria = fullDayLabel(fri) + ' 금아침 합산 정산' + (hol ? ' 공휴일 ' + hol : '') + ' ' + (has ? ('총 ' + commaNum(String(c.deposit)) + '원 · 미수 ' + commaNum(String(c.unpaid)) + '원 · 입금(계좌) ' + comboSigned(c.account) + '원') : '아직 입력 없음') + (locked ? ' · 저장·잠금' : '') + ' · 눌러서 금아침 정산 편집';
+  return '<button type="button" class="combdayrow combfrirow' + (sel === selDay ? ' selected' : '') + (hol ? ' hol' : '') + (locked ? ' locked' : '') + '" data-comb-fri-day="' + esc(start) + '" aria-pressed="' + (sel === selDay) + '" aria-label="' + esc(aria) + '">'
+    + '<span class="cdc cdc-date">' + esc(dateTxt) + mark + (hol ? '<em class="cdhol">' + esc(hol) + '</em>' : '') + '</span>'
+    + '<span class="cdc cdc-total">' + totalTxt + '</span>'
+    + '<span class="cdc cdc-unpaid' + (has && c.unpaid > 0 ? ' on' : '') + '">' + unpaidTxt + '</span>'
+    + '<span class="cdc cdc-account">' + accTxt + '</span>'
+    + '</button>';
+}
 function combDayRowsHtml(startKey, selDay) {
   var start = settleWeekStartOf(startKey || todayKey());
-  return combWeekDayList(start).map(function (d) { return combDayRowHtml(d, selDay); }).join('');
+  return combWeekDayList(start).map(function (d) { return combDayRowHtml(d, selDay); }).join('') + combFriDayRowHtml(start, selDay); /* v92: 목 바로 아래 금아침 행 */
 }
 function combDayTableHtml(startKey, selDay) {
   return '<div class="combdaytable" id="combDayTable" aria-label="이번 주 일별 합산 정산 한눈에 보기">'
@@ -14158,8 +14237,9 @@ function combDayTableHtml(startKey, selDay) {
     + '</div><div class="combdayrows" id="combDayRows">' + combDayRowsHtml(startKey, selDay) + '</div></div>';
 }
 function combUpdateRow(day) {
+  var start = combIsFriSel(day) ? combFriSelWeekStart(day) : settleWeekStartOf(day || todayKey()); /* v92: 금아침 토큰이면 주 시작일 추출 */
   var rowsEl = $('combDayRows');
-  if (rowsEl) rowsEl.innerHTML = combDayRowsHtml(settleWeekStartOf(day || todayKey()), day);
+  if (rowsEl) rowsEl.innerHTML = combDayRowsHtml(start, day);
 }
 function combSettleDomVals() {
   var out = {};
@@ -14187,18 +14267,18 @@ function combFootHtml(day, state, canEdit) {
   var dis = canEdit ? '' : ' disabled';
   if (state === 'locked') {
     return '<div class="combfoot" id="combFoot">' /* v72: [🔓 잠금 해제](보조) + [✏️ 수정](파란 강조) 가로 2칸 */
-      + '<button type="button" class="combmainbtn combunlockbtn" id="combUnlockBtn" data-comb-settle="unlock" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 잠금 해제') + '">🔓 잠금 해제</button>'
-      + '<button type="button" class="combmainbtn combeditbtn" id="combEditBtn" data-comb-settle="edit" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 수정') + '">✏️ 수정</button>'
+      + '<button type="button" class="combmainbtn combunlockbtn" id="combUnlockBtn" data-comb-settle="unlock" aria-label="' + esc(combSelLabel(day) + ' 합산 정산 잠금 해제') + '">🔓 잠금 해제</button>'
+      + '<button type="button" class="combmainbtn combeditbtn" id="combEditBtn" data-comb-settle="edit" aria-label="' + esc(combSelLabel(day) + ' 합산 정산 수정') + '">✏️ 수정</button>'
       + '</div>';
   }
   if (state === 'editing') {
     return '<div class="combfoot" id="combFoot">'
-      + '<button type="button" class="combmainbtn combcancelbtn" id="combEditCancelBtn" data-comb-settle="canceledit" aria-label="' + esc(fullDayLabel(day) + ' 수정 취소 · 원래 저장값 그대로 다시 잠금') + '"' + dis + '>취소</button>'
-      + '<button type="button" class="combmainbtn combsavebtn" id="combSaveBtn" data-comb-settle="save" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 수정 저장') + '"' + dis + '>💾 저장</button>'
+      + '<button type="button" class="combmainbtn combcancelbtn" id="combEditCancelBtn" data-comb-settle="canceledit" aria-label="' + esc(combSelLabel(day) + ' 수정 취소 · 원래 저장값 그대로 다시 잠금') + '"' + dis + '>취소</button>'
+      + '<button type="button" class="combmainbtn combsavebtn" id="combSaveBtn" data-comb-settle="save" aria-label="' + esc(combSelLabel(day) + ' 합산 정산 수정 저장') + '"' + dis + '>💾 저장</button>'
       + '</div>';
   }
   return '<div class="combfoot" id="combFoot">'
-    + '<button type="button" class="combmainbtn combsavebtn" id="combSaveBtn" data-comb-settle="save" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 저장하고 잠그기') + '"' + dis + '>💾 저장</button>'
+    + '<button type="button" class="combmainbtn combsavebtn" id="combSaveBtn" data-comb-settle="save" aria-label="' + esc(combSelLabel(day) + ' 합산 정산 저장하고 잠그기') + '"' + dis + '>💾 저장</button>'
     + '</div>';
 }
 function combFieldShortLabel(f, day) { /* v71: 2차 확인 전/후 비교 요약 라벨 */
@@ -14214,6 +14294,10 @@ function combSettleHtml(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
   var day = combSelectedDay(start);
   var state = combDayState(day); /* v71: locked | editing | open */
+  var isFriRow = combIsFriSel(day); /* v92: 금아침 행 */
+  var dayLabel = combSelLabel(day); /* v92: 금아침 행은 'YYYY-MM-DD (금아침)' */
+  var dayHolDate = combSelHolidayDate(day);
+  var dayHol = krHolidayName(dayHolDate);
   var lockedView = (state === 'locked');
   var editing = (state === 'editing');
   var vals = combFormVals(day, state);
@@ -14229,10 +14313,10 @@ function combSettleHtml(startKey) {
     + '<div class="combcols" id="combCols">'
     + '<div class="combleft" id="combLeft">'
     + combDayTableHtml(start, day)
-    + '<p class="combdayhint" id="combDayHint">행을 누르면 그날 입력으로 바뀌어요 · <b' + (krHolidayName(day) ? ' class="hol"' : '') + '>' + esc(fullDayLabel(day)) + '</b> 선택됨</p>'
+    + '<p class="combdayhint" id="combDayHint">행을 누르면 그날 입력으로 바뀌어요 · <b' + (dayHol ? ' class="hol"' : '') + '>' + esc(dayLabel) + '</b> 선택됨</p>'
     + '</div>'
     + '<div class="combright" id="combRight">'
-    + '<h3 class="combdaylabel' + (krHolidayName(day) ? ' hol' : '') + '" id="combDayLabel">' + esc(fullDayLabel(day)) + (krHolidayName(day) ? ' ' + krHolidayBadgeHtml(day) : '') + ' 합산 정산</h3>';
+    + '<h3 class="combdaylabel' + (dayHol ? ' hol' : '') + '" id="combDayLabel">' + esc(dayLabel) + (dayHol ? ' ' + krHolidayBadgeHtml(dayHolDate) : '') + ' 합산 정산</h3>';
   /* v71: 상태 배지 — 저장됨(잠금) 🔒 저장됨 (MM/DD HH:MM) / 수정 중 ✏️ 수정 중 */
   if (lockedView) {
     var savedAtIso = combDaySavedAt(day);
@@ -14243,11 +14327,15 @@ function combSettleHtml(startKey) {
   }
   if (!lockedView) {
     html += '<div class="combacts">'
-      + '<button type="button" class="pill combloadbtn" id="combLoadBtn" data-comb-settle="load" aria-label="' + esc(fullDayLabel(day) + ' 두 팀 송금액·미수 불러오기') + '"' + dis + '>두 팀 값 불러오기</button>'
-      + '<button type="button" class="pill combprevbtn" id="combPrevBtn" data-comb-settle="prev" aria-label="' + esc(fullDayLabel(day) + ' ' + prevBtnLabel) + '"' + dis + '>' + esc(prevBtnLabel) + '</button>'
-      + '<button type="button" class="pill combresetbtn" id="combResetBtn" data-comb-settle="reset" aria-label="' + esc(fullDayLabel(day) + ' 합산 정산 입력 초기화') + '"' + dis + '>초기화</button>'
+      + '<button type="button" class="pill combloadbtn" id="combLoadBtn" data-comb-settle="load" aria-label="' + esc(dayLabel + ' 두 팀 송금액·미수 불러오기') + '"' + dis + '>두 팀 값 불러오기</button>'
+      + '<button type="button" class="pill combprevbtn" id="combPrevBtn" data-comb-settle="prev" aria-label="' + esc(dayLabel + ' ' + prevBtnLabel) + '"' + dis + '>' + esc(prevBtnLabel) + '</button>'
+      + '<button type="button" class="pill combresetbtn" id="combResetBtn" data-comb-settle="reset" aria-label="' + esc(dayLabel + ' 합산 정산 입력 초기화') + '"' + dis + '>초기화</button>'
+      + (isFriRow ? '<button type="button" class="pill combcopybtn" id="combCopyBtn" data-comb-settle="copy" aria-label="' + esc(dayLabel + ' 합산 정산 복사') + '"' + dis + '>복사</button>' : '')
       + '</div>'
-      + '<p class="combhint" id="combHint">두 팀 값 불러오기 = 송금액은 선택한 그날 하루치, 미수는 선택한 날 포함 그 이전 전체 미입금(누적)으로 채워요. 자동 덮어쓰기 없음 · 칸은 직접 고쳐도 돼요 · PP(무상) 제외</p>';
+      + '<p class="combhint' + (isFriRow ? ' combfrihint' : '') + '" id="combHint">' + (isFriRow
+          ? '금아침 = 목요일 다음 날 아침 마감이에요. 두 팀 값 불러오기 = 전날 총(목요일 총) + 범일팀·초량팀 송금액 0(금요일 아침 새 수거 없음) + 미수는 목요일까지 누적 미입금 송금(금요일 아침 입금 확인 최신 반영)으로 채워요. 직접 고쳐도 돼요 · PP(무상) 제외'
+          : '두 팀 값 불러오기 = 송금액은 선택한 그날 하루치, 미수는 선택한 날 포함 그 이전 전체 미입금(누적)으로 채워요. 자동 덮어쓰기 없음 · 칸은 직접 고쳐도 돼요 · PP(무상) 제외')
+      + '</p>';
   }
   if (!canEdit) html += '<p class="combhint combsettlelock" id="combLockHint">' + esc(combLockedMsg()) + '</p>';
   html += '<div class="combreceipt" id="combReceipt">'
@@ -14269,6 +14357,7 @@ function combSettleHtml(startKey) {
     + '</div>';
   var noteOn = (COMB_NOTE.day === day && COMB_NOTE.html);
   html += '<p class="combnote' + (noteOn && COMB_NOTE.cls === 'warn' ? ' warn' : '') + '" id="combLoadNote">' + (noteOn ? COMB_NOTE.html : '') + '</p>';
+  if (isFriRow && lockedView) html += '<div class="combacts combfriacts" id="combFriCopyActs"><button type="button" class="pill combcopybtn" id="combCopyBtn" data-comb-settle="copy" aria-label="' + esc(dayLabel + ' 합산 정산 복사') + '">복사</button></div>'; /* v92: 잠긴 금아침 행도 복사 가능 */
   html += combFootHtml(day, state, canEdit); /* v71: ③ 계좌에 있어야 할 돈 바로 아래 — [💾 저장]/[취소]/[✏️ 수정] */
   html += '</div></div>'; /* v37: .combright 닫기 · .combcols 닫기 */
   return html;
@@ -14287,8 +14376,7 @@ function combUpdateOutputs(vals, day) {
 }
 function renderSettleCombined() {
   var box = $('settleCombined'); if (!box) return;
-  if (combFriIsOpen()) { box.innerHTML = combFriPanelHtml(ui.settleStart || settleWeekStartOf(todayKey())); return; } /* v91: 합산 금아침 보기 — 합산 아침마감 패널 */
-  box.innerHTML = combSettleHtml(ui.settleStart || settleWeekStartOf(todayKey()));
+  box.innerHTML = combSettleHtml(ui.settleStart || settleWeekStartOf(todayKey())); /* v92: 금아침은 표의 `MM/DD (금아침)` 행 선택으로 일원화 — 별도 요약 패널 없음 */
 }
 function combTeamHasLocal(team) {
   var pre = team === 'choryang' ? 't2.' : 'w.';
@@ -14349,33 +14437,53 @@ function combLoadFromTeams(startKey) {
   if (state === 'locked') { toast(combDayLockedToast()); return null; } /* v71: 잠긴 날짜는 [✏️ 수정] 후에만 */
   var hasB = combTeamHasLocal('beomil');
   var hasC = combTeamHasLocal('choryang');
-  var b = combTeamDaySummary('beomil', day); /* v56: 송금액 = 선택한 그날 하루치(day === selectedDay) */
-  var c = combTeamDaySummary('choryang', day);
-  var bu = combTeamUnpaidUpTo('beomil', day); /* v56: 미수 = 선택한 날 포함 그 이전 전체 미입금(day <= selectedDay) 누적 */
-  var cu = combTeamUnpaidUpTo('choryang', day);
-  var vals = combFormVals(day, state); /* 전날(전주) 이월 미수 · 미회수분은 그대로 두고 범일팀·초량팀 송금액(그날)·미수(그날까지 누적)만 채운다 */
-  if (hasB) { vals.bt = String(b.totalAmt); vals.bu = String(bu.unpaidAmt); } /* v68: 미수(누적)는 순수 송금 미입금만(외상 제외) · 송금액은 계좌이체만 */
-  if (hasC) { vals.ct = String(c.totalAmt); vals.cu = String(cu.unpaidAmt); }
+  var isFriRow = combIsFriSel(day); /* v92: 금아침 행 — 전날 총=목요일 총 · 송금액 0 · 미수=목요일까지 누적 미입금 */
+  var vals = combFormVals(day, state); /* 전날(전주) 이월 미수 · 미회수분은 그대로 두고 범일팀·초량팀 송금액·미수만 채운다 */
+  var b, c, bu, cu, prevFriDay = '', prevFriCalc = null, prevFriSaved = false;
+  if (isFriRow) {
+    prevFriDay = settleWeekEndOf(combFriSelWeekStart(day)); /* 그 주간 목요일 */
+    prevFriSaved = combDayHasSaved(prevFriDay);
+    prevFriCalc = prevFriSaved ? combSettleCalc(combDayRead(prevFriDay)) : null;
+    b = { total: 0, totalAmt: 0, paid: 0, paidAmt: 0, unpaid: 0, unpaidAmt: 0, excluded: 0 };
+    c = { total: 0, totalAmt: 0, paid: 0, paidAmt: 0, unpaid: 0, unpaidAmt: 0, excluded: 0 };
+    bu = combTeamUnpaidUpTo('beomil', prevFriDay); /* 목요일까지 전체 미입금 송금 누적 — 금요일 아침 입금 확인 최신 반영 */
+    cu = combTeamUnpaidUpTo('choryang', prevFriDay);
+    if (prevFriSaved) vals.prev = prevFriCalc.deposit > 0 ? String(prevFriCalc.deposit) : ''; /* 전날 총 = 목요일 저장 총 */
+    if (hasB) { vals.bt = '0'; vals.bu = String(bu.unpaidAmt); } /* 금요일 아침 새 수거 없음 → 송금액 0 */
+    if (hasC) { vals.ct = '0'; vals.cu = String(cu.unpaidAmt); }
+  } else {
+    b = combTeamDaySummary('beomil', day); /* v56: 송금액 = 선택한 그날 하루치(day === selectedDay) */
+    c = combTeamDaySummary('choryang', day);
+    bu = combTeamUnpaidUpTo('beomil', day); /* v56: 미수 = 선택한 날 포함 그 이전 전체 미입금(day <= selectedDay) 누적 */
+    cu = combTeamUnpaidUpTo('choryang', day);
+    if (hasB) { vals.bt = String(b.totalAmt); vals.bu = String(bu.unpaidAmt); } /* v68: 미수(누적)는 순수 송금 미입금만(외상 제외) · 송금액은 계좌이체만 */
+    if (hasC) { vals.ct = String(c.totalAmt); vals.cu = String(cu.unpaidAmt); }
+  }
   if (state === 'editing') COMB_EDIT_DRAFT = combDayNormFields(vals); /* v71: 수정 중에는 저장 전까지 화면 값만 바꾼다 */
   else combDaySave(day, vals);
   var calc = combSettleCalc(vals);
   function teamTxt(name, has, s, u) {
     if (!has) return name + ' 데이터 없음(이 기기에 없음)';
+    if (isFriRow) return name + ' 미수(목요일까지 누적 · 미입금 송금만) ' + u.unpaid + '건 ' + won(u.unpaidAmt) + (u.excluded ? ' (금액 미입력 ' + u.excluded + '건 제외)' : '');
     return name + ' ' + s.total + '건 · 송금(그날) ' + won(s.totalAmt) + ' · 미수(그날까지 누적 · 미입금 송금만) ' + u.unpaid + '건 ' + won(u.unpaidAmt) + (u.excluded ? ' (금액 미입력 ' + u.excluded + '건 제외)' : '');
   }
-  var warn = (!hasB || !hasC);
+  var warn = (!hasB || !hasC || (isFriRow && !prevFriSaved));
   var msg;
   if (!hasB && !hasC) msg = '두 팀 데이터가 이 기기에 없어 불러오지 못했어요';
   else if (!hasB) msg = '불러왔어요 · 범일팀 데이터가 이 기기에 없어 범일팀 칸은 그대로 뒀어요';
   else if (!hasC) msg = '불러왔어요 · 초량팀 데이터가 이 기기에 없어 초량팀 칸은 그대로 뒀어요';
+  else if (isFriRow) msg = '금요일 아침 불러왔어요 · 전날 총(목요일) + 목요일까지 미수 · 송금액 0';
   else msg = '두 팀 송금액·누적 미수를 불러왔어요 · 직접 고쳐도 돼요';
   COMB_NOTE.day = day;
   COMB_NOTE.cls = warn ? 'warn' : '';
-  COMB_NOTE.html = '불러오기 결과 (' + esc(fullDayLabel(day)) + ') — ' + teamTxt('범일팀', hasB, b, bu) + ' / ' + teamTxt('초량팀', hasC, c, cu)
+  COMB_NOTE.html = '불러오기 결과 (' + esc(combSelLabel(day)) + ') — '
+    + (isFriRow ? ('전날 총(목요일) ' + (prevFriSaved ? won(prevFriCalc.deposit) : '목요일 저장값 없음') + ' · 범일팀·초량팀 송금액 0(금요일 아침 새 수거 없음) · ') : '')
+    + teamTxt('범일팀', hasB, b, bu) + ' / ' + teamTxt('초량팀', hasC, c, cu)
+    + (isFriRow && !prevFriSaved ? ' · 목요일 합산 정산 저장값이 없어 전날 총은 직접 넣어 주세요' : '')
     + (warn ? ' · 다른 팀 데이터가 이 기기에 없으면 그 팀 계정으로 한 번 동기화한 뒤 다시 불러와 주세요' : '');
   renderSettleCombined();
   toast(msg);
-  return { start: start, day: day, vals: vals, calc: calc, beomil: b, choryang: c, beomilUnpaidUpTo: bu, choryangUnpaidUpTo: cu, hasBeomil: hasB, hasChoryang: hasC, note: COMB_NOTE.html, msg: msg };
+  return { start: start, day: day, vals: vals, calc: calc, beomil: b, choryang: c, beomilUnpaidUpTo: bu, choryangUnpaidUpTo: cu, hasBeomil: hasB, hasChoryang: hasC, note: COMB_NOTE.html, msg: msg, friRow: isFriRow, prevDay: prevFriDay, prevFriSaved: prevFriSaved };
 }
 /* v34/v36: 직전 영업일 → 그날 첫 번째 칸(prev) (수동 버튼 · 저장값 없으면 안내만)
    v36 주간 누적 규칙 — 금요일: 전주 목요일의 현재 총 미수 → '전주 목요일 이월 미수' · 월~목: 직전 영업일의 총(총 입금돼야 할 금액) → '전날 총 (누적 기준)' */
@@ -14415,8 +14523,8 @@ function combResetSettle(startKey) {
   var day = combSelectedDay(start);
   if (combDayState(day) === 'locked') { toast(combDayLockedToast()); return false; }
   askConfirm({
-    title: day + ' 합산 정산을 초기화할까요?',
-    body: fullDayLabel(day) + ' 입력한 6칸과 저장값을 모두 지워요.\n지운 값은 되돌릴 수 없어요.',
+    title: (combIsFriSel(day) ? combSelLabel(day) : day) + ' 합산 정산을 초기화할까요?', /* v92: 금아침 행은 'YYYY-MM-DD (금아침)' */
+    body: combSelLabel(day) + ' 입력한 6칸과 저장값을 모두 지워요.\n지운 값은 되돌릴 수 없어요.',
     okLabel: '초기화',
     cancelLabel: '취소',
     danger: true,
@@ -14429,7 +14537,7 @@ function combResetSettleNow(day) {
   combDaySave(day, {}); /* v56: 빈 값 + 새 updatedAt(묘비) — 다른 팀·다른 폰의 옛 기록도 지워진 상태로 동기화 · 옛 로컬 키도 지움 */
   if (COMB_NOTE.day === day) { COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; }
   renderSettleCombined();
-  toast(fullDayLabel(day) + ' 합산 정산 입력을 초기화했어요');
+  toast(combSelLabel(day) + ' 합산 정산 입력을 초기화했어요');
   return true;
 }
 /* v71: [💾 저장] — 미저장(열림)이면 저장 + 🔒 잠금 · 수정 중이면 2차 확인(전/후 비교) 후 저장 + 잠금 */
@@ -14451,12 +14559,12 @@ function combSaveSettle(startKey) {
     if (!diffs.length) { /* 바뀐 값이 없으면 확인 없이 그대로 다시 잠금 */
       combEditClear();
       renderSettleCombined();
-      toast(fullDayLabel(day) + ' 변경된 값이 없어요 · 그대로 잠갔어요');
+      toast(combSelLabel(day) + ' 변경된 값이 없어요 · 그대로 잠갔어요');
       return { ok: true, unchanged: true, day: day };
     }
     askConfirm({
       title: '정말 이대로 저장하시겠습니까?',
-      body: fullDayLabel(day) + ' 합산 정산을 바꿔 저장해요.\n저장하면 다시 잠금 상태가 돼요.',
+      body: combSelLabel(day) + ' 합산 정산을 바꿔 저장해요.\n저장하면 다시 잠금 상태가 돼요.',
       diff: diffs,
       okLabel: '저장 확정',
       cancelLabel: '다시 확인',
@@ -14474,7 +14582,8 @@ function combCommitSave(day, vals) {
   var rec = combDaySave(day, vals, { locked: true }); /* v71: locked:true · savedAt(KST ISO) 를 기존 레코드에 함께 저장 → 동기화·백업 자동 포함 */
   if (COMB_NOTE.day === day) { COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; }
   renderSettleCombined();
-  toast(fullDayLabel(day) + ' 합산 정산을 저장하고 잠갔어요');
+  if (combIsFriSel(day)) renderSettleWeekBar(); /* v92: 금아침 행 저장·잠금 → 상단 금아침 칩 ✓ 배지 즉시 갱신 */
+  toast(combSelLabel(day) + ' 합산 정산을 저장하고 잠갔어요');
   return rec;
 }
 /* v71: [✏️ 수정] → 1차 확인 모달 → [수정하기]면 같은 화면에서 잠금 해제(수정 중) + 수정 전 스냅샷 보관 */
@@ -14484,8 +14593,8 @@ function combStartEdit(startKey) {
   var day = combSelectedDay(start);
   if (!combDayLocked(day)) { renderSettleCombined(); return false; }
   askConfirm({
-    title: day + ' 합산 정산을 수정하시겠습니까?',
-    body: fullDayLabel(day) + ' 잠긴 값을 수정해요.\n저장하기 전에는 바뀌지 않고, [취소]하면 원래 저장값 그대로 다시 잠겨요.',
+    title: (combIsFriSel(day) ? combSelLabel(day) : day) + ' 합산 정산을 수정하시겠습니까?',
+    body: combSelLabel(day) + ' 잠긴 값을 수정해요.\n저장하기 전에는 바뀌지 않고, [취소]하면 원래 저장값 그대로 다시 잠겨요.',
     okLabel: '수정하기',
     cancelLabel: '취소',
     danger: false,
@@ -14508,7 +14617,7 @@ function combCancelEdit(startKey) {
   if (COMB_EDIT_DAY !== day) return false;
   combEditClear();
   renderSettleCombined();
-  toast(fullDayLabel(day) + ' 수정을 취소했어요 · 원래 저장값 그대로 잠금');
+  toast(combSelLabel(day) + ' 수정을 취소했어요 · 원래 저장값 그대로 잠금');
   return true;
 }
 /* v72: [🔓 잠금 해제] — 실수로 잠근 날짜를 값은 그대로 두고 미저장(열림) 상태로 완전히 되돌린다.
@@ -14519,7 +14628,7 @@ function combUnlockSettle(startKey) {
   var day = combSelectedDay(start);
   if (combDayState(day) !== 'locked') { renderSettleCombined(); return false; } /* 잠긴 화면(locked)에서만 · 수정 중(editing)·열림(open)은 해당 없음 */
   askConfirm({
-    title: day + ' 합산 정산 잠금을 해제할까요?',
+    title: (combIsFriSel(day) ? combSelLabel(day) : day) + ' 합산 정산 잠금을 해제할까요?',
     body: '입력값은 그대로 남고 미저장 상태로 돌아가요. 불러오기·가져오기·초기화를 다시 쓸 수 있어요.',
     okLabel: '잠금 해제',
     cancelLabel: '취소',
@@ -14536,8 +14645,50 @@ function combUnlockSettleNow(day) {
   combDaySave(day, vals); /* locked·savedAt 없이 저장 + updatedAt 갱신 → 미저장(열림) 상태 */
   if (COMB_NOTE.day === day) { COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; }
   renderSettleCombined();
+  if (combIsFriSel(day)) renderSettleWeekBar(); /* v92: 금아침 행 잠금 해제 → 상단 금아침 칩 ✓ 배지 즉시 갱신 */
   toast('잠금을 해제했어요 · 미저장 상태');
   return true;
+}
+/* v92: 금아침 행 [복사] — 카톡·메모장용 텍스트(저장값/입력값 기준) */
+function combFriRowCopyText(sel) {
+  if (!combIsFriSel(sel)) return '';
+  var start = combFriSelWeekStart(sel);
+  var state = combDayState(sel);
+  var vals = combFormVals(sel, state);
+  var c = combSettleCalc(vals);
+  var prevDay = settleWeekEndOf(start);
+  var locked = combDayLocked(sel);
+  var savedAt = combDaySavedAt(sel);
+  var lines = [];
+  lines.push('[범일+초량 합산 정산 · ' + combSelLabel(sel) + ']');
+  lines.push(locked ? ('저장·잠금: ' + friCloseTimeText(savedAt) + (friCloseUserName() ? ' · ' + friCloseUserName() : '')) : (combDayHasSaved(sel) ? '저장 전(미잠금)' : '아직 입력 전'));
+  lines.push('전날 총(' + shortDayLabel(prevDay) + '): ' + settleCopyNum(c.prev));
+  lines.push('범일팀 송금액: ' + settleCopyNum(c.bt));
+  lines.push('초량팀 송금액: ' + settleCopyNum(c.ct));
+  lines.push('범일팀 미수: ' + settleCopyNum(c.bu));
+  lines.push('초량팀 미수: ' + settleCopyNum(c.cu));
+  if (c.pr > 0) lines.push('이월 미수 중 미회수분: ' + settleCopyNum(c.pr));
+  lines.push('총 입금돼야 할 금액: ' + settleCopyNum(c.deposit));
+  lines.push('현재 총 미수: ' + settleCopyNum(c.unpaid));
+  lines.push('입금(계좌): ' + (c.account < 0 ? '−' : '') + settleCopyNum(Math.abs(c.account)));
+  return lines.join('\n');
+}
+function combCopyFriRow(startKey) {
+  var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
+  var sel = combFriSelKeyOf(start);
+  var txt = combFriRowCopyText(sel);
+  var okMsg = '금아침 합산 정산을 복사했어요 · 카톡에 붙여넣기하세요';
+  var failMsg = '복사가 막혔어요 · 다시 눌러 주세요';
+  try {
+    if (typeof navigator !== 'undefined' && navigator && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast(okMsg); }, function () {
+        toast(legacyCopyText(txt) ? okMsg : failMsg);
+      });
+      return txt;
+    }
+  } catch (e) {}
+  toast(legacyCopyText(txt) ? okMsg : failMsg);
+  return txt;
 }
 function settleRangeCopyText(startKey) {
   var start = settleWeekStartOf(startKey || todayKey());
@@ -14584,6 +14735,14 @@ function settleCopyReport() {
     }
   } catch (e) {}
   toast(legacyCopyText(txt) ? okMsg : failMsg);
+}
+function selectCombFriRow(weekStart) { /* v92: 합산 표 금아침 행 선택 = 상단 금아침 칩 클릭과 동일 */
+  var start = settleWeekStartOf(weekStart);
+  var sel = combFriSelKeyOf(start);
+  if (COMB_EDIT_DAY && COMB_EDIT_DAY !== sel) combEditClear();
+  ui.combDay = sel;
+  ssSet('w.combFriRow', start); /* 새로고침해도 금아침 행 선택 유지(sessionStorage 전용) */
+  renderSettle();
 }
 /* ---------------- v90: 금요일 아침마감 — 금~목 주간의 `목` 바로 다음 `금아침` 칩 · w.friClose.<주 시작일> 저장·잠금 ----------------
    - 정산(금~목) 주간 흐름 안에 배치: 요약·송금 요일 칩의 `목` 바로 오른쪽 `금아침 01/01` 칩(그 주간 목요일 다음 날 = 금요일 아침 마감).
@@ -14756,14 +14915,15 @@ function friCloseDiffRows(snap, live) { /* 다시 저장 확인 창 전/후 비�
   if (friCloseNum(live.other) !== friCloseNum(snap.other)) rows.push({ label: '미분류', before: won(snap.other), after: won(live.other) });
   return rows;
 }
-function friCloseChipHtml(weekStart, where) { /* 요일 칩 맨 끝(목 바로 다음) 금아침 칩 — 저장·잠금되면 ✓ 배지 · v91: where 'combined' = 합산 탭 금아침(합산 아침마감 저장값 기준) */
+function friCloseChipHtml(weekStart, where) { /* 요일 칩 맨 끝(목 바로 다음) 금아침 칩 — 저장·잠금되면 ✓ 배지 · v92: where 'combined' = 합산 표 `MM/DD (금아침)` 행 선택 칩(그 행 저장·잠금 기록 기준) */
   var start = friCloseWeekStart(weekStart);
   var fri = friCloseFriDate(start);
   var isComb = (where === 'combined');
-  var snap = isComb ? combFriRead(start) : friCloseRead(start);
-  var pressed = isComb ? combFriIsOpen() : friCloseIsOpen();
+  var combSel = isComb ? combFriSelKeyOf(start) : '';
+  var snap = isComb ? (combDayLocked(combSel) ? { savedAt: combDaySavedAt(combSel) } : null) : friCloseRead(start);
+  var pressed = isComb ? (combSelectedDay(start) === combSel) : friCloseIsOpen();
   var chipId = where === 'transfer' ? 'transferFriChip' : (isComb ? 'combFriChip' : 'summaryFriChip');
-  var openAttr = isComb ? ('data-comb-fri-open="' + esc(start) + '"') : ('data-fri-open="' + esc(start) + '"');
+  var openAttr = isComb ? ('data-comb-chip-fri="' + esc(start) + '"') : ('data-fri-open="' + esc(start) + '"');
   var alabel = fullDayLabel(fri) + (isComb ? ' 금요일 아침마감 합산' : ' 금요일 아침마감') + (snap ? (' · 저장·잠금 ' + friCloseTimeText(snap.savedAt)) : ' · 아직 저장 전');
   return '<button type="button" class="tdchip tdfri' + (snap ? ' frisaved' : '') + '" id="' + chipId + '" ' + openAttr + ' aria-pressed="' + pressed + '" aria-label="' + esc(alabel) + '">'
     + '<span class="tdw">금아침</span>'
@@ -15636,8 +15796,10 @@ function setSettleSubTab(v) {
   renderSettleCombined(); /* v91: 합산 탭으로 오면 합산 화면(일별 표 또는 금아침 패널) 최신화 */
 }
 function settleShiftWeek(dir) {
+  var wasFriRow = combIsFriSel(ui.combDay); /* v92: 금아침 행을 보던 중 주간 이동하면 새 주간의 금아침 행 유지 */
   if (!dir) ui.settleStart = settleWeekStartOf(todayKey());
   else ui.settleStart = addDays(ui.settleStart || settleWeekStartOf(todayKey()), dir * 7);
+  if (wasFriRow) { ui.combDay = combFriSelKeyOf(ui.settleStart); ssSet('w.combFriRow', ui.settleStart); } else ssDel('w.combFriRow');
   ui.transferDayFilter = ''; /* v50: 주간 이동 시 요일 필터 전체로 초기화 */
   ui.summaryDayFilter = ''; /* v66: 주간 이동 시 요약 요일 필터 전체로 초기화 */
   ui.friCloseMemo = null; /* v90: 주간 이동 시 아침마감 메모 초안 초기화(금아침 보기는 유지 — 그 주간의 금아침 칩을 연다) */
@@ -25131,20 +25293,28 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-fri-close]');
   if (el) { friCloseAct(el.getAttribute('data-fri-close')); return; }
 
-  /* v91: 합산 탭 금아침 칩 — 합산 아침마감 패널 열기 · 저장/복사/잠금 해제/다시 저장 · 합산 날짜 칩 */
-  el = t.closest('[data-comb-fri-open]');
-  if (el) { openCombFriView(el.getAttribute('data-comb-fri-open')); return; }
-  el = t.closest('[data-comb-fri]');
-  if (el) { combFriAct(el.getAttribute('data-comb-fri')); return; }
+  /* v92: 합산 탭 금아침 칩(목 바로 다음) = 표의 `MM/DD (금아침)` 행 선택과 동일 · 합산 날짜 칩 · 금아침 행 */
+  el = t.closest('[data-comb-chip-fri]');
+  if (el) {
+    var ccf = el.getAttribute('data-comb-chip-fri');
+    if (ccf && parseDayKey(ccf)) selectCombFriRow(ccf);
+    return;
+  }
   el = t.closest('[data-comb-chip-day]');
   if (el) {
     var ccd = el.getAttribute('data-comb-chip-day');
     if (ccd && parseDayKey(ccd)) {
-      if (ui.combFriOpen) closeCombFriView(); /* v91: 합산 금아침 보기에서 날짜 칩을 누르면 일별 표로 */
       if (COMB_EDIT_DAY && COMB_EDIT_DAY !== ccd) combEditClear();
       ui.combDay = ccd;
+      ssDel('w.combFriRow'); /* v92: 날짜 칩을 누르면 금아침 행 고정 해제 */
       renderSettle();
     }
+    return;
+  }
+  el = t.closest('[data-comb-fri-day]');
+  if (el) {
+    var cfd = el.getAttribute('data-comb-fri-day');
+    if (cfd && parseDayKey(cfd)) selectCombFriRow(cfd);
     return;
   }
 
@@ -25201,7 +25371,7 @@ document.addEventListener('click', function (e) {
   el = t.closest('[data-comb-day]');
   if (el) {
     var cday = el.getAttribute('data-comb-day');
-    if (cday && parseDayKey(cday)) { if (COMB_EDIT_DAY && COMB_EDIT_DAY !== cday) combEditClear(); ui.combDay = cday; renderSettleCombined(); }
+    if (cday && parseDayKey(cday)) { ssDel('w.combFriRow'); if (COMB_EDIT_DAY && COMB_EDIT_DAY !== cday) combEditClear(); ui.combDay = cday; renderSettleCombined(); }
     return;
   }
 
@@ -25216,6 +25386,7 @@ document.addEventListener('click', function (e) {
     else if (cact === 'edit') combStartEdit(ui.settleStart);
     else if (cact === 'canceledit') combCancelEdit(ui.settleStart);
     else if (cact === 'unlock') combUnlockSettle(ui.settleStart); /* v72: [🔓 잠금 해제] */
+    else if (cact === 'copy') combCopyFriRow(ui.settleStart); /* v92: 금아침 행 [복사] */
     return;
   }
 
