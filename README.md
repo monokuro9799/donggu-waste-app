@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v85) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v85", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v86) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v86", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1241,6 +1241,25 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 - **검증(v85)** — QuickJS **4941 ok / FAIL 0**(v85 신규 60건: 미입금 필터 방금 체크 유지·`방금 입금됨` 배지·`[되돌리기]` 복구·이전 주 미입금 카드 유지 / 초기화 7곳(필터·요일·주간·서브 탭·메인 탭·새로고침·이전 주) / `kstIsoNowMs` 밀리초 ISO · `transferPaidParseMs` 정규식 직접 파싱 · `transferPaidTimeText` 초 단위 표시(초 없는 옛 값 폴백) / 같은 초 10ms 차이·다른 초 같은 분 누른 순서 그대로 정렬 / 백업·동기화·복원 왕복 보존 — 기존 v79·v80 시각 표시 기대값은 초 단위 형식으로 갱신) · Playwright 오프라인 **14/14 × 3**(390px·360px 일반 · 390px 큰 글씨 = 42/42 · 페이지 오류 0 · 가로 넘침 0 · 캡처 18장 `work/v85-shots/v85_*.png`) · Playwright 라이브(GitHub Pages 390px) **14/14**(캡처 6장 `work/v85-shots/v85_live_*.png`) · APK run `52799800557` **versionCode 196** · 고정 서명키 지문 `4C:DC:C9:0C:6F:D2:EE:B8:D5:AE:39:16:8F:BD:E5:32:31:FD:82:24:2F:E0:B6:67:2D:3A:CF:86:3F:78:ED:7F` 일치(v1·v2) · 내장 `assets/public/index.html` == 로컬 == 라이브 SHA-256 `67446014bd7e48161c7400853a5e85bf0ca38c9f17232ada7ca396536568c552` · 4,933,940 bytes · SHA-256 `178ceef2db81a0af52cfc1ceebfa2490f4ddc5c16d39c601dfb54cdc8998120e` · 커밋 `ef736e5` · Pages run `52799800585`(attempt 3 · GitHub artifact 일시 오류 재실행 후 성공) — 5-76번 · 변경 이력 75 · 파일 표 v85 · version.json v85.
 - 다른 탭·기능 · 동기화 · 백업 · `.hwp/.hwpx` 양식은 그대로입니다. **추가 SQL·스키마 변경 없음**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v85` 로 올라갑니다.
 
+## 5-77. 전체화면 지도 하단 — [수거 체크]·[물건없음] 한 줄 + 시트 드래그 접기·펼치기 (v86)
+
+**① 일반 건 [수거 체크] + [물건없음] 한 줄(가로 2열)**
+- 전체화면 지도(`실시간`/`오프라인`) 하단 상세 패널의 일반 건 영역(`#fsActions`)에서 `□ 수거 체크` 버튼과 `물건없음` 버튼이 세로 2줄로 쌓이지 않고 **한 줄에 나란히**(`flex:1 1 0` 둘씩 · `gap:8px` · 높이 50px 유지) 표시됩니다(`fsItemDoneRowHtml` · `.fstoprow.fsdonerow`).
+- 두 버튼 모두 `white-space:nowrap` 이라 좁은 화면(360px)에서도 글자가 줄바꿈되거나 잘리지 않습니다(360px 이하 좌우 패딩 8px · 큰 글씨 `.large-text` 17px/52px).
+- 기존 동작은 그대로입니다 — 수거 체크 토글(`data-fs-done-id` → `fsToggleDone` → `setStatus`), `물건없음` 토글(`data-fs-missing-id` → `fsToggleMissing`), 상태 색·테두리(`.fsdonebtn.on`, `.fmissingbtn.on`), `aria-pressed`, 클릭 위임, 저장/동기화. PP 무상 건도 같은 한 줄 버튼을 씁니다.
+- 아파트·제니스 세대의 버튼 줄(`fsDoneBtnHtml` + `fsauxrow`의 `[물건없음]`·`[삭제]`)과 목록·접수 탭 등 다른 곳은 바꾸지 않았습니다.
+
+**② 드래그 핸들로 끌어내려 접기(peek) · 다시 올리기**
+- 시트 맨 위에 얇은 회색 막대 핸들(`#fsGrab` · `.fsgrabber` · 터치 영역 `.fshead` 32px + 번호/주소 제목 줄)이 생깁니다. 핸들이나 제목 줄을 잡고 아래로 끌면 시트가 손가락을 따라 내려오고, **56px 이상** 내리거나 빠르게(0.45px/ms 이상) 플릭하면 **접힘(peek)** 상태로 스냅합니다.
+- 접힘 상태에서는 패널이 완전히 닫히지 않고(닫기 `×`와 다름) 바닥에 **핸들 + 번호/주소 한 줄(`68px`)**만 남아 지도를 넓게 볼 수 있습니다(`.mapfs.fs-sheet-peek .fsinfo{transform:translateY(calc(100% - 68px))}` · `transition:transform .22s ease`).
+- 접힌 상태에서 핸들/제목 줄을 **위로 끌어올리거나 한 번 탭**(또는 키보드 Enter/Space)하면 부드럽게 원래 펼침으로 돌아옵니다. 펼침 상태에서 핸들을 한 번 탭하면 접힙니다.
+- 드래그는 `.fshead`(핸들·제목)에서만 시작하고 버튼·링크·입력칸·순서 배지(`[data-seq-move]`) 위에서는 시작하지 않아 본문 스크롤·지도 팬/핀치와 충돌하지 않습니다(`touch-action:none`, Pointer Events + PointerEvent 미지원 구형 웹뷰는 터치 폴백).
+- 끌려 내려가는 동안 시트는 흐름에서 빠지고(`.mapfs.fs-sheet-away` · `.fsinfo` `position:absolute` · `z-index:3`) 지도 영역(`.fswrap`)이 아래까지 넓어집니다. 오프라인 SVG는 펼침 때 지도 높이(`--fs-map-h`)로 고정해 핀 위치가 그대로이고 넓어진 아래는 배경 격자가 이어지며(긴 아파트 시트처럼 펼침 지도가 세로로 눌려 있으면 가로를 채우는 높이 `폭 × H / W` 로 보정해 지도가 넓게 보임), 실시간 카카오맵은 `relayout` 으로 컨테이너를 새 크기에 맞춥니다. 펼침으로 돌아오면 240ms 뒤 시트가 다시 흐름 안으로 들어옵니다.
+- 다른 핀을 누르거나 같은 핀을 다시 누르면(`selectPin` · `selectAptPin`) 시트가 펼침 상태로 열립니다. 전체화면을 열고 닫을 때(`openMapFull` · `closeMapFull`) 접힘·드래그 상태를 초기화합니다.
+- 상태는 메모리 객체 `FS_SHEET` 뿐입니다 — 저장·동기화·**추가 SQL 0건**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v86` 로 올라갑니다.
+
+- **검증(v86)** — @QJS_V86@
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1371,3 +1390,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 73. **v83 주소 검색 뒤 상세내용 유지·보완** — 5-74번. 주소 자동완성에서 원래 주소(또는 약어·아파트명) 뒤에 상세를 덧붙여도 검색·선택 유지 — `acSplitBaseSuffix` 로 입력 전체 검색 0건일 때 뒤에 덧붙인 상세를 뗀 기본 주소(`base`)로 재검색(도로명+건물번호 뒤 · 동+번지 뒤 · 오프라인 사전 약어·이름 뒤 · 번길 주소는 자르지 않음) · 카카오 실시간 검색도 `base` 로(`acKakaoQueryOf` · `acApplyKakaoResults` 가드 유지 · `acMergeKakaoResults` `suffix` 유지) · 후보 선택(`acPickIndex` · `acPickValueOf`) 시 덧붙인 상세 보존 + 중복 미부착 + `el.__acPick.value` 최종 입력값으로 `acPickOf` 좌표 유지 · `addrNormInfo` 붙여쓴 접미어 보완(`acRoadTokenParse` · `numSplit`: `좌천남로 18앞` · `수정남로 25-6옆` · `망양로864앞` → `좌천남로 18` · `수정남로 25-6` · `망양로 864`) · `renderAddrHist` · `addrGroupKeyOf`/`groupSameAddrOrder` 반영 · 초량팀 전용 약어 팀 분리 유지 · 추가 SQL 0건.
 74. **v84 메모·이름 입금자명 fallback · 금액 버튼 가독성 · 전체화면 아파트 동별 구분/물건없음/삭제** — 5-75번. `memoFallbackNameOf`·`payerFallbackNameOf`로 메모·노트의 이름을 보수적으로 인식해 `payBadgeText`·`transferPayerOf`·`payerPopEditName`에 표시용 fallback(원본 memo·note 불변) · 송금 탭 `[메모 이름 N건 입금자명으로 옮기기]`(payer 공백 송금 건 1건 이상일 때만 · 확인 후 `setPayerForKind` 저장) · 현금/카드·미정 payer 보존 5곳 보완 · 금액 버튼 `.pricepill` 내용 폭 고정으로 글자-테두리 겹침/잘림 수정 · 전체화면 지도 아파트 세대 동별 구분 헤더(`fsAptUnitGroups` · 경비실→관리실→숫자 동→문자 동 · 단일동은 헤더 없음) · 전체화면 아파트 세대 `[물건없음]` 토글(`toggleZenithMissing`·`toggleAptUnitMissing`) · `[삭제]` 확인창 후 삭제(`fsAskDeleteUnit`·`fsDeleteUnit`) · 지번주소 원문 보존(`acIsJibeonQuery`·`acPickIndex` — 지번 검색 후보 선택 시 입력칸·`__acPick.value` 지번 그대로 + 후보 좌표 유지 · 도로명·약어는 v83 그대로 · `reportGeneralAddress` 지번 유지) · 정산 서브 탭 새로고침 유지(`w.settleSubTab` sessionStorage) · 송금 금액 검색(`#transferAmtSearch`·`ui.transferAmtQuery`·이전 주 미입금 함께) · 정렬 클릭 위임 `button[data-transfer-sort]` 수정 · 추가 SQL 0건.
 75. **v85 송금 체크 되돌리기 · 입금 확인 초 단위 표시 + 밀리초 정렬** — 5-76번. 미입금 필터에서 방금 입금 확인한 행을 `ui.transferJustPaid` 메모리 Set 으로 기억해 흐리게 + `방금 입금됨` 배지 + `[되돌리기]`로 제자리 유지(이전 주 미입금 카드 포함 · 필터/날짜/서브 탭/메인 탭/새로고침/팀 전환 시 초기화) · `kstIsoNowMs()`(밀리초 ISO)를 `toggleTransferPaid`·`togglePrevUnpaidPaid`의 `K.transferPaidAt(id)` 저장에 사용 · `transferPaidTimeText` 표시 `MM/DD HH:mm:ss`(초 없는 옛 값은 폴백) · `transferPaidParseMs` 정규식 직접 파싱으로 iOS Safari 안전 + ms 단위 정렬 · 추가 SQL 0건.
+76. **v86 전체화면 지도 하단 [수거 체크]·[물건없음] 한 줄 + 시트 드래그 접기·펼치기** — 5-77번. 일반 건 `#fsActions`의 [수거 체크]+[물건없음]을 한 줄(가로 2열 · `.fstoprow.fsdonerow` · `fsItemDoneRowHtml` · 50px 유지 · nowrap)로 · 맨 위 드래그 핸들(`#fsGrab` · `.fsgrabber` · `.fshead`)로 끌어내리면(56px 이상 또는 빠른 플릭) 바닥에 핸들+번호·주소 한 줄(68px)만 남기는 peek 스냅 · 위로 끌거나 한 번 탭(Enter/Space)하면 `transition:transform .22s ease` 로 펼침 복귀 · 내려가는 동안 `.mapfs.fs-sheet-away` 로 지도 영역 확장(오프라인 SVG 높이 고정 + 격자 연장 · 실시간 카카오맵 relayout) · 핀 선택 시 펼침 · `FS_SHEET` 메모리 상태(저장/동기화 0건 · 추가 SQL 0건).

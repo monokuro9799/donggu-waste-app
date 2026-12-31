@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v85">
+<meta name="app-version" content="v86">
+<!-- v86: 전체화면 지도 하단 시트 — [수거 체크]·[물건없음] 한 줄 + 드래그로 끌어내려 접기(peek)·다시 올리기 — ① 일반 건 전체화면 지도 하단 상세(#fsActions)의 [수거 체크]와 [물건없음]을 한 줄(가로 2열)로 나란히: fsItemDoneRowHtml(.fstoprow.fsdonerow · flex:1 1 0 둘씩 · gap 8px · 높이 50px 유지 · white-space:nowrap · 360px 이하 좌우 패딩 8px · 큰 글씨 17px/52px) · renderFsActions 일반 건(PP 무상 포함)에 적용 · 기존 토글(setStatus/fsToggleMissing)·상태 색/테두리·aria-label·클릭 위임·저장/동기화 그대로 · fsDoneBtnHtml 은 아파트 세대 버튼 줄에서 그대로 사용(아파트 fsauxrow [물건없음]+[삭제] 유지) · ② 드래그 핸들(#fsGrab · .fsgrabber 얇은 회색 막대 · .fshead 터치 영역 32px+번호/주소 제목 줄 · touch-action:none)을 잡고 아래로 끌면 시트가 손가락을 따라 내려가고 56px 이상 또는 빠른 플릭(0.45px/ms)이면 접힘(peek)으로 스냅: .mapfs.fs-sheet-peek .fsinfo 에 transform:translateY(calc(100% - 68px)) 로 핸들+번호·주소 한 줄(68px)만 바닥에 남김 · 접힌 상태에서 핸들/제목 줄을 위로 끌어올리거나 한 번 탭(또는 Enter/Space)하면 transition:transform .22s ease 로 펼침 복귀 · 본문 내부 스크롤·지도 팬/핀치와 충돌 없음(드래그는 .fshead 핸들·제목에서만 시작 · 버튼/링크/input/[data-seq-move] 제외) · ③ 끌려 내려가는 동안 .mapfs.fs-sheet-away — 시트가 흐름에서 빠져(fsinfo position:absolute · z-index:3) 지도 영역(.fswrap)이 아래까지 넓어짐 · 오프라인 SVG #fsMap 은 펼침 때 높이(--fs-map-h)로 고정해 핀 위치 그대로 + 아래는 배경 격자 연장(긴 아파트 시트처럼 펼침 지도가 세로로 눌린 경우엔 가로 채우는 높이 = 폭×H/W 로 보정) · 실시간 카카오맵은 relayout · 펼침 복귀 240ms 뒤 흐름 복귀 · ④ 핀을 새로 누르거나 같은 핀을 다시 누르면(selectPin · selectAptPin) 펼침으로 · openMapFull/closeMapFull → fsSheetReset · PointerEvents(down/move/up/cancel) + 미지원 구형 웹뷰 터치 폴백 · FS_SHEET 메모리 상태(저장/동기화 0건) · 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v86 -->
 <!-- v85: 송금 체크 되돌리기·초단위 정렬 — ① 미입금 필터에서 방금 입금 확인한 송금 건 유지 + [되돌리기](ui.transferJustPaid 메모리 Set · 추가 저장/동기화 0건 · settleTransferHtml·prevUnpaidRowHtml·settlePrevUnpaidCardHtml): 미입금 필터에서만 방금 체크·완료한 행을 제거하지 않고 제자리에 흐리게(.trow.justpaidrow · 연한 초록 배경) + `방금 입금됨` 배지(.tjustpaid) + 버튼 [되돌리기](.tcheck.undojust/.pucheck.undojust → 같은 data-transfer-paid/data-prev-paid → toggleTransferPaid/togglePrevUnpaidPaid 가 paid·paidAt 해제 + Set 제거 → 입금 대기 복구) · 상단 요약(확인/미입금/칩 건수)은 실제 상태 기준 · 정렬 비교기 settleTransferSortCompare 는 transferJustPaidKept 행을 미입금 그룹(제자리)으로 취급 · transferJustPaidClear() 는 필터 칩 변경 · 요일/주간 이동 · 정산 서브 탭 이동 · 메인 탭 이동(setMode) · 새로고침/팀 전환(initIntake) · 이전 주 이동(settleGotoPrevUnpaid) 마다 초기화 · 기존 전체/입금 확인 필터 동작 그대로 · ② 입금 확인 시각 초 단위 표시 + 밀리초(ms) 정렬 — kstIsoNow() 는 그대로 두고 전용 kstIsoNowMs()(YYYY-MM-DDTHH:mm:ss.sss+09:00) 를 toggleTransferPaid·togglePrevUnpaidPaid 의 K.transferPaidAt(id) 저장에 사용 · transferPaidTimeText(id) 표시 MM/DD HH:mm:ss(초 단위 · 초 없는 옛 값은 fmtShortDateTime MM/DD HH:MM 폴백) · transferPaidParseMs(raw) 로 ISO 문자열을 정규식 직접 파싱(iOS Safari·구형 WebView 의 Date.parse/new Date 문자열 NaN 대비 · epoch ms 호환 · 실패 시 Date.parse 폴백) → transferPaidSortTime 이 ms 단위 정확 정렬 · 밀리초 ISO·초 ISO·epoch ms 모두 호환 · ③ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v85 -->
 <!-- v84: 메모·이름 입금자명 fallback + 금액 버튼 가독성 + 전체화면 아파트 동별 구분 · 물건없음 · 삭제 — ① 메모·이름 속 이름 자동 인식(memoFallbackNameOf · payerFallbackNameOf): · / , / / / 줄바꿈으로 나눈 조각 중 전화번호·숫자·주소·동/호·장소·결제 키워드를 뺀 순수 한글 2~4자만 보수적으로 이름 인식(010-****-**** · 홍길동 → 홍길동 · 문 앞에 둠, 2층 → 없음 · 빌라 입구 → 없음 · 김철수 → 김철수) · payBadgeText · transferPayerOf(settleTransferItemsForDays 에 memo 포함) · payerPopEditName 이 payer 빈칸이면 메모·노트 이름(note)을 표시용 fallback 으로 사용(원본 memo·note 불변 · 저장 안 함) · 송금 탭 제목(#settleTransferTitle) 아래 payer 공백이면서 이름을 뽑을 수 있는 송금 건이 1건 이상일 때만 `[메모 이름 N건 입금자명으로 옮기기]`(#memoPayerFixBtn · 0건이면 공간 0) → 확인창(askConfirm) 후 setPayerForKind 로 payer 저장 · 원본 memo·note 그대로 · ② 현금/카드·미정 이름(payer) 보존 옛 조건 보완 5곳 — applyPriceCommand(제니스·아파트) · toggleZenithDone · saveUnitPhoneFromSheet(아파트·제니스) 에 `else if (payer && tag !== pp)` 추가(v77 toggleAptUnitDone 과 동일 패턴) · ③ 수거 완료 카드 금액 버튼(송금 35,000원 · 카드 29,000원) 글자-테두리 겹침/잘림 수정 — 원인은 `.acts.acts-main .pill{flex:1 1 0;min-width:0}` 로 금액 버튼이 글자 폭보다 좁게 줄어들며 2px inset 테두리와 글자가 겹치던 것 · `.acts.acts-main .pricepill{flex:0 0 auto;min-width:78px;padding:0 10px;letter-spacing:-0.01em}` + 나머지 버튼 `flex:1 1 auto;min-width:max-content`(360~410px 패딩 9px · 큰 글씨 10px · 좁으면 자연스럽게 줄바꿈) → 흰 글씨/검정 배경 대비 유지하며 390·360px 일반·큰 글씨 모두 글자 잘림 0 · ④ 전체화면 지도 시트(#fsInfo #fsActions) 아파트 세대 목록 동별 구분 — fsAptUnitGroups 로 aptDongCompare 순서(경비실 → 관리실 → 숫자 동 → 문자 동) 묶음 + 각 동 머리 `.fsdonghead` `101동 · 4세대 (수거 2/4)` / `경비실 · 1건 (수거 0/1)` · 물건없음 있으면 `· 물건없음 N` · 단일동(singleDong)은 동 헤더 없이 기존 호수 목록(경비실/관리실이 섞이면 그 부분만 헤더) · 행 라벨·이름·완료 버튼·선택 강조·가격/완료 연동 유지 · ⑤ 전체화면 아파트 세대 [물건없음] 토글(fsToggleMissing · toggleZenithMissing · toggleAptUnitMissing) — 기존 세대 객체에 status/missing/statusAt 저장(추가 SQL 0건) · done 해제 · 물건없음 세대는 행 메타 `물건없음 · 금액` · 행 오른쪽 버튼 `물건없음`(주황 강조 · 누르면 해제) · 선택 세대 [물건없음 ✓ · 해제] · 동 헤더 `(수거 x/y · 물건없음 N)` · 아파트 묶음 요약 `· 물건없음 N` · 금액 저장 자동 완료·수거 완료 체크 시 물건없음 해제 · 일반 건 전체화면에도 [물건없음] 버튼 · ⑥ 전체화면 아파트 세대 [삭제](data-fs-del-id → fsAskDeleteUnit) — 빨간 확인창(askConfirm · 취소하면 삭제 안 함) 후 기존 deleteZenithItemById/deleteAptUnitById 실행 · 선택 세대였으면 다음 세대로 이동 · 마지막 세대까지 지우면 아파트 핀 사라지고 빈 상태 안내(오류 0) · ⑦ 지번주소는 입력 그대로 보존(acIsJibeonQuery · acPickIndex) — 범일동 123-4 · 범일1동 22-3 · 좌천동 68-1 2층 · 부산 동구 수정동 55-2앞 · 초량동 산12-3 같은 지번을 검색해 자동완성 후보를 골라도 입력칸(el.value)과 el.__acPick.value 에는 사용자가 친 지번 원문(앞뒤 공백만 정리)을 그대로 넣고 후보의 lat/lng 좌표만 저장(지도 핀·동선·거리·acPickOf 그대로) · 도로명(~로·~길·~번길)과 약어·건물명(변기집 · 액자공장 · 그라시아 · 한성기린)은 v83 동작 그대로 도로명 변환+상세(suffix) 보존 · 배출신고서 reportGeneralAddress 는 지번주소 그대로 유지(부산시 동구 접두만 제거) · ⑧ 정산 서브 탭 새로고침 유지(w.settleSubTab · sessionStorage 전용) — setSettleSubTab 전환 시 ssSet 저장 · initIntake 에서 settleSubTabNorm(ssGet) 복원(summary·transfer·combined·report 외에는 summary) · 정산 → 송금 탭에서 새로고침해도 송금 그대로 · localStorage/Supabase 동기화·추가 SQL 0건 · ⑨ 송금 탭 금액 검색(#transferAmtSearch · #transferAmtClear × · #transferAmtNote · #transferAmtEmpty · 메모리 상태 ui.transferAmtQuery · initIntake 초기화) — 정렬 칩 바로 아래 1줄 검색바 · 숫자만 남긴 쿼리(transferAmtDigits)로 35000/35,000/35000원 동일 · 숫자 포함 매칭(transferAmtMatchNum)으로 이번 주 #transferList 와 이전 주 미입금 카드(#prevUnpaidCard) 행(data-amt)을 함께 필터 · input 중에는 renderSettle() 없이 행 hidden 만 토글(입력칸·포커스·모바일 키보드 유지) · 일치 건수 안내 "금액 35,000원 검색: N건" · 0건이면 금액 "q"에 맞는 송금 건이 없어요 · 빈 검색어면 전체 복귀 · 요약 합계·요일 칩·정렬·상태 필터 숫자는 그대로(AND 동작) · renderSettle 재렌더에도 검색어·필터 유지 · ⑩ (긴급 수정) 송금 정렬 클릭 위임 — t.closest('[data-transfer-sort]') 가 #transferList 컨테이너(data-transfer-sort=현재 정렬)에도 걸려 목록 클릭을 가로채던 것을 t.closest('button[data-transfer-sort]') 로 좁혀 정렬 버튼만 처리 · ⑪ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v84 -->
 <!-- v83: 주소 검색 뒤 상세내용 유지·보완 — ① 주소 자동완성 검색어 분리(acSplitBaseSuffix · acKakaoQueryOf): 입력 전체(q)로 먼저 찾고 0건이면 뒤에 덧붙인 상세를 뗀 기본 주소(base)로 다시 찾는다 — 도로명+건물번호 뒤(수정남로 25-6 302호 · 좌천남로 18앞 · 수정남로 25-6(문앞) · 망양로864앞) · 동+번지 뒤(범일동 12-3 2층) · 오프라인 사전 약어·이름·건물명 뒤(변기집 2층 · 한성기린 502호 · 그라시아302호) · 수정공원로12번길 6 같은 번길 주소는 건물번호로 자르지 않음 · ② 카카오 실시간 검색(acFetchKakaoServices · acFetchKakao)도 base 로 검색(입력값 가드 acApplyKakaoResults 유지 · acMergeKakaoResults suffix 유지·중복 제거 · acFetchKakaoLive 경유 그대로) · ③ 후보 선택(acPickIndex · acPickValueOf) 시 뒤에 적은 상세(suffix) 보존 — 예: 수정남로 25-6 302호 → 부산 동구 수정남로 25-6 302호 · 괄호 메모는 공백+괄호((문앞)) · 후보 값에 이미 같은 문자열이 들어 있으면 중복 미부착 · el.__acPick.value 최종 입력값 → acPickOf 좌표 그대로 · 상세가 없으면 기존과 100% 동일 · 초량팀 전용 약어(변기집 · 액자공장) 범일팀 미혼입 유지 · ④ addrNormInfo 붙여쓴 접미어 보완(acRoadTokenParse · numSplit) — 좌천남로 18앞 · 수정남로 25-6옆 · 망양로864앞 → key 좌천남로 18 · 수정남로 25-6 · 망양로 864 (101동 · 502호 · 1층 · 37번길 등과 충돌 없음 · detail 에 접미어 보존) → renderAddrHist · addrGroupKeyOf/groupSameAddrOrder 반영 · ⑤ (추가 스티어링) 배출신고서 아파트 주소 형식 — 신고서 전용으로 다중동 아파트를 `101-1234` 형식으로(reportAptAddress·reportNormComplex: 서린 101-1234 · 제니스 102-501 · 동원드림 103-802 · 마리나G7 A-1204 · 제니스 보고서 행도 reportAptAddress · 단일동 101 은 기존 `한성기린 502호`·`삼정 301호` 유지 · 경비실/관리실 `범양레우스 · 경비실` 유지 · reportGeneralAddress 부산시 동구 접두도 제거 · 앱 화면·목록·지도·안내문자는 기존 `101동 1234호` 그대로) · ⑥ 추가 SQL 0건 · CACHE v83 -->
@@ -684,7 +685,7 @@
   .areatoggle[aria-pressed="true"],.fsbar .fsarea[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
   .ovareafill{fill:#1E293B;fill-opacity:.24;}
   .ovarealine{stroke-opacity:.8;}
-  .mapfs{position:fixed;inset:0;z-index:45;background:var(--mapbg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);}
+  .mapfs{position:fixed;inset:0;z-index:45;background:var(--mapbg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);overflow:hidden;}
   .fsbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--card);box-shadow:0 1px 0 rgb(17 18 20 / .08);}
   .fsbar .pill{background:var(--fill);}
   .fsbar .fsroad[aria-pressed="true"]{background:var(--key);color:var(--on-key);}
@@ -721,7 +722,7 @@
   .kaptwrap.done{opacity:.45;}
   .kloc{width:16px;height:16px;border-radius:50%;background:#2563EB;border:3px solid #fff;box-shadow:0 0 0 6px rgb(37 99 235 / .24),0 1px 5px rgb(0 0 0 / .3);}
   .fszoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;z-index:2;}
-  .fsinfo{flex:none;background:var(--card);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 rgb(17 18 20 / .08);max-height:66%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  .fsinfo{flex:none;background:var(--card);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 rgb(17 18 20 / .08);max-height:66%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transition:transform .22s ease;}
   .fsinfo .fsaddr{margin:0;font-size:16px;font-weight:700;line-height:1.35;}
   .fsinfo .fsgoodsm{margin:2px 0 0;font-size:13px;color:var(--quiet);}
   /* v29: 전체화면 카드 — 신청인 이름 작게 · 연한 회색 (이름 없으면 아무것도 그리지 않음) */
@@ -2362,6 +2363,26 @@
     .fmissingbtn.on{background:rgb(245 158 11 / .2);color:#FCD34D;box-shadow:inset 0 0 0 2px #F59E0B;}
     .fsdelbtn{background:rgb(220 38 38 / .2);color:#FCA5A5;box-shadow:inset 0 0 0 1.5px rgb(252 165 165 / .5);}
   }
+  /* v86: 전체화면 지도 하단 상세 시트 — 드래그 핸들(얇은 회색 막대)로 끌어내려 접기(peek)·다시 올리기 + 일반 건 [수거 체크]+[물건없음] 한 줄 */
+  .fshead{flex:none;margin:-8px -16px 0;padding:0 16px 10px;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;}
+  .fsgrab{display:flex;align-items:center;justify-content:center;min-height:32px;cursor:grab;}
+  .fsgrabber{display:block;width:42px;height:5px;border-radius:999px;background:#C3C8CF;}
+  .fsinfo .fsgrab:focus-visible{outline:2px solid #2563EB;outline-offset:-2px;border-radius:8px;}
+  .fstoprow.fsdonerow{align-items:stretch;gap:8px;}
+  .fstoprow.fsdonerow .fsdonebtn{flex:1 1 0;min-width:0;padding:0 10px;white-space:nowrap;gap:6px;}
+  .fstoprow.fsdonerow .fspartbtn{flex:1 1 0;min-width:0;min-height:50px;padding:0 10px;font-size:15px;white-space:nowrap;}
+  @media (max-width:360px){ .fstoprow.fsdonerow .fsdonebtn,.fstoprow.fsdonerow .fspartbtn{padding:0 8px;} .fstoprow.fsdonerow .fsdonebtn{font-size:15px;} }
+  html.large-text .fstoprow.fsdonerow .fspartbtn{font-size:17px;min-height:52px;}
+  /* v86: 접힘(peek) — 시트가 흐름에서 빠져(.fs-sheet-away) 지도(.fswrap)가 아래까지 넓어지고, 시트는 바닥에 핸들+주소 한 줄(68px)만 남기고 내려간다. 오프라인 SVG 는 펼침 때 높이(--fs-map-h)로 고정해 핀 위치 그대로 · 아래는 배경 격자 연장 */
+  .mapfs.fs-sheet-drag .fsinfo{transition:none;}
+  .mapfs.fs-sheet-away .fsinfo{position:absolute;left:0;right:0;bottom:0;z-index:3;}
+  .mapfs.fs-sheet-peek .fsinfo{transform:translateY(calc(100% - 68px));overflow:hidden;}
+  .mapfs.fs-sheet-away #fsMap{height:var(--fs-map-h,100%);}
+  .mapfs.fs-sheet-away .fszoom{bottom:78px;}
+  .mapfs.fs-sheet-away .mapscale{bottom:92px;}
+  .mapfs.fs-sheet-away .ovattr{bottom:76px;}
+  .mapfs.fs-sheet-away .fswrap{background-color:var(--mapbg);background-image:linear-gradient(var(--mapgrid) 1px,transparent 1px),linear-gradient(90deg,var(--mapgrid) 1px,transparent 1px);background-size:65px 87px;background-position:0 23px;}
+  @media (prefers-color-scheme: dark){ .fsgrabber{background:#5B6270;} }
   /* v84: 정산 → 송금 금액 검색 바 (정렬 칩 바로 아래 · 목록 위 · 입력 중 포커스/키보드 유지) */
   .transferamtbar{display:flex;align-items:center;gap:6px;margin:8px 0 0;min-width:0;max-width:100%;}
   .tamtin{flex:1 1 auto;min-width:0;min-height:38px;padding:0 12px;border:1.5px solid var(--fill);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:700;line-height:1.2;}
@@ -2623,7 +2644,10 @@
     <p class="ovattr" aria-hidden="true">© OpenStreetMap</p>
   </div>
   <div class="fsinfo" id="fsInfo">
-    <div class="mapaddrrow fsinforow"><span class="numbadge mapnum fsnum" id="fsNum" hidden aria-label="선택한 핀 번호"></span><p class="fsaddr" id="fsAddr"></p></div> <!-- v55: 전체화면 지도 하단 선택 핀 번호 배지 -->
+    <div class="fshead" id="fsHead">
+      <div class="fsgrab" id="fsGrab" role="button" tabindex="0" aria-label="상세 패널 접기·펼치기" aria-expanded="true"><span class="fsgrabber" aria-hidden="true"></span></div> <!-- v86: 드래그 핸들 -->
+      <div class="mapaddrrow fsinforow"><span class="numbadge mapnum fsnum" id="fsNum" hidden aria-label="선택한 핀 번호"></span><p class="fsaddr" id="fsAddr"></p></div> <!-- v55: 전체화면 지도 하단 선택 핀 번호 배지 -->
+    </div>
     <p class="fsgoodsm" id="fsGoods"></p>
     <p class="maptagrow" id="fsTag"></p>
     <div class="maplinks">
@@ -2708,7 +2732,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v85 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v86 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4680,7 +4704,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v85'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v86'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -8508,6 +8532,15 @@ function fsDoneBtnHtml(kind, id, done, editable) {
     + (done ? '수거 완료 ✓ · 취소' : '<span class="fscheck" aria-hidden="true"></span>수거 체크') + '</button>'
     + '</div>';
 }
+/* v86: 전체화면 지도 일반 건 — [수거 체크] 와 [물건없음] 을 한 줄(가로 2열)로 나란히. 아파트 세대 버튼 줄은 기존 fsDoneBtnHtml 그대로 */
+function fsItemDoneRowHtml(kind, id, done, missing, editable) {
+  var dis = editable ? '' : ' disabled';
+  return '<div class="fstoprow fsdonerow">'
+    + '<button type="button" class="pill fsdonebtn' + (done ? ' on' : '') + '" id="fsDoneBtn" data-fs-done-id="' + esc(id) + '" data-fs-done-kind="' + esc(kind) + '" aria-pressed="' + (!!done) + '"' + dis + '>'
+    + (done ? '수거 완료 ✓ · 취소' : '<span class="fscheck" aria-hidden="true"></span>수거 체크') + '</button>'
+    + fsMissingBtnHtml(kind, id, missing, editable)
+    + '</div>';
+}
 function fsPriceControlsHtml(kind, id, price, method, payType, editable) {
   var cur = normPrice(price);
   var m = unitPayMethod(method);
@@ -8639,16 +8672,15 @@ function renderFsActions(v) {
   } else if (FS_PRICE.stored !== storedM2) {
     FS_PRICE.stored = storedM2; FS_PRICE.method = storedM2;
   }
-  var itemAux = '<div class="fsauxrow" id="fsAuxRow">' + fsMissingBtnHtml('item', v.id, fsIsMissing(v), editable) + '</div>'; /* v84: 일반 건도 물건없음 토글 */
-  if (isPpView(v)) { /* v32: PP는 무상 — 수거 체크만, 가격·결제 칸 숨김 */
-    box.innerHTML = fsDoneBtnHtml('item', v.id, !!v.done, editable)
-      + itemAux
+  /* v86: 일반 건은 [수거 체크] 와 [물건없음] 을 한 줄(가로 2열)로 나란히 — 토글·저장·접근성 동작은 기존 그대로 */
+  var itemDoneRow = fsItemDoneRowHtml('item', v.id, !!v.done, fsIsMissing(v), editable);
+  if (isPpView(v)) { /* v32: PP는 무상 — 수거 체크(한 줄)만, 가격·결제 칸 숨김 */
+    box.innerHTML = itemDoneRow
       + '<p class="fscur fsfree" id="fsPriceFree">pp · 무상 수거예요 · 가격 입력이 없어요</p>'
       + hint;
     return;
   }
-  box.innerHTML = fsDoneBtnHtml('item', v.id, !!v.done, editable)
-    + itemAux
+  box.innerHTML = itemDoneRow
     + fsPriceControlsHtml('item', v.id, v.price, FS_PRICE.method, v.payType, editable)
     + hint;
 }
@@ -9186,6 +9218,7 @@ function webExitBindActivation() {
 function openMapFull() {
   if (ui.mapFull || ui.mapView !== 'pins' || !MAP_MODEL.L) return;
   ui.mapFull = true;
+  fsSheetReset(); /* v86: 전체화면을 열면 상세 시트는 항상 펼침 */
   overlayHistoryPush('mapFull'); /* v44: 뒤로가기로 닫을 기록 */
   var el = $('mapFull'); if (el) el.hidden = false;
   if (document.body && document.body.classList) { document.body.classList.add('mapfs-open'); document.body.classList.add('lock'); }
@@ -9199,6 +9232,7 @@ function closeMapFull() {
   if (PAYER_POP) closePayerPop(); /* v53: 전체화면을 닫으면 위의 입금자명 팝업도 함께 */
   ui.mapFull = false;
   var el = $('mapFull'); if (el) el.hidden = true;
+  fsSheetReset(); /* v86: 닫으면 접힘·드래그 상태 초기화 */
   MGEST.full = null;
   if (document.body && document.body.classList) {
     document.body.classList.remove('mapfs-open');
@@ -9206,6 +9240,258 @@ function closeMapFull() {
     if (!ui.sheetMode) document.body.classList.remove('lock');
   }
   overlayHistoryPop('mapFull'); /* v44: 닫기 버튼·Esc 로 닫으면 기록도 되돌린다(popstate 로 닫을 땐 호출 안 됨) */
+}
+
+/* ---------------- v86: 전체화면 지도 하단 상세 시트 — 드래그로 접기(peek) · 다시 올리기 ----------------
+   - 맨 위 핸들(#fsGrab · 얇은 회색 막대 · .fshead) 또는 번호/주소 제목 줄을 잡고 아래로 끌면 시트가 손가락을 따라 내려오고,
+     임계값(56px 이상 또는 빠른 플릭)을 넘으면 접힘(peek: 핸들+번호·주소 한 줄 · 바닥 68px)으로 스냅한다.
+   - 접힌 상태에서 핸들/제목 줄을 위로 끌어올리거나 한 번 탭(또는 Enter/Space)하면 부드럽게(transition: transform .22s ease) 펼침으로 복귀.
+   - 끌려 내려가는 동안 시트는 흐름에서 빠지고(.mapfs.fs-sheet-away) 지도 영역(.fswrap)이 아래까지 넓어진다.
+     오프라인 SVG 는 펼침 때 높이(--fs-map-h)로 고정해 핀 위치가 그대로이고 아래는 배경 격자가 이어진다.
+     실시간 카카오맵은 relayout 으로 컨테이너를 새 크기에 맞춘다.
+   - 본문 내부 스크롤(.fsinfo overflow-y:auto) · 지도 팬/핀치(.fswrap)와 충돌하지 않도록 드래그는 .fshead(핸들·제목)에서만 시작하고
+     버튼·링크·입력칸·[data-seq-move] 위에서는 시작하지 않는다.
+   - 핀을 새로 누르거나 같은 핀을 다시 누르면(selectPin · selectAptPin) 펼침 상태로 연다.
+   - 저장/동기화/추가 SQL 0건(순수 UI 상태 FS_SHEET 메모리 객체). */
+var FS_SHEET = { peek: false, drag: null, peekPx: 68, away: false, bound: false, _relT: null, _touch: false, _lastTouchT: 0 };
+function fsSheetMapEl() { return $('mapFull'); }
+function fsSheetInfoEl() { return $('fsInfo'); }
+function fsSheetMaxDist() {
+  var el = fsSheetInfoEl(); if (!el) return 0;
+  var h = Number(el.offsetHeight) || 0;
+  return Math.max(0, h - FS_SHEET.peekPx);
+}
+function fsSheetBlurInside(el) {
+  try {
+    if (typeof document === 'undefined' || !document || !document.activeElement) return;
+    var a = document.activeElement;
+    if (a && a !== el && el.contains && el.contains(a) && typeof a.blur === 'function') a.blur();
+  } catch (e) {}
+}
+function fsSheetRelayoutKakao() {
+  try {
+    if (typeof kakaoLiveShown === 'function' && kakaoLiveShown('full')) {
+      var mp = KAKAO_LIVE.maps && KAKAO_LIVE.maps.full;
+      if (mp && typeof mp.relayout === 'function') mp.relayout();
+    }
+  } catch (e) {}
+}
+/* 시트를 흐름 밖(absolute)으로 빼서 지도 영역을 아래까지 넓힌다 · on=false 면 다시 흐름 안으로 */
+function fsSheetSetAway(on) {
+  var mf = fsSheetMapEl(); if (!mf) return false;
+  on = !!on;
+  if (FS_SHEET.away === on) return false;
+  var wrap = $('fsMapWrap');
+  if (on) {
+    var h = (wrap && Number(wrap.clientHeight)) ? Math.round(Number(wrap.clientHeight)) : 0; /* 펼침 상태 지도 높이를 먼저 잰다 */
+    try {
+      var Lmap = (typeof MAP_MODEL !== 'undefined' && MAP_MODEL && MAP_MODEL.L) ? MAP_MODEL.L : null;
+      var ww = (wrap && Number(wrap.clientWidth)) ? Number(wrap.clientWidth) : 0;
+      if (Lmap && Lmap.W && Lmap.H && ww > 0) {
+        var fitH = Math.round(ww * Lmap.H / Lmap.W);
+        if (fitH > h) h = fitH; /* 펼침 지도가 세로로 눌린 경우(긴 아파트 시트·넓은 화면) 접힘 때 지도가 가로를 채우도록 */
+      }
+    } catch (eL) {}
+    FS_SHEET.away = true;
+    if (h > 0) { try { if (mf.style && mf.style.setProperty) mf.style.setProperty('--fs-map-h', h + 'px'); else if (mf.style) mf.style['--fs-map-h'] = h + 'px'; } catch (e) {} }
+    if (mf.classList) mf.classList.add('fs-sheet-away');
+  } else {
+    FS_SHEET.away = false;
+    if (mf.classList) mf.classList.remove('fs-sheet-away');
+    try { if (mf.style) { if (mf.style.removeProperty) mf.style.removeProperty('--fs-map-h'); else delete mf.style['--fs-map-h']; } } catch (e2) {}
+  }
+  fsSheetRelayoutKakao();
+  return true;
+}
+function fsSheetAwayReleaseLater() {
+  if (FS_SHEET._relT && typeof clearTimeout === 'function') { try { clearTimeout(FS_SHEET._relT); } catch (e) {} }
+  var finish = function () {
+    FS_SHEET._relT = null;
+    if (FS_SHEET.peek || FS_SHEET.drag) return;
+    fsSheetSetAway(false);
+  };
+  FS_SHEET._relT = (typeof setTimeout === 'function') ? setTimeout(finish, 240) : null; /* transform .22s 뒤 흐름 복귀 */
+  if (FS_SHEET._relT == null) finish();
+}
+function fsSheetSetPeek(on) {
+  var el = fsSheetInfoEl(), mf = fsSheetMapEl(); if (!el || !mf) return false;
+  on = !!on;
+  if (on && fsSheetMaxDist() < 12) on = false; /* 내용이 이미 핸들·제목만큼 짧으면 접지 않는다 */
+  if (on) {
+    fsSheetSetAway(true); /* 펼침 상태에서 지도 높이를 재고 지도 영역을 넓힌다 */
+    FS_SHEET.peek = true;
+    if (mf.classList) { mf.classList.add('fs-sheet-peek'); mf.classList.remove('fs-sheet-drag'); }
+    if (el.style) el.style.transform = '';
+    try { el.scrollTop = 0; } catch (e) {}
+    fsSheetBlurInside(el);
+  } else {
+    FS_SHEET.peek = false;
+    if (mf.classList) { mf.classList.remove('fs-sheet-peek'); mf.classList.remove('fs-sheet-drag'); }
+    if (el.style) el.style.transform = '';
+    if (FS_SHEET.away) fsSheetAwayReleaseLater();
+  }
+  var g = $('fsGrab');
+  if (g && g.setAttribute) g.setAttribute('aria-expanded', on ? 'false' : 'true');
+  return true;
+}
+function fsSheetExpand() {
+  if (!FS_SHEET.peek && !FS_SHEET.drag) return false;
+  FS_SHEET.drag = null;
+  return fsSheetSetPeek(false);
+}
+function fsSheetCollapse() { return fsSheetSetPeek(true); }
+function fsSheetToggle() { return fsSheetSetPeek(!FS_SHEET.peek); }
+function fsSheetReset() {
+  if (FS_SHEET._relT && typeof clearTimeout === 'function') { try { clearTimeout(FS_SHEET._relT); } catch (e) {} }
+  FS_SHEET._relT = null;
+  FS_SHEET.peek = false; FS_SHEET.drag = null; FS_SHEET.away = false; FS_SHEET._touch = false; FS_SHEET._lastTouchT = 0;
+  var mf = fsSheetMapEl(), el = fsSheetInfoEl();
+  if (mf && mf.classList) { mf.classList.remove('fs-sheet-away'); mf.classList.remove('fs-sheet-peek'); mf.classList.remove('fs-sheet-drag'); }
+  try { if (mf && mf.style) { if (mf.style.removeProperty) mf.style.removeProperty('--fs-map-h'); else delete mf.style['--fs-map-h']; } } catch (e2) {}
+  if (el && el.style) el.style.transform = '';
+  var g = $('fsGrab');
+  if (g && g.setAttribute) g.setAttribute('aria-expanded', 'true');
+}
+function fsSheetDragBegin(clientY) {
+  var el = fsSheetInfoEl(); if (!el || !ui.mapFull) return false;
+  var h = Number(el.offsetHeight) || 0;
+  var maxY = Math.max(0, h - FS_SHEET.peekPx);
+  var baseY = FS_SHEET.peek ? maxY : 0;
+  FS_SHEET.drag = { startY: Number(clientY) || 0, startT: Date.now(), baseY: baseY, maxY: maxY, y: baseY, moved: false, prepared: false, pid: null };
+  return true;
+}
+function fsSheetDragPrepare() {
+  var d = FS_SHEET.drag; if (!d || d.prepared) return;
+  d.prepared = true;
+  fsSheetSetAway(true); /* 아직 흐름 안이면 지금 재고 넓힌다 · 이미 넓으면 no-op */
+  var mf = fsSheetMapEl();
+  if (mf && mf.classList) { mf.classList.add('fs-sheet-drag'); mf.classList.remove('fs-sheet-peek'); }
+}
+function fsSheetDragMoveTo(clientY) {
+  var d = FS_SHEET.drag; if (!d) return false;
+  var dy = (Number(clientY) || 0) - d.startY;
+  if (!d.moved && Math.abs(dy) >= 5) d.moved = true;
+  if (!d.moved) return false;
+  var y = d.baseY + dy;
+  if (y < 0) y = 0;
+  if (y > d.maxY) y = d.maxY;
+  if (y !== d.baseY || d.prepared) {
+    if (!d.prepared) fsSheetDragPrepare();
+    d.y = y;
+    var el = fsSheetInfoEl();
+    if (el && el.style) el.style.transform = 'translateY(' + Math.round(y) + 'px)';
+  }
+  return true;
+}
+function fsSheetDragEnd() {
+  var d = FS_SHEET.drag; if (!d) return false;
+  FS_SHEET.drag = null;
+  var mf = fsSheetMapEl();
+  if (mf && mf.classList) mf.classList.remove('fs-sheet-drag');
+  if (!d.moved) { FS_SHEET._lastTouchT = Date.now(); return fsSheetSetPeek(!FS_SHEET.peek); } /* 탭 → 접기/펼치기 토글 */
+  var dt = Math.max(1, Date.now() - d.startT);
+  var delta = d.y - d.baseY;      /* 아래로 양수 */
+  var vel = delta / dt;           /* px/ms */
+  var THRESH = 56, FLICK_V = 0.45;
+  var finalPeek;
+  if (Math.abs(delta) >= 12 && Math.abs(vel) >= FLICK_V) finalPeek = (vel > 0);
+  else if (d.baseY === 0) finalPeek = (delta >= THRESH);         /* 펼침 → 아래로 56px 이상 */
+  else finalPeek = !(delta <= -THRESH);                          /* 접힘 → 위로 56px 이상이면 펼침 */
+  if (d.baseY > 0 && delta < 0 && Math.abs(delta) >= THRESH) finalPeek = false;
+  FS_SHEET._lastTouchT = Date.now();
+  return fsSheetSetPeek(finalPeek);
+}
+function fsSheetDragCancel() {
+  var d = FS_SHEET.drag; if (!d) return false;
+  var keepPeek = FS_SHEET.peek;
+  FS_SHEET.drag = null;
+  var mf = fsSheetMapEl();
+  if (mf && mf.classList) mf.classList.remove('fs-sheet-drag');
+  return fsSheetSetPeek(keepPeek);
+}
+function fsSheetGrabZone(t) {
+  if (!t || typeof t.closest !== 'function') return false;
+  if (t.closest('button,a,input,textarea,select,label,[data-seq-move]')) return false;
+  return !!t.closest('.fshead');
+}
+function fsSheetPointerDown(e) {
+  if (!ui.mapFull || FS_SHEET.drag) return;
+  if (e && e.button != null && e.button !== 0) return;
+  if (!fsSheetGrabZone(e && e.target)) return;
+  if (!fsSheetDragBegin(e ? e.clientY : 0)) return;
+  FS_SHEET.drag.pid = (e && e.pointerId != null) ? e.pointerId : null;
+  var mf = fsSheetMapEl();
+  if (mf && mf.setPointerCapture && e && e.pointerId != null) { try { mf.setPointerCapture(e.pointerId); } catch (er) {} }
+}
+function fsSheetPointerMove(e) {
+  var d = FS_SHEET.drag; if (!d) return;
+  if (d.pid != null && e && e.pointerId != null && e.pointerId !== d.pid) return;
+  if (e && e.cancelable && e.preventDefault) { try { e.preventDefault(); } catch (er) {} }
+  fsSheetDragMoveTo(e ? e.clientY : 0);
+}
+function fsSheetPointerUp(e) {
+  var d = FS_SHEET.drag; if (!d) return;
+  if (d.pid != null && e && e.pointerId != null && e.pointerId !== d.pid) return;
+  fsSheetDragEnd();
+}
+function fsSheetPointerCancel(e) {
+  var d = FS_SHEET.drag; if (!d) return;
+  if (d.pid != null && e && e.pointerId != null && e.pointerId !== d.pid) return;
+  fsSheetDragCancel();
+}
+/* PointerEvents 미지원 구형 WebView용 터치 폴백 */
+function fsSheetTouchStart(e) {
+  if (FS_SHEET.drag || !ui.mapFull) return;
+  var t = (e && e.touches && e.touches.length === 1) ? e.touches[0] : null; if (!t) return;
+  if (!fsSheetGrabZone(e.target)) return;
+  if (!fsSheetDragBegin(t.clientY)) return;
+  FS_SHEET.drag.pid = 'touch'; FS_SHEET._touch = true;
+  if (e.cancelable && e.preventDefault) { try { e.preventDefault(); } catch (er) {} }
+}
+function fsSheetTouchMove(e) {
+  if (!FS_SHEET._touch || !FS_SHEET.drag) return;
+  var t = (e && e.touches && e.touches.length === 1) ? e.touches[0] : null; if (!t) return;
+  if (e.cancelable && e.preventDefault) { try { e.preventDefault(); } catch (er) {} }
+  fsSheetDragMoveTo(t.clientY);
+}
+function fsSheetTouchEnd() {
+  if (!FS_SHEET._touch) return;
+  FS_SHEET._touch = false; FS_SHEET._lastTouchT = Date.now();
+  fsSheetDragEnd();
+}
+function fsSheetTouchCancel() {
+  if (!FS_SHEET._touch) return;
+  FS_SHEET._touch = false;
+  fsSheetDragCancel();
+}
+function fsSheetGrabKey(e) {
+  if (!e) return;
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+    if (e.preventDefault) e.preventDefault();
+    if (ui.mapFull) fsSheetToggle();
+  }
+}
+function fsSheetGrabClick() {
+  if (!ui.mapFull || FS_SHEET.drag) return;
+  if (FS_SHEET._lastTouchT && (Date.now() - FS_SHEET._lastTouchT) < 600) return;
+  fsSheetToggle();
+}
+function initFsSheetDrag() {
+  if (FS_SHEET.bound) return;
+  var mf = fsSheetMapEl(); if (!mf || !mf.addEventListener) return;
+  FS_SHEET.bound = true;
+  mf.addEventListener('pointerdown', fsSheetPointerDown);
+  mf.addEventListener('pointermove', fsSheetPointerMove);
+  mf.addEventListener('pointerup', fsSheetPointerUp);
+  mf.addEventListener('pointercancel', fsSheetPointerCancel);
+  if (typeof window !== 'undefined' && typeof window.PointerEvent === 'undefined') {
+    mf.addEventListener('touchstart', fsSheetTouchStart, { passive: false });
+    mf.addEventListener('touchmove', fsSheetTouchMove, { passive: false });
+    mf.addEventListener('touchend', fsSheetTouchEnd);
+    mf.addEventListener('touchcancel', fsSheetTouchCancel);
+  }
+  var g = $('fsGrab');
+  if (g && g.addEventListener) { g.addEventListener('keydown', fsSheetGrabKey); g.addEventListener('click', fsSheetGrabClick); }
 }
 
 /* ---------------- map gestures: pinch zoom, drag pan, click suppression ---------------- */
@@ -9558,6 +9844,7 @@ function selectIntakePin(target) {
 }
 function selectPin(id) {
   if (ui.mode === 'intake') { selectIntakePin(id); return; }
+  if (ui.mapFull) fsSheetExpand(); /* v86: 전체화면에서 다른 핀·같은 핀을 누르면 시트를 펼침 상태로 연다 */
   if (String(id).indexOf('aptstop:') === 0) {
     ui.selectedId = id; ui.aptPinSel = null;
     renderDay({ skipMap: true });
@@ -17365,6 +17652,7 @@ function selectAptPin(key) {
     selectIntakePin(stop.id);
     return;
   }
+  if (ui.mapFull) fsSheetExpand(); /* v86: 전체화면에서 아파트 핀(다시) 선택 → 펼침 */
   var st = findAptStopByKey(ui.day, key);
   if (!st) return;
   ui.aptPinSel = key;
@@ -24148,6 +24436,7 @@ function boot() {
   if (mf) mf.hidden = true;
   initMapGestures();
   initKakaoLive();
+  initFsSheetDrag(); /* v86: 전체화면 지도 하단 시트 드래그 핸들 */
   overlayHistoryInit(); /* v44: 뒤로가기(popstate) 리스너 등록 · 새로고침 후 남은 기록 상태 정리 */
   initFsKeyboardViewport(); /* v28: 전체화면 지도 카드 키보드 대응 */
   var si = $('searchInput');
