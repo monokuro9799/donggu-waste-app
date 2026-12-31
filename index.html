@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v89">
+<meta name="app-version" content="v90">
+<!-- v90: 금요일 아침마감 — 정산(금~목) 주간 흐름의 요일 칩 `목` 바로 다음에 `금아침` 칩 추가(서브 탭은 기존 4개 요약·송금·합산·신고서 그대로) — ① 요약·송금 요일 칩(#summaryDayChips · #transferDayChips) 맨 끝(목 바로 오른쪽)에 `금아침 M/D` 칩(friCloseChipHtml · 대상 주간의 목요일 다음 날 금요일 = 아침마감일 · 예: 12/25~12/31 주간 → 금아침 01/01) · 저장·잠금되면 ✓ 배지(.frisaved .friok) · 요일 칩 컨테이너를 flex-wrap 으로 바꿔 360px/390px 일반·큰 글씨에서 가로 넘침 없이 한 줄(넘치면 2줄 래핑) · ② `금아침` 칩을 누르면 요약 서브 탭 안의 #settleMorning 패널(applySettleSubTab 이 요약/일별 대신 이것만 표시 · sessionStorage w.friCloseView/w.friCloseWeek 로 새로고침 고정 · 다른 요일 칩·서브 탭을 누르면 닫힘) · 패널: 대상 주간(12/25(금)~12/31(목)) 제목 · 저장 전엔 실시간 합계(총 합계·건수, 현금, 카드, 송금 입금확인 건수/금액, 송금 미입금 건수/금액, 외상 미수 건수/금액, 미분류·미입력/미수거 안내) + 메모 입력(선택) + [아침마감 저장 · 잠금] · 미입금 송금 빠른 체크 리스트(그 주간에 아직 입금 확인 안 된 송금 건 · [입금 확인] 토글은 기존 data-transfer-paid → toggleTransferPaid/transferPaidAt 재사용 · 0건이면 `미입금 송금 없음 ✓` · 금액 미입력 송금 N건 제외 안내) · 일별 합계 · ③ 저장·잠금: 팀 스코프 키 w.friClose.<주 시작일>(초량팀 t2.friClose.* · physKey 자동 분리 · 추가 SQL 0건 · team_state 3-way 동기화·백업 자동 포함)에 { locked:true, savedAt:kstIsoNow(초 단위), savedBy:로그인 이름, start/end, memo, count/total/cash/card/transfer/other/credit, transferPaidCnt/Amt, transferUnpaidCnt/Amt, creditCnt/Amt, noPrice/undone, days[금~목 일별], updatedAt } 저장 · 잠긴 저장값이 있으면 새로고침·다른 사람·금요일 신규 건과 무관하게 저장값 고정 표시(🔒 아침마감 저장됨 · YYYY-MM-DD HH:mm:ss · 이름) · ④ 마감 이후 변동 감지(friCloseDiff): 저장 스냅샷 vs 현재 라이브를 비교해 다르면 `🔔 아침마감 이후 변동` 안내 바(총 합계·현금·카드·송금 입금 +N건/+N원·송금 미입금·외상 미수·미분류) + [다시 저장](확인 창 · 전/후 비교 diff · 자동 덮어쓰기 절대 금지) · [아침마감 복사](카톡·메모장용 텍스트 — 저장값 기준 · 저장 전엔 실시간) · [🔓 잠금 해제](확인 창 → 저장값 삭제 · 실시간 합계 복귀) · ⑤ 금요일(KST)엔 initIntake 기본 주간을 지난 주간(어제 목요일까지 금~목)으로 — 목 바로 옆 금아침 칩이 오늘(금) 마감 · 금아침 칩은 스냅샷·체크 전용이라 금요일(다음 날) 실제 수거 건은 다음 주간 합계에 그대로 속하고 이 주간 합계에 섞지 않는다 · ⑥ 기존 v86~v89 기능·4개 서브 탭·추가 SQL 0건 유지 · CACHE v90 -->
 <!-- v89: 외상 수금 = 받은 날의 일반 현금/카드 건으로 완전 전환(외상 표시 전부 제거) — ① [현금]/[카드] 수금(collectCreditItem → creditConvertToPaidDay)이 그 건을 수금일(KST 오늘)로 실제로 옮긴다: 노트 원본(base)은 moveBaseItemToDay + carryItemOverrides(새 날짜 새 id·옛 id 키 정리·w.hide 만 유지), 추가 항목(added)은 day 와 w.addedIds.<날짜> 이동, 제니스·아파트 세대는 수금일의 일반 추가 항목으로 전환(금액·주소·품목·전화·이름·메모·좌표 유지) 뒤 원래 세대 기록 정리 · payMethod cash/card + 수거 완료(done) + creditPaid/creditPaidAt/creditLog 삭제 → 원래 수거일에서는 빠지고 수금일에는 일반 현금/카드 건으로 딱 1회(이중 합산 0) · ② 수금 완료 건의 외상 표시 제거: creditPaidBadgeHtml(`M/D 수금`) · creditCollectedStripHtml(`외상 수금` 표시줄) · creditCollectedDetailHtml(수금 상세 목록) · settleCreditCollectedHtml(정산 요약 상세 카드) 미노출 · 정산 요약 외상 수금/수금일 정산 칩 · 일별 합계 paycollected/paymoved 칩 · 참고 줄 외상 수금 제거 · priceTotalsFor/settleDayTotals 의 수금 이동·수금 기록 합산 제거 · ③ 방어: creditLegacyMigrate() 가 앱 시작(boot)·팀 전환(setActiveTeam)·동기화/가져오기 반영(refreshAfterImport) 때 v88 이하 방식 creditPaid/creditLog 잔존 건(동서가구 53,000 등 · 옛 41,000 찌꺼기 포함)을 수금일의 일반 현금/카드 건으로 안전하게 전환(멱등·결정적 id `m`+id·동시 실행 중복 0·저장 데이터 임의 삭제 없음) · ④ 미수 외상(수금 전)은 기존 v88 그대로 이전 미수 외상 바 전체 정보 + [전화][문자][수정][현금][카드] · 송금 탭 외상 0회 유지 · 추가 SQL 0건 · v86·v87·v88 유지 · CACHE v89 -->
 <!-- v88: 외상(미수) 전체 정보 표시 + 날짜·가격 수정 시 외상/수금 기록 동기화(중복·옛 금액 합산 버그 수정) — ① 원인: 접수 수정(saveIntakeEditFromSheet)에서 날짜·금액을 함께 바꿔도 수금 기록(w.creditLog.<수금일>)을 갱신하지 않아 수금일 합계(정산·수거 탭 카드/외상 수금 표시줄)에 옛 금액·옛 원래 수거일이 그대로 더해지고(예: 12/28 외상 41,000 → 12/31 카드 53,000 수정 시 카드 합계 94,000) 수거·접수 수정이 노트 원본을 새 날짜로 옮길 때(moveBaseItemToDay)는 새 id 로 가격·payMethod(credit)·수거 상태·creditPaid/creditPaidAt·transferPaid 를 옮기지 않아 외상이 사라지던 것 · ② 수정: creditRecordSnapshotOf · creditSyncAfterItemEdit · creditLogRenameId · carryItemOverrides — 금액·날짜·주소·품목·입금자·전화·메모를 바꾸면 수금 기록을 현재 항목 값으로 즉시 동기화하고 노트 원본 날짜 이동 시 id별 키를 새 id 로 이관(구 id 찌꺼기 삭제) · creditLogResolvedForDay(방어 로직) — 합계·표시 계산 시 수금 기록을 지금 항목과 대조해 옛 금액/옛 날짜/중복 수금 기록은 자동 제외(이미 깨진 기존 데이터도 새로 열면 53,000 만 한 번 집계) · ③ 외상 전체 정보: 미수 외상 바 행(unpaidCreditRowHtml)에 원래 수거일·요일·수거 상태·입금자/신청인·금액·주소·품목·전화번호·메모·접수 구분·접수일 + [수정] 버튼(openCreditEditFromBar → 접수/제니스/세대 수정 모달) · 수거·접수 카드(외상 이름 배지 creditNameBadgeHtml) · 외상 수금 표시줄 아래 수금 상세 목록(creditCollectedDetailHtml) · 정산 → 요약 `외상 수금 상세` 카드(#settleCreditLog) · ④ 접수·제니스·아파트 세대 수정 창 결제 방식에 외상 선택지(ie/ze/aue) + 외상으로 바꾸면 payMethod credit 저장 · ⑤ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v88 -->
 <!-- v87: 전체화면 아파트 세대 스크롤 유지 + 하단 시트 한 화면 컴팩트 + 아파트 패널 네이버지도/주소 복사 제거 — ① 전체화면 지도 하단 아파트/제니스 상세 패널에서 세대 목록(#fsUnits)을 스크롤한 뒤 호수 선택·수거 체크·물건없음·금액 저장·삭제를 해도 스크롤이 맨 위로 튀던 버그 수정: renderFsActions 가 #fsActions 를 innerHTML 로 통째로 다시 그리며 안쪽 스크롤 컨테이너 #fsUnits 가 새로 만들어져 scrollTop 이 0 이 되던 것 → FS_SCROLL 메모리 상태(키 = 핀 id)로 같은 핀 재렌더에서는 #fsUnits·#fsInfo scrollTop 을 되돌리고(fsScrollSnapshot/fsScrollRestore), 다른 핀(다른 주소·아파트)으로 바꿀 때와 전체화면 열기·닫기(fsSheetReset) 때만 맨 위 0 으로 초기화(fsScrollReset) · 저장/동기화/추가 SQL 0건 · ② 한 화면(스크롤 없이)에 주소·품목·버튼·금액 입력·저장·현금/카드/송금/외상 버튼까지: v86 규칙은 그대로 두고 뒤에서 덮어쓰는 v87 컴팩트 CSS — .fsinfo 패딩 4px · .fshead 핸들 28px(68px peek 줄에 핸들+주소만 남도록 padding-bottom 20px) · .fsacts margin/gap 4px · [수거 체크]·[물건없음] 한 줄 46px(큰 글씨 48px) · 아파트 [수거 체크] 44px · [물건없음]+[삭제] 42px · 금액 입력·저장 44px · 결제 버튼 42px · .fsunits max-height clamp(96px,16vh,180px) · 안내 문구 축약(빈칸·0 저장 시 비워요) · 터치 높이 42px 이상 유지 · ③ 전체화면 아파트/제니스 패널에서 [네이버지도 열기]·[주소 복사] 숨김(renderFullMapInfo 아파트 분기 · 남는 버튼이 없으면 .maplinks 줄 #fsLinks 통째로 숨김 · 일반 건 패널의 네이버지도 열기·주소 복사·전화·문자 그대로 · 전화/문자 버튼과 다른 탭 아파트 버튼 그대로) · CACHE v87 -->
@@ -1792,6 +1793,9 @@
   .prevunpaidcard .tacts .pill.pucheck{background:#16A34A;color:#FFFFFF;box-shadow:none;font-weight:800;}
   /* v51: 정산 → 송금 — 요일 칩을 상단 #settleWeekBar(‹ 이전 주 / 다음 주 › 바로 아래 줄)로 이동 · 접수 탭 idaystrip 같은 가로 타일(요일 / 날짜 / 건수 세로 3줄 · 칩 수와 무관하게 같은 너비) */
   .transferdaychips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:-6px 2px 6px;min-width:0;}
+  /* v90: 금아침 칩 추가 — 칩 내용 폭만큼 자라고, 한 줄에 다 안 들어가면 가로 넘침 없이 2줄로 래핑(위 grid 규칙을 덮어씀) */
+  .transferdaychips{display:flex;flex-wrap:wrap;}
+  .transferdaychips .tdchip{flex:1 1 auto;padding-left:3px;padding-right:3px;}
   .tdchip{min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;border:0;border-radius:14px;background:var(--card);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;line-height:1.15;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out, background .15s ease-out, color .15s ease-out;}
   .tdchip:active{transform:scale(.97);}
   .tdchip .tdw{font-size:12.5px;font-weight:800;line-height:1.15;}
@@ -2475,6 +2479,100 @@
     .creditcollectedlist .clrow{background:rgb(0 0 0 / .18);box-shadow:inset 0 0 0 1px rgb(94 234 212 / .35);}
     .creditcollectedlist .clorig,.creditcollectedlist .clamt{color:#5EEAD4;}
   }
+
+  /* ===== v90: 금요일 아침마감 — 목 바로 다음 `금아침` 칩(저장·잠금되면 ✓ 배지) · #settleMorning 패널 ===== */
+  .tdchip.tdfri .tdw{letter-spacing:-0.04em;}
+  .tdchip.tdfri.frisaved .tdw{color:#15803D;}
+  .tdchip.tdfri .n.friok{background:#DCFCE7;color:#15803D;padding:0 5px;}
+  .tdchip.tdfri[aria-pressed="true"] .tdw{color:inherit;}
+  .tdchip.tdfri[aria-pressed="true"] .n.friok{background:rgb(134 239 172 / .35);color:#DCFCE7;}
+  html.large-text .tdchip.tdfri .tdw{font-size:13.5px;letter-spacing:-0.05em;}
+  .friedaycard{min-width:0;display:flex;flex-direction:column;gap:8px;}
+  .friedaycard .frihint{margin:0;font-size:12px;line-height:1.5;color:var(--quiet);}
+  .friedaycard .frihint b{color:var(--text);font-weight:800;}
+  .friedaycard .fristate{margin:2px 0 0;display:inline-flex;align-self:flex-start;align-items:center;gap:5px;min-height:30px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.25;}
+  .friedaycard .fristate.open{background:var(--fill);color:var(--quiet);}
+  .friedaycard .fristate.locked{background:#EDE9FE;color:#6D28D9;box-shadow:inset 0 0 0 1px #C4B5FD;}
+  .fritotal{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .fritotal .fritotalnum{margin:0;font-size:32px;font-weight:800;line-height:1.1;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;}
+  .fritotal .fritotalnum .u{font-size:58%;font-weight:700;color:var(--quiet);margin-left:3px;letter-spacing:0;}
+  .fritotal .fricnt{margin:0;font-size:12.5px;font-weight:700;color:var(--quiet);}
+  .frichips{display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+  .frichip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.25;white-space:nowrap;background:var(--fill);color:var(--text);}
+  .frichip b{font-weight:800;}
+  .frichip.cash,.frichip.card{background:#E8F8EE;color:#15803D;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .frichip.paid{background:#EBF3FF;color:#1D4ED8;box-shadow:inset 0 0 0 1px #93C5FD;}
+  .frichip.unpaid{background:var(--fill);color:var(--quiet);}
+  .frichip.unpaid.on{background:#FFF7ED;color:#B45309;box-shadow:inset 0 0 0 1px #FDBA74;}
+  .frichip.credit{background:var(--fill);color:var(--quiet);}
+  .frichip.credit.on{background:#FFF7ED;color:#C2410C;box-shadow:inset 0 0 0 1px #FDBA74;}
+  .frichip.other{background:var(--fill);color:var(--quiet);}
+  .friedaycard .frinote{margin:0;font-size:12px;line-height:1.45;color:var(--quiet);}
+  .frimemowrap{display:flex;flex-direction:column;gap:5px;min-width:0;}
+  .frimemolab{font-size:12px;font-weight:800;color:var(--quiet);}
+  .frimemo{width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--fill);color:var(--text);font:inherit;font-size:14px;font-weight:600;box-sizing:border-box;}
+  .frimemo:focus{outline:none;box-shadow:inset 0 0 0 2px #2563EB;}
+  .frimemosaved{margin:0;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:13px;line-height:1.45;color:var(--text);overflow-wrap:anywhere;}
+  .frimemosaved .frimemolab2{display:block;font-size:11.5px;font-weight:800;color:var(--quiet);margin-bottom:2px;}
+  .friacts{display:flex;gap:8px;flex-wrap:wrap;min-width:0;}
+  .fribtn{flex:1 1 auto;min-height:52px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border:0;border-radius:16px;font:inherit;font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;transition:transform .08s ease, opacity .08s ease;}
+  .fribtn:active{transform:scale(.98);}
+  .fribtn.frisave,.fribtn.fricopy{background:var(--key);color:var(--on-key);}
+  .fribtn.friunlock{background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px rgb(17 18 20 / .12);}
+  .frichange{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:16px;background:#FFF7ED;box-shadow:inset 0 0 0 1px #FDBA74;min-width:0;}
+  .frichangetitle{margin:0;font-size:13.5px;font-weight:800;color:#B45309;line-height:1.3;}
+  .frichangelist{margin:0;padding:0 0 0 16px;display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:800;color:#9A3412;line-height:1.4;}
+  .frichangenote{margin:0;font-size:11.5px;line-height:1.45;color:#B45309;}
+  .fribtn.frichangebtn{min-height:44px;font-size:14px;background:#D97706;color:#FFFFFF;flex:0 0 auto;align-self:flex-start;padding:0 18px;}
+  .friedaycard .frisub{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:8px 0 0;font-size:13.5px;font-weight:800;line-height:1.3;}
+  .friedaycard .frisub .frisubn{font-size:12px;font-weight:700;color:var(--quiet);}
+  .friunpaidempty{margin:2px 0 0;padding:12px;border-radius:12px;background:#F0FDF4;color:#15803D;font-size:13px;font-weight:800;box-shadow:inset 0 0 0 1px #86EFAC;}
+  .friunpaidlist{display:flex;flex-direction:column;border-radius:14px;background:var(--fill);padding:0 10px;min-width:0;}
+  .friunpaidrow{border-top-color:rgb(17 18 20 / .07);}
+  .fridaylist{display:flex;flex-direction:column;min-width:0;}
+  .fridayrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;padding:8px 0;border-top:1px solid var(--fill);min-width:0;}
+  .fridayrow:first-child{border-top:0;}
+  .fridayrow .fridated{font-size:13px;font-weight:800;min-width:76px;white-space:nowrap;}
+  .fridayrow .fridated .friwd{font-weight:700;color:var(--quiet);}
+  .fridayrow .fricntc{font-size:12px;font-weight:700;color:var(--quiet);white-space:nowrap;}
+  .fridayrow .fritotc{margin-left:auto;font-size:13px;font-weight:800;white-space:nowrap;}
+  .fridayrow .fripays{flex-basis:100%;font-size:11.5px;font-weight:700;color:var(--quiet);line-height:1.35;}
+  .fridayrow.zero{opacity:.5;}
+  html.large-text .fritotal .fritotalnum{font-size:36px;}
+  html.large-text .fribtn{font-size:16px;min-height:56px;}
+  html.large-text .friedaycard .frihint{font-size:14px;}
+  html.large-text .frichip{font-size:13.5px;min-height:36px;}
+  html.large-text .friunpaidempty{font-size:14.5px;}
+  @media (min-width: 720px){
+    body.mode-settle #settleView > #settleMorning{grid-column:1 / -1;}
+  }
+
+  /* v90: 정산 → 요약 — 범일팀 + 초량팀 합산 정산 카드 (#settleBothTeams) */
+  .bothteamcard{min-width:0;margin-top:10px;display:flex;flex-direction:column;gap:8px;}
+  .bothteamcard .bothsub{margin:0;font-size:12px;line-height:1.45;color:var(--quiet);}
+  .bothbadges{display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+  .bothbadge{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;min-height:30px;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.3;max-width:100%;}
+  .bothbadge b{font-weight:800;}
+  .bothbadge.live{background:var(--fill);color:var(--quiet);}
+  .bothbadge.saved{background:#EDE9FE;color:#6D28D9;box-shadow:inset 0 0 0 1px #C4B5FD;}
+  .bothtable{display:flex;flex-direction:column;min-width:0;}
+  .btrow{display:grid;grid-template:auto / minmax(58px,.85fr) repeat(3,minmax(0,1fr));gap:2px 4px;align-items:center;padding:7px 0;border-top:1px solid var(--fill);min-width:0;}
+  .btrow:first-child{border-top:0;}
+  .btrow.bth{font-size:11px;font-weight:800;color:var(--quiet);}
+  .btrow .btc{min-width:0;text-align:right;font-size:12px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+  .btrow .btc.btl{text-align:left;font-size:11.5px;font-weight:800;color:var(--quiet);}
+  .btrow .btc .u{font-size:9.5px;font-weight:700;color:var(--quiet);margin-left:1px;}
+  .btrow .btc small{display:block;font-size:10px;font-weight:700;color:var(--quiet);line-height:1.2;}
+  .btrow .btc.bts{color:var(--key);}
+  .btrow .btc.bts .u{color:var(--key);opacity:.75;}
+  .btrow.btmerow{border-top:2px solid var(--key);padding-top:8px;}
+  .btrow.btmerow .btc{font-size:12.5px;}
+  .bothnote{margin:0;font-size:11.5px;line-height:1.45;color:var(--quiet);}
+  html.large-text .btrow .btc{font-size:13.5px;}
+  html.large-text .btrow .btc.btl{font-size:13px;}
+  html.large-text .btrow.bth{font-size:12.5px;}
+  html.large-text .bothbadge{font-size:13px;}
+  html.large-text .bothteamcard .bothsub,html.large-text .bothnote{font-size:13.5px;}
 </style>
 </head>
 <body>
@@ -2691,6 +2789,8 @@
     <nav class="settlesubtabs" id="settleSubTabs" role="tablist" aria-label="정산 서브 탭"></nav>
     <section class="card combsettlecard" id="settleCombined" data-settle-panel="combined" aria-label="범일+초량 합산 정산" hidden></section>
     <section class="card settlecard" id="settleSummary" data-settle-panel="summary" aria-label="금~목 주간 정산 합계"></section>
+    <section class="card friedaycard" id="settleMorning" data-settle-panel="summary" aria-label="금요일 아침마감" hidden></section> <!-- v90: 금아침 칩 패널(목요일 다음 금요일 아침 마감 — 저장·잠금 스냅샷 · 미입금 송금 빠른 체크) -->
+    <section class="card bothteamcard" id="settleBothTeams" data-settle-panel="summary" aria-label="범일팀 + 초량팀 합산 정산" hidden></section> <!-- v90: 요약 탭 — 범일팀 + 초량팀 합산 정산(양팀 아침마감 저장 여부 배지 · 총/현금/카드/송금 입금/송금 미입금/외상 미수 비교) -->
     <section class="card transfercard" id="settleTransfer" data-settle-panel="transfer" aria-label="송금 입금 대조" hidden></section>
     <section class="card reportcard" id="settleReport" data-settle-panel="report" aria-label="대형폐기물 배출신고서 (.hwpx)" hidden></section>
     <section class="card settledays" id="settleDays" data-settle-panel="summary" aria-label="금~목 일별 정산"></section>
@@ -2809,7 +2909,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v89 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v90 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4781,7 +4881,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v89'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v90'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -4921,7 +5021,7 @@ var FEE_TABLE = [
   ['기타', '형광등류', '일반용', 1000, 500, 500]
 ];
 
-var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptAddSingle: false, /* v81: 추가 아파트 단일동 토글 */ aptEditStart: 101, aptEditEnd: 101, aptEditSingle: false, /* v81: 수정 아파트 단일동 토글 */ aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferSort: 'default', /* v80: 송금 입금 확인 시간순 정렬('default' | 'paid_desc' | 'paid_asc') */ transferJustPaid: new Set(), /* v85: 방금 입금 확인한 송금 건 ID(메모리 Set — 미입금 필터에서 흐리게 유지 + [되돌리기] · 저장/동기화 없음) */ transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */
+var ui = { day: null, status: 'all', tag: 'all', sort: 'note', showRoute: false, selectedId: null, sheetMode: null, sheetId: null, formTag: '일반', mapView: 'pins', roadLabels: false, mapFull: false, searchQuery: '', jumpId: null, gviewOpen: false, mode: 'pickup', intakeDay: null, weekStart: null, iaDay: null, iaPay: 'cash_card', intakeAddFrom: '', iaTag: '일반', intakeEditId: null, ieDay: null, iePay: 'cash_card', iePayTouched: false, ieTag: '일반', zenithTab: 'general', zenithDong: 101, zenithDongFilter: null, zenithDelId: null, zenithDup: null, zeDong: 101, zeDay: null, zenithTag: '일반', zenithPay: 'transfer', zenithChannel: 'call', zePay: 'transfer', zePayTouched: false, zeChn: 'call', zeChnTouched: false, zeTag: '일반', aptTab: null, aptDelId: null, aptAddDong: null, aptUnitDup: null, aptUnitErr: '', aptUnitDelId: null, aptAddDay: null, aptAddTag: '일반', aptAddPay: 'transfer', aptAddChn: 'call', aptAddPeriod: 'am', aptAddSingle: false, /* v81: 추가 아파트 단일동 토글 */ aptEditStart: 101, aptEditEnd: 101, aptEditSingle: false, /* v81: 수정 아파트 단일동 토글 */ aueDong: null, aueAptId: null, aueTag: '일반', auePay: 'transfer', auePayTouched: false, aueChn: 'call', aueChnTouched: false, iaChannel: 'call', iaPeriod: 'am', zenithPeriod: 'am', ieChannel: 'call', ieChannelTouched: false, editMethod: '', editMethodTouched: false, settleStart: null, combDay: null, transferFilter: 'all', transferSort: 'default', /* v80: 송금 입금 확인 시간순 정렬('default' | 'paid_desc' | 'paid_asc') */ transferJustPaid: new Set(), /* v85: 방금 입금 확인한 송금 건 ID(메모리 Set — 미입금 필터에서 흐리게 유지 + [되돌리기] · 저장/동기화 없음) */ transferDayFilter: '', summaryDayFilter: '', settleAuditDay: '', /* v66: 정산 → 요약 요일 필터 · 점검 모달 날짜 */ priceKind: null, priceId: null, priceMethod: '', aptPinSel: null, acInputId: null, acItems: [], importValues: null, importMode: 'merge', exportScope: 'all', importScope: 'all', syncName: '', syncTeam: '', gateTeam: 'beomil', acctPwOpen: false, acctPwShow: false, acctPwMsg: '', acctPwMsgOk: false, acctPwBusy: false, feeCat: '전체', feeQuery: '', fsUnitSel: null, tlDay: null, tlKind: '연차', tlTime: '', tlName: '', tlMemo: '', tlCap: '', tlHalf: '오전', settleSubTab: 'summary', importAdmin: false, dailyRestoreKind: '', dailyRestoreDate: '', unpaidCreditOpen: false, unmatchedPayMemoOpen: false, friCloseOpen: false, friCloseMemo: null }; /* v69: unmatchedPayMemoOpen — 미매칭 입금 메모 바 펼침 상태 */ /* v90: friCloseOpen — 금아침 패널 보기 · friCloseMemo — 저장 전 메모 초안(메모리 전용) */
 
 /* ---------------- small helpers ---------------- */
 function $(id) { return document.getElementById(id); }
@@ -10281,6 +10381,12 @@ function initIntake() {
   ui.transferAmtQuery = ''; /* v84: 송금 금액 검색 초기화 */
   transferJustPaidClear(); /* v85: 방금 입금됨 표시 초기화(새로고침·팀 전환) */
   ui.summaryDayFilter = ''; /* v66: 요약 요일 필터 초기화 */
+  ui.friCloseOpen = false; ui.friCloseMemo = null; /* v90: 금아침 보기·메모 초안 초기화 */
+  if (dayOfWeek(todayKey()) === 5) ui.settleStart = addDays(settleWeekStartOf(todayKey()), -7); /* v90: 금요일이면 어제 목요일까지의 지난 주간(금~목)을 기본 주간으로 — 목 바로 옆 금아침 칩이 오늘(금) 마감 */
+  if (ui.settleSubTab === 'summary' && ssGet('w.friCloseView') === '1' && parseDayKey(ssGet('w.friCloseWeek') || '')) { /* v90: 새로고침해도 금아침 선택 상태 유지(sessionStorage 전용) */
+    var fcw = settleWeekStartOf(ssGet('w.friCloseWeek'));
+    if (parseDayKey(fcw)) { ui.friCloseOpen = true; ui.settleStart = fcw; }
+  }
   ui.iaDay = tk;
   ui.iaPay = 'cash_card';
   ui.intakeEditId = null;
@@ -13521,6 +13627,7 @@ function settleTransferDayChipsHtml(startKey) {
       + '<span class="n">' + cnt + '</span>'
       + '</button>';
   });
+  html += friCloseChipHtml(start, 'transfer'); /* v90: 목 바로 다음 — 금요일 아침마감 칩 */
   html += '</div>';
   return html;
 }
@@ -13535,7 +13642,7 @@ function settleSummaryDayChipsHtml(startKey) {
   var dayF = ui.summaryDayFilter || '';
   if (dayF && days.indexOf(dayF) < 0) { dayF = ''; ui.summaryDayFilter = ''; } /* 다른 주 날짜가 남아 있으면 전체로 */
   var html = '<div class="transferdaychips summarydaychips" id="summaryDayChips" role="group" aria-label="요약 요일 필터">'
-    + '<button type="button" class="tdchip td-dayall" data-summary-day="" aria-pressed="' + (!dayF) + '" aria-label="' + esc('요일 전체 · 주간 합계 ' + week.count + '건') + '">전체 <span class="n">' + week.count + '</span></button>';
+    + '<button type="button" class="tdchip td-dayall" data-summary-day="" aria-pressed="' + (!dayF && !friCloseIsOpen()) + '" aria-label="' + esc('요일 전체 · 주간 합계 ' + week.count + '건') + '">전체 <span class="n">' + week.count + '</span></button>';
   days.forEach(function (k, i) {
     var isWeekend = (i === 1 || i === 2); /* 정산 주간: 0=금 · 1=토 · 2=일 · 3=월 · 4=화 · 5=수 · 6=목 */
     var d = dayMap[k] || { count: 0, collected: 0, moved: 0 };
@@ -13552,6 +13659,7 @@ function settleSummaryDayChipsHtml(startKey) {
       + '<span class="n">' + cnt + '</span>'
       + '</button>';
   });
+  html += friCloseChipHtml(start, 'summary'); /* v90: 목 바로 다음 — 금요일 아침마감 칩 */
   html += '</div>';
   return html;
 }
@@ -14425,6 +14533,536 @@ function settleCopyReport() {
   } catch (e) {}
   toast(legacyCopyText(txt) ? okMsg : failMsg);
 }
+/* ---------------- v90: 금요일 아침마감 — 금~목 주간의 `목` 바로 다음 `금아침` 칩 · w.friClose.<주 시작일> 저장·잠금 ----------------
+   - 정산(금~목) 주간 흐름 안에 배치: 요약·송금 요일 칩의 `목` 바로 오른쪽 `금아침 01/01` 칩(그 주간 목요일 다음 날 = 금요일 아침 마감).
+   - `금아침` 칩 → #settleMorning 패널: 실시간 합계(총 합계·현금·카드·송금 입금확인·송금 미입금·외상 미수) + 미입금 송금 빠른 체크([입금 확인] → 기존 transferPaid/transferPaidAt)
+     + 메모(선택) + [아침마감 저장 · 잠금] → 팀 스코프 키 w.friClose.<주 시작일>(초량팀 t2.friClose.* · 추가 SQL 0건 · team_state 3-way 동기화·백업 자동 포함)에 스냅샷 저장.
+   - 잠금 저장값이 있으면 화면은 항상 저장값(고정) — 새로고침·다른 사람·금요일 신규 건에도 안 흔들린다.
+     라이브 값과 다르면 `아침마감 이후 변동` 안내 바 + [다시 저장](확인 창 · 자동 덮어쓰기 절대 금지).
+   - [아침마감 복사](카톡·메모장용 텍스트) · [🔓 잠금 해제](확인 창 → 저장값 삭제 · 실시간 합계로 복귀).
+   - sessionStorage w.friCloseView / w.friCloseWeek 로 새로고침해도 금아침 선택 상태 유지(동기화·백업 제외). 금요일에는 지난 주간(어제 목요일까지)을 기본 주간으로 연다.
+   - 금아침 칩은 그 주간의 마감 스냅샷·체크 전용 — 금요일(다음 날) 실제 수거 건은 다음 주간(금~목) 합계에 그대로 속하고 이 주간 합계에 섞이지 않는다. */
+var FRI_CLOSE_PREFIX = 'w.friClose.';
+function friCloseKey(weekStart) { return FRI_CLOSE_PREFIX + weekStart; }
+function friCloseWeekStart(weekStart) {
+  return settleWeekStartOf(parseDayKey(weekStart) ? weekStart : (ui.settleStart || todayKey()));
+}
+function friCloseFriDate(weekStart) { return addDays(settleWeekStartOf(weekStart || todayKey()), 7); } /* 주간의 목요일 다음 날(금요일) = 아침마감일 */
+function friCloseMd2Text(dayKey) { /* v90: 금아침 칩 날짜 — 두 자리 월/일(예: 01/01) */
+  var p = String(dayKey || '').split('-');
+  if (p.length !== 3) return String(dayKey || '');
+  return p[1] + '/' + p[2];
+}
+function friCloseMdText(dayKey) {
+  var p = String(dayKey || '').split('-');
+  if (p.length !== 3) return String(dayKey || '');
+  return parseInt(p[1], 10) + '/' + parseInt(p[2], 10);
+}
+function friCloseRangeText(weekStart) {
+  var start = settleWeekStartOf(parseDayKey(weekStart) ? weekStart : todayKey());
+  var end = settleWeekEndOf(start);
+  return friCloseMdText(start) + '(' + WD_LABEL[dayOfWeek(start)] + ') ~ ' + friCloseMdText(end) + '(' + WD_LABEL[dayOfWeek(end)] + ')';
+}
+function friCloseRead(weekStart) { /* 잠근 스냅샷만 유효(locked === true && savedAt) */
+  var o = parseJSON(sGet(friCloseKey(friCloseWeekStart(weekStart))));
+  return (o && typeof o === 'object' && o.locked === true && o.savedAt) ? o : null;
+}
+function friCloseSaved(weekStart) { return !!friCloseRead(weekStart); }
+function friCloseIsOpen() { return !!ui.friCloseOpen && settleSubTabNorm(ui.settleSubTab) === 'summary'; }
+function friCloseUserName() {
+  try { var ss = syncSession(); if (ss && ss.name) return String(ss.name); } catch (e) {}
+  return '';
+}
+function friCloseTimeText(iso) { /* KST ISO(초 단위) → YYYY-MM-DD HH:mm:ss */
+  var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(String(iso || ''));
+  if (!m) return String(iso || '');
+  return m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5] + ':' + m[6];
+}
+function friCloseNum(v) { return Math.max(0, Math.floor(Number(v) || 0)); }
+function friCloseLive(weekStart) {
+  var start = friCloseWeekStart(weekStart);
+  var days = settleTransferWeekDays(start);
+  var o = { start: start, end: settleWeekEndOf(start), count: 0, total: 0, cash: 0, card: 0, transfer: 0, credit: 0, other: 0, noPrice: 0, undone: 0,
+    transferPaidCnt: 0, transferPaidAmt: 0, transferUnpaidCnt: 0, transferUnpaidAmt: 0, transferTotalCnt: 0, transferTotalAmt: 0, transferExcluded: 0,
+    creditCnt: 0, creditAmt: 0, days: [], unpaidItems: [] };
+  days.forEach(function (day) {
+    var d = { day: day, count: 0, total: 0, cash: 0, card: 0, transfer: 0, credit: 0, other: 0, noPrice: 0, undone: 0 };
+    function add(v, kind, addr) {
+      d.count++; o.count++;
+      if (!v.done) { d.undone++; o.undone++; }
+      if (isPpView(v)) return;
+      var n = parseInt(normPrice(v.price), 10) || 0;
+      var k = settlePayKind(v);
+      if (k === 'transfer') {
+        var paid = transferPaid(v.id);
+        if (paid || n > 0) {
+          o.transferTotalCnt++; o.transferTotalAmt += n;
+          if (paid) { o.transferPaidCnt++; o.transferPaidAmt += n; }
+          else {
+            o.transferUnpaidCnt++; o.transferUnpaidAmt += n;
+            o.unpaidItems.push({ id: v.id, day: v.day || day, kind: kind, payer: String(v.payer || ''), note: String(v.note || ''), memo: String(v.memo || ''),
+              address: addr || v.address || '', goods: String(v.goods || ''), phone: String(v.phone || ''), price: n, done: !!v.done, paid: false });
+          }
+        } else o.transferExcluded++;
+      }
+      if (k === 'credit') o.creditCnt++;
+      if (!(n > 0)) { d.noPrice++; o.noPrice++; return; }
+      d.total += n; o.total += n;
+      if (k === 'cash') { d.cash += n; o.cash += n; }
+      else if (k === 'card') { d.card += n; o.card += n; }
+      else if (k === 'transfer') { d.transfer += n; o.transfer += n; }
+      else if (k === 'credit') { d.credit += n; o.credit += n; o.creditAmt += n; }
+      else { d.other += n; o.other += n; }
+    }
+    intakeEntries(day).forEach(function (v) { add(v, 'item', aptShortAddress(v.address || '')); });
+    zenithEntries(day).forEach(function (z) { add(z, 'zenith', zenithFullPlace(z)); });
+    aptMetasForDay(day).forEach(function (a) { aptUnits(a.id).forEach(function (u) { add(u, 'apt', aptFullPlace(a.name, u.dong, u.ho, a.singleDong)); }); });
+    o.days.push(d);
+  });
+  return o;
+}
+function friCloseSnapDays(days) {
+  return (days || []).map(function (d) {
+    return { day: d.day, count: friCloseNum(d.count), total: friCloseNum(d.total), cash: friCloseNum(d.cash), card: friCloseNum(d.card), transfer: friCloseNum(d.transfer), credit: friCloseNum(d.credit), other: friCloseNum(d.other), noPrice: friCloseNum(d.noPrice), undone: friCloseNum(d.undone) };
+  });
+}
+function friCloseSnapFromLive(live, memo) {
+  return {
+    v: 1, locked: true,
+    start: live.start, end: live.end,
+    savedAt: kstIsoNow(), savedBy: friCloseUserName(),
+    memo: String(memo == null ? '' : memo).replace(/\s+/g, ' ').trim().slice(0, 120),
+    count: friCloseNum(live.count), total: friCloseNum(live.total), cash: friCloseNum(live.cash), card: friCloseNum(live.card),
+    transfer: friCloseNum(live.transfer), credit: friCloseNum(live.credit), other: friCloseNum(live.other),
+    transferPaidCnt: friCloseNum(live.transferPaidCnt), transferPaidAmt: friCloseNum(live.transferPaidAmt),
+    transferUnpaidCnt: friCloseNum(live.transferUnpaidCnt), transferUnpaidAmt: friCloseNum(live.transferUnpaidAmt),
+    transferTotalCnt: friCloseNum(live.transferTotalCnt), transferTotalAmt: friCloseNum(live.transferTotalAmt),
+    creditCnt: friCloseNum(live.creditCnt), creditAmt: friCloseNum(live.creditAmt),
+    noPrice: friCloseNum(live.noPrice), undone: friCloseNum(live.undone),
+    days: friCloseSnapDays(live.days),
+    updatedAt: Date.now()
+  };
+}
+function friCloseBlocked() {
+  if (typeof fsLockedNow === 'function' && fsLockedNow()) { toast('72시간 오프라인 잠금 상태예요 · 잠금을 풀면 아침마감을 저장할 수 있어요'); return true; }
+  return false;
+}
+function friCloseSaveNow(weekStart, memo) { /* 저장·잠금: 지금 라이브 값으로 스냅샷 저장 */
+  var start = friCloseWeekStart(weekStart);
+  if (blockReadOnlyWrite(physKey(friCloseKey(start)))) return null; /* 보기 전용(다른 팀) 가드 */
+  if (friCloseBlocked()) return null;
+  var live = friCloseLive(start);
+  var rec = friCloseSnapFromLive(live, memo);
+  sSet(friCloseKey(start), JSON.stringify(rec)); /* 팀 prefix 자동(w. → t2.) · team_state 동기화·백업 자동 포함 · 추가 SQL 0건 */
+  return rec;
+}
+function friCloseSigned(n) { n = Math.floor(Number(n) || 0); return (n > 0 ? '+' : n < 0 ? '-' : '') + commaNum(String(Math.abs(n))); }
+function friCloseSignedWon(n) { return friCloseSigned(n) + '원'; }
+function friCloseDiff(snap, live) { /* 저장된 스냅샷 vs 현재 라이브 — 바뀐 항목만 안내 문구로 */
+  var out = [];
+  if (!snap || !live) return out;
+  var dTotal = friCloseNum(live.total) - friCloseNum(snap.total);
+  var dCount = friCloseNum(live.count) - friCloseNum(snap.count);
+  if (dTotal !== 0 || dCount !== 0) {
+    var parts = [];
+    if (dTotal !== 0) parts.push(friCloseSignedWon(dTotal));
+    if (dCount !== 0) parts.push(friCloseSigned(dCount) + '건');
+    out.push({ key: 'total', text: '총 합계 ' + parts.join(' · ') });
+  }
+  var dCash = friCloseNum(live.cash) - friCloseNum(snap.cash);
+  if (dCash !== 0) out.push({ key: 'cash', text: '현금 ' + friCloseSignedWon(dCash) });
+  var dCard = friCloseNum(live.card) - friCloseNum(snap.card);
+  if (dCard !== 0) out.push({ key: 'card', text: '카드 ' + friCloseSignedWon(dCard) });
+  var dPc = friCloseNum(live.transferPaidCnt) - friCloseNum(snap.transferPaidCnt);
+  var dPa = friCloseNum(live.transferPaidAmt) - friCloseNum(snap.transferPaidAmt);
+  if (dPc !== 0 || dPa !== 0) out.push({ key: 'paid', text: '송금 입금 ' + friCloseSigned(dPc) + '건 / ' + friCloseSignedWon(dPa) });
+  var dUc = friCloseNum(live.transferUnpaidCnt) - friCloseNum(snap.transferUnpaidCnt);
+  var dUa = friCloseNum(live.transferUnpaidAmt) - friCloseNum(snap.transferUnpaidAmt);
+  if (dUc !== 0 || dUa !== 0) out.push({ key: 'unpaid', text: '송금 미입금 ' + friCloseSigned(dUc) + '건 / ' + friCloseSignedWon(dUa) });
+  var dCc = friCloseNum(live.creditCnt) - friCloseNum(snap.creditCnt);
+  var dCa = friCloseNum(live.creditAmt) - friCloseNum(snap.creditAmt);
+  if (dCc !== 0 || dCa !== 0) out.push({ key: 'credit', text: '외상 미수 ' + friCloseSigned(dCc) + '건 / ' + friCloseSignedWon(dCa) });
+  var dOther = friCloseNum(live.other) - friCloseNum(snap.other);
+  if (dOther !== 0) out.push({ key: 'other', text: '미분류 ' + friCloseSignedWon(dOther) });
+  return out;
+}
+function friCloseDiffRows(snap, live) { /* 다시 저장 확인 창 전/후 비교 */
+  var rows = [];
+  if (!snap || !live) return rows;
+  if (friCloseNum(live.total) !== friCloseNum(snap.total)) rows.push({ label: '총 합계', before: won(snap.total), after: won(live.total) });
+  if (friCloseNum(live.cash) !== friCloseNum(snap.cash)) rows.push({ label: '현금', before: won(snap.cash), after: won(live.cash) });
+  if (friCloseNum(live.card) !== friCloseNum(snap.card)) rows.push({ label: '카드', before: won(snap.card), after: won(live.card) });
+  if (friCloseNum(live.transferPaidAmt) !== friCloseNum(snap.transferPaidAmt) || friCloseNum(live.transferPaidCnt) !== friCloseNum(snap.transferPaidCnt)) {
+    rows.push({ label: '송금 입금확인', before: friCloseNum(snap.transferPaidCnt) + '건 ' + won(snap.transferPaidAmt), after: friCloseNum(live.transferPaidCnt) + '건 ' + won(live.transferPaidAmt) });
+  }
+  if (friCloseNum(live.transferUnpaidAmt) !== friCloseNum(snap.transferUnpaidAmt) || friCloseNum(live.transferUnpaidCnt) !== friCloseNum(snap.transferUnpaidCnt)) {
+    rows.push({ label: '송금 미입금', before: friCloseNum(snap.transferUnpaidCnt) + '건 ' + won(snap.transferUnpaidAmt), after: friCloseNum(live.transferUnpaidCnt) + '건 ' + won(live.transferUnpaidAmt) });
+  }
+  if (friCloseNum(live.creditAmt) !== friCloseNum(snap.creditAmt) || friCloseNum(live.creditCnt) !== friCloseNum(snap.creditCnt)) {
+    rows.push({ label: '외상 미수', before: friCloseNum(snap.creditCnt) + '건 ' + won(snap.creditAmt), after: friCloseNum(live.creditCnt) + '건 ' + won(live.creditAmt) });
+  }
+  if (friCloseNum(live.other) !== friCloseNum(snap.other)) rows.push({ label: '미분류', before: won(snap.other), after: won(live.other) });
+  return rows;
+}
+function friCloseChipHtml(weekStart, where) { /* 요일 칩 맨 끝(목 바로 다음) 금아침 칩 — 저장·잠금되면 ✓ 배지 */
+  var start = friCloseWeekStart(weekStart);
+  var fri = friCloseFriDate(start);
+  var snap = friCloseRead(start);
+  var pressed = friCloseIsOpen();
+  var alabel = fullDayLabel(fri) + ' 금요일 아침마감' + (snap ? (' · 저장·잠금 ' + friCloseTimeText(snap.savedAt)) : ' · 아직 저장 전');
+  return '<button type="button" class="tdchip tdfri' + (snap ? ' frisaved' : '') + '" id="' + (where === 'transfer' ? 'transferFriChip' : 'summaryFriChip') + '" data-fri-open="' + esc(start) + '" aria-pressed="' + pressed + '" aria-label="' + esc(alabel) + '">'
+    + '<span class="tdw">금아침</span>'
+    + '<span class="tdd">' + esc(friCloseMd2Text(fri)) + '</span>'
+    + (snap ? '<span class="n friok">✓</span>' : '')
+    + '</button>';
+}
+function friCloseDayRowsHtml(days) {
+  var html = '<div class="fridaylist" id="friCloseDays">';
+  (days || []).forEach(function (d, i) {
+    var isWeekend = (i === 1 || i === 2);
+    var zero = !(d.count > 0);
+    if (isWeekend && zero) return; /* 주말은 건이 있을 때만 */
+    var wd = WD_LABEL[dayOfWeek(d.day)];
+    var pays = '현금 ' + won(d.cash) + ' · 카드 ' + won(d.card) + ' · 송금 ' + won(d.transfer) + (d.credit > 0 ? ' · 외상 ' + won(d.credit) : '') + (d.other > 0 ? ' · 미분류 ' + won(d.other) : '');
+    html += '<div class="fridayrow' + (zero ? ' zero' : '') + '" data-fri-day="' + esc(d.day) + '">'
+      + '<span class="fridated">' + esc(friCloseMdText(d.day)) + ' <span class="friwd">(' + wd + ')</span></span>'
+      + '<span class="fricntc">' + (d.count || 0) + '건</span>'
+      + '<span class="fritotc">' + (zero ? '—' : esc(won(d.total))) + '</span>'
+      + (zero ? '' : '<span class="fripays">' + esc(pays) + '</span>')
+      + '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+function friCloseUnpaidHtml(live) { /* 해당 주간에 아직 입금 확인 안 된 송금 — [입금 확인] 토글은 기존 data-transfer-paid 재사용 */
+  var list = (live && live.unpaidItems) || [];
+  var excl = (live && live.transferExcluded) > 0 ? '<p class="frina" id="friCloseUnpaidExcl">※ 금액 미입력 송금 ' + live.transferExcluded + '건 제외</p>' : '';
+  if (!list.length) return '<p class="friunpaidempty" id="friCloseUnpaidEmpty">미입금 송금 없음 ✓</p>' + excl;
+  var html = '<div class="friunpaidlist" id="friCloseUnpaidList">';
+  list.forEach(function (it) {
+    var p = String(it.day).split('-');
+    var dateTxt = friCloseMdText(it.day) + ' (' + WD_LABEL[dayOfWeek(it.day)] + ')';
+    var payerTxt = transferPayerOf(it);
+    html += '<article class="trow friunpaidrow" data-fri-unpaid="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '" data-amt="' + esc(String(parseInt(it.price, 10) || 0)) + '">'
+      + '<div class="trowtop"><span class="tdate">' + esc(dateTxt) + '</span>'
+      + (it.done ? '' : '<span class="tundone">수거 전</span>')
+      + '<span class="tpayer tpayername">' + esc(payerTxt) + '</span>'
+      + '<span class="tamt">' + (it.price > 0 ? esc(won(it.price)) : '금액 미입력') + '</span></div>'
+      + '<p class="tmeta"><span class="taddr">' + esc(it.address) + '</span>'
+      + (it.goods ? '<span class="sep">·</span><span class="tgoods">' + esc(it.goods) + '</span>' : '') + '</p>'
+      + '<div class="tacts"><button type="button" class="pill tcheck" id="friPay-' + esc(it.id) + '" data-transfer-paid="' + esc(it.id) + '" aria-pressed="false" aria-label="' + esc(it.address + ' ' + payerTxt + ' ' + won(it.price) + ' 입금 확인으로 표시') + '">입금 확인</button></div>'
+      + '</article>';
+  });
+  html += '</div>' + excl;
+  return html;
+}
+function friClosePanelHtml(weekStart) {
+  var start = friCloseWeekStart(weekStart);
+  var fri = friCloseFriDate(start);
+  var snap = friCloseRead(start);
+  var live = friCloseLive(start);
+  var isLocked = !!snap;
+  var cur = snap || live; /* 잠긴 스냅샷이 있으면 저장값 고정 · 없으면 실시간 */
+  var diff = isLocked ? friCloseDiff(snap, live) : [];
+  var h = '';
+  h += '<h2 class="settlelab" id="friCloseTitle">금요일 아침마감 · ' + esc(friCloseRangeText(start)) + '</h2>';
+  h += '<p class="frihint" id="friCloseHint">목요일 밤~금요일 아침에 뒤늦게 들어온 송금을 확인하고 이 주의 확정 값을 저장·잠금해요. <b>마감일 ' + esc(friCloseMdText(fri)) + '(' + WD_LABEL[dayOfWeek(fri)] + ') 아침</b> · 금요일 저녁 정산은 이 아침마감 값으로 봐요.</p>';
+  h += '<p class="fristate ' + (isLocked ? 'locked' : 'open') + '" id="friCloseState" role="status">' + (isLocked ? ('🔒 아침마감 저장됨 · ' + esc(friCloseTimeText(snap.savedAt)) + (snap.savedBy ? ' · ' + esc(snap.savedBy) : '')) : '실시간 합계 · 아직 저장 전') + '</p>';
+  h += '<div class="fritotal" id="friCloseTotalBox"><p class="fritotalnum" id="friCloseTotal">' + commaNum(String(friCloseNum(cur.total))) + '<span class="u">원</span></p><p class="fricnt" id="friCloseCnt">총 <b>' + friCloseNum(cur.count) + '건</b></p></div>';
+  h += '<div class="frichips" id="friCloseChips">'
+    + '<span class="frichip cash" id="friCloseCash">현금 <b>' + esc(won(cur.cash)) + '</b></span>'
+    + '<span class="frichip card" id="friCloseCard">카드 <b>' + esc(won(cur.card)) + '</b></span>'
+    + '<span class="frichip paid" id="friClosePaid">송금 입금확인 <b>' + friCloseNum(cur.transferPaidCnt) + '건</b> · <b>' + esc(won(cur.transferPaidAmt)) + '</b></span>'
+    + '<span class="frichip unpaid' + (friCloseNum(cur.transferUnpaidCnt) > 0 ? ' on' : '') + '" id="friCloseUnpaidChip">송금 미입금 <b>' + friCloseNum(cur.transferUnpaidCnt) + '건</b> · <b>' + esc(won(cur.transferUnpaidAmt)) + '</b></span>'
+    + '<span class="frichip credit' + (friCloseNum(cur.creditAmt) > 0 ? ' on' : '') + '" id="friCloseCredit">외상 미수 <b>' + friCloseNum(cur.creditCnt) + '건</b> · <b>' + esc(won(cur.creditAmt)) + '</b></span>'
+    + (friCloseNum(cur.other) > 0 ? '<span class="frichip other" id="friCloseOther">미분류 <b>' + esc(won(cur.other)) + '</b></span>' : '')
+    + '</div>';
+  h += '<p class="frinote" id="friCloseNote">가격 미입력 ' + friCloseNum(cur.noPrice) + '건 · 미수거 ' + friCloseNum(cur.undone) + '건' + (isLocked ? ' · 저장된 아침마감 값으로 고정 표시 중' : '') + '</p>';
+  if (isLocked) {
+    if (snap.memo) h += '<p class="frimemosaved" id="friCloseMemoSaved"><span class="frimemolab2">메모</span>' + esc(snap.memo) + '</p>';
+    if (diff.length) {
+      h += '<div class="frichange" id="friCloseChange" role="alert" aria-label="아침마감 이후 변동">'
+        + '<p class="frichangetitle" id="friCloseChangeTitle">🔔 아침마감 이후 변동</p>'
+        + '<ul class="frichangelist" id="friCloseChangeList">' + diff.map(function (x) { return '<li data-fri-diff="' + esc(x.key) + '">' + esc(x.text) + '</li>'; }).join('') + '</ul>'
+        + '<p class="frichangenote">저장된 아침마감 값은 그대로 고정돼 있어요. 자동으로 덮어쓰지 않아요.</p>'
+        + '<button type="button" class="fribtn frichangebtn" id="friCloseResaveBtn" data-fri-close="resave" aria-label="지금 라이브 값으로 아침마감 다시 저장">다시 저장</button>'
+        + '</div>';
+    }
+    h += '<div class="friacts" id="friCloseActs">'
+      + '<button type="button" class="fribtn fricopy" id="friCloseCopyBtn" data-fri-close="copy" aria-label="금요일 아침마감 카톡 복사용 텍스트 복사">아침마감 복사</button>'
+      + '<button type="button" class="fribtn friunlock" id="friCloseUnlockBtn" data-fri-close="unlock" aria-label="' + esc(friCloseRangeText(start) + ' 아침마감 잠금 해제') + '">🔓 잠금 해제</button>'
+      + '</div>';
+  } else {
+    h += '<div class="frimemowrap"><label class="frimemolab" for="friCloseMemo">메모 (선택)</label>'
+      + '<input id="friCloseMemo" class="frimemo" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="예: 입금자 홍길동 신한 확인" aria-label="아침마감 메모 (선택)" value="' + esc(ui.friCloseMemo != null ? ui.friCloseMemo : '') + '"></div>'
+      + '<div class="friacts" id="friCloseActs">'
+      + '<button type="button" class="fribtn frisave" id="friCloseSaveBtn" data-fri-close="save" aria-label="' + esc(friCloseRangeText(start) + ' 아침마감 저장하고 잠그기') + '">아침마감 저장 · 잠금</button>'
+      + '</div>';
+  }
+  h += '<h3 class="frisub" id="friCloseUnpaidTitle">미입금 송금 빠른 체크 <span class="frisubn" id="friCloseUnpaidHead">' + live.transferUnpaidCnt + '건 · ' + esc(won(live.transferUnpaidAmt)) + '</span></h3>';
+  h += '<div class="friunpaidwrap" id="friCloseUnpaidWrap">' + friCloseUnpaidHtml(live) + '</div>';
+  h += '<h3 class="frisub" id="friCloseDaysTitle">일별 합계' + (isLocked ? ' · 아침마감 저장값' : ' · 실시간') + '</h3>';
+  h += friCloseDayRowsHtml(cur.days);
+  return h;
+}
+function renderSettleMorning() {
+  var box = $('settleMorning'); if (!box) return;
+  if (!friCloseIsOpen()) { box.innerHTML = ''; return; } /* v90: 금아침 보기일 때만 계산 · 다른 화면에서는 빈 패널 */
+  box.innerHTML = friClosePanelHtml(ui.settleStart || settleWeekStartOf(todayKey()));
+}
+function friClosePersistView() { /* sessionStorage 전용 — 새로고침 고정(동기화·백업 제외) */
+  if (ui.friCloseOpen) { ssSet('w.friCloseView', '1'); ssSet('w.friCloseWeek', ui.settleStart || ''); }
+  else { ssDel('w.friCloseView'); ssDel('w.friCloseWeek'); }
+}
+function openFriCloseView(weekStart) { /* 금아침 칩 → 요약 서브 탭의 금아침 패널 */
+  var ws = settleWeekStartOf(parseDayKey(weekStart) ? weekStart : (ui.settleStart || todayKey()));
+  ui.settleStart = ws;
+  setSettleSubTab('summary');
+  ui.friCloseOpen = true;
+  ui.summaryDayFilter = '';
+  ui.transferDayFilter = '';
+  ui.friCloseMemo = null;
+  friClosePersistView();
+  renderSettle();
+  toast('금요일 아침마감 · ' + friCloseRangeText(ws));
+}
+function friCloseSaveAction(weekStart) {
+  var start = friCloseWeekStart(weekStart);
+  var memo = ui.friCloseMemo != null ? String(ui.friCloseMemo) : '';
+  var rec = friCloseSaveNow(start, memo);
+  if (!rec) return null;
+  ui.friCloseMemo = null;
+  friClosePersistView();
+  renderSettle();
+  toast('아침마감을 저장하고 잠갔어요 · ' + friCloseTimeText(rec.savedAt));
+  return rec;
+}
+function friCloseAskUnlock(weekStart) {
+  var start = friCloseWeekStart(weekStart);
+  var snap = friCloseRead(start);
+  if (!snap) { toast('아침마감 저장값이 없어요'); return false; }
+  if (blockReadOnlyWrite(physKey(friCloseKey(start)))) return false;
+  if (friCloseBlocked()) return false;
+  askConfirm({
+    title: friCloseRangeText(start) + ' 아침마감 잠금을 해제할까요?',
+    body: '저장된 아침마감 값이 지워지고 실시간 합계로 돌아가요.\n다시 저장·잠금하면 새 값으로 확정돼요.',
+    okLabel: '잠금 해제', cancelLabel: '취소', danger: true,
+    onOk: function () {
+      if (blockReadOnlyWrite(physKey(friCloseKey(start)))) return;
+      sDel(friCloseKey(start));
+      ui.friCloseMemo = null;
+      renderSettle();
+      toast('아침마감 잠금을 해제했어요 · 실시간 합계로 돌아가요');
+    }
+  });
+  return true;
+}
+function friCloseAskResave(weekStart) {
+  var start = friCloseWeekStart(weekStart);
+  var snap = friCloseRead(start);
+  if (!snap) { friCloseSaveAction(start); return true; }
+  if (blockReadOnlyWrite(physKey(friCloseKey(start)))) return false;
+  if (friCloseBlocked()) return false;
+  var live = friCloseLive(start);
+  var rows = friCloseDiffRows(snap, live);
+  askConfirm({
+    title: '아침마감 이후 변동이 있어요',
+    body: '지금 라이브 값으로 아침마감을 다시 저장하고 잠글까요?\n바뀐 항목만 아래에 정리했어요.',
+    okLabel: '다시 저장', cancelLabel: '취소', danger: false, diff: rows,
+    onOk: function () {
+      var rec = friCloseSaveNow(start, snap.memo || '');
+      if (!rec) return;
+      ui.friCloseMemo = null;
+      friClosePersistView();
+      renderSettle();
+      toast('아침마감을 다시 저장했어요 · ' + friCloseTimeText(rec.savedAt));
+    }
+  });
+  return true;
+}
+function friCloseCopyText(weekStart) {
+  var start = friCloseWeekStart(weekStart);
+  var snap = friCloseRead(start);
+  var live = friCloseLive(start);
+  var d = snap || live;
+  var lines = [];
+  lines.push('[' + teamLabel(activeTeam()) + ' 금요일 아침마감] ' + settleRangeCopyText(start));
+  if (snap) lines.push('마감: ' + friCloseTimeText(snap.savedAt) + (snap.savedBy ? ' · ' + snap.savedBy : '') + ' (저장·잠금)');
+  else lines.push('아직 저장 전 · 실시간 합계');
+  (d.days || []).forEach(function (dd) {
+    var lab = friCloseMdText(dd.day) + '(' + WD_LABEL[dayOfWeek(dd.day)] + ')';
+    if (!(dd.count > 0)) { lines.push('· ' + lab + ': 0건'); return; }
+    var pay = '현금 ' + settleCopyNum(dd.cash) + ' / 카드 ' + settleCopyNum(dd.card) + ' / 송금 ' + settleCopyNum(dd.transfer);
+    if (dd.credit > 0) pay += ' / 미수 ' + settleCopyNum(dd.credit);
+    if (dd.other > 0) pay += ' / 미분류 ' + settleCopyNum(dd.other);
+    lines.push('· ' + lab + ': ' + dd.count + '건 · ' + won(dd.total) + ' (' + pay + ')');
+  });
+  lines.push('총합계: ' + friCloseNum(d.count) + '건 · ' + won(d.total));
+  lines.push('현금 ' + settleCopyNum(d.cash) + ' / 카드 ' + settleCopyNum(d.card) + ' / 송금 입금확인 ' + settleCopyNum(d.transferPaidAmt) + ' (' + friCloseNum(d.transferPaidCnt) + '건)');
+  lines.push('송금 미입금 ' + friCloseNum(d.transferUnpaidCnt) + '건 ' + settleCopyNum(d.transferUnpaidAmt) + ' / 외상 미수 ' + friCloseNum(d.creditCnt) + '건 ' + settleCopyNum(d.creditAmt));
+  if (d.other > 0) lines.push('미분류 ' + settleCopyNum(d.other));
+  if (snap && snap.memo) lines.push('메모: ' + snap.memo);
+  var btB = bothTeamStat('beomil', start, ''); /* v90: 아침마감 복사에도 두 팀 합산 줄(저장된 팀은 아침마감 저장값 · 나머지는 실시간) */
+  var btC = bothTeamStat('choryang', start, '');
+  var btS = bothTeamsSumStat(btB, btC);
+  lines.push('두 팀 합산(범일+초량): 총 ' + friCloseNum(btS.count) + '건 · ' + won(btS.total) + ' (현금 ' + settleCopyNum(btS.cash) + ' / 카드 ' + settleCopyNum(btS.card) + ' / 송금 입금확인 ' + settleCopyNum(btS.transferPaidAmt) + ' / 미입금 ' + friCloseNum(btS.transferUnpaidCnt) + '건 ' + settleCopyNum(btS.transferUnpaidAmt) + ' / 외상 미수 ' + friCloseNum(btS.creditCnt) + '건 ' + settleCopyNum(btS.creditAmt) + ')');
+  lines.push('· 범일팀 ' + won(btB.eff.total) + ' (' + (btB.saved ? '저장됨' : '실시간') + ') · 초량팀 ' + won(btC.eff.total) + ' (' + (btC.saved ? '저장됨' : '실시간') + ')');
+  return lines.join('\n');
+}
+function friCloseCopy(weekStart) {
+  var txt = friCloseCopyText(weekStart);
+  var okMsg = '아침마감을 복사했어요 · 카톡에 붙여넣기하세요';
+  var failMsg = '복사가 막혔어요 · 다시 눌러 주세요';
+  try {
+    if (typeof navigator !== 'undefined' && navigator && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast(okMsg); }, function () {
+        toast(legacyCopyText(txt) ? okMsg : failMsg);
+      });
+      return txt;
+    }
+  } catch (e) {}
+  toast(legacyCopyText(txt) ? okMsg : failMsg);
+  return txt;
+}
+function friCloseAct(cmd) {
+  var start = friCloseWeekStart(ui.settleStart);
+  if (cmd === 'save') friCloseSaveAction(start);
+  else if (cmd === 'unlock') friCloseAskUnlock(start);
+  else if (cmd === 'resave') friCloseAskResave(start);
+  else if (cmd === 'copy') friCloseCopy(start);
+}
+/* ---------------- v90: 정산 → 요약 — 범일팀 + 초량팀 합산 정산 카드 (#settleBothTeams) ----------------
+   - 기존 합산 탭의 양팀 읽기 패턴(withTeamRead('beomil'|'choryang', ...)) 재사용 — 읽기 전용(저장·쓰기 없음 · 추가 SQL 0건).
+   - 선택한 정산 주간(금~목) 전체 또는 요약 요일 칩으로 고른 하루치를 범일팀 / 초량팀 / 합산(범일+초량) 으로 비교:
+     총 합계(건수) · 현금 · 카드 · 송금 입금확인(건수) · 송금 미입금(건수) · 외상 미수(건수) · 미분류.
+   - 주간 전체 보기에서 그 팀의 아침마감(w.friClose.<주 시작일> / t2.friClose.<주 시작일>)이 저장돼 있으면 그 팀 값은 저장(확정)값 + 배지 `저장됨(savedAt)`,
+     없으면 실시간 값 + 배지 `실시간`. 저장값이 있어도 라이브가 바뀌었으면 배지에 `라이브 변동 ±N원 ±N건`(amber) 표시.
+   - 한 팀만 저장됐으면 저장된 팀=저장값 / 미저장 팀=실시간 임을 배지와 안내 줄로 명확히 표시. 특정 하루 보기는 아침마감과 무관한 실시간 값. */
+function bothTeamLiveStat(start, dayKey) {
+  var days = dayKey ? [dayKey] : settleTransferWeekDays(start);
+  var o = { count: 0, total: 0, cash: 0, card: 0, transfer: 0, other: 0, credit: 0, creditCnt: 0, creditAmt: 0,
+    transferPaidCnt: 0, transferPaidAmt: 0, transferUnpaidCnt: 0, transferUnpaidAmt: 0 };
+  days.forEach(function (day) {
+    function add(v) {
+      o.count++;
+      if (isPpView(v)) return;
+      var n = parseInt(normPrice(v.price), 10) || 0;
+      var k = settlePayKind(v);
+      if (k === 'transfer') {
+        var paid = transferPaid(v.id);
+        if (paid || n > 0) {
+          if (paid) { o.transferPaidCnt++; o.transferPaidAmt += n; }
+          else { o.transferUnpaidCnt++; o.transferUnpaidAmt += n; }
+        }
+      }
+      if (k === 'credit') o.creditCnt++;
+      if (!(n > 0)) return;
+      o.total += n;
+      if (k === 'cash') o.cash += n;
+      else if (k === 'card') o.card += n;
+      else if (k === 'transfer') o.transfer += n;
+      else if (k === 'credit') { o.credit += n; o.creditAmt += n; }
+      else o.other += n;
+    }
+    intakeEntries(day).forEach(add);
+    zenithEntries(day).forEach(add);
+    aptMetasForDay(day).forEach(function (a) { aptUnits(a.id).forEach(add); });
+  });
+  return o;
+}
+function bothTeamSnapEff(snap) {
+  return { count: friCloseNum(snap.count), total: friCloseNum(snap.total), cash: friCloseNum(snap.cash), card: friCloseNum(snap.card), other: friCloseNum(snap.other), credit: friCloseNum(snap.credit),
+    transferPaidCnt: friCloseNum(snap.transferPaidCnt), transferPaidAmt: friCloseNum(snap.transferPaidAmt),
+    transferUnpaidCnt: friCloseNum(snap.transferUnpaidCnt), transferUnpaidAmt: friCloseNum(snap.transferUnpaidAmt),
+    creditCnt: friCloseNum(snap.creditCnt), creditAmt: friCloseNum(snap.creditAmt) };
+}
+function bothTeamStat(team, start, dayKey) {
+  return withTeamRead(team, function () {
+    var live = bothTeamLiveStat(start, dayKey);
+    var snap = dayKey ? null : friCloseRead(start);
+    var eff = snap ? bothTeamSnapEff(snap) : live;
+    var diff = snap ? friCloseDiff(snap, live) : [];
+    return { team: team, saved: !!snap, savedAt: snap ? String(snap.savedAt || '') : '', eff: eff, live: live, diff: diff };
+  });
+}
+function bothTeamsSumStat(b, c) {
+  var s = { count: 0, total: 0, cash: 0, card: 0, other: 0, transferPaidCnt: 0, transferPaidAmt: 0, transferUnpaidCnt: 0, transferUnpaidAmt: 0, creditCnt: 0, creditAmt: 0 };
+  [b, c].forEach(function (x) {
+    var e = x.eff;
+    s.count += friCloseNum(e.count); s.total += friCloseNum(e.total); s.cash += friCloseNum(e.cash); s.card += friCloseNum(e.card); s.other += friCloseNum(e.other);
+    s.transferPaidCnt += friCloseNum(e.transferPaidCnt); s.transferPaidAmt += friCloseNum(e.transferPaidAmt);
+    s.transferUnpaidCnt += friCloseNum(e.transferUnpaidCnt); s.transferUnpaidAmt += friCloseNum(e.transferUnpaidAmt);
+    s.creditCnt += friCloseNum(e.creditCnt); s.creditAmt += friCloseNum(e.creditAmt);
+  });
+  return s;
+}
+function bothTeamsCellHtml(team, key, amt, cnt, isSum) {
+  return '<span class="btc' + (isSum ? ' bts' : '') + '" data-both-cell="' + esc((isSum ? 'sum' : team) + '-' + key) + '">' + commaNum(String(friCloseNum(amt))) + '<span class="u">원</span>' + (cnt != null ? '<small>' + friCloseNum(cnt) + '건</small>' : '') + '</span>';
+}
+function bothTeamsRowHtml(key, label, b, c, s, opt) {
+  opt = opt || {};
+  var hasCnt = !!opt.cnt;
+  return '<div class="btrow" role="row" data-both-row="' + esc(key) + '">'
+    + '<span class="btc btl" role="rowheader">' + esc(label) + '</span>'
+    + bothTeamsCellHtml('beomil', key, opt.pick(b.eff), hasCnt ? opt.pick(b.eff, true) : null, false)
+    + bothTeamsCellHtml('choryang', key, opt.pick(c.eff), hasCnt ? opt.pick(c.eff, true) : null, false)
+    + bothTeamsCellHtml('sum', key, opt.pick(s), hasCnt ? opt.pick(s, true) : null, true)
+    + '</div>';
+}
+function bothTeamBadgeHtml(st) {
+  var team = st.team, lbl = teamLabel(team);
+  if (!st.saved) return '<span class="bothbadge live" data-both-badge="' + esc(team) + '" id="bothBadge-' + esc(team) + '"><b>' + esc(lbl) + '</b> · 실시간</span>';
+  var extra = '';
+  if (st.diff && st.diff.length) {
+    var dT = friCloseNum(st.live.total) - friCloseNum(st.eff.total);
+    var dC = friCloseNum(st.live.count) - friCloseNum(st.eff.count);
+    var parts = [];
+    if (dT !== 0) parts.push(friCloseSignedWon(dT));
+    if (dC !== 0) parts.push(friCloseSigned(dC) + '건');
+    extra = ' · 라이브 변동 ' + (parts.length ? parts.join(' ') : '있음');
+  }
+  return '<span class="bothbadge saved' + (st.diff && st.diff.length ? ' changed' : '') + '" data-both-badge="' + esc(team) + '" id="bothBadge-' + esc(team) + '"><b>' + esc(lbl) + '</b> · 저장됨 ' + esc(friCloseTimeText(st.savedAt)) + esc(extra) + '</span>';
+}
+function bothTeamsHtml(weekStart, dayKey) {
+  var start = friCloseWeekStart(weekStart);
+  var dk = (dayKey && parseDayKey(dayKey) && settleTransferWeekDays(start).indexOf(dayKey) >= 0) ? dayKey : '';
+  var b = bothTeamStat('beomil', start, dk);
+  var c = bothTeamStat('choryang', start, dk);
+  var s = bothTeamsSumStat(b, c);
+  var titleRange = dk ? (friCloseMdText(dk) + '(' + WD_LABEL[dayOfWeek(dk)] + ') 하루') : settleWeekRangeText(start);
+  var h = '';
+  h += '<h2 class="settlelab" id="bothTeamsTitle">범일팀 + 초량팀 합산 정산 · ' + esc(titleRange) + '</h2>';
+  h += '<p class="bothsub" id="bothTeamsSub">' + (dk ? '선택한 날 하루치 실시간 합계를 두 팀 비교해요 · 요일 칩을 다시 누르면 주간 전체' : '이 주간 두 팀 정산을 한눈에 비교해요 · 저장된 팀은 아침마감 확정값, 나머지는 실시간') + '</p>';
+  if (!dk) {
+    h += '<div class="bothbadges" id="bothTeamsBadges" role="group" aria-label="팀별 아침마감 저장 여부">' + bothTeamBadgeHtml(b) + bothTeamBadgeHtml(c) + '</div>';
+  }
+  h += '<div class="bothtable" id="bothTeamsTable" role="table" aria-label="범일팀·초량팀·합산 정산 비교">'
+    + '<div class="btrow bth" role="row"><span class="btc btl" role="columnheader">구분</span><span class="btc" role="columnheader">범일팀</span><span class="btc" role="columnheader">초량팀</span><span class="btc bts" role="columnheader">합산</span></div>'
+    + bothTeamsRowHtml('total', '총 합계', b, c, s, { cnt: true, pick: function (e, cnt) { return cnt ? e.count : e.total; } })
+    + bothTeamsRowHtml('cash', '현금', b, c, s, { pick: function (e) { return e.cash; } })
+    + bothTeamsRowHtml('card', '카드', b, c, s, { pick: function (e) { return e.card; } })
+    + bothTeamsRowHtml('paid', '송금 입금', b, c, s, { cnt: true, pick: function (e, cnt) { return cnt ? e.transferPaidCnt : e.transferPaidAmt; } })
+    + bothTeamsRowHtml('unpaid', '송금 미입금', b, c, s, { cnt: true, pick: function (e, cnt) { return cnt ? e.transferUnpaidCnt : e.transferUnpaidAmt; } })
+    + bothTeamsRowHtml('credit', '외상 미수', b, c, s, { cnt: true, pick: function (e, cnt) { return cnt ? e.creditCnt : e.creditAmt; } })
+    + ((b.eff.other > 0 || c.eff.other > 0 || s.other > 0) ? bothTeamsRowHtml('other', '미분류', b, c, s, { pick: function (e) { return e.other; } }) : '')
+    + '</div>';
+  if (!dk) {
+    var note;
+    if (b.saved && c.saved) note = '두 팀 모두 아침마감 저장값 기준 합산이에요.' + ((b.diff.length || c.diff.length) ? ' 저장 뒤 라이브가 바뀐 팀은 배지에 변동을 표시했어요(저장값은 그대로).' : '');
+    else if (b.saved !== c.saved) note = (b.saved ? '범일팀' : '초량팀') + '은 아침마감 저장값 · ' + (b.saved ? '초량팀' : '범일팀') + '은 실시간 값으로 합산했어요.';
+    else note = '두 팀 모두 실시간 값으로 합산했어요 · 아침마감을 저장하면 그 확정값으로 바뀌어요.';
+    h += '<p class="bothnote" id="bothTeamsNote">' + esc(note) + '</p>';
+  }
+  return h;
+}
+function renderSettleBothTeams() {
+  var box = $('settleBothTeams'); if (!box) return;
+  if (settleSubTabNorm(ui.settleSubTab) !== 'summary' || friCloseIsOpen()) { box.innerHTML = ''; return; } /* v90: 요약 서브 탭(금아침 보기 아닐 때)에서만 계산 */
+  var start = ui.settleStart || settleWeekStartOf(todayKey());
+  var weekDays = settleTransferWeekDays(start);
+  var dayF = (ui.summaryDayFilter && weekDays.indexOf(ui.summaryDayFilter) >= 0) ? ui.summaryDayFilter : '';
+  box.innerHTML = bothTeamsHtml(start, dayF);
+}
 /* v66: 정산 → 요약에서 고른 날짜 하루치 카톡 복사용 텍스트 (외부 공유용 — 미수로 표기) */
 function settleDayCopyText(dayKey) {
   var d = settleDayTotals(dayKey);
@@ -14562,6 +15200,8 @@ function renderSettle() {
   renderSettleTransfer();
   renderSettleCombined();
   renderSettleReport();
+  renderSettleMorning(); /* v90: 금요일 아침마감 패널 */
+  renderSettleBothTeams(); /* v90: 요약 탭 — 범일팀 + 초량팀 합산 정산 카드 */
   renderSettleSubTabs();
   applySettleSubTab();
 }
@@ -14570,6 +15210,7 @@ function renderSettle() {
    - summary: 주간 합계(#settleSummary) + 일별 합계 목록(#settleDays) · transfer: 송금 입금 대조 · combined: 범일+초량 합산 정산 · report: 배출신고서 (.hwpx) */
 var SETTLE_SUB_TABS = [['summary', '요약', 'settleSummary'], ['transfer', '송금', 'settleTransfer'], ['combined', '합산', 'settleCombined'], ['report', '신고서', 'settleReport']];
 var SETTLE_SUB_PANELS = { summary: ['settleSummary', 'settleDays', 'settleEmpty', 'settleCreditLog'], transfer: ['settleTransfer'], combined: ['settleCombined'], report: ['settleReport'] }; /* v88: 외상 수금 상세 */
+SETTLE_SUB_PANELS.summary.push('settleMorning', 'settleBothTeams'); /* v90: 요약 서브 탭에 금아침 패널(#settleMorning) · 범일+초량 합산 정산 카드(#settleBothTeams) 추가 */
 function settleSubTabNorm(v) {
   return (v === 'transfer' || v === 'combined' || v === 'report') ? v : 'summary';
 }
@@ -14584,10 +15225,13 @@ function renderSettleSubTabs() {
 function applySettleSubTab() {
   var cur = settleSubTabNorm(ui.settleSubTab);
   ui.settleSubTab = cur;
+  var fri = friCloseIsOpen(); /* v90: 금아침 패널 보기 — 요약 서브 탭 안에서 요약/일별 대신 #settleMorning 만 보인다 */
   Object.keys(SETTLE_SUB_PANELS).forEach(function (key) {
     var show = (key === cur);
     SETTLE_SUB_PANELS[key].forEach(function (id) {
-      var el = $(id); if (el) el.hidden = !show;
+      var el = $(id); if (!el) return;
+      if (id === 'settleMorning') { el.hidden = !(fri && cur === 'summary'); return; } /* v90 */
+      el.hidden = fri ? true : !show; /* v90: 금아침 보기면 다른 요약 패널 숨김 */
     });
   });
   renderSettleSubTabs();
@@ -14598,7 +15242,9 @@ function setSettleSubTab(v) {
   ssSet('w.settleSubTab', ui.settleSubTab); /* v84: 새로고침해도 정산 서브 탭 유지(sessionStorage 전용 · 추가 SQL/동기화 0건) */
   transferJustPaidClear(); /* v85: 정산 서브 탭 이동 시 방금 입금됨 표시 초기화 */
   if (ui.settleSubTab !== 'combined') combEditClear(); /* v71: 합산 탭을 벗어나면 수정 중 초안은 버리고 잠금 유지 */
+  if (ui.friCloseOpen) { ui.friCloseOpen = false; ui.friCloseMemo = null; friClosePersistView(); } /* v90: 서브 탭을 누르면 금아침 화면에서 나가기 */
   applySettleSubTab();
+  renderSettleBothTeams(); renderSettleMorning(); /* v90: 요약으로 돌아오면 두 팀 합산 카드·아침마감 패널 최신화 · 다른 탭이면 비움 */
   renderSettleWeekBar(); /* v51: 서브 탭 전환 시 #settleWeekBar 즉시 재렌더(송금이면 요일 칩 표시 · 다른 탭이면 숨김) */
 }
 function settleShiftWeek(dir) {
@@ -14606,7 +15252,9 @@ function settleShiftWeek(dir) {
   else ui.settleStart = addDays(ui.settleStart || settleWeekStartOf(todayKey()), dir * 7);
   ui.transferDayFilter = ''; /* v50: 주간 이동 시 요일 필터 전체로 초기화 */
   ui.summaryDayFilter = ''; /* v66: 주간 이동 시 요약 요일 필터 전체로 초기화 */
+  ui.friCloseMemo = null; /* v90: 주간 이동 시 아침마감 메모 초안 초기화(금아침 보기는 유지 — 그 주간의 금아침 칩을 연다) */
   transferJustPaidClear(); /* v85: 주간 이동 시 방금 입금됨 표시 초기화 */
+  if (ui.friCloseOpen) friClosePersistView(); /* v90: 금아침 보기 주간을 sessionStorage 에 고정 */
   renderSettle();
 }
 function settleGotoIntake(dayKey) {
@@ -23850,6 +24498,7 @@ document.addEventListener('input', function (e) {
     applyTransferAmtFilter();
     return;
   }
+  if (t.id === 'friCloseMemo') { ui.friCloseMemo = String(t.value || ''); return; } /* v90: 아침마감 메모 초안 — 재렌더 없이 메모리 보관 */
   if (typeof reportIsReportInput === 'function' && reportIsReportInput(t)) { onReportFieldInput(t); return; }
   if (combFieldByEl(t)) { onCombSettleInput(t); return; }
   if (t.id === 'feeSearch') { ui.feeQuery = String(t.value || ''); renderFeeList(); return; }
@@ -24085,12 +24734,19 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  /* v90: 금아침 칩 — 금요일 아침마감 패널 열기 · 아침마감 저장/복사/잠금 해제/다시 저장 */
+  el = t.closest('[data-fri-open]');
+  if (el) { openFriCloseView(el.getAttribute('data-fri-open')); return; }
+  el = t.closest('[data-fri-close]');
+  if (el) { friCloseAct(el.getAttribute('data-fri-close')); return; }
+
   /* v66: 정산 → 요약 — 요일별 필터 칩 · 금~목 일별 합계 행: 같은 날짜 다시 누르면 전체('') · 송금 필터와 독립 */
   el = t.closest('[data-summary-day]');
   if (el) {
     var smv = el.getAttribute('data-summary-day') || '';
     if (smv && !parseDayKey(smv)) smv = '';
     if (smv && settleTransferWeekDays(ui.settleStart || todayKey()).indexOf(smv) < 0) smv = '';
+    if (ui.friCloseOpen) { ui.friCloseOpen = false; ui.friCloseMemo = null; friClosePersistView(); } /* v90: 요일 칩을 누르면 금아침 화면에서 나가기 */
     ui.summaryDayFilter = (smv && ui.summaryDayFilter === smv) ? '' : smv;
     renderSettle();
     return;
@@ -24127,6 +24783,7 @@ document.addEventListener('click', function (e) {
     var sday = el.getAttribute('data-settle-day') || '';
     if (sday && !parseDayKey(sday)) sday = '';
     if (sday && settleTransferWeekDays(ui.settleStart || todayKey()).indexOf(sday) < 0) sday = '';
+    if (ui.friCloseOpen) { ui.friCloseOpen = false; ui.friCloseMemo = null; friClosePersistView(); } /* v90 */
     ui.summaryDayFilter = (sday && ui.summaryDayFilter === sday) ? '' : sday;
     renderSettle();
     return;
