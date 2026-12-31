@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v86) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v86", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v87) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v87", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1260,6 +1260,28 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 - **검증(v86)** — QuickJS **4977 ok / FAIL 0**(v86 신규 36건: 일반 건 [수거 체크]+[물건없음] 한 줄(`.fsdonerow` · 같은 `.fstoprow` 안 · 순서 · 기존 토글 유지 · PP 무상 · 가격 입력/칩 유지 · 아파트 세대 버튼 줄 그대로) / 핸들·제목 드래그(3px 미세 이동 무시 · 30px 추적 `translateY(30px)` · 30px 천천히 → 펼침 스냅 · 70px → peek · 위로 100px → 펼침 · 취소 시 유지 · 탭 토글) / `fsSheetSetPeek`·`fsSheetToggle`·240ms 타이머 흐름 복귀·`--fs-map-h` 395px 고정·긴 아파트 시트 194px→349px 가로 채우는 높이 보정·`fsSheetReset`(open/close) / 접힘에서 다른 핀·같은 핀 재선택 `fsSheetExpand` · `selectAptPin` 도 펼침 · 아파트 기존 레이아웃·물건없음 토글 유지) · Playwright 오프라인 **18/18 × 3**(390px·360px 일반 · 390px 큰 글씨 = 54/54) + **터치 드래그 1/1** = **55/55**(페이지 오류 0 · 가로 넘침 0 · 한 줄 배치·글자 잘림 0 · 펼침 → 핸들 아래 80px 드래그 → 접힘(바닥 68px 핸들+주소 한 줄 · SVG 높이 고정 · 지도 영역 415→788px · 확대 버튼 peek 위) → 위로 드래그/탭(마우스·터치) → 펼침 복귀 · 접힘에서 다른/같은 핀 클릭 → 펼침 · 빈 지도 팬/확대 → 접힘 유지 · 본문 드래그는 접지 않음 · 아파트 눌린 지도 194→349px · 캡처 16장 `work/v86-shots/v86_*.png`) · Playwright 라이브(GitHub Pages 390px) **7/7**(캡처 3장 `work/v86-shots/v86_live_*.png`) · APK run `52874497022` **versionCode 197** · 고정 서명키 지문 `4C:DC:C9:0C:6F:D2:EE:B8:D5:AE:39:16:8F:BD:E5:32:31:FD:82:24:2F:E0:B6:67:2D:3A:CF:86:3F:78:ED:7F` 일치(v1·v2) · 내장 `assets/public/index.html` == 로컬 == 라이브 SHA-256 `3f4fab470de1745c51d40cf2c8f4f10494267d37303b2580ac3780cb26522a72` · 4,940,885 bytes · APK SHA-256 `179ec6cc6eac6256cc314c08c0b0dc9ab8cbbca004b13e621a28b4f755522b98` · 커밋 `7a1fe46` · Pages run `52874496940` — 5-77번 · 변경 이력 76 · 파일 표 v86 · version.
 
+## 5-78. 전체화면 아파트 세대 스크롤 유지 · 한 화면 컴팩트 · 아파트 지도/복사 버튼 제거 (v87)
+
+**① 전체화면 아파트/제니스 세대 목록 스크롤 위치 유지**
+- 전체화면 지도 하단 아파트·제니스 상세 패널에서 세대 목록(`#fsUnits`)을 아래로 스크롤한 뒤 **호수를 눌러 선택**하거나 `수거` 체크 · `물건없음` · `삭제` · 금액 저장을 해도 **스크롤이 맨 위로 튀지 않고 그대로 유지**됩니다.
+- 원인: `renderFsActions` 가 `#fsActions` 를 `innerHTML` 로 통째로 다시 그리면서 안쪽 스크롤 컨테이너 `#fsUnits` 가 새로 만들어져 `scrollTop` 이 0 이 되던 것.
+- 수정: 메모리 상태 `FS_SCROLL`(키 = 핀 id)로 같은 핀 안의 재렌더에서는 `#fsUnits`·`#fsInfo` 의 `scrollTop` 을 `fsScrollSnapshot`/`fsScrollRestore` 로 되돌리고, **다른 핀(다른 주소·아파트)으로 바꿀 때**와 전체화면을 열고 닫을 때(`fsSheetReset`)만 맨 위(0)로 초기화합니다(`fsScrollReset`). 저장·동기화 없음 · **추가 SQL 0건**.
+
+**② 하단 상세 시트 컴팩트 — 한 화면(스크롤 없이)에 주소·품목·버튼·금액 입력·결제 방법까지**
+- v86 규칙은 그대로 두고 뒤에서 덮어쓰는 v87 CSS 로 세로 여백을 줄였습니다 — `.fsinfo` 패딩 위 `4px`/아래 `8px` · `.fshead` 핸들 28px(접힘 68px 줄에는 핸들+주소만 남도록 `padding-bottom:20px`) · `.fsacts` margin/gap `4px` · `.fsinfo .maplinks` 42px 버튼 · 아파트 `[수거 체크]` 44px · `[물건없음]`+`[삭제]` 42px · 금액 입력·저장 44px · 결제 버튼 42px(현금/카드/송금/외상) · `.fsunits` `max-height:clamp(96px,16vh,180px)`.
+- 일반 건은 360·390px(일반·큰 글씨)에서 핸들+주소+품목+태그+링크 버튼(네이버지도·복사·전화·문자·안내문자)+`□ 수거 체크 | 물건없음` 한 줄+`금액(원) | 저장`+`현금/카드/송금/외상`+안내 문구까지 **패널 내부 스크롤 없이** 모두 보입니다.
+- 아파트·제니스는 세대 목록은 스크롤되지만, 선택한 세대의 `수거 체크` · `물건없음`/`삭제` · `금액(원) | 저장` · 결제 버튼까지 **한 화면에 바로** 보입니다(좁은 화면 360px · 큰 글씨 모드 포함).
+- 터치 높이는 42px 이상을 유지합니다. `[수거 체크]`·`[물건없음]` 한 줄 배치(`.fstoprow.fsdonerow`)와 v86 드래그 핸들 접기/펼치기(peek 68px · `transition:transform .22s ease`)는 그대로입니다.
+- 금액 안내 문구는 `빈칸·0 저장 시 비워요` 로 축약해 큰 글씨에서도 두 줄로 넘치지 않습니다.
+
+**③ 전체화면 아파트/제니스 패널에서 [네이버지도 열기]·[주소 복사] 제거**
+- `renderFullMapInfo` 의 아파트 분기에서 `#fsNaver`(네이버지도 열기) · `#fsCopy`(주소 복사)를 숨기고, 남는 버튼이 없으면 `.maplinks` 줄(`#fsLinks`) 자체를 숨겨 그만큼 세로 공간을 아낍니다.
+- 일반 건 패널의 `네이버지도 열기` · `주소 복사` · `전화` · `문자` · `안내문자` 버튼은 그대로 유지됩니다. 전화/문자 버튼(세대 연락처)과 다른 탭(수거 목록 카드 등)의 아파트 버튼도 그대로입니다.
+
+- 상태는 메모리 객체 `FS_SCROLL` 뿐입니다 — 저장·동기화·**추가 SQL 0건**. 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v87` 로 올라갑니다.
+
+- **검증(v87)** — QuickJS **5001 ok / FAIL 0**(v87 신규 24건: 컴팩트 CSS 정적 · #fsLinks/FS_SCROLL/fsScrollSnapshot/fsScrollRestore/fsScrollReset/fsSyncLinksWrap 정적 · renderFsActions 복원 4곳 · 아파트 분기 #fsNaver/#fsCopy 숨김 정적 · 안내 문구 축약 · 추가 SQL 0건 / 동적: 일반 건 패널 버튼 4종·링크 줄 표시 · 아파트 패널 버튼/링크 줄 숨김·세대 24개 · 호수 선택 후 scrollTop 140/30 유지 · 수거 체크 유지 · 물건없음 유지 · 금액 저장 유지 · 세대 삭제 유지 · 같은 핀 재선택 유지 · 다른 핀 변경 0 초기화 · 아파트 복귀 0 · 제니스(aptstop:zenith:2029-05-16) 버튼 숨김·호수 선택 60/12 유지·수거 체크 유지 · closeMapFull 0 초기화 · 비전체화면 추적 안 함) · Playwright 오프라인 **97/97**(19항목 × 390·360px 일반·390px 큰 글씨·390×740·360×740 = 95 + 짧은 화면 390×560 2건: ① 일반 건 g1·g2·pp 내부 스크롤 없음(319~324px) · 금액 입력·저장 44px·결제 4버튼 42px·한 줄 버튼 46/48px 모두 패널 안 · ② 아파트 24세대 500px · 제니스 12세대 500px 내부 스크롤 없음 · 세대 목록만 144px(짧은 화면 118px) 안에서 스크롤 · 선택 세대 금액 입력·저장·결제 버튼 한 화면 · ③ 호수 선택·수거 체크·물건없음·금액 저장 뒤 #fsUnits scrollTop 유지(맨 아래 1258px) · 다른 핀 0 · ④ 아파트/제니스 패널 네이버지도 열기·주소 복사 없음(링크 버튼 0 · #fsLinks 숨김) · 일반 건 패널에는 있음 · ⑤ v86 한 줄 배치·핸들 peek 68px(핸들+주소만)·위로 드래그 복귀·접힘에서 핀 클릭 펼침 · 가로 넘침 0 · 페이지 오류 0 · 짧은 화면 390×560 #fsInfo 자체 스크롤 80px 유지 · 캡처 31장 `work/v87-shots/v87_*.png`)
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1391,3 +1413,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 74. **v84 메모·이름 입금자명 fallback · 금액 버튼 가독성 · 전체화면 아파트 동별 구분/물건없음/삭제** — 5-75번. `memoFallbackNameOf`·`payerFallbackNameOf`로 메모·노트의 이름을 보수적으로 인식해 `payBadgeText`·`transferPayerOf`·`payerPopEditName`에 표시용 fallback(원본 memo·note 불변) · 송금 탭 `[메모 이름 N건 입금자명으로 옮기기]`(payer 공백 송금 건 1건 이상일 때만 · 확인 후 `setPayerForKind` 저장) · 현금/카드·미정 payer 보존 5곳 보완 · 금액 버튼 `.pricepill` 내용 폭 고정으로 글자-테두리 겹침/잘림 수정 · 전체화면 지도 아파트 세대 동별 구분 헤더(`fsAptUnitGroups` · 경비실→관리실→숫자 동→문자 동 · 단일동은 헤더 없음) · 전체화면 아파트 세대 `[물건없음]` 토글(`toggleZenithMissing`·`toggleAptUnitMissing`) · `[삭제]` 확인창 후 삭제(`fsAskDeleteUnit`·`fsDeleteUnit`) · 지번주소 원문 보존(`acIsJibeonQuery`·`acPickIndex` — 지번 검색 후보 선택 시 입력칸·`__acPick.value` 지번 그대로 + 후보 좌표 유지 · 도로명·약어는 v83 그대로 · `reportGeneralAddress` 지번 유지) · 정산 서브 탭 새로고침 유지(`w.settleSubTab` sessionStorage) · 송금 금액 검색(`#transferAmtSearch`·`ui.transferAmtQuery`·이전 주 미입금 함께) · 정렬 클릭 위임 `button[data-transfer-sort]` 수정 · 추가 SQL 0건.
 75. **v85 송금 체크 되돌리기 · 입금 확인 초 단위 표시 + 밀리초 정렬** — 5-76번. 미입금 필터에서 방금 입금 확인한 행을 `ui.transferJustPaid` 메모리 Set 으로 기억해 흐리게 + `방금 입금됨` 배지 + `[되돌리기]`로 제자리 유지(이전 주 미입금 카드 포함 · 필터/날짜/서브 탭/메인 탭/새로고침/팀 전환 시 초기화) · `kstIsoNowMs()`(밀리초 ISO)를 `toggleTransferPaid`·`togglePrevUnpaidPaid`의 `K.transferPaidAt(id)` 저장에 사용 · `transferPaidTimeText` 표시 `MM/DD HH:mm:ss`(초 없는 옛 값은 폴백) · `transferPaidParseMs` 정규식 직접 파싱으로 iOS Safari 안전 + ms 단위 정렬 · 추가 SQL 0건.
 76. **v86 전체화면 지도 하단 [수거 체크]·[물건없음] 한 줄 + 시트 드래그 접기·펼치기** — 5-77번. 일반 건 `#fsActions`의 [수거 체크]+[물건없음]을 한 줄(가로 2열 · `.fstoprow.fsdonerow` · `fsItemDoneRowHtml` · 50px 유지 · nowrap)로 · 맨 위 드래그 핸들(`#fsGrab` · `.fsgrabber` · `.fshead`)로 끌어내리면(56px 이상 또는 빠른 플릭) 바닥에 핸들+번호·주소 한 줄(68px)만 남기는 peek 스냅 · 위로 끌거나 한 번 탭(Enter/Space)하면 `transition:transform .22s ease` 로 펼침 복귀 · 내려가는 동안 `.mapfs.fs-sheet-away` 로 지도 영역 확장(오프라인 SVG 높이 고정 + 격자 연장 · 실시간 카카오맵 relayout) · 핀 선택 시 펼침 · `FS_SHEET` 메모리 상태(저장/동기화 0건 · 추가 SQL 0건).
+77. **v87 전체화면 아파트 세대 스크롤 유지 · 한 화면 컴팩트 · 아파트 지도/복사 버튼 제거** — 5-78번. 전체화면 아파트/제니스 상세 패널에서 호수 선택·수거 체크·물건없음·금액 저장·삭제 뒤 세대 목록(`#fsUnits`) 스크롤이 맨 위로 튀던 버그 수정(`FS_SCROLL` · `fsScrollSnapshot`/`fsScrollRestore`/`fsScrollReset` · 같은 핀 재렌더 유지 · 다른 핀·전체화면 열고 닫기만 0) · v86 규칙 위에 덮어쓰는 컴팩트 CSS로 한 화면(스크롤 없이)에 주소·품목·버튼·금액 입력·저장·현금/카드/송금/외상 버튼까지(`.fsunits clamp(96px,16vh,180px)` · 터치 42px 이상 유지 · 안내 문구 축약) · 전체화면 아파트/제니스 패널에서 [네이버지도 열기]·[주소 복사] 제거(`#fsLinks` 숨김 · 일반 건 패널은 그대로) · 추가 SQL 0건.

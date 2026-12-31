@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v86">
+<meta name="app-version" content="v87">
+<!-- v87: 전체화면 아파트 세대 스크롤 유지 + 하단 시트 한 화면 컴팩트 + 아파트 패널 네이버지도/주소 복사 제거 — ① 전체화면 지도 하단 아파트/제니스 상세 패널에서 세대 목록(#fsUnits)을 스크롤한 뒤 호수 선택·수거 체크·물건없음·금액 저장·삭제를 해도 스크롤이 맨 위로 튀던 버그 수정: renderFsActions 가 #fsActions 를 innerHTML 로 통째로 다시 그리며 안쪽 스크롤 컨테이너 #fsUnits 가 새로 만들어져 scrollTop 이 0 이 되던 것 → FS_SCROLL 메모리 상태(키 = 핀 id)로 같은 핀 재렌더에서는 #fsUnits·#fsInfo scrollTop 을 되돌리고(fsScrollSnapshot/fsScrollRestore), 다른 핀(다른 주소·아파트)으로 바꿀 때와 전체화면 열기·닫기(fsSheetReset) 때만 맨 위 0 으로 초기화(fsScrollReset) · 저장/동기화/추가 SQL 0건 · ② 한 화면(스크롤 없이)에 주소·품목·버튼·금액 입력·저장·현금/카드/송금/외상 버튼까지: v86 규칙은 그대로 두고 뒤에서 덮어쓰는 v87 컴팩트 CSS — .fsinfo 패딩 4px · .fshead 핸들 28px(68px peek 줄에 핸들+주소만 남도록 padding-bottom 20px) · .fsacts margin/gap 4px · [수거 체크]·[물건없음] 한 줄 46px(큰 글씨 48px) · 아파트 [수거 체크] 44px · [물건없음]+[삭제] 42px · 금액 입력·저장 44px · 결제 버튼 42px · .fsunits max-height clamp(96px,16vh,180px) · 안내 문구 축약(빈칸·0 저장 시 비워요) · 터치 높이 42px 이상 유지 · ③ 전체화면 아파트/제니스 패널에서 [네이버지도 열기]·[주소 복사] 숨김(renderFullMapInfo 아파트 분기 · 남는 버튼이 없으면 .maplinks 줄 #fsLinks 통째로 숨김 · 일반 건 패널의 네이버지도 열기·주소 복사·전화·문자 그대로 · 전화/문자 버튼과 다른 탭 아파트 버튼 그대로) · CACHE v87 -->
 <!-- v86: 전체화면 지도 하단 시트 — [수거 체크]·[물건없음] 한 줄 + 드래그로 끌어내려 접기(peek)·다시 올리기 — ① 일반 건 전체화면 지도 하단 상세(#fsActions)의 [수거 체크]와 [물건없음]을 한 줄(가로 2열)로 나란히: fsItemDoneRowHtml(.fstoprow.fsdonerow · flex:1 1 0 둘씩 · gap 8px · 높이 50px 유지 · white-space:nowrap · 360px 이하 좌우 패딩 8px · 큰 글씨 17px/52px) · renderFsActions 일반 건(PP 무상 포함)에 적용 · 기존 토글(setStatus/fsToggleMissing)·상태 색/테두리·aria-label·클릭 위임·저장/동기화 그대로 · fsDoneBtnHtml 은 아파트 세대 버튼 줄에서 그대로 사용(아파트 fsauxrow [물건없음]+[삭제] 유지) · ② 드래그 핸들(#fsGrab · .fsgrabber 얇은 회색 막대 · .fshead 터치 영역 32px+번호/주소 제목 줄 · touch-action:none)을 잡고 아래로 끌면 시트가 손가락을 따라 내려가고 56px 이상 또는 빠른 플릭(0.45px/ms)이면 접힘(peek)으로 스냅: .mapfs.fs-sheet-peek .fsinfo 에 transform:translateY(calc(100% - 68px)) 로 핸들+번호·주소 한 줄(68px)만 바닥에 남김 · 접힌 상태에서 핸들/제목 줄을 위로 끌어올리거나 한 번 탭(또는 Enter/Space)하면 transition:transform .22s ease 로 펼침 복귀 · 본문 내부 스크롤·지도 팬/핀치와 충돌 없음(드래그는 .fshead 핸들·제목에서만 시작 · 버튼/링크/input/[data-seq-move] 제외) · ③ 끌려 내려가는 동안 .mapfs.fs-sheet-away — 시트가 흐름에서 빠져(fsinfo position:absolute · z-index:3) 지도 영역(.fswrap)이 아래까지 넓어짐 · 오프라인 SVG #fsMap 은 펼침 때 높이(--fs-map-h)로 고정해 핀 위치 그대로 + 아래는 배경 격자 연장(긴 아파트 시트처럼 펼침 지도가 세로로 눌린 경우엔 가로 채우는 높이 = 폭×H/W 로 보정) · 실시간 카카오맵은 relayout · 펼침 복귀 240ms 뒤 흐름 복귀 · ④ 핀을 새로 누르거나 같은 핀을 다시 누르면(selectPin · selectAptPin) 펼침으로 · openMapFull/closeMapFull → fsSheetReset · PointerEvents(down/move/up/cancel) + 미지원 구형 웹뷰 터치 폴백 · FS_SHEET 메모리 상태(저장/동기화 0건) · 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v86 -->
 <!-- v85: 송금 체크 되돌리기·초단위 정렬 — ① 미입금 필터에서 방금 입금 확인한 송금 건 유지 + [되돌리기](ui.transferJustPaid 메모리 Set · 추가 저장/동기화 0건 · settleTransferHtml·prevUnpaidRowHtml·settlePrevUnpaidCardHtml): 미입금 필터에서만 방금 체크·완료한 행을 제거하지 않고 제자리에 흐리게(.trow.justpaidrow · 연한 초록 배경) + `방금 입금됨` 배지(.tjustpaid) + 버튼 [되돌리기](.tcheck.undojust/.pucheck.undojust → 같은 data-transfer-paid/data-prev-paid → toggleTransferPaid/togglePrevUnpaidPaid 가 paid·paidAt 해제 + Set 제거 → 입금 대기 복구) · 상단 요약(확인/미입금/칩 건수)은 실제 상태 기준 · 정렬 비교기 settleTransferSortCompare 는 transferJustPaidKept 행을 미입금 그룹(제자리)으로 취급 · transferJustPaidClear() 는 필터 칩 변경 · 요일/주간 이동 · 정산 서브 탭 이동 · 메인 탭 이동(setMode) · 새로고침/팀 전환(initIntake) · 이전 주 이동(settleGotoPrevUnpaid) 마다 초기화 · 기존 전체/입금 확인 필터 동작 그대로 · ② 입금 확인 시각 초 단위 표시 + 밀리초(ms) 정렬 — kstIsoNow() 는 그대로 두고 전용 kstIsoNowMs()(YYYY-MM-DDTHH:mm:ss.sss+09:00) 를 toggleTransferPaid·togglePrevUnpaidPaid 의 K.transferPaidAt(id) 저장에 사용 · transferPaidTimeText(id) 표시 MM/DD HH:mm:ss(초 단위 · 초 없는 옛 값은 fmtShortDateTime MM/DD HH:MM 폴백) · transferPaidParseMs(raw) 로 ISO 문자열을 정규식 직접 파싱(iOS Safari·구형 WebView 의 Date.parse/new Date 문자열 NaN 대비 · epoch ms 호환 · 실패 시 Date.parse 폴백) → transferPaidSortTime 이 ms 단위 정확 정렬 · 밀리초 ISO·초 ISO·epoch ms 모두 호환 · ③ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v85 -->
 <!-- v84: 메모·이름 입금자명 fallback + 금액 버튼 가독성 + 전체화면 아파트 동별 구분 · 물건없음 · 삭제 — ① 메모·이름 속 이름 자동 인식(memoFallbackNameOf · payerFallbackNameOf): · / , / / / 줄바꿈으로 나눈 조각 중 전화번호·숫자·주소·동/호·장소·결제 키워드를 뺀 순수 한글 2~4자만 보수적으로 이름 인식(010-****-**** · 홍길동 → 홍길동 · 문 앞에 둠, 2층 → 없음 · 빌라 입구 → 없음 · 김철수 → 김철수) · payBadgeText · transferPayerOf(settleTransferItemsForDays 에 memo 포함) · payerPopEditName 이 payer 빈칸이면 메모·노트 이름(note)을 표시용 fallback 으로 사용(원본 memo·note 불변 · 저장 안 함) · 송금 탭 제목(#settleTransferTitle) 아래 payer 공백이면서 이름을 뽑을 수 있는 송금 건이 1건 이상일 때만 `[메모 이름 N건 입금자명으로 옮기기]`(#memoPayerFixBtn · 0건이면 공간 0) → 확인창(askConfirm) 후 setPayerForKind 로 payer 저장 · 원본 memo·note 그대로 · ② 현금/카드·미정 이름(payer) 보존 옛 조건 보완 5곳 — applyPriceCommand(제니스·아파트) · toggleZenithDone · saveUnitPhoneFromSheet(아파트·제니스) 에 `else if (payer && tag !== pp)` 추가(v77 toggleAptUnitDone 과 동일 패턴) · ③ 수거 완료 카드 금액 버튼(송금 35,000원 · 카드 29,000원) 글자-테두리 겹침/잘림 수정 — 원인은 `.acts.acts-main .pill{flex:1 1 0;min-width:0}` 로 금액 버튼이 글자 폭보다 좁게 줄어들며 2px inset 테두리와 글자가 겹치던 것 · `.acts.acts-main .pricepill{flex:0 0 auto;min-width:78px;padding:0 10px;letter-spacing:-0.01em}` + 나머지 버튼 `flex:1 1 auto;min-width:max-content`(360~410px 패딩 9px · 큰 글씨 10px · 좁으면 자연스럽게 줄바꿈) → 흰 글씨/검정 배경 대비 유지하며 390·360px 일반·큰 글씨 모두 글자 잘림 0 · ④ 전체화면 지도 시트(#fsInfo #fsActions) 아파트 세대 목록 동별 구분 — fsAptUnitGroups 로 aptDongCompare 순서(경비실 → 관리실 → 숫자 동 → 문자 동) 묶음 + 각 동 머리 `.fsdonghead` `101동 · 4세대 (수거 2/4)` / `경비실 · 1건 (수거 0/1)` · 물건없음 있으면 `· 물건없음 N` · 단일동(singleDong)은 동 헤더 없이 기존 호수 목록(경비실/관리실이 섞이면 그 부분만 헤더) · 행 라벨·이름·완료 버튼·선택 강조·가격/완료 연동 유지 · ⑤ 전체화면 아파트 세대 [물건없음] 토글(fsToggleMissing · toggleZenithMissing · toggleAptUnitMissing) — 기존 세대 객체에 status/missing/statusAt 저장(추가 SQL 0건) · done 해제 · 물건없음 세대는 행 메타 `물건없음 · 금액` · 행 오른쪽 버튼 `물건없음`(주황 강조 · 누르면 해제) · 선택 세대 [물건없음 ✓ · 해제] · 동 헤더 `(수거 x/y · 물건없음 N)` · 아파트 묶음 요약 `· 물건없음 N` · 금액 저장 자동 완료·수거 완료 체크 시 물건없음 해제 · 일반 건 전체화면에도 [물건없음] 버튼 · ⑥ 전체화면 아파트 세대 [삭제](data-fs-del-id → fsAskDeleteUnit) — 빨간 확인창(askConfirm · 취소하면 삭제 안 함) 후 기존 deleteZenithItemById/deleteAptUnitById 실행 · 선택 세대였으면 다음 세대로 이동 · 마지막 세대까지 지우면 아파트 핀 사라지고 빈 상태 안내(오류 0) · ⑦ 지번주소는 입력 그대로 보존(acIsJibeonQuery · acPickIndex) — 범일동 123-4 · 범일1동 22-3 · 좌천동 68-1 2층 · 부산 동구 수정동 55-2앞 · 초량동 산12-3 같은 지번을 검색해 자동완성 후보를 골라도 입력칸(el.value)과 el.__acPick.value 에는 사용자가 친 지번 원문(앞뒤 공백만 정리)을 그대로 넣고 후보의 lat/lng 좌표만 저장(지도 핀·동선·거리·acPickOf 그대로) · 도로명(~로·~길·~번길)과 약어·건물명(변기집 · 액자공장 · 그라시아 · 한성기린)은 v83 동작 그대로 도로명 변환+상세(suffix) 보존 · 배출신고서 reportGeneralAddress 는 지번주소 그대로 유지(부산시 동구 접두만 제거) · ⑧ 정산 서브 탭 새로고침 유지(w.settleSubTab · sessionStorage 전용) — setSettleSubTab 전환 시 ssSet 저장 · initIntake 에서 settleSubTabNorm(ssGet) 복원(summary·transfer·combined·report 외에는 summary) · 정산 → 송금 탭에서 새로고침해도 송금 그대로 · localStorage/Supabase 동기화·추가 SQL 0건 · ⑨ 송금 탭 금액 검색(#transferAmtSearch · #transferAmtClear × · #transferAmtNote · #transferAmtEmpty · 메모리 상태 ui.transferAmtQuery · initIntake 초기화) — 정렬 칩 바로 아래 1줄 검색바 · 숫자만 남긴 쿼리(transferAmtDigits)로 35000/35,000/35000원 동일 · 숫자 포함 매칭(transferAmtMatchNum)으로 이번 주 #transferList 와 이전 주 미입금 카드(#prevUnpaidCard) 행(data-amt)을 함께 필터 · input 중에는 renderSettle() 없이 행 hidden 만 토글(입력칸·포커스·모바일 키보드 유지) · 일치 건수 안내 "금액 35,000원 검색: N건" · 0건이면 금액 "q"에 맞는 송금 건이 없어요 · 빈 검색어면 전체 복귀 · 요약 합계·요일 칩·정렬·상태 필터 숫자는 그대로(AND 동작) · renderSettle 재렌더에도 검색어·필터 유지 · ⑩ (긴급 수정) 송금 정렬 클릭 위임 — t.closest('[data-transfer-sort]') 가 #transferList 컨테이너(data-transfer-sort=현재 정렬)에도 걸려 목록 클릭을 가로채던 것을 t.closest('button[data-transfer-sort]') 로 좁혀 정렬 버튼만 처리 · ⑪ 추가 SQL 0건 · 기존 저장 데이터 100% 호환 · CACHE v84 -->
@@ -2383,6 +2384,39 @@
   .mapfs.fs-sheet-away .ovattr{bottom:76px;}
   .mapfs.fs-sheet-away .fswrap{background-color:var(--mapbg);background-image:linear-gradient(var(--mapgrid) 1px,transparent 1px),linear-gradient(90deg,var(--mapgrid) 1px,transparent 1px);background-size:65px 87px;background-position:0 23px;}
   @media (prefers-color-scheme: dark){ .fsgrabber{background:#5B6270;} }
+  /* v87: 전체화면 하단 상세 시트 컴팩트 — 한 화면에 주소·품목·버튼·금액 입력·결제 방법까지 (v86 규칙은 그대로, 뒤에서 덮어씀) */
+  .fsinfo{padding:4px 16px calc(8px + env(safe-area-inset-bottom));}
+  .fshead{margin:-4px -16px 0;padding:0 16px 20px;}
+  .fsgrab{min-height:28px;}
+  .fsinfo .fsgoodsm{margin:1px 0 0;font-size:12.5px;line-height:1.3;}
+  .fsinfo .maptagrow{margin-top:2px;}
+  .fsinfo .maplinks{margin-top:4px;gap:5px;}
+  .fsinfo .maplinks .pill{min-height:42px;padding:0 10px;font-size:12.5px;}
+  .fsacts{margin-top:4px;gap:4px;}
+  .fstoprow.fsdonerow .fsdonebtn{min-height:46px;}
+  .fstoprow.fsdonerow .fspartbtn{min-height:46px;}
+  .fstoprow>.fsdonebtn{min-height:44px;}
+  .fsauxrow .fspartbtn{min-height:42px;}
+  .fspriceinput{height:44px;}
+  .fssavebtn{min-height:44px;}
+  .fspriceopts .paybtn{min-height:42px;}
+  .fscur{line-height:1.2;}
+  .fsunits{max-height:clamp(96px,16vh,180px);}
+  .fsu .fsupick{padding:6px 9px;}
+  .fsrunitdone{min-height:44px;}
+  .fsdonghead{margin:0 0 -1px;padding:0 2px;}
+  .fsselhead{margin:0;line-height:1.15;}
+  html.large-text .fsinfo .fsaddr{font-size:18px;}
+  html.large-text .fsinfo .fsgoodsm{font-size:14px;}
+  html.large-text .fspriceinput{font-size:23px;}
+  html.large-text .fsdonebtn,html.large-text .fssavebtn{font-size:16.5px;}
+  html.large-text .fstoprow.fsdonerow .fspartbtn{font-size:16px;min-height:48px;}
+  html.large-text .fstoprow>.fsdonebtn{min-height:48px;}
+  html.large-text .fsauxrow .fspartbtn{font-size:14.5px;min-height:44px;}
+  html.large-text .fsdonghead{font-size:13px;}
+  html.large-text .fscur{font-size:13px;}
+  html.large-text .fsumeta{font-size:12.5px;}
+  html.large-text .fsuh{font-size:15.5px;}
   /* v84: 정산 → 송금 금액 검색 바 (정렬 칩 바로 아래 · 목록 위 · 입력 중 포커스/키보드 유지) */
   .transferamtbar{display:flex;align-items:center;gap:6px;margin:8px 0 0;min-width:0;max-width:100%;}
   .tamtin{flex:1 1 auto;min-width:0;min-height:38px;padding:0 12px;border:1.5px solid var(--fill);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:700;line-height:1.2;}
@@ -2650,7 +2684,7 @@
     </div>
     <p class="fsgoodsm" id="fsGoods"></p>
     <p class="maptagrow" id="fsTag"></p>
-    <div class="maplinks">
+    <div class="maplinks" id="fsLinks"> <!-- v87: 아파트·제니스 패널에서는 통째로 숨김 -->
       <a id="fsNaver" class="pill primary" href="https://map.naver.com/" target="_blank" rel="noopener" hidden>네이버지도 열기</a>
       <button type="button" class="pill" id="fsCopy" data-copy="" hidden>주소 복사</button>
       <a id="fsTel" class="pill" href="#" hidden>전화</a>
@@ -2732,7 +2766,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v86 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v87 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4704,7 +4738,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v86'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v87'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -8551,7 +8585,7 @@ function fsPriceControlsHtml(kind, id, price, method, payType, editable) {
     + '<button type="button" class="pill primary fssavebtn" id="fsPriceSave" data-fs-price-save="' + esc(id) + '" data-fs-price-kind="' + esc(kind) + '"' + dis + '>저장</button>'
     + '</div>'
     + '<div class="paysel fspriceopts" id="fsPriceOpts" role="group" aria-label="결제 방법">' + fsMethodBtnsHtml(m) + '</div>'
-    + '<p class="fscur" id="fsPriceCur">' + (cur ? ('현재 ' + esc(lbl)) : '금액 미입력') + ' · 빈칸이나 0으로 저장하면 미입력으로 비워요</p>';
+    + '<p class="fscur" id="fsPriceCur">' + (cur ? ('현재 ' + esc(lbl)) : '금액 미입력') + ' · 빈칸·0 저장 시 비워요</p>'; /* v87: 안내 문구 축약 */
 }
 function fsAptUnitsFor(v) {
   if (!v || !v.isAptStop) return [];
@@ -8613,15 +8647,43 @@ function fsDelBtnHtml(kind, id, label, editable) {
   var dis = editable ? '' : ' disabled';
   return '<button type="button" class="pill fspartbtn fsdelbtn" data-fs-del-id="' + esc(id) + '" data-fs-del-kind="' + esc(kind) + '" aria-label="' + esc(label + ' 세대 삭제') + '"' + dis + '>삭제</button>';
 }
+/* v87: 전체화면 상세 시트 스크롤 위치 유지 — 같은 핀 안에서 호수 선택·수거 체크·물건없음·금액 저장·삭제 등으로
+   #fsActions 를 통째로 다시 그려도(innerHTML 교체 → 안쪽 #fsUnits 가 새로 만들어져 scrollTop 이 0 이 되던 버그)
+   #fsUnits(세대 목록)와 #fsInfo(상세 패널)의 scrollTop 을 그대로 되돌린다.
+   다른 핀(다른 주소·다른 아파트)으로 바꿀 때만 맨 위(0)로 초기화한다. 메모리 상태 FS_SCROLL 뿐 — 저장/동기화/추가 SQL 0건. */
+var FS_SCROLL = { key: '' };
+function fsScrollKeyOf(v) { return v ? String(v.id || '') : ''; }
+function fsScrollSnapshot(key) {
+  var on = !!(typeof ui !== 'undefined' && ui && ui.mapFull);
+  if (!on || !key || FS_SCROLL.key !== key) return { key: on ? (key || '') : '', same: false, info: 0, units: 0 };
+  var info = $('fsInfo'), units = $('fsUnits');
+  return { key: key, same: true, info: info ? (Number(info.scrollTop) || 0) : 0, units: units ? (Number(units.scrollTop) || 0) : 0 };
+}
+function fsScrollRestore(snap) {
+  if (!snap) return;
+  var on = !!(typeof ui !== 'undefined' && ui && ui.mapFull);
+  if (!on) { FS_SCROLL.key = ''; return; }
+  FS_SCROLL.key = snap.key || '';
+  var info = $('fsInfo'), units = $('fsUnits');
+  if (info) { try { info.scrollTop = snap.same ? snap.info : 0; } catch (e) {} }
+  if (units) { try { units.scrollTop = snap.same ? snap.units : 0; } catch (e) {} }
+}
+function fsScrollReset() {
+  FS_SCROLL.key = '';
+  var info = $('fsInfo'), units = $('fsUnits');
+  if (info) { try { info.scrollTop = 0; } catch (e) {} }
+  if (units) { try { units.scrollTop = 0; } catch (e) {} }
+}
 function renderFsActions(v) {
   var box = $('fsActions'); if (!box) return;
-  if (!v) { box.innerHTML = ''; FS_PRICE.key = ''; return; }
+  if (!v) { box.innerHTML = ''; FS_PRICE.key = ''; fsScrollReset(); return; }
+  var scrollSnap = fsScrollSnapshot(fsScrollKeyOf(v)); /* v87: 같은 핀 재렌더면 스크롤 위치 유지 · 다른 핀이면 0 */
   var editable = fsCanWrite();
   var hint = '';
   if (!editable) hint = '<p class="fscur fslocked" id="fsLockHint">' + (fsLockedNow() ? '72시간 오프라인 잠금 상태예요 · 잠금을 풀면 수정할 수 있어요' : '보기 전용 (다른 팀)이에요 · 수정은 내 팀에서만 할 수 있어요') + '</p>';
   if (v.isAptStop) {
     var units = fsAptUnitsFor(v);
-    if (!units.length) { box.innerHTML = '<p class="fscur">등록된 세대가 없어요. 접수 탭에서 세대를 추가해 주세요.</p>' + hint; return; }
+    if (!units.length) { box.innerHTML = '<p class="fscur">등록된 세대가 없어요. 접수 탭에서 세대를 추가해 주세요.</p>' + hint; fsScrollRestore(scrollSnap); return; }
     var kind = fsAptUnitKind(v);
     var selId = ui.fsUnitSel, found = false;
     units.forEach(function (u) { if (u.id === selId) found = true; });
@@ -8662,6 +8724,7 @@ function renderFsActions(v) {
       + '</div>'
       + fsPriceControlsHtml(kind, selUnit.id, selUnit.price, FS_PRICE.method, selUnit.payType, editable)
       + hint;
+    fsScrollRestore(scrollSnap); /* v87: 호수 선택·체크·물건없음·저장·삭제 뒤에도 세대 목록 스크롤 위치 그대로 */
     return;
   }
   var pkey2 = 'item|' + v.id;
@@ -8678,11 +8741,13 @@ function renderFsActions(v) {
     box.innerHTML = itemDoneRow
       + '<p class="fscur fsfree" id="fsPriceFree">pp · 무상 수거예요 · 가격 입력이 없어요</p>'
       + hint;
+    fsScrollRestore(scrollSnap); /* v87 */
     return;
   }
   box.innerHTML = itemDoneRow
     + fsPriceControlsHtml('item', v.id, v.price, FS_PRICE.method, v.payType, editable)
     + hint;
+  fsScrollRestore(scrollSnap); /* v87 */
 }
 /* v39: 금액(> 0)을 저장하면 "수거하고 돈을 받았으니 이미 수거 완료" — 아직 done 이 아닐 때만 자동으로 수거 완료 + doneAt 기록.
    - 이미 완료(done)인 건의 doneAt 은 건드리지 않는다.
@@ -8847,6 +8912,12 @@ function fsStopName(v) {
   return n;
 }
 /* ---------------- fullscreen map overlay ---------------- */
+/* v87: 전체화면 상세 패널 .maplinks 줄 — 보이는 버튼이 하나도 없으면(아파트·제니스) 줄 자체를 숨겨 세로 여백을 아낀다 */
+function fsSyncLinksWrap(nv, cp, tl, sl, gl) {
+  var fl = $('fsLinks'); if (!fl) return;
+  var any = !!((nv && !nv.hidden) || (cp && !cp.hidden) || (tl && !tl.hidden) || (sl && !sl.hidden) || (gl && !gl.hidden));
+  fl.hidden = !any;
+}
 function renderFullMapInfo(v) {
   var addr = $('fsAddr'), goods = $('fsGoods'), tag = $('fsTag');
   if (!addr) return;
@@ -8863,6 +8934,7 @@ function renderFullMapInfo(v) {
     if (sl) sl.hidden = true;
     if (gl) gl.hidden = true;
     if (cp) cp.hidden = true;
+    fsSyncLinksWrap(nv, cp, tl, sl, gl); /* v87 */
     renderFsActions(null);
     return;
   }
@@ -8872,11 +8944,13 @@ function renderFullMapInfo(v) {
     addr.textContent = v.aptName;
     if (goods) goods.textContent = aptStopMetaLine(v);
     if (tag) tag.innerHTML = '<i class="tagdot" style="background:#7C3AED"></i>아파트' + (v.done ? '<span class="badge aptdone">완료</span>' : '');
-    if (nv) { setNaverLink(nv, v); nv.hidden = false; }
-    if (cp) { cp.hidden = false; if (cp.setAttribute) cp.setAttribute('data-copy', v.id); }
+    /* v87: 아파트·제니스 상세 패널에서는 [네이버지도 열기]·[주소 복사] 버튼을 쓰지 않는다(일반 건 패널은 그대로) */
+    if (nv) nv.hidden = true;
+    if (cp) cp.hidden = true;
     if (tl) tl.hidden = true;
     if (sl) sl.hidden = true;
     if (gl) gl.hidden = true;
+    fsSyncLinksWrap(nv, cp, tl, sl, gl); /* v87: 남는 버튼이 없으면 .maplinks 줄 숨김 */
     renderFsActions(v);
     return;
   }
@@ -8904,6 +8978,7 @@ function renderFullMapInfo(v) {
     if (smsGuideEligible('item', v)) { if (gl.setAttribute) gl.setAttribute('data-sms-guide-id', v.id); gl.hidden = false; }
     else gl.hidden = true;
   }
+  fsSyncLinksWrap(nv, cp, tl, sl, gl); /* v87: 일반 건은 버튼이 보이면 링크 줄 표시 */
   renderFsActions(v);
 }
 /* ---------------- v53: 송금 선택 시 입금자명 팝업 ----------------
@@ -9349,6 +9424,7 @@ function fsSheetReset() {
   if (mf && mf.classList) { mf.classList.remove('fs-sheet-away'); mf.classList.remove('fs-sheet-peek'); mf.classList.remove('fs-sheet-drag'); }
   try { if (mf && mf.style) { if (mf.style.removeProperty) mf.style.removeProperty('--fs-map-h'); else delete mf.style['--fs-map-h']; } } catch (e2) {}
   if (el && el.style) el.style.transform = '';
+  fsScrollReset(); /* v87: 전체화면 열기·닫기 → 다음 렌더는 항상 맨 위(0)부터 */
   var g = $('fsGrab');
   if (g && g.setAttribute) g.setAttribute('aria-expanded', 'true');
 }
