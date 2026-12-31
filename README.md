@@ -1400,7 +1400,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 **⑤ 유지** — v86~v90 기능(요약·송금 금아침 칩 `#settleMorning` · 요약 탭 범일+초량 합산 카드 `#settleBothTeams` · 합산 탭 일별 정산 v71/v72 저장·잠금·수정·잠금 해제 · 외상 수금 일반 당일 전환 · 전체화면 지도 등) · 4개 서브 탭 · 추가 SQL 0건(`supabase/*.sql` 8개 그대로). 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v91` 로 올라갑니다. `APP_VERSION = 'v91'` · `version.json` `v91`.
 
-- **검증(v91)** — @V91_VERIFY@
+- **검증(v91)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5204 ok / FAIL 0** (v91 신규 **47건** — 합산 탭 금아침 칩 위치·순서·전체 칩 없음 · 날짜 칩 선택 · 합산 금아침 패널 실시간 합산·팀 배지(저장됨/실시간) · 다음 날 금요일 건 미혼입 · 저장·잠금·고정·변동 배너(수치 + 팀 상태 변화)·[다시 저장] 확인 창/취소/확정·복사·잠금 해제(묘비)·sessionStorage 새로고침 고정·주간 이동·72시간 잠금 가드) · Playwright 오프라인 `work/_v91/verify_v91_playwright.py` **102/102** (34항목 × 390px·360px 일반 · 390px 큰 글씨) 페이지 오류 0 · 가로 넘침 0 · 캡처 `work/v91-shots/v91_*.png` 12장 (`work/_v91/pw_final.out`) · Playwright 라이브 `work/_v91/verify_v91_live.py` **18/18** (`work/_v91/live_v91.out` · 캡처 `work/v91-shots/v91_live_*.png` 5장) · APK `work/_v91/verify_apk_v91.py` — **ALL APK CHECKS PASSED** (Build Android APK run `52934774143` versionCode 202 / versionName v91 · 고정 서명키 지문 `4C:DC:C9:0C:…:ED:7F` 일치 · 내장 index == 로컬 == 라이브 SHA-256 `90aebb1f…9719823` · APK 4,981,962 bytes SHA-256 `3c3659eb…5499e6` · `downloads/apk-v91-fixed-sign/donggu-waste-pickup-v91-signed.apk`) · Deploy PWA run `52934774331` success · 커밋 `f814fdc`
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
