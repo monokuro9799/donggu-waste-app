@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v90) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v90", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v91) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v91", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1370,6 +1370,38 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 - **검증(v90)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5157 ok / FAIL 0** (v90 신규 55건 — 서브 탭 4개 유지 · 목 다음 금아침 칩 · 금요일 기본 주간 · 금아침 패널/미입금 체크/저장·잠금/변동 감지/[다시 저장]/복사/잠금 해제/sessionStorage 고정/팀 분리 · 요약 탭 범일+초량 합산 카드 실시간·한 팀 저장·양팀 저장·하루 보기) · Playwright 오프라인 `work/_v90/verify_v90_playwright.py` **102/102** (34항목 × 390px·360px 일반 · 390px 큰 글씨) 페이지 오류 0 · 가로 넘침 0 · 캡처 `work/v90-shots/` 21장 · Playwright 라이브 `work/_v90/verify_v90_live.py` **20/20** (`work/_v90/live_v90.out` · 캡처 `work/v90-shots/v90_live_*.png` 4장) · APK `work/_v90/verify_apk_v90.py` — **ALL APK CHECKS PASSED** (Build Android APK run `52928484278` versionCode 201 / versionName v90 · 고정 서명키 지문 `4C:DC:C9:0C:…:ED:7F` 일치 · 내장 index == 로컬 == 라이브 SHA-256 `e0154307…6cdde3` · APK 4,971,591 bytes SHA-256 `a373dc43…285fab` · `downloads/apk-v90-fixed-sign/donggu-waste-pickup-v90-signed.apk`) · Deploy PWA run `52928484214` success · 커밋 `3bdd9d1`
 
+## 5-82. 합산 탭 `금아침` 칩 · 합산 아침마감 패널 (v91)
+
+**바뀐 점 한 줄** — `정산 → 합산` 탭 요일 칩에도 `목` 바로 오른쪽에 **`금아침` 칩**이 생겼습니다. 칩을 누르면 그 주간의 **범일팀 + 초량팀 합산 아침마감** 화면이 열려 합산 총/미수/입금(계좌)를 보고 그대로 저장·잠금·복사할 수 있습니다. (추가 SQL 0건 · 서브 탭 4개 유지)
+
+**① 합산 탭 요일 칩(`#combDayChips`) — 목 바로 오른쪽 `금아침 M/D`**
+- `#settleWeekBar` 의 `‹ 이전 주 / 다음 주 ›` 아래 줄(요약·송금 요일 칩과 같은 자리)에 합산 탭 요일 칩이 생깁니다 — 순서 `금 · 월 · 화 · 수 · 목 · 금아침 M/D` (기존 합산 탭의 일별 표 `#combDayTable` 행 순서와 같은 날짜 · 전체 칩 없음 · 기록 있는 주말만).
+- 예: `2026-12-25(금) ~ 2026-12-31(목)` 주간 → `금 12/25 · 월 12/28 · 화 12/29 · 수 12/30 · 목 12/31 · 금아침 01/01`.
+- 날짜 칩을 누르면 그 날짜가 선택돼(`ui.combDay`) 표 행 클릭과 똑같이 아래 합산 정산 입력이 그날로 바뀝니다. 합산 금아침 화면에서 날짜 칩을 누르면 금아침이 닫히고 그 날짜 편집으로 갑니다.
+- `금아침` 칩(`#combFriChip` · `data-comb-fri-open="<주 시작일>"`)은 **합산 아침마감이 저장·잠금되면 `✓` 배지**(`.frisaved .friok`)가 붙습니다 — v90 요약·송금 금아침 칩과 같은 규칙 · 요일 칩 컨테이너 `flex-wrap` 래핑으로 360px/390px 일반·큰 글씨 가로 넘침 0.
+- 합산 탭을 누르거나(`setSettleSubTab`) 새로고침해도 `sessionStorage` `w.settleSubTab=combined` + `w.combFriCloseView=1` + `w.combFriCloseWeek=<주 시작일>` 로 **합산 + 금아침 선택 상태가 유지**됩니다(동기화·백업 제외).
+
+**② 합산 아침마감 패널(`#combFriPanel` · `#settleCombined` 안)**
+- 값의 기준은 그 주간(금~목)의 **두 팀 아침마감**입니다 — `w.friClose.<주 시작일>`(범일) / `t2.friClose.<주 시작일>`(초량)이 저장돼 있으면 그 팀은 확정값(**`저장됨`** 배지 · 시각 · 저장 뒤 라이브가 바뀌면 `라이브 변동` 표시), 저장 전이면 실시간 값(**`실시간`** 배지)으로 합산합니다(`bothTeamStat`/`withTeamRead` 양팀 읽기 재사용).
+- 표시: 제목 `금요일 아침마감 · 합산 정산 · 12/25(금) ~ 12/31(목)` · 마감일 `01/01(금) 아침` 안내 · 팀 배지(범일팀/초량팀) · 상태 배지(`실시간 합산 · 아직 저장 전` / `🔒 합산 아침마감 저장됨 · YYYY-MM-DD HH:mm:ss · 이름`) · 큰 숫자 **합산 총(건수)** · 칩 **현금 · 카드 · 송금 입금확인(건수·금액) · 송금 미입금(건수·금액) · 외상 미수(건수·금액) · 미분류(있으면)**.
+- **3칸 요약** — `합산 총` / `미수 (송금 미입금)` / `입금(계좌)`(=`합산 총 − 미수`). 미수는 기존 합산 정산(v68) 규칙대로 송금 미입금만 · 외상 미수는 따로 표시합니다.
+- **구분 | 범일팀 | 초량팀 | 합산** 표 — 총 합계(건수) · 현금 · 카드 · 송금 입금 · 송금 미입금 · 외상 미수 · 미분류(있으면).
+- **다음 날 금요일(예 01/01) 실제 수거 건은 이 주간 합산에 절대 섞지 않습니다** — `settleTransferWeekDays(start)` 금~목 7일만 계산.
+
+**③ 저장·잠금 — 팀 스코프 키 `w.combFriClose.<주 시작일>` (초량 팀 화면·계정 `t2.combFriClose.<주 시작일>` · 추가 SQL 0건)**
+- 저장 내용: `{ v:1, locked:true, savedAt:KST ISO(초 단위), savedBy:로그인 이름, memo, start, end, teamSaved:{beomil,choryang}, teamSavedAt:{beomil,choryang}, beomil:{…}, choryang:{…}, sum:{count,total,cash,card,other,credit,transferPaidCnt/Amt,transferUnpaidCnt/Amt,creditCnt/Amt}, unpaid, account, updatedAt }` — `rawSet` + `noteLocalWrite` 로 써서 `team_state` 3-way 동기화·JSON 백업·일일 자동 백업에 자동 포함됩니다(기존 합산 정산 `w.combDay.*` 와 같은 쓰기 팀 규칙 · `combSettle.day.*` 와 키 충돌 없음).
+- **저장·잠금된 값이 있으면 화면은 항상 저장값(고정)** — 새로고침·다른 사람·라이브 변경에도 안 흔들립니다. 버튼은 `[합산 아침마감 복사]` · `[🔓 잠금 해제]`, 저장 전에는 메모 입력(선택) + `[합산 아침마감 저장 · 잠금]`.
+- **`[🔓 잠금 해제]`** — 확인 창(`… 합산 아침마감 잠금을 해제할까요?` · 두 팀 개별 아침마감 저장값은 그대로 남아요) 뒤에 새 `updatedAt` 의 묘비(`locked:false`)를 기록해 실시간 합산으로 돌아갑니다(다른 팀 키의 옛 스냅샷이 다시 살아나지 않음 · 팀별 `w.friClose.*`/`t2.friClose.*` 는 건드리지 않음).
+- **`[합산 아침마감 복사]`** — 저장값 기준 텍스트(저장 전엔 실시간) — 헤더 `[범일+초량 합산 금요일 아침마감] 12/25(금) ~ 12/31(목)` · 마감 시각·이름 · 범일팀/초량팀 줄(저장됨/실시간) · 합산 총 · 현금/카드/송금 입금확인 · 송금 미입금/외상 미수 · 미수/입금(계좌) · 메모.
+
+**④ 합산 아침마감 이후 변동 감지 (`combFriDiff`) — 자동 덮어쓰기 금지**
+- 저장된 스냅샷과 현재 값(두 팀 아침마감 저장값 또는 실시간)이 다르면 `🔔 합산 아침마감 이후 변동` 배너(amber)로 바뀐 항목만 표시합니다 — `총 합계 ±N원 ±N건` · `현금` · `카드` · `송금 입금 ±N건 / ±N원` · `송금 미입금 ±N건 / ±N원` · `외상 미수 ±N건 / ±N원` · `미분류` + 팀 아침마감 상태 변화(`범일팀 아침마감 실시간 → 저장됨` 등).
+- 배너 안 **`[다시 저장]`** → 확인 창(`합산 아침마감 이후 변동이 있어요` · 전/후 비교 표) → `[다시 저장]` 을 눌러야만 새 값으로 스냅샷을 갱신합니다(자동 덮어쓰기 없음 · 메모 유지).
+
+**⑤ 유지** — v86~v90 기능(요약·송금 금아침 칩 `#settleMorning` · 요약 탭 범일+초량 합산 카드 `#settleBothTeams` · 합산 탭 일별 정산 v71/v72 저장·잠금·수정·잠금 해제 · 외상 수금 일반 당일 전환 · 전체화면 지도 등) · 4개 서브 탭 · 추가 SQL 0건(`supabase/*.sql` 8개 그대로). 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v91` 로 올라갑니다. `APP_VERSION = 'v91'` · `version.json` `v91`.
+
+- **검증(v91)** — @V91_VERIFY@
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1505,3 +1537,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 78. **v88 외상 전체 정보 표시 · 날짜+가격 수정 버그(외상·수금 기록 동기화·중복 합산 방지)** — 5-79번. 접수 수정에서 날짜·금액을 함께 바꾸면 수금 기록(`w.creditLog.<수금일>`)이 옛 금액·옛 원래 수거일로 남아 수금일 합계에 두 번 더해지던 버그(12/28 외상 41,000 → 12/31 카드 53,000 수정 시 카드 94,000) 수정 — `creditRecordSnapshotOf`·`creditSyncAfterItemEdit` 로 금액·날짜·주소·품목·입금자·전화·메모를 즉시 동기화, `carryItemOverrides`·`creditLogRenameId` 로 노트 원본 날짜 이동 시 id별 상태·수금 기록 이관(옛 키 삭제), `creditLogResolvedForDay` 방어 로직으로 합계 계산 시 현재 항목 기준 대조(이미 상한 기존 데이터도 53,000 한 번만 집계 · 삭제 없음) · 미수 외상 바 행에 전체 정보(수거 상태·전화번호·메모·접수 구분·접수일 등) + `[수정]` 버튼(`openCreditEditFromBar`) · 외상 이름 배지(`creditNameBadgeHtml`) · 외상 수금 상세 목록(`creditCollectedDetailHtml`) · 정산 요약 `외상 수금 상세` 카드(`#settleCreditLog`·`settleCreditCollectedHtml`) · 수정 창(ie/ze/aue) 결제 방식에 외상 선택지 · 추가 SQL 0건.
 79. **v89 외상 수금 = 받은 날의 일반 현금/카드 건으로 완전 전환** — 5-80번. [현금]/[카드] 수금이 외상 건을 수금일(오늘)로 실제 이동(노트 원본 `moveBaseItemToDay` 재사용 · 추가 항목 day 이동 · 제니스·아파트 세대는 수금일 일반 추가 항목으로 전환)하고 `payMethod` cash/card + 완료 + `creditPaid`/`creditPaidAt`/`creditLog` 삭제 — 원래 수거일에서 빠지고 수금일 일반 현금/카드 건으로 1회. 수금 완료 건의 `외상`/`외상 수금` 배지·표시줄·상세 목록·정산 요약 칩·상세 카드 0(`creditPaidBadgeHtml` · `creditCollectedStripHtml` · `creditCollectedDetailHtml` · `settleCreditCollectedHtml` · `creditLogResolvedForDay` 빈 배열). v88 이하 방식 `creditPaid`/`creditLog` 잔존 데이터(동서가구 53,000원+옛 41,000원 찌꺼기)는 `creditLegacyMigrate()` 가 앱 시작·팀 전환·동기화/가져오기 뒤 수금일 일반 건으로 안전하게 전환(멱등·결정적 id). 미수 외상 바·[수정]·추가 SQL 0건 유지 · CACHE v89.
 80. **v90 금요일 아침마감 `금아침` 칩 · 요약 탭 범일+초량 합산 정산** — 5-81번. 정산(금~목) 주간의 요일 칩 `목` 바로 오른쪽에 `금아침 M/D` 칩(`friCloseChipHtml` · 요약·송금 요일 칩 · 저장되면 ✓ 배지 · flex-wrap 래핑). 칩을 누르면 요약 서브 탭 안 `#settleMorning` 패널 — 실시간 합계(현금·카드·송금 입금확인·송금 미입금·외상 미수) · 메모 · [아침마감 저장 · 잠금] · 미입금 송금 빠른 체크([입금 확인] → 기존 transferPaid) · 일별 합계. 팀 스코프 키 `w.friClose.<주 시작일>`(초량 `t2.friClose.*`)에 스냅샷 저장·잠금(초 단위 savedAt · savedBy · memo · days · 추가 SQL 0건), 저장값은 고정 표시. 마감 이후 라이브가 바뀌면 `🔔 아침마감 이후 변동` 배너 + [다시 저장](확인 창 · 자동 덮어쓰기 금지) · [아침마감 복사](두 팀 합산 줄 포함) · [🔓 잠금 해제](확인 창). sessionStorage w.friCloseView/w.friCloseWeek 새로고침 고정 · 금요일(KST) 기본 주간은 지난 주간(금~목) · 금아침은 스냅샷·체크 전용이라 다음 주 금요일 실제 건과 섞지 않음. 정산 → 요약 탭에 범일팀 + 초량팀 합산 정산 카드(#settleBothTeams · withTeamRead 양팀 읽기 · 총/현금/카드/송금 입금/송금 미입금/외상 미수 비교 · 저장됨/실시간 배지 · 하루치 선택 연동 · 금아침 패널 중복 없음) · CACHE v90.
+81. **v91 합산 탭 `금아침` 칩 · 합산 아침마감 패널** — 5-82번. `정산 → 합산` 요일 칩(#combDayChips · `settleCombinedDayChipsHtml` · 금·월·화·수·목 + 목 바로 오른쪽 `금아침 M/D` 칩 `friCloseChipHtml(start, 'combined')` · id combFriChip · 합산 아침마감 저장값 있으면 ✓ 배지) · 날짜 칩 = `ui.combDay` 선택 · 금아침 칩 = `#combFriPanel`(범일팀+초량팀 합산 · 각 팀 `w.friClose.*`/`t2.friClose.*` 저장값(저장됨 배지) 또는 실시간 배지 기준 · 합산 총/현금/카드/송금 입금확인/송금 미입금/외상 미수/미분류 + 3칸 요약(합산 총/미수=송금 미입금만/입금(계좌)=합산 총−미수) + 팀별 표 · 다음 날 금요일 실제 건 미혼입) · 팀 스코프 키 `w.combFriClose.<주 시작일>`(초량 t2.* · locked·savedAt·savedBy·memo·teamSaved·teamSavedAt·beomil·choryang·sum·unpaid·account·추가 SQL 0건 · team_state 동기화·백업 자동) 저장·잠금 · 마감 이후 변동 배너(수치 + 팀 상태 변화) + [다시 저장](확인 창 · 자동 덮어쓰기 금지) · [합산 아침마감 복사] · [🔓 잠금 해제](확인 창 → 묘비 locked:false) · sessionStorage w.combFriCloseView/w.combFriCloseWeek 새로고침 고정 · CACHE v91.
