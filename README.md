@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v88) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v88", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v89) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v89", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1305,6 +1305,32 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 - **검증(v88)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5062 ok / FAIL 0** (v88 신규 61건: 수금 기록 스냅샷·동기화·이관·대조 방어 함수 정적 검사, 미수 외상 바 전체 정보(일반·제니스·아파트)·[수정] 버튼 → 원본 접수/제니스/세대 수정 모달, 추가 항목·노트 원본 날짜+가격 동시 수정, `동서가구` 실전 시나리오(12/28 외상 41,000 → 12/31 카드 수금 → 12/31·53,000 수정 → 카드 53,000원 한 번 · 94,000 아님), 기존 상한 데이터 대조 방어(옛 기록 41,000 이 남아도 53,000 만), 수금 후 날짜만 이동, 결제 방식 외상↔현금/카드 전환, 제니스·아파트 세대 수정 동기화, 수금 상세 목록·정산 요약 상세 카드). Playwright 오프라인 `work/_v88/verify_v88_playwright.py` **81/81** (390·360px 일반·390px 큰 글씨 × 27항목 — 바 전체 정보·수정 모달·카드 수금·날짜+가격 수정·카드 53,000원 한 번·수금 상세·정산 요약·송금 탭 외상 0회·가로 넘침 0·페이지 오류 0). 캡처 `work/v88-shots/` 18장. Playwright 라이브 `work/_v88/verify_v88_live.py` **12/12** (실제 배포 페이지에서 외상 바 전체 정보·[수정] 모달·카드 수금·날짜 12/28→12/31 + 금액 41,000→53,000 저장 → 카드 53,000원 한 번 · 94,000 아님 · 수금 상세·정산 요약 상세 카드·송금 탭 외상 0회). 라이브 index SHA-256 `6a857b0b084de0570d7078a163279757f3d908e14a121f360b1f4d4cc848e660` == 로컬 == APK 내장 · Deploy PWA run `52887710872` success · Build Android APK run `52887710786` success(versionCode 199) · APK `downloads/apk-v88-fixed-sign/donggu-waste-pickup-v88-signed.apk` (4,952,344 bytes) SHA-256 `46392ef692796e6b7a34108580d11a706463ef242fc4a42bd3312447918674e0` · 고정 서명키 지문 일치 `4C:DC:C9:0C:…:ED:7F`.
 
+## 5-80. 외상 수금 = 받은 날의 일반 현금/카드 건으로 완전 전환 (v89)
+
+**바뀐 점 한 줄** — 예전에는 외상 건이 원래 수거일에 그대로 남고 수금일 화면에 `외상 수금` 표시줄·수금 상세·`M/D 수금` 배지가 따로 붙었는데, 이제 **[현금]/[카드]로 받는 순간 그 건이 받은 날(오늘)의 평범한 현금/카드 건으로 옮겨지고 외상 표시가 전부 사라집니다.**
+
+**① 수금(`collectCreditItem` → `creditConvertToPaidDay`) — 수금한 날(오늘, KST)로 실제 이동 + 일반 현금/카드 건으로 전환**
+- **노트 원본(base item)** — 기존 `moveBaseItemToDay` + `carryItemOverrides` 경로를 그대로 재사용해 수금일의 새 날짜 id(`m<원래id>`)로 이관하고, 옛 id 에 남은 가격·결제 방법·완료·외상 수금 키는 정리합니다(`w.hide.<옛id>` 숨김만 유지 · 찌꺼기 0).
+- **직접 추가·접수 항목(added item)** — 그 항목의 `day` 를 수금일로 바꾸고 `w.addedIds.<날짜>` 도 옮깁니다.
+- **제니스·아파트 세대** — 세대 목록 구조(요일 고정 제니스·아파트 페이지의 날짜)와 충돌하지 않도록, **수금일의 일반 추가 항목**(`m<세대id>`)으로 전환합니다. 금액·주소(도로명+아파트+동·호)·품목·전화·이름·메모·좌표·원래 등록일(`createdAt`)은 그대로 옮기고, 원래 제니스/아파트 세대 기록은 정리합니다(마지막 세대가 빠진 추가 아파트는 아파트 페이지까지 정리 · 고정 아파트는 세대가 없으면 목록에서 자동으로 빠짐).
+- 결제 방법은 `cash`/`card`, 수거 상태는 완료(`done`)로 맞추고, **`w.creditPaid.<id>` · `w.creditPaidAt.<id>` · `w.creditLog.<수금일>` 의 그 건 기록은 모두 삭제**합니다.
+- 결과 — 원래 수거일에서는 빠지고, 수금일에는 일반 현금/카드 건으로 **딱 1회**만 잡힙니다(이중 합산 0). 수거·접수·정산·배출신고서 모두 이 날짜 기준 그대로입니다.
+
+**② 수금 완료 건의 `외상` / `외상 수금` 표시 전부 제거**
+- `creditPaidBadgeHtml`(초록 `M/D 수금` 배지) · `creditCollectedStripHtml`(수거·접수 탭 `외상 수금` 표시줄) · `creditCollectedDetailHtml`(수금 상세 목록) · `settleCreditCollectedHtml`(정산 → 요약 `외상 수금 상세` 카드) → 모두 빈 문자열(미노출).
+- `creditLogResolvedForDay` 는 항상 빈 배열 — 정산 요약의 `외상 수금`/`수금일 정산` 칩 · 일별 합계 `paycollected`/`paymoved` 칩 · 참고 줄의 `외상 수금 N건` · 주말 자동 표시가 모두 사라졌습니다.
+- `priceTotalsFor` · `settleDayTotals` 의 수금 이동(`moved`)·수금 기록(`collected`) 합산 루프 제거(호환용 필드는 0 유지) — 수금 건은 수금일 목록에 이미 들어 있어 일반 현금/카드 금액에만 포함됩니다.
+- 수금된 카드에는 일반 `현금 OO원` / `카드 OO원` 가격 필과 일반 결제 배지만 — `외상` 배지 없음. 아직 못 받은 **미수 외상**은 기존 v88 그대로 `이전 미수 외상` 바에 전체 정보 + `[전화] [문자] [수정] [현금] [카드]` 가 보입니다. `송금` 탭 외상 0회(v68) 유지.
+
+**③ 예전(v88 이하) 방식으로 이미 수금된 데이터 방어 — `creditLegacyMigrate()`**
+- 앱을 새로 열 때(`boot`) · 팀 전환(`setActiveTeam`) · 동기화/가져오기 반영 뒤(`refreshAfterImport`) `w.creditPaid.*` 가 남아 있으면 자동으로 위와 같은 전환을 합니다.
+- 예) `동서가구` `12/31 카드 53,000원` + 옛 `41,000원` 수금 기록 찌꺼기 → 수금일 `12/31` 의 일반 `카드 53,000원` **1회**로 집계·표시, `외상 수금` 바/상세 카드 0. 저장 데이터는 임의로 지우지 않고 수금일 일반 건으로 옮기며, 전환 뒤 `creditPaid`/`creditPaidAt`/`creditLog` 의 그 건 기록만 정리합니다.
+- 멱등(다시 실행해도 0건) · 결정적 id(`m<원래id>`)라 두 기기가 동시에 전환해도 중복이 생기지 않습니다 · 읽기 전용 팀에서는 건너뜀 · 원본이 없는 고아 기록만 정리.
+
+**④ 유지** — v86(전체화면 수거 체크·물건없음 한 줄, 시트 접기) · v87(아파트 스크롤 유지, 컴팩트, 아파트 지도/복사 숨김) · v88(미수 외상 바 전체 정보·`[수정]`·날짜+가격 동시 수정·수정 창 결제수단 `외상`) 그대로. 추가 SQL 0건(`supabase/*.sql` 변경 없음). 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v89` 로 올라갑니다.
+
+- **검증(v89)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5102 ok / FAIL 0** (v89 신규 40건 + v62/v63/v66/v88 수금 회귀 기대값을 v89 의미로 갱신: `creditConvertToPaidDay`·`creditLegacyMigrate`·`creditCreateAddedOnDay` 정적 검사, 12/28 미수 외상 41,000원(추가 항목)→12/31 카드 수금→12/28 목록·합계에서 빠짐·12/31 일반 카드 41,000원 1회·외상/외상 수금 배지·바·상세 카드 0, 노트 원본(base) 30,000원→12/31 현금 수금(`moveBaseItemToDay`+`carryItemOverrides` 이관·옛 id 키는 `w.hide`만·이중 합산 0), v88 방식 `creditPaid`/`creditLog` 잔존 동서가구 53,000원+옛 41,000원 찌꺼기→`creditLegacyMigrate()`로 12/31 카드 53,000원 1회(멱등·`refreshAfterImport` 자동 전환), 수금 전 미수 외상 바 전체 정보·[수정]·[현금]·[카드] 유지, 제니스·아파트 세대는 수금일 일반 추가 항목으로 전환·빈 추가 아파트 정리). Playwright 오프라인 `work/_v89/verify_v89_playwright.py` **87/87** (390·360px 일반·390px 큰 글씨 × 29항목 — 미수 바 전체 정보·[수정] 모달·[카드] 수금 즉시 12/31 일반 카드 41,000원 전환·금액 53,000 저장 시 94,000 아님·수거/접수/정산 탭 외상·외상 수금 표시 0·송금 탭 외상 0회·legacy 전환·가로 넘침 0·페이지 오류 0). 캡처 `work/v89-shots/` 18장. @V89_VERIFY_LIVE@
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1438,3 +1464,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 76. **v86 전체화면 지도 하단 [수거 체크]·[물건없음] 한 줄 + 시트 드래그 접기·펼치기** — 5-77번. 일반 건 `#fsActions`의 [수거 체크]+[물건없음]을 한 줄(가로 2열 · `.fstoprow.fsdonerow` · `fsItemDoneRowHtml` · 50px 유지 · nowrap)로 · 맨 위 드래그 핸들(`#fsGrab` · `.fsgrabber` · `.fshead`)로 끌어내리면(56px 이상 또는 빠른 플릭) 바닥에 핸들+번호·주소 한 줄(68px)만 남기는 peek 스냅 · 위로 끌거나 한 번 탭(Enter/Space)하면 `transition:transform .22s ease` 로 펼침 복귀 · 내려가는 동안 `.mapfs.fs-sheet-away` 로 지도 영역 확장(오프라인 SVG 높이 고정 + 격자 연장 · 실시간 카카오맵 relayout) · 핀 선택 시 펼침 · `FS_SHEET` 메모리 상태(저장/동기화 0건 · 추가 SQL 0건).
 77. **v87 전체화면 아파트 세대 스크롤 유지 · 한 화면 컴팩트 · 아파트 지도/복사 버튼 제거** — 5-78번. 전체화면 아파트/제니스 상세 패널에서 호수 선택·수거 체크·물건없음·금액 저장·삭제 뒤 세대 목록(`#fsUnits`) 스크롤이 맨 위로 튀던 버그 수정(`FS_SCROLL` · `fsScrollSnapshot`/`fsScrollRestore`/`fsScrollReset` · 같은 핀 재렌더 유지 · 다른 핀·전체화면 열고 닫기만 0) · v86 규칙 위에 덮어쓰는 컴팩트 CSS로 한 화면(스크롤 없이)에 주소·품목·버튼·금액 입력·저장·현금/카드/송금/외상 버튼까지(`.fsunits clamp(96px,16vh,180px)` · 터치 42px 이상 유지 · 안내 문구 축약) · 전체화면 아파트/제니스 패널에서 [네이버지도 열기]·[주소 복사] 제거(`#fsLinks` 숨김 · 일반 건 패널은 그대로) · 추가 SQL 0건.
 78. **v88 외상 전체 정보 표시 · 날짜+가격 수정 버그(외상·수금 기록 동기화·중복 합산 방지)** — 5-79번. 접수 수정에서 날짜·금액을 함께 바꾸면 수금 기록(`w.creditLog.<수금일>`)이 옛 금액·옛 원래 수거일로 남아 수금일 합계에 두 번 더해지던 버그(12/28 외상 41,000 → 12/31 카드 53,000 수정 시 카드 94,000) 수정 — `creditRecordSnapshotOf`·`creditSyncAfterItemEdit` 로 금액·날짜·주소·품목·입금자·전화·메모를 즉시 동기화, `carryItemOverrides`·`creditLogRenameId` 로 노트 원본 날짜 이동 시 id별 상태·수금 기록 이관(옛 키 삭제), `creditLogResolvedForDay` 방어 로직으로 합계 계산 시 현재 항목 기준 대조(이미 상한 기존 데이터도 53,000 한 번만 집계 · 삭제 없음) · 미수 외상 바 행에 전체 정보(수거 상태·전화번호·메모·접수 구분·접수일 등) + `[수정]` 버튼(`openCreditEditFromBar`) · 외상 이름 배지(`creditNameBadgeHtml`) · 외상 수금 상세 목록(`creditCollectedDetailHtml`) · 정산 요약 `외상 수금 상세` 카드(`#settleCreditLog`·`settleCreditCollectedHtml`) · 수정 창(ie/ze/aue) 결제 방식에 외상 선택지 · 추가 SQL 0건.
+79. **v89 외상 수금 = 받은 날의 일반 현금/카드 건으로 완전 전환** — 5-80번. [현금]/[카드] 수금이 외상 건을 수금일(오늘)로 실제 이동(노트 원본 `moveBaseItemToDay` 재사용 · 추가 항목 day 이동 · 제니스·아파트 세대는 수금일 일반 추가 항목으로 전환)하고 `payMethod` cash/card + 완료 + `creditPaid`/`creditPaidAt`/`creditLog` 삭제 — 원래 수거일에서 빠지고 수금일 일반 현금/카드 건으로 1회. 수금 완료 건의 `외상`/`외상 수금` 배지·표시줄·상세 목록·정산 요약 칩·상세 카드 0(`creditPaidBadgeHtml` · `creditCollectedStripHtml` · `creditCollectedDetailHtml` · `settleCreditCollectedHtml` · `creditLogResolvedForDay` 빈 배열). v88 이하 방식 `creditPaid`/`creditLog` 잔존 데이터(동서가구 53,000원+옛 41,000원 찌꺼기)는 `creditLegacyMigrate()` 가 앱 시작·팀 전환·동기화/가져오기 뒤 수금일 일반 건으로 안전하게 전환(멱등·결정적 id). 미수 외상 바·[수정]·추가 SQL 0건 유지 · CACHE v89.
