@@ -1368,7 +1368,7 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 **⑦ 유지** — v86~v89 기능(전체화면 수거 체크·물건없음 한 줄 · 시트 접기 · 아파트 스크롤 유지 · 컴팩트 금액 입력 · 미수 외상 바 전체 정보+수정 · 외상 수금 일반 당일 전환 · 송금 금액 검색·초 단위 정렬·되돌리기) · 4개 서브 탭 · `합산` 탭(v71/v72) 그대로. 추가 SQL 0건(`supabase/*.sql` 8개 그대로). 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v90` 로 올라갑니다. `APP_VERSION = 'v90'` · `version.json` `v90`.
 
-- **검증(v90)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5157 ok / FAIL 0** (v90 신규 55건 — 서브 탭 4개 유지 · 목 다음 금아침 칩 · 금요일 기본 주간 · 금아침 패널/미입금 체크/저장·잠금/변동 감지/[다시 저장]/복사/잠금 해제/sessionStorage 고정/팀 분리 · 요약 탭 범일+초량 합산 카드 실시간·한 팀 저장·양팀 저장·하루 보기) · Playwright 오프라인 `work/_v90/verify_v90_playwright.py` **102/102** (34항목 × 390px·360px 일반 · 390px 큰 글씨) 페이지 오류 0 · 가로 넘침 0 · 캡처 `work/v90-shots/` 21장
+- **검증(v90)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5157 ok / FAIL 0** (v90 신규 55건 — 서브 탭 4개 유지 · 목 다음 금아침 칩 · 금요일 기본 주간 · 금아침 패널/미입금 체크/저장·잠금/변동 감지/[다시 저장]/복사/잠금 해제/sessionStorage 고정/팀 분리 · 요약 탭 범일+초량 합산 카드 실시간·한 팀 저장·양팀 저장·하루 보기) · Playwright 오프라인 `work/_v90/verify_v90_playwright.py` **102/102** (34항목 × 390px·360px 일반 · 390px 큰 글씨) 페이지 오류 0 · 가로 넘침 0 · 캡처 `work/v90-shots/` 21장 · Playwright 라이브 `work/_v90/verify_v90_live.py` **20/20** (`work/_v90/live_v90.out` · 캡처 `work/v90-shots/v90_live_*.png` 4장) · APK `work/_v90/verify_apk_v90.py` — **ALL APK CHECKS PASSED** (Build Android APK run `52928484278` versionCode 201 / versionName v90 · 고정 서명키 지문 `4C:DC:C9:0C:…:ED:7F` 일치 · 내장 index == 로컬 == 라이브 SHA-256 `e0154307…6cdde3` · APK 4,971,591 bytes SHA-256 `a373dc43…285fab` · `downloads/apk-v90-fixed-sign/donggu-waste-pickup-v90-signed.apk`) · Deploy PWA run `52928484214` success · 커밋 `3bdd9d1`
 
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
