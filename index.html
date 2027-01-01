@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v93">
+<meta name="app-version" content="v94">
+<!-- v94: 탭·수거취소(구 물건없음)·하단 분리 — ① 메인탭(.modebar/.modebtn 3탭)과 서브탭(.settlesubtabs/.settlesubtab · 접수 .ztab/.aptbar · 필터 .seg · .tagchip)을 야외에서도 한눈에 구분: 활성 = 진한 --key 채움 + 카드색 갭 링 + 외곽 키색 링 + 그림자 + font-weight 900 / 비활성 = card 표면 + 1.5px 테두리 + 본문색 글씨(평면 글씨 아님) · 터치 높이 44px 유지 · 가로 넘침 0 · html.large-text 규칙 유지 · ② 사용자 문구 `물건없음`/`물건 없음` → `수거취소` 전부 통일(히어로 배지 · 상태 필터 · 수거/접수 카드 배지 · 이전 수거취소 힌트 · 상태 시트 · 토스트 · 빈 목록 안내 · 목록 수 표시 · 지도 핀 aria · 전체화면 지도 [수거취소]·[수거취소 ✓ · 해제]·[수거취소 해제] · 아파트/제니스 세대 헤더·메타·버튼 · 외상 바 · 배출신고서 안내 `수거취소 N건 제외`) · 내부 저장 키/값(w.status.<id>='missing' · missing:true · statusAt) 및 처리 함수(setStatus·fsToggleMissing 등)는 그대로라 예전에 물건없음으로 표시해 둔 항목도 그대로 수거취소로 인식 · 추가 SQL 0건 · ③ 수거 탭 목록 맨 아래(일반·완료 아래)에 `수거취소 N건` 전용 접이식 칸 #cancelWrap(기본 펼침 · 0건이면 숨김): 수거취소 항목은 #list 에서 빼고 전용 칸에만 한 번 그린다(중복 없음) · 카드는 기존 rowHtml 그대로(주소·품목·이름·금액·메모·전화·문자·상태·지도·복사·메모·수정) + [수거취소 해제](data-act="uncancel" → setStatus(id, none) 로 미수거 복귀 · 목록 위로) + [삭제](data-act="canceldelete" → askConfirm → 기존 deleteItemById) · 상태 필터: 전체/수거취소에서 전용 칸 표시(미수거/완료만 필터에서는 숨김) · 수거취소 필터는 전용 칸만 보여 줌 · 히어로 수거취소 건수·지도 핀·경로선·가격 합계·정산 집계·배출신고서 제외 규칙은 v93 그대로(집계 변경 0) · CACHE v94 · versionCode 205 -->
 <!-- v93: 정산 → 합산 정규 금요일(`금`) `[전주 미수 가져오기]` 소스 우선순위 — ① 정규 금요일(combIsFridayDay(day) && !combIsFriSel(day))은 전주 금아침 저장값 (fri:<전주 시작일> = combFriSelKeyOf(settleWeekStartOf(combPrevDayOf(day))) · 예 2027-01-01 → fri:2026-12-25)의 현재 총 미수(combSettleCalc(combDayRead(friKey)).unpaid · 0원이어도 그대로)를 먼저 그날 prev 칸에 넣는다 · 전주 금아침 저장값이 없을 때만 전주 목요일(prevTh · 예 2026-12-31) 현재 총 미수로 폴백 · 둘 다 없으면 토스트 `전주 금아침·목요일 저장값이 없어서 전주 미수를 가져오지 못했어요` + { ok:false, reason:'no-prev' } · ② 토스트에 소스 이름 표시 — 금아침 `01/01 (금아침) 현재 총 미수 175,000원 → 전주 이월 미수에 넣었어요` / 목요일 폴백 `12/31 (목) 현재 총 미수 279,000원 → 전주 이월 미수에 넣었어요` · ③ 금요일 prev 라벨 `전주 이월 미수 (금아침 우선)` · 보조 `전주 금아침 저장값 우선 · 없으면 전주 목요일 현재 총 미수` · 2차 확인 요약 라벨도 동일 · ④ 금아침 행(fri:<주 시작일>)은 v92 그대로 그 주간 목요일 총([전날 총 가져오기]) · 월~목 [전날 총 가져오기] 직전 영업일 총 그대로 · ⑤ 저장 로직·키·추가 SQL 0건 변경 없음(combFriDayRecord 가 w./t2. 최신 updatedAt · 팀 우선) · CACHE v93 · versionCode 204 -->
 <!-- v92: 정산 → 합산 표 `목` 바로 아래 `MM/DD (금아침)` 행 추가 — ① `범일+초량 합산 정산` 일별 표(#combDayTable · combDayRowsHtml)의 마지막 행 `목` 바로 아래에 항상 `MM/DD (금아침)` 행(combFriDayRowHtml · 주간 목요일 다음 날 금요일 · 예 12/25~12/31 → 01/01 (금아침) · 같은 4컬럼 날짜|총|미수|입금(계좌) · 저장 전 — — — · 저장되면 숫자(같은 색/정렬) · 선택되면 파란 테두리 .selected · 저장·잠금되면 🔒 / 저장만 되면 ✓ 표시) ② 행 클릭(data-comb-fri-day) = 선택 토큰 ui.combDay = 'fri:<주 시작일>' → 기존 일별 합산 정산 입력 폼 그대로(combSettleHtml · `YYYY-MM-DD (금아침) 합산 정산` · ① 입금돼야 할 금액 / ② 미수 / 입금(계좌) · [두 팀 값 불러오기] · [전날 총 가져오기] · [초기화] · [복사] · [저장·잠금] · [잠금 해제] · [✏️ 수정]) ③ 금아침 스마트 규칙: 전날 총 = 그 주간 목요일 저장 총(combPrevDayOf → 목요일) · 범일팀/초량팀 송금액 = 0(새 수거 없음 · 직접 수정 가능) · [두 팀 값 불러오기] = 전날 총(목요일 총) + 송금액 0 + 미수는 목요일까지 전체 미입금 송금 누적(금요일 아침 입금 확인 최신 반영 · settleTransferSummaryUpTo(목요일)) · 입금(계좌) = 총 − 미수 ④ 저장 키 분리: 팀 스코프 동기화 w.combFriDay.<주 시작일>(초량 t2.combFriDay.*) + 옛 로컬 미러 combSettle.fri.<주 시작일> — 기존 일별 w.combDay.<날짜> · combSettle.day.<날짜> 와 충돌 없음(다음 주 금요일 실제 금요일 일별 행과 안 섞임) · 추가 SQL 0건(team_state 동기화·백업 자동) ⑤ 상단 #combDayChips `금아침` 칩(friCloseChipHtml combined · data-comb-chip-fri) = 표의 `MM/DD (금아침)` 행 선택과 완전히 동일 · 잠긴 금아침 행 저장값 있으면 ✓ 배지 · v91 `combFriClose` 요약 패널 제거하고 일별 입력 폼으로 일원화(기존 요약·송금 탭 v90 금아침 w.friClose.* 그대로) · sessionStorage w.combFriRow 새로고침 고정 · 주간 이동 시 금아침 행 유지 ⑥ v86~v91 기능(요약·송금 금아침 v90 · 요약 탭 합산 카드 · 합산 일별 표 v71/v72) 유지 · CACHE v92 · versionCode 203 -->
 <!-- v91: 정산 → 합산 탭에도 `목` 바로 다음에 `금아침 M/D` 칩(합산 아침마감) — ① 합산 서브 탭(#combDayChips · #settleWeekBar)에 요일 칩 금·월·화·수·목 + 목 바로 오른쪽 `금아침 01/01` 칩(friCloseChipHtml(start, 'combined') · id combFriChip · data-comb-fri-open · 잠긴 합산 아침마감 저장값이 있으면 ✓ 배지 .frisaved/.friok — v90 요약·송금 금아침 칩과 같은 규칙 · flex-wrap 래핑 360/390 일반·큰 글씨 가로 넘침 0) · ② 합산 날짜 칩 클릭 = 그 날짜 선택(기존 표 행 클릭과 동일 ui.combDay · 합산 금아침 보기면 닫힘) · `금아침` 칩 클릭 = 합산 아침마감 패널(#combFriPanel · #settleCombined 안) · sessionStorage w.combFriCloseView/w.combFriCloseWeek 로 새로고침 고정(합산+금아침) · ③ 합산 아침마감 값 = 그 주간(금~목) 두 팀 아침마감 저장값(w.friClose.<주 시작일> / t2.friClose.<주 시작일>) 기준 — 저장된 팀은 확정값(배지 저장됨 · savedAt), 저장 전 팀은 실시간(배지 실시간)으로 합산(bothTeamStat/withTeamRead 재사용) · 합산 총(건수) · 현금 · 카드 · 송금 입금확인(건수) · 송금 미입금(건수) · 외상 미수(건수) · 미분류 + 3칸 요약(합산 총 / 미수=송금 미입금만 / 입금(계좌)=합산 총−미수) + 범일팀·초량팀·합산 표 · ④ 저장·잠금: 팀 스코프 키 w.combFriClose.<주 시작일>(초량 팀 화면·계정 t2.combFriClose.* · combDayWriteTeam 규칙 · rawSet+noteLocalWrite → team_state 3-way 동기화·백업 자동 · 추가 SQL 0건 · unlocked 는 새 updatedAt 묘비로 재살아남 방지)에 { v:1, locked:true, savedAt:kstIsoNow(), savedBy, memo, start, end, teamSaved, teamSavedAt, beomil, choryang, sum, unpaid, account, updatedAt } 저장 · 잠긴 저장값이 있으면 화면 고정 · 이후 달라지면 `🔔 합산 아침마감 이후 변동` 배너(총 합계·현금·카드·송금 입금·송금 미입금·외상 미수·미분류 + 팀 아침마감 상태 변화) + [다시 저장](확인 창 전/후 diff · 자동 덮어쓰기 금지) · [합산 아침마감 복사] · [🔓 잠금 해제](확인 창 → 묘비 기록 · 실시간 합산 복귀) · 메모 입력(선택) · ⑤ 절대 다음 주 금요일(예 01/01) 실제 수거 건은 이 주간(12/25~12/31) 합산에 안 섞임(settleTransferWeekDays 금~목 7일만) · 기존 합산 일별 정산(combDay·combSettle.day)·v86~v90 기능 그대로 · 추가 SQL 0건 · 4개 서브 탭 유지 -->
@@ -2611,6 +2612,40 @@
     .comb3 .c3box.acct{background:rgb(37 99 235 / .22);box-shadow:inset 0 0 0 1px rgb(147 197 253 / .5);}
     .comb3 .c3box.acct .c3val{color:#93C5FD;}
   }
+  /* ===== v94: 메인탭·서브탭 고대비 — 활성 = 진한 채움 + 카드색 갭 링 + 외곽 링 + 그림자 + 900 / 비활성 = 테두리 있는 또렷한 버튼 ===== */
+  .modebar{gap:6px;padding:6px;background:var(--fill);box-shadow:inset 0 0 0 1.5px rgb(127 127 127 / .32);}
+  .modebtn{border:1.5px solid rgb(127 127 127 / .5);background:var(--card);color:var(--text);font-size:15px;font-weight:800;letter-spacing:-0.01em;box-shadow:0 1px 2px rgb(17 18 20 / .10);}
+  .modebtn[aria-pressed="true"]{border-color:var(--key);background:var(--key);color:var(--on-key);font-weight:900;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--key),0 2px 8px rgb(17 18 20 / .28);}
+  .settlesubtabs{gap:6px;padding:6px;background:var(--fill);box-shadow:inset 0 0 0 1.5px rgb(127 127 127 / .32);}
+  .settlesubtab{border:1.5px solid rgb(127 127 127 / .5);background:var(--card);color:var(--text);font-weight:800;min-height:44px;}
+  .settlesubtab[aria-pressed="true"]{border-color:var(--key);background:var(--key);color:var(--on-key);font-weight:900;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--key),0 2px 8px rgb(17 18 20 / .28);}
+  .zswitch,.aptbar{background:var(--fill);box-shadow:inset 0 0 0 1.5px rgb(127 127 127 / .32);}
+  .zswitch .ztab,.aptbar .ztab{border:1.5px solid rgb(127 127 127 / .5);background:var(--card);color:var(--text);font-weight:800;padding:2px 6px;line-height:1.15;white-space:normal;overflow:visible;text-overflow:clip;}
+  .ztab[aria-pressed="true"],.aptbar .ztab[aria-pressed="true"],.zswitch .ztab.apttab[aria-pressed="true"]{border-color:var(--key);background:var(--key);color:var(--on-key);font-weight:900;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--key),0 2px 8px rgb(17 18 20 / .28);}
+  .seg{background:var(--fill);box-shadow:inset 0 0 0 1.5px rgb(127 127 127 / .32);}
+  .seg button{border:1.5px solid rgb(127 127 127 / .5);background:var(--card);color:var(--text);font-weight:800;}
+  .seg button[aria-pressed="true"]{border-color:var(--key);background:var(--key);color:var(--on-key);font-weight:900;box-shadow:0 2px 8px rgb(17 18 20 / .28);}
+  .seg.statusseg button{padding:0 1px;letter-spacing:-0.03em;}
+  .tagchip{border:1.5px solid rgb(127 127 127 / .5);font-weight:700;}
+  .tagchip[aria-pressed="true"]{border-color:var(--key);font-weight:900;box-shadow:0 2px 8px rgb(17 18 20 / .28);}
+  /* v94: 수거 목록 맨 아래 수거취소 전용 칸(#cancelWrap) — 접이식 칸 + 카드 [수거취소 해제]/[삭제] */
+  .cancelmore{margin-top:14px;background:var(--card);border-radius:20px;padding:0 16px;box-shadow:inset 0 0 0 1.5px rgb(217 119 6 / .5);}
+  .cancelmore summary{list-style:none;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;font-weight:800;color:var(--text);cursor:pointer;}
+  .cancelmore summary::-webkit-details-marker{display:none;}
+  .cancelmore summary .glyph{width:16px;height:16px;color:var(--quiet);transition:transform .15s ease-out;}
+  .cancelmore[open] summary .glyph{transform:rotate(180deg);}
+  .cancelmore summary .ccnt{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;margin-left:5px;padding:0 7px;border-radius:999px;background:var(--st-missing-bg);color:var(--amber);font-size:13px;font-weight:800;vertical-align:1px;}
+  .cancelmore .cancelhint{margin:0 0 8px;font-size:12px;line-height:1.5;color:var(--quiet);}
+  .cancelmore #cancelList .row:first-child{border-top:0;}
+  .acts.acts-cancel{display:flex;gap:6px;margin-top:8px;}
+  .acts.acts-cancel .pill{flex:1 1 0;min-width:0;min-height:44px;font-size:13.5px;font-weight:800;}
+  .pill.uncancelbtn{background:var(--key);color:var(--on-key);}
+  .pill.canceldelbtn{background:#FEF2F2;color:#DC2626;box-shadow:inset 0 0 0 1.5px rgb(220 38 38 / .45);}
+  html.large-text .cancelmore summary{font-size:16px;min-height:56px;}
+  html.large-text .acts.acts-cancel .pill{font-size:15.5px;}
+  @media (prefers-color-scheme: dark){
+    .pill.canceldelbtn{background:rgb(248 113 113 / .16);color:#FCA5A5;box-shadow:inset 0 0 0 1.5px rgb(248 113 113 / .5);}
+  }
 </style>
 </head>
 <body>
@@ -2659,7 +2694,7 @@
   <div class="syncnotice" id="syncNotice" role="status" hidden></div>
   <div class="readonlybar" id="readonlyBar" role="status" hidden></div>
 
-  <div class="modebar" id="modeBar" role="tablist" aria-label="화면 전환">
+  <div class="modebar" id="modeBar" data-v94-tabs="main" role="tablist" aria-label="화면 전환">
     <button type="button" class="modebtn" data-mode="pickup" role="tab" aria-pressed="true">수거</button>
     <button type="button" class="modebtn" data-mode="intake" role="tab" aria-pressed="false">접수</button>
     <button type="button" class="modebtn settlemode" data-mode="settle" role="tab" aria-pressed="false">정산</button>
@@ -2670,7 +2705,7 @@
     <p class="lab">수거 진행</p>
     <div class="figline">
       <p class="fig"><span id="doneNum">0</span><span class="u"> / <span id="totalNum">13</span> 완료</span></p>
-      <span class="misscount zero" id="missCount">물건없음 <b id="missingNum">0</b></span>
+      <span class="misscount zero" id="missCount">수거취소 <b id="missingNum">0</b></span>
     </div>
     <p class="splitline" id="splitCount" hidden></p>
     <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0"><i id="barFill"></i></div>
@@ -2703,7 +2738,7 @@
 
   <section class="card mapcard normalonly" id="mapCard" aria-label="전체 핀 지도와 선택한 수거지">
     <div class="mapviewbar">
-      <div class="seg segview" id="mapViewSeg" aria-label="지도 보기 방식"></div>
+      <div class="seg segview" id="mapViewSeg" data-v94-tabs="filter" aria-label="지도 보기 방식"></div>
       <button type="button" class="pill roadtoggle" id="roadToggle" data-road="1" aria-pressed="false">도로명</button>
       <button type="button" class="pill roadtoggle" id="routeToggle" data-route="1" aria-pressed="false">경로선</button>
       <button type="button" class="pill fsbtn" id="btnMapFull" data-fsopen="1">전체화면</button>
@@ -2760,11 +2795,11 @@
   </section>
 
   <section class="filters normalonly" aria-label="필터와 정렬">
-    <div class="seg statusseg" id="statusSeg" aria-label="수거 상태 필터"></div>
+    <div class="seg statusseg" id="statusSeg" data-v94-tabs="filter" aria-label="수거 상태 필터"></div>
     <div class="tagchips" id="tagChips" aria-label="폴더 태그 필터"></div>
     <div class="sortrow">
       <span class="lbl">정렬</span>
-      <div class="seg segsm" id="sortSeg" aria-label="정렬"></div>
+      <div class="seg segsm" id="sortSeg" data-v94-tabs="filter" aria-label="정렬"></div>
     </div>
     <div class="myorderbar" id="myOrderBar" hidden>
       <span>내가 정한 순서예요. 왼쪽 번호를 눌러 숫자로 옮기거나, 오른쪽 ≡를 꾹 눌러 끌어서 순서를 바꿀 수 있어요.</span>
@@ -2775,6 +2810,13 @@
 
   <p class="listcount normalonly" id="listCount"></p>
   <section class="card listcard normalonly" id="list" aria-live="polite"></section>
+
+  <!-- v94: 맨 아래 수거취소 전용 칸 — 일반·완료 목록과 분리해 따로 관리(0건이면 숨김 · 항목이 생기면 기본 펼침) -->
+  <details class="more cancelmore normalonly" id="cancelWrap" open hidden>
+    <summary><span>수거취소 <b class="ccnt" id="cancelCount">0</b>건</span><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></summary>
+    <p class="cancelhint">수거취소로 표시한 곳이에요. [수거취소 해제]를 누르면 미수거 목록으로 돌아가요.</p>
+    <div class="morebody" id="cancelList"></div>
+  </details>
 
   <details class="more normalonly" id="hiddenWrap" hidden>
     <summary><span>숨긴 항목 <span id="hiddenCount">0</span></span><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></summary>
@@ -2824,7 +2866,7 @@
 
   <div id="settleView" class="settleview" hidden>
     <div id="settleWeekBar"></div>
-    <nav class="settlesubtabs" id="settleSubTabs" role="tablist" aria-label="정산 서브 탭"></nav>
+    <nav class="settlesubtabs" id="settleSubTabs" data-v94-tabs="sub" role="tablist" aria-label="정산 서브 탭"></nav>
     <section class="card combsettlecard" id="settleCombined" data-settle-panel="combined" aria-label="범일+초량 합산 정산" hidden></section>
     <section class="card settlecard" id="settleSummary" data-settle-panel="summary" aria-label="금~목 주간 정산 합계"></section>
     <section class="card friedaycard" id="settleMorning" data-settle-panel="summary" aria-label="금요일 아침마감" hidden></section> <!-- v90: 금아침 칩 패널(목요일 다음 금요일 아침 마감 — 저장·잠금 스냅샷 · 미입금 송금 빠른 체크) -->
@@ -2947,7 +2989,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v93 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4919,7 +4961,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v93'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v94'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -6011,7 +6053,7 @@ function addrHistCut(s, n) {
   return t.slice(0, n) + '…';
 }
 function addrHistStatusOf(v) {
-  if (v.status === 'missing' || v.missing) return { cls: 'st-miss', label: '물건없음' };
+  if (v.status === 'missing' || v.missing) return { cls: 'st-miss', label: '수거취소' };
   if (v.done || v.status === 'done') return { cls: 'st-done', label: '수거 완료' };
   if (String(v.day || '') >= todayKey()) return { cls: 'st-plan', label: '수거 예정' };
   return { cls: 'st-wait', label: '미수거' };
@@ -8058,7 +8100,7 @@ function paintPinMap(kind) {
     var r = (isSel ? 17 : 12.5) * s;
     var stt = v.status || (v.done ? 'done' : 'none');
     var cls = 'ovpin' + (stt === 'done' ? ' done' : stt === 'missing' ? ' missing' : '') + (isSel ? ' sel' : '');
-    var stTxt = stt === 'done' ? ' 완료' : stt === 'missing' ? ' 물건없음' : '';
+    var stTxt = stt === 'done' ? ' 완료' : stt === 'missing' ? ' 수거취소' : '';
     var gg = '<g class="' + cls + '" data-pin="' + esc(v.id) + '" data-num="' + num + '" role="button" tabindex="0" aria-label="' + num + '번 ' + esc(v.address) + stTxt + '">';
     gg += '<circle class="pinhit" cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(24 * s) + '"></circle>';
     if (isSel) gg += '<circle class="selring" cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r + 5.5 * s) + '"></circle>'; /* v55: 선택 핀 파랑 링 */
@@ -8248,7 +8290,7 @@ function kakaoPinHtml(v, num, isSel) {
   var ink = isSel ? '#FFFFFF' : pinInk(col);
   var stt = v.status || (v.done ? 'done' : 'none');
   var cls = 'kpin' + (stt === 'done' ? ' done' : stt === 'missing' ? ' missing' : '') + (isSel ? ' sel' : '');
-  var aria = num + '번 ' + String(v.address || '') + (stt === 'done' ? ' 완료' : stt === 'missing' ? ' 물건없음' : '');
+  var aria = num + '번 ' + String(v.address || '') + (stt === 'done' ? ' 완료' : stt === 'missing' ? ' 수거취소' : '');
   var h = '<div class="' + cls + '" data-pin="' + esc(v.id) + '" data-num="' + num + '" role="button" tabindex="0" aria-label="' + esc(aria) + '" style="background:' + esc(col) + ';color:' + esc(ink) + '">'
     + '<span class="kpinnum">' + num + '</span>';
   if (stt === 'done') h += '<span class="kchk" style="border-color:' + esc(col) + ';color:' + esc(col) + '">✓</span>';
@@ -8791,7 +8833,7 @@ function fsAptUnitKind(v) { return (v && v.aptKind === 'zenith') ? 'zenith' : 'a
 function fsUnitMetaLabel(u) {
   var pm = unitPayMethod(u.payMethod) || (u.payType === 'transfer' ? 'transfer' : '');
   var pl = fmtPriceLabel(u.price, pm);
-  var stTxt = fsIsMissing(u) ? '물건없음' : (u.done ? '완료' : '미수거'); /* v84 */
+  var stTxt = fsIsMissing(u) ? '수거취소' : (u.done ? '완료' : '미수거'); /* v84 · v94 문구 */
   return stTxt + ' · ' + (pl || '금액 미입력');
 }
 /* v84: 전체화면 지도 시트 — 아파트 세대 동별 구분 · 물건없음 · 삭제 헬퍼 */
@@ -8813,7 +8855,7 @@ function fsAptUnitGroups(units, single) {
     var showHead = !single || svc;
     var title = svc ? aptServiceDong(g.dong) : (single ? '세대' : (String(g.dong) + '동'));
     var cnt = svc ? (g.units.length + '건') : (g.units.length + '세대');
-    var head = showHead ? (title + ' · ' + cnt + ' (수거 ' + doneN + '/' + g.units.length + (missN ? ' · 물건없음 ' + missN : '') + ')') : '';
+    var head = showHead ? (title + ' · ' + cnt + ' (수거 ' + doneN + '/' + g.units.length + (missN ? ' · 수거취소 ' + missN : '') + ')') : '';
     return { dong: g.dong, units: g.units, showHead: showHead, head: head };
   });
 }
@@ -8825,12 +8867,12 @@ function fsAptUnitRowHtml(u, kind, selId, fsSingle, dis) {
     + '<button type="button" class="fsupick" data-fs-unit-pick="' + esc(u.id) + '" aria-pressed="' + (u.id === selId) + '">'
     + '<span class="fsuh">' + esc(lbl) + (u.payer ? '<span class="fsname">' + esc(u.payer) + '</span>' : '') + '</span>' /* v78 · v81 */
     + '<span class="fsumeta">' + esc(fsUnitMetaLabel(u)) + '</span></button>'
-    + '<button type="button" class="pill fsrunitdone' + (u.done ? ' on' : '') + (miss ? ' miss' : '') + '" data-fs-done-id="' + esc(u.id) + '" data-fs-done-kind="' + esc(kind) + '" data-fs-unit-state="' + st + '" aria-pressed="' + (!!u.done) + '" aria-label="' + esc(lbl + ' ' + (miss ? '물건없음 해제' : (u.done ? '수거 완료 취소' : '수거 체크'))) + '"' + dis + '>' + (miss ? '물건없음' : (u.done ? '완료 ✓' : '수거')) + '</button>'
+    + '<button type="button" class="pill fsrunitdone' + (u.done ? ' on' : '') + (miss ? ' miss' : '') + '" data-fs-done-id="' + esc(u.id) + '" data-fs-done-kind="' + esc(kind) + '" data-fs-unit-state="' + st + '" aria-pressed="' + (!!u.done) + '" aria-label="' + esc(lbl + ' ' + (miss ? '수거취소 해제' : (u.done ? '수거 완료 취소' : '수거 체크'))) + '"' + dis + '>' + (miss ? '수거취소' : (u.done ? '완료 ✓' : '수거')) + '</button>'
     + '</div>';
 }
 function fsMissingBtnHtml(kind, id, missing, editable) {
   var dis = editable ? '' : ' disabled';
-  return '<button type="button" class="pill fspartbtn fmissingbtn' + (missing ? ' on' : '') + '" data-fs-missing-id="' + esc(id) + '" data-fs-missing-kind="' + esc(kind) + '" aria-pressed="' + (!!missing) + '"' + dis + '>' + (missing ? '물건없음 ✓ · 해제' : '물건없음') + '</button>';
+  return '<button type="button" class="pill fspartbtn fmissingbtn' + (missing ? ' on' : '') + '" data-fs-missing-id="' + esc(id) + '" data-fs-missing-kind="' + esc(kind) + '" aria-pressed="' + (!!missing) + '"' + dis + '>' + (missing ? '수거취소 ✓ · 해제' : '수거취소') + '</button>';
 }
 function fsDelBtnHtml(kind, id, label, editable) {
   var dis = editable ? '' : ' disabled';
@@ -9017,7 +9059,7 @@ function fsToggleMissing(kind, id) {
   if (kind === 'apt') { toggleAptUnitMissing(id); return; }
   var cur = currentStatus(id);
   if (cur === 'missing') { setStatus(id, 'none'); toast('미수거로 되돌렸어요'); }
-  else { setStatus(id, 'missing'); toast('물건없음으로 표시했어요'); }
+  else { setStatus(id, 'missing'); toast('수거취소로 표시했어요'); }
   renderDay({ skipMap: true });
   if (ui.mode === 'intake') renderIntake();
 }
@@ -10224,6 +10266,31 @@ function restoreItem(id) { sDel(K.hide(id)); }
      w.tag.* · w.memo.* · w.hide.* · w.order.* 에 남은 흔적을 정리한다.
    - 기본(ITEMS/노트) 항목: 원본 데이터는 건드리지 않고 w.hide.<id> = '1' 로 숨김 처리(숨긴 항목에서 복원 가능).
    - 아파트 세대 · 제니스는 각각 deleteAptUnitById · deleteZenithItemById 가 처리한다. */
+/* v94: 맨 아래 수거취소 칸 카드 조작 — 기존 setStatus · deleteItemById 재사용(내부 상태 키 변경 0). */
+function uncancelItem(id) {
+  if (!id) return false;
+  var v = viewById(id);
+  if (!v) return false;
+  setStatus(id, 'none'); /* w.status/w.statusAt/w.done/w.doneAt 삭제 → 미수거로 복귀(일반 목록으로 돌아감) */
+  renderDay({ skipMap: true });
+  toast('수거취소 해제 · 미수거로 되돌렸어요');
+  return true;
+}
+function askCancelDelete(id) {
+  var v = id ? viewById(id) : null;
+  if (!v) return;
+  askConfirm({
+    title: '수거취소 항목 삭제',
+    body: aptShortAddress(v.address) + (v.goods ? ' · ' + v.goods : '') + '\n이 항목을 목록에서 삭제할까요?',
+    okLabel: '삭제',
+    onOk: function () {
+      deleteItemById(id);
+      if (ui.selectedId === id) ui.selectedId = null;
+      renderDay({ skipMap: true });
+      toast('삭제했어요');
+    }
+  });
+}
 function deleteItemById(id) {
   if (!id) return '';
   var added = addedItem(id);
@@ -10598,13 +10665,13 @@ function renderIntakeDayCard() {
   var addAptBtn = '<button type="button" class="aptaddbtn" data-apt-add="1" aria-label="이 날짜에 아파트 추가">+ 아파트 추가</button>';
   if (onWed) {
     var zcls = 'zswitch' + (aps.length ? ' hasapt' : '');
-    html += '<div class="' + zcls + '" id="zenithTabs" role="tablist" aria-label="수요일 접수 구분">'
+    html += '<div class="' + zcls + '" id="zenithTabs" data-v94-tabs="sub" role="tablist" aria-label="수요일 접수 구분">'
       + '<button type="button" class="ztab" id="ztabGeneral" data-zenith-tab="general" role="tab" aria-pressed="' + (!onZen && !onApt) + '">일반 접수 · ' + st.total + '건</button>'
       + '<button type="button" class="ztab" id="ztabZenith" data-zenith-tab="zenith" role="tab" aria-pressed="' + onZen + '">제니스 (101~108동) · ' + zc + '건</button>'
       + aptPills + addAptBtn
       + '</div>';
   } else {
-    html += '<div class="aptbar" id="aptTabs" role="tablist" aria-label="접수 구분">'
+    html += '<div class="aptbar" id="aptTabs" data-v94-tabs="sub" role="tablist" aria-label="접수 구분">'
       + '<button type="button" class="ztab gentab" id="atabGeneral" data-apt-tab="general" role="tab" aria-pressed="' + (!onApt) + '">일반 접수 · ' + st.total + '건</button>'
       + aptPills + addAptBtn
       + '</div>';
@@ -10641,7 +10708,7 @@ function intakeRowHtml(v) {
   var flags = '<span class="badge idaybadge">' + esc(fullDayLabel(v.day)) + '</span>' + creditBadgeHtml(v) + creditNameBadgeHtml(v) + creditPaidBadgeHtml(v) + payBadgeHtml(v) + payNameBadgeHtml(v); /* v47: 비송금 건 이름 배지 */ /* v62: 외상 배지 · 수금 배지 */ /* v88: 외상 이름 배지 */
   if (isPpView(v)) flags += '<span class="badge ppfree">무상</span>'; /* v32: PP 무상 */
   if (v.status === 'done') flags += '<span class="badge sdone">완료</span>';
-  else if (v.status === 'missing') flags += '<span class="badge smissing">물건없음</span>';
+  else if (v.status === 'missing') flags += '<span class="badge smissing">수거취소</span>';
   if (v.channel === 'sms') flags += '<span class="badge chnsms">문자 접수</span>';
   else if (v.channel === 'call') flags += '<span class="badge chncall">전화 접수</span>';
   else if (v.intake) flags += '<span class="badge added">전화 접수</span>';
@@ -11948,7 +12015,7 @@ function toggleZenithMissing(id) {
   if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.zenithIds(z.day), JSON.stringify(ids)); }
   if (ui.intakeDay === z.day) { renderZenithHead(); renderZenithList(); renderIntakeMap(); }
   if (ui.mapFull) renderDay({ skipMap: true });
-  toast(aptPlaceLabel(z.dong, z.ho) + (wasMiss ? ' 물건없음 해제 · 미수거로 되돌렸어요' : ' 물건없음으로 표시했어요')); /* v78 */
+  toast(aptPlaceLabel(z.dong, z.ho) + (wasMiss ? ' 수거취소 해제 · 미수거로 되돌렸어요' : ' 수거취소로 표시했어요')); /* v78 */
 }
 function deleteZenithItemById(id) {
   var z = zenithViewById(id); if (!z) { toast('항목을 찾지 못했어요'); return; }
@@ -13370,7 +13437,7 @@ function unpaidCreditRowHtml(it) {
   var tel = telHref(it.phone), sms = smsHref(it.phone);
   var payer = String(it.payer || it.note || '').trim();
   /* v88: 외상 항목 전체 정보 — 원래 수거일·수거 상태·접수 구분·접수일·주소·품목·금액·입금자/신청인·전화번호·메모 + [수정] */
-  var stTxt = it.missing ? '물건없음' : (it.done ? '수거 완료' : '미수거');
+  var stTxt = it.missing ? '수거취소' : (it.done ? '수거 완료' : '미수거');
   var stCls = it.missing ? ' missing' : (it.done ? ' done' : '');
   var chnTxt = it.channel === 'sms' ? '문자 접수' : (it.channel === 'call' ? '전화 접수' : '');
   var recv = '';
@@ -16392,7 +16459,7 @@ function reportMissNoteText() {
   var n = REPORT.day ? reportMissingExcludedCount(REPORT.day) : 0;
   var c = REPORT.day ? reportCreditExcludedCount(REPORT.day) : 0; /* v62/v63: 미수 제외 건수 */
   var parts = [];
-  if (n > 0) parts.push('물건없음 ' + n + '건 제외');
+  if (n > 0) parts.push('수거취소 ' + n + '건 제외');
   if (c > 0) parts.push('미수금 ' + c + '건 제외'); /* v63: 외부 제출 문서·미리보기 금지어 — 미수금으로 표기(파일 본문은 행 자체가 빠져 0회) */
   return parts.join(' · ');
 }
@@ -18983,7 +19050,7 @@ function toggleAptUnitMissing(id) {
   var ids = aptIds(a.id); if (ids.indexOf(id) < 0) { ids.push(id); sSet(K.aptIds(a.id), JSON.stringify(ids)); }
   if (ui.intakeDay === a.day) renderIntake();
   if (ui.mapFull) renderDay({ skipMap: true });
-  toast(aptPlaceLabel(u.dong, u.ho, a.singleDong) + (wasMiss ? ' 물건없음 해제 · 미수거로 되돌렸어요' : ' 물건없음으로 표시했어요')); /* v78 · v81 */
+  toast(aptPlaceLabel(u.dong, u.ho, a.singleDong) + (wasMiss ? ' 수거취소 해제 · 미수거로 되돌렸어요' : ' 수거취소로 표시했어요')); /* v78 · v81 */
 }
 function deleteAptUnitById(id) {
   var found = aptViewById(id); if (!found) { toast('항목을 찾지 못했어요'); return; }
@@ -19279,13 +19346,13 @@ function pickupAptSummaries(day) {
 function aptStopMetaLine(v) {
   var bits = [];
   if (v.roadAddress) bits.push(v.roadAddress);
-  bits.push(v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')' + (v.missingUnits ? ' · 물건없음 ' + v.missingUnits : '')); /* v84 */
+  bits.push(v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')' + (v.missingUnits ? ' · 수거취소 ' + v.missingUnits : '')); /* v84 */
   if (v.dongText) bits.push(v.dongText);
   return bits.join(' · ');
 }
 function aptStopRowHtml(v, seqNo) {
   var isSel = (ui.selectedId === v.id) || (!!ui.aptPinSel && ui.aptPinSel === v.aptKey);
-  var metaTxt = v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')' + (v.missingUnits ? ' · 물건없음 ' + v.missingUnits : ''); /* v84 */
+  var metaTxt = v.units + '세대 (수거 ' + v.doneUnits + ' / 남음 ' + v.remainingUnits + ')' + (v.missingUnits ? ' · 수거취소 ' + v.missingUnits : ''); /* v84 */
   var label = v.aptName + ' · ' + metaTxt + (v.roadAddress ? ' · ' + v.roadAddress : '');
   var canReorderApt = reorderAllowed(); /* v45: 노트순에서는 순서 변경 꺼짐 */
   var seqBtn = seqNo ? (canReorderApt
@@ -19430,7 +19497,7 @@ function renderSummary(active) {
   }
 }
 function renderStatusSeg() {
-  var opts = [['all', '전체'], ['todo', '미수거'], ['done', '완료'], ['missing', '물건없음']];
+  var opts = [['all', '전체'], ['todo', '미수거'], ['done', '완료'], ['missing', '수거취소']];
   $('statusSeg').innerHTML = opts.map(function (o) {
     return '<button type="button" data-status="' + o[0] + '" aria-pressed="' + (ui.status === o[0]) + '">' + o[1] + '</button>';
   }).join('');
@@ -19457,7 +19524,7 @@ function tagColorOf(name) {
   return TAG_META[0].color;
 }
 function statusLabel(st) {
-  return st === 'done' ? '완료' : st === 'missing' ? '물건없음' : '미수거';
+  return st === 'done' ? '완료' : st === 'missing' ? '수거취소' : '미수거';
 }
 function statusDot(st) {
   return st === 'done' ? 'var(--green)' : st === 'missing' ? '#D97706' : 'var(--faint)';
@@ -19465,7 +19532,7 @@ function statusDot(st) {
 function statusTagHtml(v) {
   var st = v.status || (v.done ? 'done' : 'none');
   if (st === 'done') return '<span class="badge doneflag">수거 완료</span>' + (v.doneAt ? '<span class="statime">' + esc(v.doneAt) + ' 완료</span>' : '');
-  if (st === 'missing') return '<span class="badge missing">물건없음</span>' + (v.statusAt ? '<span class="statime">' + esc(v.statusAt) + ' 기록</span>' : '');
+  if (st === 'missing') return '<span class="badge missing">수거취소</span>' + (v.statusAt ? '<span class="statime">' + esc(v.statusAt) + ' 기록</span>' : '');
   return '';
 }
 function rowHtml(v, dup, missHint, seqNo) {
@@ -19483,9 +19550,9 @@ function rowHtml(v, dup, missHint, seqNo) {
   var stCls = st === 'done' ? ' done' : st === 'missing' ? ' st-missing' : '';
   var flags = '';
   if (dup) flags += '<span class="badge dupe" title="' + esc(dup.title) + '">중복</span>';
-  if (missHint && st !== 'missing') flags += '<span class="badge prevmiss" title="' + esc((missHint.at ? missHint.at + ' ' : '') + '물건없음 기록이 있는 주소예요') + '">이전 물건없음</span>' + (missHint.at ? '<span class="statime">' + esc(missHint.at) + '</span>' : '');
+  if (missHint && st !== 'missing') flags += '<span class="badge prevmiss" title="' + esc((missHint.at ? missHint.at + ' ' : '') + '수거취소 기록이 있는 주소예요') + '">이전 수거취소</span>' + (missHint.at ? '<span class="statime">' + esc(missHint.at) + '</span>' : '');
   if (st === 'done') flags += '<span class="badge doneflag">수거 완료</span>' + (v.doneAt ? '<span class="statime">' + esc(v.doneAt) + ' 완료</span>' : '');
-  if (st === 'missing') flags += '<span class="badge missing">물건없음</span>' + (v.statusAt ? '<span class="statime">' + esc(v.statusAt) + ' 기록</span>' : '');
+  if (st === 'missing') flags += '<span class="badge missing">수거취소</span>' + (v.statusAt ? '<span class="statime">' + esc(v.statusAt) + ' 기록</span>' : '');
   if (isSameDayAdded(v)) flags += '<span class="badge added">당일 추가</span>'; /* v55: 등록일(KST) == 수거일일 때만 */
   if (v.edited) flags += '<span class="badge edited">수정됨</span>';
   flags += payBadgeHtml(v);
@@ -19505,6 +19572,11 @@ function rowHtml(v, dup, missHint, seqNo) {
     gimg = '<div class="gphotowrap gprunedwrap"><span class="gpruned">사진 보관 기간 만료 (텍스트만 유지)</span></div>';
   }
   var memo = v.memo ? '<p class="memo"><span class="ml">현장 메모</span>' + esc(v.memo) + '</p>' : '';
+  /* v94: 맨 아래 수거취소 칸 카드 — [수거취소 해제] 로 미수거 복귀 · [삭제] 는 기존 deleteItemById 재사용(확인창) */
+  var cancelActs = (st === 'missing')
+    ? '<div class="acts acts-cancel"><button type="button" class="pill uncancelbtn" data-act="uncancel" data-id="' + esc(v.id) + '" aria-label="' + esc(dispAddr) + ' 수거취소 해제">수거취소 해제</button>'
+      + '<button type="button" class="pill canceldelbtn" data-act="canceldelete" data-id="' + esc(v.id) + '" aria-label="' + esc(dispAddr) + ' 수거취소 항목 삭제">삭제</button></div>'
+    : '';
   var canReorder = reorderAllowed(); /* v45: 노트순에서는 순서 변경 꺼짐 */
   var acts = ''; /* v45 1줄(자주 쓰는 것): 금액 입력 · 네이버지도 · 전화 */
   var subActs = ''; /* v45 2줄(보조): 상태 · 지도 · 복사 · 메모 · 수정 */
@@ -19531,6 +19603,7 @@ function rowHtml(v, dup, missHint, seqNo) {
     + (meta.length ? '<p class="meta' + (v.goodsImg ? ' hasimg' : '') + '">' + meta.map(function (m, mi) { return (mi && m.indexOf('<span class="sep">') !== 0 && m.indexOf('<span class="phonepair">') !== 0 && m.indexOf('<span class="namepair">') !== 0) ? '<span class="sep">·</span>' + m : m; }).join('') + '</p>' : '') /* v55: 전화 앞 '·' 는 phonepair 안에 이미 포함 */
     + (flags ? '<div class="flags">' + flags + '</div>' : '')
     + memo
+    + cancelActs /* v94: 수거취소 카드 전용 [수거취소 해제] · [삭제] 줄 */
     + '<div class="acts acts-main">' + acts + '</div>'
     + '<div class="acts acts-sub">' + subActs + '</div>'
     + (smsGuideEligible('item', v) ? '<div class="acts acts-guide">' + smsGuideBtnHtml('item', v, dispAddr) + '</div>' : '') /* v52: 송금+금액+전화 건만 안내문자 · v81 */
@@ -19538,16 +19611,46 @@ function rowHtml(v, dup, missHint, seqNo) {
     + (canReorder ? '<button type="button" class="draghandle" data-drag="' + esc(v.id) + '" aria-label="' + esc(dispAddr) + ' 순서 옮기기" title="꾹 눌러서 순서 옮기기">≡</button>' : '')
     + '</article>';
 }
+/* v94: 수거취소(구 물건없음) 전용 하단 칸 헬퍼 — 내부 상태 키(w.status.<id>='missing' · missing:true)는 그대로 재사용(추가 SQL 0건).
+   예전에 물건없음으로 표시해 둔 항목도 자동으로 수거취소로 인식된다. 일반 목록(#list)에서는 빼고 맨 아래 #cancelWrap 한 곳에서만 관리. */
+function isCancelView(v) { return !!v && (v.status || (v.done ? 'done' : 'none')) === 'missing'; }
+function cancelSectionShown() { return ui.status !== 'todo' && ui.status !== 'done'; }
+function cancelListFor(ordered) {
+  if (!cancelSectionShown()) return []; /* v94: 미수거/완료만 필터에서는 전용 칸 숨김 */
+  return (ordered || []).filter(function (v) { return isCancelView(v) && (ui.tag === 'all' || stopTagOf(v) === ui.tag); });
+}
+function renderCancelList(list, dupMap, missMap, seqOf) {
+  var wrap = $('cancelWrap'), box = $('cancelList'), cnt = $('cancelCount');
+  if (!wrap || !box) return;
+  if (!list || !list.length) {
+    wrap.hidden = true;
+    box.innerHTML = '';
+    if (cnt) cnt.textContent = '0';
+    return;
+  }
+  if (wrap.hidden) wrap.open = true; /* v94: 숨김→표시 전환 때 기본 펼침(사용자가 접어 둔 상태는 유지) */
+  wrap.hidden = false;
+  if (cnt) cnt.textContent = String(list.length);
+  var cardOf = function (v) {
+    var sq = seqOf ? (seqOf[v.id] || 0) : 0;
+    if (v.isAptStop) return aptStopRowHtml(v, sq);
+    var h = missMap ? missMap[normAddr(v.address)] : null;
+    var hint = (h && h.id !== v.id) ? h : null;
+    return rowHtml(v, dupOf(v, ui.day, dupMap), hint, sq);
+  };
+  box.innerHTML = sameAddrGroupedHtml(list, cardOf, { enabled: ui.sort !== 'mine' });
+}
 function renderList(list, dupMap, missMap, seqOf) {
   var html = '';
   if (!list.length) {
+    var cancelShownN = dayStops(ui.day).length ? cancelListFor(dayStops(ui.day).filter(function (v) { return !v.hidden; })).length : 0; /* v94 */
+    var emptyMsg = '';
     if (!dayStops(ui.day).length) {
-      html = '<p class="empty">아직 수거 항목이 없어요. 위의 <b>가져오기·백업</b>으로 백업 파일을 불러오거나 <b>직접 추가</b>로 첫 항목을 넣어 보세요.</p>';
-    } else {
-      html = '<p class="empty">' + (ui.status === 'done' ? '아직 완료한 곳이 없어요. 체크하면 여기에 모여요.'
-        : ui.status === 'missing' ? '물건없음으로 표시한 곳이 없어요.'
-        : '조건에 맞는 수거지가 없어요. 필터를 바꿔 보세요.') + '</p>';
-    }
+      emptyMsg = '아직 수거 항목이 없어요. 위의 <b>가져오기·백업</b>으로 백업 파일을 불러오거나 <b>직접 추가</b>로 첫 항목을 넣어 보세요.';
+    } else if (ui.status === 'done') emptyMsg = '아직 완료한 곳이 없어요. 체크하면 여기에 모여요.';
+    else if (ui.status === 'missing') emptyMsg = cancelShownN > 0 ? '' : '수거취소로 표시한 곳이 없어요.';
+    else emptyMsg = '조건에 맞는 수거지가 없어요. 필터를 바꿔 보세요.';
+    html = emptyMsg ? ('<p class="empty">' + emptyMsg + '</p>') : ''; /* v94: 수거취소 필터에서 전용 칸에 보여 줄 건이 있으면 빈 안내 없음 */
   } else {
     var cardOf = function (v) {
       var sq = seqOf ? (seqOf[v.id] || 0) : 0;
@@ -19618,22 +19721,28 @@ function renderDay(opts) {
   }
   var list = ordered.filter(matchesFilter); /* v73: 노트순도 정렬된(같은 주소 묶음) ordered 순서 그대로 */
   if (pos) list = list.slice().sort(function (a, b) { return (pos[a.id] || 0) - (pos[b.id] || 0); });
+  /* v94: 수거취소(구 물건없음) 건은 일반 목록에서 빼 맨 아래 전용 칸(#cancelWrap)으로 분리 — 중복 0 · 순서는 ordered 그대로 */
+  var cancelList = cancelListFor(ordered);
+  list = list.filter(function (v) { return !isCancelView(v); });
   var seqOf = {};
   ordered.forEach(function (v, k) { seqOf[v.id] = k + 1; });
 
   $('routeHint').hidden = ui.sort !== 'route';
   $('myOrderBar').hidden = ui.sort !== 'mine';
-  var parts = [list.length + '곳 표시'];
+  var parts = [(list.length + cancelList.length) + '곳 표시'];
   var listAptN = list.filter(function (v) { return v.isAptStop; }).length;
   if (listAptN > 0) parts.push('일반 ' + (list.length - listAptN) + ' · 아파트 ' + listAptN);
   if (ui.tag !== 'all') parts.push('폴더 ' + ui.tag);
   if (ui.status === 'todo') parts.push('미수거만');
   if (ui.status === 'done') parts.push('완료만');
-  if (ui.status === 'missing') parts.push('물건없음만');
+  if (ui.status === 'missing') parts.push('수거취소만');
+  if (cancelList.length > 0 && ui.status !== 'missing') parts.push('수거취소 ' + cancelList.length + '건'); /* v94: 맨 아래 수거취소 칸 건수 */
   if (ui.sort === 'mine') parts.push('내 순서');
   $('listCount').textContent = parts.join(' · ');
 
-  renderList(list, dupMap, missingHistFor(dd.days), seqOf);
+  var missHist = missingHistFor(dd.days);
+  renderList(list, dupMap, missHist, seqOf);
+  renderCancelList(cancelList, dupMap, missHist, seqOf); /* v94: 맨 아래 수거취소 전용 칸 — 일반·완료 아래 */
   renderHidden(hidden);
 
   var cardWasHidden = !!($('mapCard') && $('mapCard').hidden);
@@ -19795,12 +19904,12 @@ function openStatusSheet(id) {
   var v = viewById(id); if (!v) return;
   openSheet('status', id);
   $('sheetTitle').textContent = '수거 상태';
-  var opts = [['none', '미수거', '#9AA0A8'], ['done', '완료', '#1F7A4D'], ['missing', '물건없음', '#D97706']];
+  var opts = [['none', '미수거', '#9AA0A8'], ['done', '완료', '#1F7A4D'], ['missing', '수거취소', '#D97706']];
   var list = opts.map(function (o) {
     var cur = o[0] === v.status;
     return '<button type="button" class="tagopt full stopt" data-sheet="pickstatus" data-stval="' + o[0] + '" aria-pressed="' + cur + '"><i class="dot" style="background:' + o[2] + '"></i>' + o[1] + (cur ? '<span class="tick">지금</span>' : '') + '</button>';
   }).join('');
-  var nowLine = (v.status === 'missing' && v.statusAt) ? '<p class="notesrc">물건없음 · ' + esc(v.statusAt) + ' 기록</p>'
+  var nowLine = (v.status === 'missing' && v.statusAt) ? '<p class="notesrc">수거취소 · ' + esc(v.statusAt) + ' 기록</p>'
     : (v.status === 'done' && v.doneAt) ? '<p class="notesrc">완료 · ' + esc(v.doneAt) + ' 기록</p>' : '';
   $('sheetBody').innerHTML = '<p class="notesrc">' + esc(v.address) + '</p>' + nowLine + '<div class="taglist" id="statusPickList">' + list + '</div>';
   $('sheetFoot').innerHTML = '<button type="button" class="sbtn" data-sheet="close">닫기</button>';
@@ -25737,6 +25846,8 @@ document.addEventListener('click', function (e) {
     var id = el.getAttribute('data-id');
     if (act === 'map') { selectMap(id); return; }
     if (act === 'status') { openStatusSheet(id); return; }
+    if (act === 'uncancel') { uncancelItem(id); return; } /* v94: 수거취소 해제 → 미수거 복귀 */
+    if (act === 'canceldelete') { askCancelDelete(id); return; } /* v94: 수거취소 항목 삭제(확인창 → deleteItemById) */
     if (act === 'tag') { openTagSheet(id); return; }
     if (act === 'memo') { openMemoSheet(id); return; }
     if (act === 'edit') { openEditSheet(id); return; }
@@ -25878,7 +25989,7 @@ $('sheet').addEventListener('click', function (e) {
       setStatus(sid, sv);
       closeSheet();
       renderDay({ skipMap: true });
-      toast(sv === 'done' ? '수거 완료로 표시했어요' : sv === 'missing' ? '물건없음으로 표시했어요' : '미수거로 되돌렸어요');
+      toast(sv === 'done' ? '수거 완료로 표시했어요' : sv === 'missing' ? '수거취소로 표시했어요' : '미수거로 되돌렸어요');
     }
     return;
   }
