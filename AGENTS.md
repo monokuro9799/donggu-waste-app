@@ -1,7 +1,7 @@
 # AGENTS.md — AI 작업 인수인계서
 
 > 이 저장소를 수정하는 AI 코딩 어시스턴트용 빠른 안내서입니다.
-> 기준: **v94** (커밋 `99ff69e`) · `versionCode 205` · 최종 확인 2027-01-01.
+> 기준: **v95** (커밋 `3d7694b`) · `versionCode 206` · 최종 확인 2027-01-02.
 > 이 문서는 **문서 전용**이며, 아래의 줄 번호·이름은 모두 실제 파일에서 확인한 값입니다. 코드가 바뀌면 줄 번호는 달라질 수 있으니 `grep -n` 으로 다시 확인하세요.
 
 ---
@@ -11,7 +11,7 @@
 - 부산 동구 **대형폐기물 수거** 현장 업무용 단독 앱 — **PWA**(GitHub Pages) + **Capacitor Android APK**.
 - 프레임워크·번들러·테스트 러너 없음. 서버 코드 없음. **앱 로직 전체가 `index.html` 한 파일** (약 2.3MB · 26,286줄, HTML + CSS + JS 인라인).
 - 데이터는 브라우저 `localStorage` **항목별 개별 키** (`w.*` 범일팀 / `t2.*` 초량팀) + 선택적 **Supabase** 클라우드 동기화.
-- 현재 버전: `v94` · `versionCode 205` · 서비스 워커 `CACHE = 'donggu-waste-pickup-v94'`.
+- 현재 버전: `v95` · `versionCode 206` · 서비스 워커 `CACHE = 'donggu-waste-pickup-v95'`.
 - 저장소는 **공개**입니다. 비밀번호·API 키·서명키·개인 전화번호·개인 메모를 절대 넣지 마세요.
 - **배포 자산**은 `index.html` · `sw.js` · `manifest.json` · `version.json` · `icons/` 뿐(Pages 워크플로가 `_site` 로 복사). 나머지는 문서·빌드·테스트용입니다.
 - **오프라인 우선**: 지도(`BASEMAP`·`ADDR_DICT`) · 수수료표 `FEE_TABLE`(119품목) · 배출신고서 양식이 `index.html` 안에 내장. 카카오 실시간 지도 SDK·Supabase 동기화는 선택 기능(오프라인에서도 앱은 그대로 동작).
@@ -24,9 +24,9 @@
 
 | 파일 | 역할 |
 |---|---|
-| `index.html` | 앱 전체(마크업 + CSS + JS). 16행 `<meta name="app-version" content="v94">`, 17행부터 버전별 변경 주석 블록, 4964행 `var APP_VERSION = 'v94'`, 2991행~ 스크립트 시작 |
-| `sw.js` | 서비스 워커(166줄). 78행 `var CACHE = 'donggu-waste-pickup-v94'`. `index.html` 탐색 요청 network-first, 정적 자산 cache-first, Supabase·외부 origin·`version.json` 은 캐시하지 않음 |
-| `version.json` | `{"version":"v94","updatedAt":"..."}` — 앱이 새 버전 확인 배너에 사용 |
+| `index.html` | 앱 전체(마크업 + CSS + JS). 16행 `<meta name="app-version" content="v95">`, 17행부터 버전별 변경 주석 블록, 4965행 `var APP_VERSION = 'v95'`, 2991행~ 스크립트 시작 |
+| `sw.js` | 서비스 워커(166줄). 79행 `var CACHE = 'donggu-waste-pickup-v95'`. `index.html` 탐색 요청 network-first, 정적 자산 cache-first, Supabase·외부 origin·`version.json` 은 캐시하지 않음 |
+| `version.json` | `{"version":"v95","updatedAt":"..."}` — 앱이 새 버전 확인 배너에 사용 |
 | `manifest.json` | PWA 매니페스트 (standalone, portrait, 아이콘 192/512/maskable) |
 | `capacitor.config.json` | `appId: com.donggu.wastepickup`, `appName: 동구 대형폐기물 수거`, `webDir: www` |
 | `package.json` | Capacitor 7 의존성. 스크립트 `cap:sync` · `cap:copy` · `apk:debug` |
