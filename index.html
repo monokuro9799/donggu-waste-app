@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v92">
+<meta name="app-version" content="v93">
+<!-- v93: 정산 → 합산 정규 금요일(`금`) `[전주 미수 가져오기]` 소스 우선순위 — ① 정규 금요일(combIsFridayDay(day) && !combIsFriSel(day))은 전주 금아침 저장값 (fri:<전주 시작일> = combFriSelKeyOf(settleWeekStartOf(combPrevDayOf(day))) · 예 2027-01-01 → fri:2026-12-25)의 현재 총 미수(combSettleCalc(combDayRead(friKey)).unpaid · 0원이어도 그대로)를 먼저 그날 prev 칸에 넣는다 · 전주 금아침 저장값이 없을 때만 전주 목요일(prevTh · 예 2026-12-31) 현재 총 미수로 폴백 · 둘 다 없으면 토스트 `전주 금아침·목요일 저장값이 없어서 전주 미수를 가져오지 못했어요` + { ok:false, reason:'no-prev' } · ② 토스트에 소스 이름 표시 — 금아침 `01/01 (금아침) 현재 총 미수 175,000원 → 전주 이월 미수에 넣었어요` / 목요일 폴백 `12/31 (목) 현재 총 미수 279,000원 → 전주 이월 미수에 넣었어요` · ③ 금요일 prev 라벨 `전주 이월 미수 (금아침 우선)` · 보조 `전주 금아침 저장값 우선 · 없으면 전주 목요일 현재 총 미수` · 2차 확인 요약 라벨도 동일 · ④ 금아침 행(fri:<주 시작일>)은 v92 그대로 그 주간 목요일 총([전날 총 가져오기]) · 월~목 [전날 총 가져오기] 직전 영업일 총 그대로 · ⑤ 저장 로직·키·추가 SQL 0건 변경 없음(combFriDayRecord 가 w./t2. 최신 updatedAt · 팀 우선) · CACHE v93 · versionCode 204 -->
 <!-- v92: 정산 → 합산 표 `목` 바로 아래 `MM/DD (금아침)` 행 추가 — ① `범일+초량 합산 정산` 일별 표(#combDayTable · combDayRowsHtml)의 마지막 행 `목` 바로 아래에 항상 `MM/DD (금아침)` 행(combFriDayRowHtml · 주간 목요일 다음 날 금요일 · 예 12/25~12/31 → 01/01 (금아침) · 같은 4컬럼 날짜|총|미수|입금(계좌) · 저장 전 — — — · 저장되면 숫자(같은 색/정렬) · 선택되면 파란 테두리 .selected · 저장·잠금되면 🔒 / 저장만 되면 ✓ 표시) ② 행 클릭(data-comb-fri-day) = 선택 토큰 ui.combDay = 'fri:<주 시작일>' → 기존 일별 합산 정산 입력 폼 그대로(combSettleHtml · `YYYY-MM-DD (금아침) 합산 정산` · ① 입금돼야 할 금액 / ② 미수 / 입금(계좌) · [두 팀 값 불러오기] · [전날 총 가져오기] · [초기화] · [복사] · [저장·잠금] · [잠금 해제] · [✏️ 수정]) ③ 금아침 스마트 규칙: 전날 총 = 그 주간 목요일 저장 총(combPrevDayOf → 목요일) · 범일팀/초량팀 송금액 = 0(새 수거 없음 · 직접 수정 가능) · [두 팀 값 불러오기] = 전날 총(목요일 총) + 송금액 0 + 미수는 목요일까지 전체 미입금 송금 누적(금요일 아침 입금 확인 최신 반영 · settleTransferSummaryUpTo(목요일)) · 입금(계좌) = 총 − 미수 ④ 저장 키 분리: 팀 스코프 동기화 w.combFriDay.<주 시작일>(초량 t2.combFriDay.*) + 옛 로컬 미러 combSettle.fri.<주 시작일> — 기존 일별 w.combDay.<날짜> · combSettle.day.<날짜> 와 충돌 없음(다음 주 금요일 실제 금요일 일별 행과 안 섞임) · 추가 SQL 0건(team_state 동기화·백업 자동) ⑤ 상단 #combDayChips `금아침` 칩(friCloseChipHtml combined · data-comb-chip-fri) = 표의 `MM/DD (금아침)` 행 선택과 완전히 동일 · 잠긴 금아침 행 저장값 있으면 ✓ 배지 · v91 `combFriClose` 요약 패널 제거하고 일별 입력 폼으로 일원화(기존 요약·송금 탭 v90 금아침 w.friClose.* 그대로) · sessionStorage w.combFriRow 새로고침 고정 · 주간 이동 시 금아침 행 유지 ⑥ v86~v91 기능(요약·송금 금아침 v90 · 요약 탭 합산 카드 · 합산 일별 표 v71/v72) 유지 · CACHE v92 · versionCode 203 -->
 <!-- v91: 정산 → 합산 탭에도 `목` 바로 다음에 `금아침 M/D` 칩(합산 아침마감) — ① 합산 서브 탭(#combDayChips · #settleWeekBar)에 요일 칩 금·월·화·수·목 + 목 바로 오른쪽 `금아침 01/01` 칩(friCloseChipHtml(start, 'combined') · id combFriChip · data-comb-fri-open · 잠긴 합산 아침마감 저장값이 있으면 ✓ 배지 .frisaved/.friok — v90 요약·송금 금아침 칩과 같은 규칙 · flex-wrap 래핑 360/390 일반·큰 글씨 가로 넘침 0) · ② 합산 날짜 칩 클릭 = 그 날짜 선택(기존 표 행 클릭과 동일 ui.combDay · 합산 금아침 보기면 닫힘) · `금아침` 칩 클릭 = 합산 아침마감 패널(#combFriPanel · #settleCombined 안) · sessionStorage w.combFriCloseView/w.combFriCloseWeek 로 새로고침 고정(합산+금아침) · ③ 합산 아침마감 값 = 그 주간(금~목) 두 팀 아침마감 저장값(w.friClose.<주 시작일> / t2.friClose.<주 시작일>) 기준 — 저장된 팀은 확정값(배지 저장됨 · savedAt), 저장 전 팀은 실시간(배지 실시간)으로 합산(bothTeamStat/withTeamRead 재사용) · 합산 총(건수) · 현금 · 카드 · 송금 입금확인(건수) · 송금 미입금(건수) · 외상 미수(건수) · 미분류 + 3칸 요약(합산 총 / 미수=송금 미입금만 / 입금(계좌)=합산 총−미수) + 범일팀·초량팀·합산 표 · ④ 저장·잠금: 팀 스코프 키 w.combFriClose.<주 시작일>(초량 팀 화면·계정 t2.combFriClose.* · combDayWriteTeam 규칙 · rawSet+noteLocalWrite → team_state 3-way 동기화·백업 자동 · 추가 SQL 0건 · unlocked 는 새 updatedAt 묘비로 재살아남 방지)에 { v:1, locked:true, savedAt:kstIsoNow(), savedBy, memo, start, end, teamSaved, teamSavedAt, beomil, choryang, sum, unpaid, account, updatedAt } 저장 · 잠긴 저장값이 있으면 화면 고정 · 이후 달라지면 `🔔 합산 아침마감 이후 변동` 배너(총 합계·현금·카드·송금 입금·송금 미입금·외상 미수·미분류 + 팀 아침마감 상태 변화) + [다시 저장](확인 창 전/후 diff · 자동 덮어쓰기 금지) · [합산 아침마감 복사] · [🔓 잠금 해제](확인 창 → 묘비 기록 · 실시간 합산 복귀) · 메모 입력(선택) · ⑤ 절대 다음 주 금요일(예 01/01) 실제 수거 건은 이 주간(12/25~12/31) 합산에 안 섞임(settleTransferWeekDays 금~목 7일만) · 기존 합산 일별 정산(combDay·combSettle.day)·v86~v90 기능 그대로 · 추가 SQL 0건 · 4개 서브 탭 유지 -->
 <!-- v90: 금요일 아침마감 — 정산(금~목) 주간 흐름의 요일 칩 `목` 바로 다음에 `금아침` 칩 추가(서브 탭은 기존 4개 요약·송금·합산·신고서 그대로) — ① 요약·송금 요일 칩(#summaryDayChips · #transferDayChips) 맨 끝(목 바로 오른쪽)에 `금아침 M/D` 칩(friCloseChipHtml · 대상 주간의 목요일 다음 날 금요일 = 아침마감일 · 예: 12/25~12/31 주간 → 금아침 01/01) · 저장·잠금되면 ✓ 배지(.frisaved .friok) · 요일 칩 컨테이너를 flex-wrap 으로 바꿔 360px/390px 일반·큰 글씨에서 가로 넘침 없이 한 줄(넘치면 2줄 래핑) · ② `금아침` 칩을 누르면 요약 서브 탭 안의 #settleMorning 패널(applySettleSubTab 이 요약/일별 대신 이것만 표시 · sessionStorage w.friCloseView/w.friCloseWeek 로 새로고침 고정 · 다른 요일 칩·서브 탭을 누르면 닫힘) · 패널: 대상 주간(12/25(금)~12/31(목)) 제목 · 저장 전엔 실시간 합계(총 합계·건수, 현금, 카드, 송금 입금확인 건수/금액, 송금 미입금 건수/금액, 외상 미수 건수/금액, 미분류·미입력/미수거 안내) + 메모 입력(선택) + [아침마감 저장 · 잠금] · 미입금 송금 빠른 체크 리스트(그 주간에 아직 입금 확인 안 된 송금 건 · [입금 확인] 토글은 기존 data-transfer-paid → toggleTransferPaid/transferPaidAt 재사용 · 0건이면 `미입금 송금 없음 ✓` · 금액 미입력 송금 N건 제외 안내) · 일별 합계 · ③ 저장·잠금: 팀 스코프 키 w.friClose.<주 시작일>(초량팀 t2.friClose.* · physKey 자동 분리 · 추가 SQL 0건 · team_state 3-way 동기화·백업 자동 포함)에 { locked:true, savedAt:kstIsoNow(초 단위), savedBy:로그인 이름, start/end, memo, count/total/cash/card/transfer/other/credit, transferPaidCnt/Amt, transferUnpaidCnt/Amt, creditCnt/Amt, noPrice/undone, days[금~목 일별], updatedAt } 저장 · 잠긴 저장값이 있으면 새로고침·다른 사람·금요일 신규 건과 무관하게 저장값 고정 표시(🔒 아침마감 저장됨 · YYYY-MM-DD HH:mm:ss · 이름) · ④ 마감 이후 변동 감지(friCloseDiff): 저장 스냅샷 vs 현재 라이브를 비교해 다르면 `🔔 아침마감 이후 변동` 안내 바(총 합계·현금·카드·송금 입금 +N건/+N원·송금 미입금·외상 미수·미분류) + [다시 저장](확인 창 · 전/후 비교 diff · 자동 덮어쓰기 절대 금지) · [아침마감 복사](카톡·메모장용 텍스트 — 저장값 기준 · 저장 전엔 실시간) · [🔓 잠금 해제](확인 창 → 저장값 삭제 · 실시간 합계 복귀) · ⑤ 금요일(KST)엔 initIntake 기본 주간을 지난 주간(어제 목요일까지 금~목)으로 — 목 바로 옆 금아침 칩이 오늘(금) 마감 · 금아침 칩은 스냅샷·체크 전용이라 금요일(다음 날) 실제 수거 건은 다음 주간 합계에 그대로 속하고 이 주간 합계에 섞지 않는다 · ⑥ 기존 v86~v89 기능·4개 서브 탭·추가 SQL 0건 유지 · CACHE v90 -->
@@ -2946,7 +2947,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v92 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v93 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4918,7 +4919,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v92'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v93'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -13936,8 +13937,8 @@ function renderSettleTransfer() {
      w.* · t2.* · team_state · 클라우드 동기화·백업과 완전히 분리된 키라 기존 데이터를 건드리지 않는다.
    - [두 팀 값 불러오기] 를 눌렀을 때만 선택한 그 날짜 하루치의 송금 대조(v20·v32 규칙: 송금 건 && 금액>0 또는 입금 확인 · PP 무상 제외)를
      범일(w.*) · 초량(t2.*) 각각에서 읽어 송금액(=송금 총액)과 미수(=미입금 금액)를 채운다. 자동으로 덮어쓰지 않는다.
-   - [전추 미수 가져오기] · [전날 총 가져오기] (v36 주간 누적 규칙):
-       · 금요일 = 전주 목요일(-1일)의 현재 총 미수를 그날의 전주 목요일 이월 미수 칸에 넣는다(못 받은 미수만 다음 주로 이월 · 통장 현금은 목요일 마감 0원 리셋).
+   - [전추 미수 가져오기] · [전날 총 가져오기] (v36 주간 누적 규칙 · v93 금아침 우선):
+       · 금요일 = 전주 금아침(fri:<전주 시작일> 저장값)의 현재 총 미수를 먼저 그날의 전주 이월 미수 칸에 넣는다(못 받은 미수만 다음 주로 이월 · 통장 현금은 목요일 마감 0원 리셋) — 전주 금아침 저장값이 없을 때만 전주 목요일(-1일)의 현재 총 미수로 폴백 · 둘 다 없으면 안내만.
        · 월~목 = 직전 영업일(월→금 · 화→월 · 수→화 · 목→수)의 총(총 입금돼야 할 금액)을 그날의 전날 총(누적 기준) 칸에 넣는다.
        · 수동 버튼 전용(자동 덮어쓰기 금지) · 직전 날 저장값이 없으면 안내만.
    - v56: 일별 기록은 팀 스코프 동기화 키 w.combDay.<YYYY-MM-DD> · t2.combDay.<YYYY-MM-DD>(updatedAt 최신값 선택 ·
@@ -14257,10 +14258,10 @@ function combSettleRowHtml(field, label, sub, val, dis, locked) {
     + '<span class="combinwrap"><input id="' + id + '" class="combin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" enterkeyhint="done" data-comb-field="' + field + '" value="' + esc(moneyComma(val)) + '" placeholder="0" aria-label="' + esc(label + ' (원)') + '"' + dis + '><span class="combunit">원</span></span>'
     + '</label>';
 }
-/* v36: 선택한 날 요일별 첫 번째 칸(prev) 라벨·보조 버튼 — 금요일은 전주 목요일 미수 이월, 월~목은 전날 총 누적 */
+/* v36/v93: 선택한 날 요일별 첫 번째 칸(prev) 라벨·보조 버튼 — 금요일은 전주 이월 미수(전주 금아침 저장값 우선 · 없으면 전주 목요일 현재 총 미수), 월~목은 전날 총 누적 */
 function combIsFridayDay(day) { return dayOfWeek(day) === 5; }
-function combPrevFieldLabel(day) { return combIsFridayDay(day) ? '전주 목요일 이월 미수' : '전날 총 (누적 기준)'; }
-function combPrevFieldSub(day) { return combIsFridayDay(day) ? '전주 목요일 현재 총 미수' : '직전 영업일 총 입금돼야 할 금액'; }
+function combPrevFieldLabel(day) { return combIsFridayDay(day) ? '전주 이월 미수 (금아침 우선)' : '전날 총 (누적 기준)'; }
+function combPrevFieldSub(day) { return combIsFridayDay(day) ? '전주 금아침 저장값 우선 · 없으면 전주 목요일 현재 총 미수' : '직전 영업일 총 입금돼야 할 금액'; }
 function combPrevBtnLabel(day) { return combIsFridayDay(day) ? '전주 미수 가져오기' : '전날 총 가져오기'; }
 /* v71: 합산 정산 하단 버튼 — 미저장(열림) [💾 저장] · 수정 중 [취소]/[💾 저장] · 저장됨(잠금) [🔓 잠금 해제]/[✏️ 수정] */
 function combFootHtml(day, state, canEdit) {
@@ -14282,7 +14283,7 @@ function combFootHtml(day, state, canEdit) {
     + '</div>';
 }
 function combFieldShortLabel(f, day) { /* v71: 2차 확인 전/후 비교 요약 라벨 */
-  if (f === 'prev') return combIsFridayDay(day) ? '전주 목요일 이월 미수' : '전날 총';
+  if (f === 'prev') return combIsFridayDay(day) ? '전주 이월 미수 (금아침 우선)' : '전날 총';
   if (f === 'bt') return '범일팀 송금액';
   if (f === 'ct') return '초량팀 송금액';
   if (f === 'bu') return '범일팀 미수';
@@ -14485,8 +14486,11 @@ function combLoadFromTeams(startKey) {
   toast(msg);
   return { start: start, day: day, vals: vals, calc: calc, beomil: b, choryang: c, beomilUnpaidUpTo: bu, choryangUnpaidUpTo: cu, hasBeomil: hasB, hasChoryang: hasC, note: COMB_NOTE.html, msg: msg, friRow: isFriRow, prevDay: prevFriDay, prevFriSaved: prevFriSaved };
 }
-/* v34/v36: 직전 영업일 → 그날 첫 번째 칸(prev) (수동 버튼 · 저장값 없으면 안내만)
-   v36 주간 누적 규칙 — 금요일: 전주 목요일의 현재 총 미수 → '전주 목요일 이월 미수' · 월~목: 직전 영업일의 총(총 입금돼야 할 금액) → '전날 총 (누적 기준)' */
+/* v34/v36/v93: 직전 영업일 → 그날 첫 번째 칸(prev) (수동 버튼 · 저장값 없으면 안내만)
+   v36 주간 누적 규칙 — 금요일: 전주의 현재 총 미수 → '전주 이월 미수 (금아침 우선)' · 월~목: 직전 영업일의 총(총 입금돼야 할 금액) → '전날 총 (누적 기준)'
+   v93 금요일 우선순위 — 정규 금요일(combIsFridayDay(day) && !combIsFriSel(day))은 그 전주 금아침 저장값(fri:<전주 시작일> = combFriSelKeyOf(settleWeekStartOf(전주 목요일)))의 현재 총 미수를 먼저 가져온다.
+        · 전주 금아침 저장값이 있으면 금아침 unpaid (0원이어도 그대로 0 → 빈칸 · 목요일로 폴백하지 않음) · 없을 때만 전주 목요일 저장값 unpaid 로 폴백 · 둘 다 없으면 안내 토스트만.
+        · 금아침 행(fri:<주 시작일>)은 v92 그대로 그 주간 목요일의 총(deposit)을 가져온다(금요일 규칙 아님). */
 function combPrevUnpaidToPrev(startKey) {
   if (!combCanEdit()) { toast(combLockedMsg()); return null; }
   var start = settleWeekStartOf(startKey || ui.settleStart || todayKey());
@@ -14494,20 +14498,32 @@ function combPrevUnpaidToPrev(startKey) {
   var state = combDayState(day);
   if (state === 'locked') { toast(combDayLockedToast()); return null; } /* v71: 잠긴 날짜는 [✏️ 수정] 후에만 */
   var pd = combPrevDayOf(day);
-  var isFri = combIsFridayDay(day);
-  if (!combDayHasSaved(pd)) {
-    toast(fullDayLabel(pd) + ' 저장값이 없어서 ' + (isFri ? '전주 미수' : '전날 총') + '를 가져오지 못했어요');
+  var isFri = combIsFridayDay(day) && !combIsFriSel(day); /* v93: 정규 금요일(금아침 행 fri:<주 시작일> 제외) */
+  var friWeekStart = '', friKey = '', useFri = false;
+  if (isFri) {
+    friWeekStart = settleWeekStartOf(pd); /* 전주 시작일(금) — 예 day 2027-01-01 → pd 2026-12-31 → 2026-12-25 */
+    friKey = combFriSelKeyOf(friWeekStart); /* 전주 금아침 행 토큰 fri:<전주 시작일> = fri:2026-12-25 */
+    useFri = combDayHasSaved(friKey); /* v93: 전주 금아침 저장값(0원 포함 · 필드 하나라도 저장) 우선 */
+  }
+  if (isFri && !useFri && !combDayHasSaved(pd)) {
+    toast('전주 금아침·목요일 저장값이 없어서 전주 미수를 가져오지 못했어요');
+    return { ok: false, day: day, prevDay: pd, prevFriDay: friKey, reason: 'no-prev' };
+  }
+  if (!isFri && !combDayHasSaved(pd)) {
+    toast(fullDayLabel(pd) + ' 저장값이 없어서 전날 총을 가져오지 못했어요');
     return { ok: false, day: day, prevDay: pd, reason: 'no-prev' };
   }
-  var pc = combSettleCalc(combDayRead(pd));
+  var srcKey = (isFri && useFri) ? friKey : pd;
+  var pc = combSettleCalc(combDayRead(srcKey));
   var vals = combFormVals(day, state);
   if (isFri) {
     vals.prev = pc.unpaid > 0 ? String(pc.unpaid) : '';
     if (state === 'editing') COMB_EDIT_DRAFT = combDayNormFields(vals); /* v71: 수정 중에는 저장 전까지 화면 값만 */
     else combDaySave(day, vals);
     renderSettleCombined();
-    toast(fullDayLabel(pd) + ' 현재 총 미수 ' + won(pc.unpaid) + ' → 전주 목요일 이월 미수에 넣었어요');
-    return { ok: true, day: day, prevDay: pd, mode: 'friday-unpaid', prevUnpaid: pc.unpaid, prevValue: pc.unpaid, vals: vals, calc: combSettleCalc(vals) };
+    var srcLabel = useFri ? (combFriRowMd(friWeekStart) + ' (금아침)') : shortDayLabel(pd); /* 예 01/01 (금아침) · 12/31 (목) */
+    toast(srcLabel + ' 현재 총 미수 ' + won(pc.unpaid) + ' → 전주 이월 미수에 넣었어요');
+    return { ok: true, day: day, prevDay: pd, prevFriDay: friKey, source: useFri ? 'friday-am' : 'thursday', mode: 'friday-unpaid', prevUnpaid: pc.unpaid, prevValue: pc.unpaid, vals: vals, calc: combSettleCalc(vals) };
   }
   vals.prev = pc.deposit > 0 ? String(pc.deposit) : '';
   if (state === 'editing') COMB_EDIT_DRAFT = combDayNormFields(vals); /* v71: 수정 중에는 저장 전까지 화면 값만 */
