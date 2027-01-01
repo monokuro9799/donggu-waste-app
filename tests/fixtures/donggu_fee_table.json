@@ -1,0 +1,954 @@
+[
+  {
+    "cat": "가전제품",
+    "name": "T.V",
+    "spec": "42인치 이상",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "가전제품",
+    "name": "T.V",
+    "spec": "42인치 미만 ~ 14인치 이상",
+    "total": 3000,
+    "pickup": 1500,
+    "treat": 1500
+  },
+  {
+    "cat": "가전제품",
+    "name": "T.V",
+    "spec": "14인치 미만",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "가전제품",
+    "name": "공기청정기",
+    "spec": "높이1m이상",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "가전제품",
+    "name": "냉장고",
+    "spec": "500ℓ이상",
+    "total": 20000,
+    "pickup": 13000,
+    "treat": 7000
+  },
+  {
+    "cat": "가전제품",
+    "name": "냉장고",
+    "spec": "500ℓ미만 ~ 300ℓ이상",
+    "total": 15000,
+    "pickup": 10000,
+    "treat": 5000
+  },
+  {
+    "cat": "가전제품",
+    "name": "냉장고",
+    "spec": "300ℓ미만",
+    "total": 10000,
+    "pickup": 6000,
+    "treat": 4000
+  },
+  {
+    "cat": "가전제품",
+    "name": "선풍기",
+    "spec": "1m이상",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  },
+  {
+    "cat": "가전제품",
+    "name": "세탁기",
+    "spec": "용량8Kg이상",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "가전제품",
+    "name": "세탁기",
+    "spec": "용량8Kg미만",
+    "total": 4000,
+    "pickup": 3000,
+    "treat": 1000
+  },
+  {
+    "cat": "가전제품",
+    "name": "에어컨",
+    "spec": "264㎡형이상",
+    "total": 12000,
+    "pickup": 9000,
+    "treat": 3000
+  },
+  {
+    "cat": "가전제품",
+    "name": "에어컨",
+    "spec": "66㎡형이상",
+    "total": 8000,
+    "pickup": 6000,
+    "treat": 2000
+  },
+  {
+    "cat": "가전제품",
+    "name": "에어컨",
+    "spec": "66㎡형미만",
+    "total": 6000,
+    "pickup": 5000,
+    "treat": 1000
+  },
+  {
+    "cat": "가전제품",
+    "name": "온풍기",
+    "spec": "1m이상",
+    "total": 8000,
+    "pickup": 5000,
+    "treat": 3000
+  },
+  {
+    "cat": "가전제품",
+    "name": "전기요",
+    "spec": "폭70㎝이상",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "가전제품",
+    "name": "전기요",
+    "spec": "폭70㎝미만",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "가전제품",
+    "name": "전축",
+    "spec": "모든규격",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "가전제품",
+    "name": "전축",
+    "spec": "스 피 커",
+    "total": 1500,
+    "pickup": 1000,
+    "treat": 500
+  },
+  {
+    "cat": "가전제품",
+    "name": "재봉틀",
+    "spec": "모든규격",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "가구류",
+    "name": "TV장식장",
+    "spec": "모든규격",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "가구류",
+    "name": "거울액자",
+    "spec": "1m이상",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "가구류",
+    "name": "거울액자",
+    "spec": "1m미만",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  },
+  {
+    "cat": "가구류",
+    "name": "매트리스",
+    "spec": "2인용",
+    "total": 9000,
+    "pickup": 5000,
+    "treat": 4000
+  },
+  {
+    "cat": "가구류",
+    "name": "매트리스",
+    "spec": "1인용",
+    "total": 6000,
+    "pickup": 4000,
+    "treat": 2000
+  },
+  {
+    "cat": "가구류",
+    "name": "문갑",
+    "spec": "1짝당",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "가구류",
+    "name": "방찬장",
+    "spec": "모든규격",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "가구류",
+    "name": "병풍",
+    "spec": "모든규격",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "가구류",
+    "name": "서랍장",
+    "spec": "5단이상",
+    "total": 10000,
+    "pickup": 7000,
+    "treat": 3000
+  },
+  {
+    "cat": "가구류",
+    "name": "서랍장",
+    "spec": "5단미만",
+    "total": 7000,
+    "pickup": 5000,
+    "treat": 2000
+  },
+  {
+    "cat": "가구류",
+    "name": "쇼파",
+    "spec": "5인용이상",
+    "total": 10000,
+    "pickup": 6000,
+    "treat": 4000
+  },
+  {
+    "cat": "가구류",
+    "name": "쇼파",
+    "spec": "3인용",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "가구류",
+    "name": "쇼파",
+    "spec": "2인용",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "가구류",
+    "name": "쇼파",
+    "spec": "1인용",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "가구류",
+    "name": "쇼파",
+    "spec": "보조의자",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "가구류",
+    "name": "신발장",
+    "spec": "높이1m이상",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "가구류",
+    "name": "신발장",
+    "spec": "높이1m미만",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "가구류",
+    "name": "옷걸이",
+    "spec": "모든규격",
+    "total": 1500,
+    "pickup": 1000,
+    "treat": 500
+  },
+  {
+    "cat": "가구류",
+    "name": "장롱",
+    "spec": "120cm 1칸",
+    "total": 15000,
+    "pickup": 10000,
+    "treat": 5000
+  },
+  {
+    "cat": "가구류",
+    "name": "장롱",
+    "spec": "90cm 1칸",
+    "total": 10000,
+    "pickup": 6000,
+    "treat": 4000
+  },
+  {
+    "cat": "가구류",
+    "name": "침 대(매트리스 포함)",
+    "spec": "2인용",
+    "total": 15000,
+    "pickup": 10000,
+    "treat": 5000
+  },
+  {
+    "cat": "가구류",
+    "name": "침 대(매트리스 포함)",
+    "spec": "1인용",
+    "total": 10000,
+    "pickup": 6000,
+    "treat": 4000
+  },
+  {
+    "cat": "가구류",
+    "name": "침 대(돌, 옥, 흙)",
+    "spec": "2인용",
+    "total": 20000,
+    "pickup": 8000,
+    "treat": 12000
+  },
+  {
+    "cat": "가구류",
+    "name": "침 대(돌, 옥, 흙)",
+    "spec": "1인용",
+    "total": 15000,
+    "pickup": 7000,
+    "treat": 8000
+  },
+  {
+    "cat": "가구류",
+    "name": "책장․장식장",
+    "spec": "문유리포함",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "가구류",
+    "name": "책장․장식장",
+    "spec": "전면개방형",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "가구류",
+    "name": "탁자",
+    "spec": "1m이상",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "가구류",
+    "name": "탁자",
+    "spec": "1m미만",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "가구류",
+    "name": "화장대",
+    "spec": "모든규격",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "사무용품",
+    "name": "책상",
+    "spec": "양수.대형",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "사무용품",
+    "name": "책상",
+    "spec": "편수.소형",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "사무용품",
+    "name": "책꽂이",
+    "spec": "목 재",
+    "total": 1500,
+    "pickup": 1000,
+    "treat": 500
+  },
+  {
+    "cat": "사무용품",
+    "name": "책꽂이",
+    "spec": "철 재",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  },
+  {
+    "cat": "사무용품",
+    "name": "의자",
+    "spec": "회전의자",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "사무용품",
+    "name": "의자",
+    "spec": "목 재",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "사무용품",
+    "name": "의자",
+    "spec": "철 재",
+    "total": 1500,
+    "pickup": 1000,
+    "treat": 500
+  },
+  {
+    "cat": "사무용품",
+    "name": "캐비넷",
+    "spec": "높이1m이상",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "사무용품",
+    "name": "캐비넷",
+    "spec": "높이1m미만",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "사무용품",
+    "name": "복사기",
+    "spec": "모든규격",
+    "total": 10000,
+    "pickup": 7000,
+    "treat": 3000
+  },
+  {
+    "cat": "주방용품",
+    "name": "가스오븐렌지",
+    "spec": "높이1m이상",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "주방용품",
+    "name": "쌀통",
+    "spec": "모든규격",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "주방용품",
+    "name": "밥상,교자상",
+    "spec": "6인용이상",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "주방용품",
+    "name": "밥상,교자상",
+    "spec": "6인 미만 ~ 4인용이상",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "주방용품",
+    "name": "밥상,교자상",
+    "spec": "4인용미만",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  },
+  {
+    "cat": "주방용품",
+    "name": "식탁",
+    "spec": "4인이상",
+    "total": 6000,
+    "pickup": 4000,
+    "treat": 2000
+  },
+  {
+    "cat": "주방용품",
+    "name": "식탁",
+    "spec": "4인미만",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "주방용품",
+    "name": "싱크찬장",
+    "spec": "2칸",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "주방용품",
+    "name": "싱크찬장",
+    "spec": "1칸",
+    "total": 3000,
+    "pickup": 1500,
+    "treat": 1500
+  },
+  {
+    "cat": "주방용품",
+    "name": "싱크대",
+    "spec": "가로 1m 이상",
+    "total": 10000,
+    "pickup": 7000,
+    "treat": 3000
+  },
+  {
+    "cat": "주방용품",
+    "name": "싱크대",
+    "spec": "가로 1m 미만",
+    "total": 8000,
+    "pickup": 6000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "가방류",
+    "spec": "모든규격",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  },
+  {
+    "cat": "기타",
+    "name": "간판",
+    "spec": "2m이상",
+    "total": 8000,
+    "pickup": 5000,
+    "treat": 3000
+  },
+  {
+    "cat": "기타",
+    "name": "간판",
+    "spec": "2m미만",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "기타",
+    "name": "개집",
+    "spec": "모든규격",
+    "total": 4000,
+    "pickup": 3000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "기름탱크",
+    "spec": "400ℓ이상",
+    "total": 6000,
+    "pickup": 4000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "기름탱크",
+    "spec": "400ℓ미만",
+    "total": 4000,
+    "pickup": 3000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "나무류",
+    "spec": "2.5톤 트럭 1대",
+    "total": 180000,
+    "pickup": 100000,
+    "treat": 80000
+  },
+  {
+    "cat": "기타",
+    "name": "나무류",
+    "spec": "1톤 트럭 1대",
+    "total": 40000,
+    "pickup": 30000,
+    "treat": 10000
+  },
+  {
+    "cat": "기타",
+    "name": "나무류",
+    "spec": "100ℓ마대 1개당",
+    "total": 4000,
+    "pickup": 3000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "난로",
+    "spec": "석 유",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "난로",
+    "spec": "전 기",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "드럼통",
+    "spec": "모든규격",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "문짝",
+    "spec": "모든규격",
+    "total": 4000,
+    "pickup": 3000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "물탱크",
+    "spec": "1000ℓ이상",
+    "total": 20000,
+    "pickup": 15000,
+    "treat": 50000
+  },
+  {
+    "cat": "기타",
+    "name": "물탱크",
+    "spec": "1000ℓ미만",
+    "total": 15000,
+    "pickup": 10000,
+    "treat": 5000
+  },
+  {
+    "cat": "기타",
+    "name": "매 트 류(옥,황토,전기)",
+    "spec": "2인용이상",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "기타",
+    "name": "매 트 류(옥,황토,전기)",
+    "spec": "1인용",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "보일러",
+    "spec": "모든규격",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "기타",
+    "name": "변기",
+    "spec": "모든규격",
+    "total": 12000,
+    "pickup": 7000,
+    "treat": 5000
+  },
+  {
+    "cat": "기타",
+    "name": "벽시계",
+    "spec": "모든규격",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "수족관",
+    "spec": "가로2m이상",
+    "total": 10000,
+    "pickup": 6000,
+    "treat": 4000
+  },
+  {
+    "cat": "기타",
+    "name": "수족관",
+    "spec": "가로 2m 미만~ 가로 1m 이상",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "기타",
+    "name": "수족관",
+    "spec": "가로1m미만",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "세면기",
+    "spec": "모든규격",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "스티로폼포장재",
+    "spec": "100ℓ마대 1개당",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "이불",
+    "spec": "1채당",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "욕조",
+    "spec": "모든규격",
+    "total": 20000,
+    "pickup": 10000,
+    "treat": 10000
+  },
+  {
+    "cat": "기타",
+    "name": "우산",
+    "spec": "모든규격",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  },
+  {
+    "cat": "기타",
+    "name": "유모차보행기",
+    "spec": "모든규격",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "유리창문",
+    "spec": "모든규격",
+    "total": 2500,
+    "pickup": 1500,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "자전거",
+    "spec": "모든규격",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "장판",
+    "spec": "3.3㎡당",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  },
+  {
+    "cat": "기타",
+    "name": "장독",
+    "spec": "20ℓ이상",
+    "total": 4000,
+    "pickup": 2000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "장독",
+    "spec": "20ℓ미만",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "정화조(FRP)",
+    "spec": "10인용이상",
+    "total": 30000,
+    "pickup": 15000,
+    "treat": 15000
+  },
+  {
+    "cat": "기타",
+    "name": "정화조(FRP)",
+    "spec": "10인용미만",
+    "total": 20000,
+    "pickup": 10000,
+    "treat": 10000
+  },
+  {
+    "cat": "기타",
+    "name": "창틀",
+    "spec": "모든규격",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "천막",
+    "spec": "3.3㎡당",
+    "total": 2000,
+    "pickup": 1000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "카페트",
+    "spec": "3.3㎡당",
+    "total": 8000,
+    "pickup": 4000,
+    "treat": 4000
+  },
+  {
+    "cat": "기타",
+    "name": "칸막이 (내부석고등)",
+    "spec": "1㎡당",
+    "total": 3000,
+    "pickup": 1500,
+    "treat": 1500
+  },
+  {
+    "cat": "기타",
+    "name": "파이프(PVC)",
+    "spec": "1m당",
+    "total": 500,
+    "pickup": 300,
+    "treat": 200
+  },
+  {
+    "cat": "기타",
+    "name": "폐합성수지",
+    "spec": "톤당",
+    "total": 200000,
+    "pickup": 50000,
+    "treat": 150000
+  },
+  {
+    "cat": "기타",
+    "name": "평상",
+    "spec": "2m×2m이상",
+    "total": 7000,
+    "pickup": 4000,
+    "treat": 3000
+  },
+  {
+    "cat": "기타",
+    "name": "평상",
+    "spec": "2m×2m미만",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "피아노",
+    "spec": "그 랜 드",
+    "total": 20000,
+    "pickup": 12000,
+    "treat": 8000
+  },
+  {
+    "cat": "기타",
+    "name": "피아노",
+    "spec": "업라이트",
+    "total": 15000,
+    "pickup": 9000,
+    "treat": 6000
+  },
+  {
+    "cat": "기타",
+    "name": "항아리",
+    "spec": "20ℓ이상",
+    "total": 3000,
+    "pickup": 2000,
+    "treat": 1000
+  },
+  {
+    "cat": "기타",
+    "name": "항아리",
+    "spec": "20ℓ미만",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  },
+  {
+    "cat": "기타",
+    "name": "형광등류",
+    "spec": "장식용",
+    "total": 5000,
+    "pickup": 3000,
+    "treat": 2000
+  },
+  {
+    "cat": "기타",
+    "name": "형광등류",
+    "spec": "일반용",
+    "total": 1000,
+    "pickup": 500,
+    "treat": 500
+  }
+]
