@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v93) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v93", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v94) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v94", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1458,6 +1458,30 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 - **검증(v93)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5238 ok / FAIL 0** (v93 신규 **33건** — 정규 금요일 금아침·목 둘 다 저장 시 금아침 미수 175,000 우선(목 279,000 아님) · 금아침 미수 0원이어도 0원(목요일로 폴백 안 함) · 금아침 초기화(묘비)·키 없음 → 목 279,000 폴백 · 둘 다 없음 → ok:false·안내 토스트·기존 값 유지 · 초량 t2.combFriDay 최신 updatedAt 우선·범일 재저장 복귀 · 금아침 행 [전날 총 가져오기]=목요일 총 1,700,000 그대로 · 월~목 [전날 총 가져오기]=직전 영업일 총 그대로 · 라벨/보조/토스트/버전/추가 SQL 0건) · Playwright 오프라인 `work/_v93/verify_v93_playwright.py` **42/42** (14항목 × 390px·360px 일반 · 390px 큰 글씨) 페이지 오류 0 · 가로 넘침 0 · 글자 잘림 0 · 캡처 `work/v93-shots/v93_*.png` 21장 (`work/_v93/pw_final.out`) · Playwright 라이브 `work/_v93/verify_v93_live.py` **15/15** (`work/_v93/live_v93.out` · 캡처 `work/v93-shots/v93_live_*.png` 4장) · APK `work/_v93/verify_apk_v93.py` — **ALL APK CHECKS PASSED** (Build Android APK run `53060671711` versionCode 204 / versionName v93 · 고정 서명키 지문 `4C:DC:C9:0C:…:ED:7F` 일치 · 내장 index == 로컬 == 라이브 SHA-256 `b4647c86…0bad8e` · APK 4,988,725 bytes SHA-256 `9fbae028…a90d5c` · `downloads/apk-v93-fixed-sign/donggu-waste-pickup-v93-signed.apk`) · Deploy PWA run `53060671576` success · 커밋 `2f5fed3`
 
+## 5-85. 메인탭·서브탭 고대비 · `물건없음` → `수거취소` · 맨 아래 수거취소 전용 칸 (v94)
+
+**바뀐 점 한 줄** — ① 메인탭(수거·접수·정산)과 서브탭(정산 요약·송금·합산·신고서, 접수 일반·제니스·아파트, 상태/정렬 필터)을 야외에서도 한눈에 구분되게 강조했고, ② 화면의 `물건없음` 문구를 전부 `수거취소` 로 바꿨으며, ③ 수거 탭 목록 맨 아래에 `수거취소 N건` 전용 칸(`#cancelWrap`)을 따로 두어 수거취소한 항목만 모아 관리합니다. (추가 SQL 0건 · 저장 데이터 변환 0건)
+
+**① 메인탭·서브탭 고대비 스타일**
+- 활성 탭 = 진한 `--key` 채움 + 카드색 갭 링 + 외곽 `--key` 링 + 그림자 + `font-weight:900` → 지금 보고 있는 탭이 한눈에 보입니다(라이트·다크 모드 공통).
+- 비활성 탭 = `--card` 표면 + 1.5px 테두리 + 본문색 글씨 → 평면 글씨가 아니라 누를 수 있는 버튼으로 또렷하게 보입니다.
+- 대상: 메인탭 `.modebar/.modebtn`(수거·접수·정산) · 정산 서브탭 `.settlesubtabs/.settlesubtab`(요약·송금·합산·신고서) · 접수 `.ztab`(`.zswitch`·`.aptbar` 제니스/아파트 탭) · 필터 `.seg`(상태 필터 `전체·미수거·완료·수거취소` · 정렬 · 지도 보기) · 폴더 태그 `.tagchip`.
+- 터치 높이는 42~44px 이상 유지하고 `html.large-text` 규칙도 그대로입니다. 360px·390px 일반/큰 글씨에서 가로 넘침 0 · 글자 잘림 0.
+
+**② `물건없음` → `수거취소` 문구 통일 (내부 키는 그대로)**
+- 사용자에게 보이는 모든 문구를 `수거취소` 로 바꿨습니다 — 히어로 배지 · 상태 필터 · 상태 시트 · 수거/접수 카드 배지 · 이전 기록 힌트(`이전 수거취소`) · 빈 목록 안내 · 목록 수 표시 · 토스트 · 지도 핀 `aria-label` · 전체화면 지도 `[수거취소]`·`[수거취소 ✓ · 해제]`·`[수거취소 해제]` · 아파트/제니스 세대 헤더·메타·버튼 · 외상 바 · 배출신고서 미리보기 안내(`수거취소 N건 제외`).
+- **저장 데이터 호환**: 내부 상태 키/값(`w.status.<id> = 'missing'` · `missing: true` · `statusAt` · 처리 함수 `setStatus`·`fsToggleMissing`·`toggleZenithMissing`·`toggleAptUnitMissing`)은 하나도 바꾸지 않았습니다. 예전에 `물건없음` 으로 표시해 둔 항목도 그대로 `수거취소` 로 인식되며 추가 SQL·변환 작업이 필요 없습니다.
+
+**③ 맨 아래 수거취소 전용 칸 (`#cancelWrap`)**
+- 수거 탭 목록에서 수거취소 항목은 일반·완료 목록(`#list`)에서 빠지고, 맨 아래 접이식 칸 `수거취소 N건`(`<details id="cancelWrap">`)에만 한 번 그려집니다(중복 0 · 0건이면 숨김 · 항목이 생기면 기본 펼침).
+- 칸 안 카드는 기존 `rowHtml` 그대로 — 주소·품목·이름·금액·메모·배지 + `[전화]`·`[문자]`·`[수정]`·`[지도]`·`[복사]`·`[메모]`·상태 변경을 그대로 쓰고, 수거취소 카드에는 `[수거취소 해제]`(`data-act="uncancel"` → 기존 `setStatus(id, 'none')` 로 미수거 복귀) 와 `[삭제]`(`data-act="canceldelete"` → 기존 확인창 `askConfirm` → `deleteItemById`) 가 함께 붙습니다.
+- 상태 필터: `전체`·`수거취소` 에서 전용 칸을 보여 주고, `미수거`·`완료` 필터에서는 전용 칸을 숨깁니다. `수거취소` 필터는 전용 칸만 보여 줍니다. 목록 수 표시에는 `수거취소 N건` 이 함께 적힙니다.
+- **집계 그대로**: 히어로 수거취소 건수 · 지도 핀(주황 `?`) · 경로선 제외 · 가격 합계 · 정산 집계 · 배출신고서 제외 규칙은 v93 과 똑같습니다(수거취소 항목을 합계에 더하거나 빼지 않음).
+
+- **버전** — `APP_VERSION = 'v94'` · `version.json` `v94` · 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v94` 로 올라갑니다. · APK `versionCode 205` · 추가 SQL 0건(`supabase/*.sql` 8개 그대로).
+
+- **검증(v94)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5309 ok / FAIL 0** (v94 신규 **69건** — 메인탭·서브탭 고대비 CSS/훅 규칙 · 사용자 문구 `물건없음` 리터럴 0 · 옛 데이터 `w.status.d22_g13=missing` 이 변환 없이 맨 아래 수거취소 칸에 표시 · 합성 하루 일반 2행 + 하단 수거취소 3행 분리(중복 0 · 기본 펼침 · `수거취소 3건`) · 카드 [수거취소 해제]·[삭제] 기존 setStatus/deleteItemById 재사용 · 상태/폴더 필터(전용 칸 표시·숨김) · [삭제] 확인창 취소/확인 · 0건이면 숨김 · 전체화면 [수거 체크]+[수거취소] 한 줄·[수거취소 ✓ · 해제] 토글·토스트 · `priceTotalsFor`·지도 핀·히어로 건수 불변). Playwright 오프라인 **201/201**(67항목 × 390px·360px 일반 · 390px 큰 글씨 — 페이지 오류 0 · 가로 넘침 0 · 탭 글자 잘림 0 · 글자 대비 4.5:1 이상 · 터치 42~44px 이상 · 메인탭·정산 서브탭·접수 서브탭·상태 필터 고대비 실측 · 수거취소 하단 칸 분리/[수거취소 해제]/상태 시트/[삭제]/전체화면 토글 · 캡처 `work/v94-shots/v94_*.png` 27장). 라이브 **14/14**(GitHub Pages v94 · `version.json`·`sw.js` CACHE v94 · 탭·수거취소 칸·전체화면 실측 · 캡처 `work/v94-shots/v94_live_*.png` 4장). APK run `53076086064` · `versionCode 205` · `versionName v94` · 고정 서명키(지문 `4C:DC:C9:0C:…:ED:7F` 일치) · 내장 `index.html` == 로컬 == 라이브 SHA-256 `69525b11…` · APK 4,992,460 bytes · SHA-256 `8749b5f3…`
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1596,3 +1620,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 81. **v91 합산 탭 `금아침` 칩 · 합산 아침마감 패널** — 5-82번. `정산 → 합산` 요일 칩(#combDayChips · `settleCombinedDayChipsHtml` · 금·월·화·수·목 + 목 바로 오른쪽 `금아침 M/D` 칩 `friCloseChipHtml(start, 'combined')` · id combFriChip · 합산 아침마감 저장값 있으면 ✓ 배지) · 날짜 칩 = `ui.combDay` 선택 · 금아침 칩 = `#combFriPanel`(범일팀+초량팀 합산 · 각 팀 `w.friClose.*`/`t2.friClose.*` 저장값(저장됨 배지) 또는 실시간 배지 기준 · 합산 총/현금/카드/송금 입금확인/송금 미입금/외상 미수/미분류 + 3칸 요약(합산 총/미수=송금 미입금만/입금(계좌)=합산 총−미수) + 팀별 표 · 다음 날 금요일 실제 건 미혼입) · 팀 스코프 키 `w.combFriClose.<주 시작일>`(초량 t2.* · locked·savedAt·savedBy·memo·teamSaved·teamSavedAt·beomil·choryang·sum·unpaid·account·추가 SQL 0건 · team_state 동기화·백업 자동) 저장·잠금 · 마감 이후 변동 배너(수치 + 팀 상태 변화) + [다시 저장](확인 창 · 자동 덮어쓰기 금지) · [합산 아침마감 복사] · [🔓 잠금 해제](확인 창 → 묘비 locked:false) · sessionStorage w.combFriCloseView/w.combFriCloseWeek 새로고침 고정 · CACHE v91.
 82. **v92 합산 표 `목` 바로 아래 `금아침` 행** — 5-83번. `범일+초량 합산 정산` 일별 표(#combDayTable · #combDayRows)의 `목` 바로 아래에 항상 `MM/DD (금아침)` 행(`combFriDayRowHtml` · 예 01/01 (금아침) · 날짜|총|미수|입금(계좌) 4컬럼 · 저장 전 — · 저장되면 숫자 · 선택 파란 테두리 · 저장·잠금 🔒 / 저장만 ✓ · `data-comb-fri-day` · 토큰 `ui.combDay="fri:<주 시작일>"`). 행을 누르면 기존 일별 합산 정산 입력 폼 그대로(`YYYY-MM-DD (금아침) 합산 정산` · [두 팀 값 불러오기] · [전날 총 가져오기] · [초기화] · [복사] · [💾 저장] · [🔓 잠금 해제] · [✏️ 수정]) — 전날 총=목요일 저장 총 · 송금액 0 · 미수=목요일까지 누적 미입금 송금 · 입금(계좌)=총−미수. 저장 키 `w.combFriDay.<주 시작일>`(초량 t2.*) + 옛 로컬 미러 `combSettle.fri.<주 시작일>` 로 분리(기존 `w.combDay.<날짜>`/`combSettle.day.<날짜>` 와 충돌 없음 · 추가 SQL 0건 · team_state 동기화·백업 자동). 상단 `#combDayChips` 금아침 칩(`data-comb-chip-fri`) = 같은 행 선택 · 잠긴 금아침 행 저장값 있으면 ✓ 배지 · v91 `combFriClose` 요약 패널 제거하고 일원화 · sessionStorage `w.combFriRow` 새로고침 고정 · 주간 이동 시 금아침 행 유지 · CACHE v92.
 83. **v93 정산 → 합산 금요일 `[전주 미수 가져오기]` = 전주 금아침 우선** — 5-84번. 정규 금요일(`combIsFridayDay(day) && !combIsFriSel(day)`)의 `[전주 미수 가져오기]` 가 그 전주 금아침 행(`fri:<전주 시작일>` = `combFriSelKeyOf(settleWeekStartOf(combPrevDayOf(day)))`)의 저장값(현재 총 미수)을 먼저 가져오고, 없을 때만 전주 목요일 저장값으로 폴백합니다(둘 다 없으면 `전주 금아침·목요일 저장값이 없어서 전주 미수를 가져오지 못했어요`). 금아침 저장값이 0원이어도 그대로 0원. 토스트에 소스 이름(`01/01 (금아침)` / `12/31 (목)`)을 표시하고, 금요일 첫 칸 라벨을 `전주 이월 미수 (금아침 우선)` · 보조 `전주 금아침 저장값 우선 · 없으면 전주 목요일 현재 총 미수` 로 정리했습니다. `금아침` 행(fri:<주 시작일>)과 월~목 `[전날 총 가져오기]`, 저장 키(추가 SQL 0건)는 그대로 · CACHE v93 · versionCode 204.
+84. **v94 메인탭·서브탭 고대비 · `물건없음` → `수거취소` · 맨 아래 수거취소 전용 칸** — 5-85번. 메인탭 `.modebar/.modebtn`·정산 서브탭 `.settlesubtabs/.settlesubtab`·접수 `.ztab`·필터 `.seg`·`.tagchip` 을 활성(진한 채움 + 카드색 갭 링 + 외곽 링 + 그림자 + 900)과 비활성(카드 표면 + 1.5px 테두리 + 본문색 글씨)으로 뚜렷하게 구분하고, 화면의 `물건없음` 문구를 전부 `수거취소` 로 통일(내부 상태 키 `missing` 불변 · 추가 SQL 0건). 수거 탭 목록 맨 아래에 `수거취소 N건` 접이식 전용 칸 `#cancelWrap` 을 두어 수거취소 항목만 모아 표시하고 카드에 `[수거취소 해제]`·`[삭제]` 를 추가했습니다. 집계·지도·정산 변경 없음 · CACHE v94 · versionCode 205.
