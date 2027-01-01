@@ -16,8 +16,8 @@ GitHub Pages 로 웹앱(PWA)을 배포하고, GitHub Actions 로 Android APK 를
 |---|---|
 | `index.html` | 앱 전체 (UI · 수거 · 접수 · 금~목 주간 정산 · 아파트 · 제니스 · 내장 오프라인 지도 · 선택형 카카오맵 실시간 지도 · PC·폴드 2단 레이아웃 · 주소 자동완성 · 백업/복원) |
 | `manifest.json` | PWA 매니페스트 (`동구 대형폐기물 수거` / `수거관리`, `standalone`) |
-| `sw.js` | 서비스 워커(v94) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
-| `version.json` | 현재 배포 버전(`{ "version": "v94", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
+| `sw.js` | 서비스 워커(v95) — `index.html` network-first 자동 갱신, 아이콘 등 cache-first, 오프라인 지원, `*.supabase.co` · `version.json` 요청은 캐시하지 않고 통과, `SKIP_WAITING` 메시지로 즉시 활성화 |
+| `version.json` | 현재 배포 버전(`{ "version": "v95", "updatedAt": "..." }`) — 앱이 로드 시 `cache: 'no-store'` 로 조용히 확인(없거나 실패하면 배포된 `sw.js` 의 `CACHE` 버전으로 대체 확인)해 새 버전이면 `새 버전이 있어요` 배너 표시 (실패·오프라인은 무음) |
 | `supabase/schema.sql` | (선택) Supabase 클라우드 동기화용 `public.waste_state` 테이블 + Row Level Security(RLS) 정책 |
 | `supabase/admin_setup.sql` | (선택) 관리자(2차 비밀번호) 1회성 SQL — `admin_config`·`admin_accounts`·`app_devices` + `SECURITY DEFINER` RPC(비번은 pgcrypto 해시, 플레이스홀더를 직접 바꿔 SQL Editor에서 1회 실행). 가입자 목록·팀 변경·차단, 접속 기기 목록·강제 로그아웃(`register_device`·`admin_list_devices`·`admin_revoke_device`) 포함 |
 | `supabase/team_share_setup.sql` | (선택 · v13) **팀별 공용 DB(`public.team_state`) + 실제 RLS 승인제** 1회성 SQL — `--` 주석 0개(모바일 붙여넣기 안전). 기존 `waste_state` 최신 행에서 `w.*` → `beomil`, `t2.*` → `choryang` 무손실 시드, 기존 `auth.users` 자동 승인(`active = true`), `is_approved_user()`·`my_team()`·`check_my_approval()`·`admin_upsert_team_state()` 함수와 RLS(승인된 사용자 양 팀 SELECT, INSERT/UPDATE 는 자기 팀만) 포함 |
@@ -1482,6 +1482,38 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 
 - **검증(v94)** — QuickJS `work/test_donggu_waste_app_quickjs.py` **5309 ok / FAIL 0** (v94 신규 **69건** — 메인탭·서브탭 고대비 CSS/훅 규칙 · 사용자 문구 `물건없음` 리터럴 0 · 옛 데이터 `w.status.<id>=missing` 이 변환 없이 맨 아래 수거취소 칸에 표시 · 합성 하루 일반 2행 + 하단 수거취소 3행 분리(중복 0 · 기본 펼침 · `수거취소 3건`) · 카드 [수거취소 해제]·[삭제] 기존 setStatus/deleteItemById 재사용 · 상태/폴더 필터(전용 칸 표시·숨김) · [삭제] 확인창 취소/확인 · 0건이면 숨김 · 전체화면 [수거 체크]+[수거취소] 한 줄·[수거취소 ✓ · 해제] 토글·토스트 · `priceTotalsFor`·지도 핀·히어로 건수 불변). Playwright 오프라인 **201/201**(67항목 × 390px·360px 일반 · 390px 큰 글씨 — 페이지 오류 0 · 가로 넘침 0 · 탭 글자 잘림 0 · 글자 대비 4.5:1 이상 · 터치 42~44px 이상 · 메인탭·정산 서브탭·접수 서브탭·상태 필터 고대비 실측 · 수거취소 하단 칸 분리/[수거취소 해제]/상태 시트/[삭제]/전체화면 토글 · 캡처 `work/v94-shots/v94_*.png` 27장). 라이브 **14/14**(GitHub Pages v94 · `version.json`·`sw.js` CACHE v94 · 탭·수거취소 칸·전체화면 실측 · 캡처 `work/v94-shots/v94_live_*.png` 4장). APK run `53076086064` · `versionCode 205` · `versionName v94` · 고정 서명키(지문 `4C:DC:C9:0C:…:ED:7F` 일치) · 내장 `index.html` == 로컬 == 라이브 SHA-256 `69525b11…` · APK 4,992,460 bytes · SHA-256 `8749b5f3…`
 
+## 5-86. 앱 안 자동 라이브 업데이트 — APK 재설치 없이 index.html 교체 (v95)
+
+**바뀐 점 한 줄** — v95 APK 를 한 번만 설치하면, 그다음부터는 GitHub Pages 에 새 버전(v96+)을 올리기만 해도 앱이 백그라운드에서 새 `index.html` 을 내려받아 **`v96 업데이트 준비 완료` · [지금 적용]**(또는 다음 앱 실행)만으로 적용됩니다. WebView origin 을 `https://localhost` 그대로 두어 `localStorage`(`w.*` · `t2.*` · `w.cfg.*` · `w.sync.*`)는 100% 보존됩니다. (추가 SQL 0건 · 저장 키 변경 0건)
+
+**① 왜 `server.url` 을 GitHub Pages 로 바꾸지 않았나**
+- `capacitor.config.json` 의 `server.url` 을 Pages 주소로 바꾸면 WebView origin 이 `https://localhost` → `https://monokuro9799.github.io` 로 달라져 기존 APK 사용자의 `localStorage`(수거·접수·정산 데이터 전체)가 고아가 됩니다.
+- 그래서 origin 은 그대로 두고, APK 안의 `MainActivity` 가 `https://localhost/` · `https://localhost/index.html` 요청만 `getFilesDir()/live_web/index.html` 로 응답합니다. 나머지 자산(아이콘 등)은 기존처럼 APK 내장 자산을 씁니다.
+
+**② 네이티브 라이브 업데이트 (`.github/scripts/patch_android_manifest.py` → `MainActivity.java`)**
+- `live_web/version.txt` 의 버전(`v96` 등)이 APK 내장 `versionName`(`v95`)보다 **새로울 때만** 라이브 `index.html` 을 서빙합니다. 새 APK(예: `v97`)를 덮어 설치하면 `version.txt` 가 내장 버전보다 낮거나 같아져 캐시 파일을 자동 정리합니다(새 APK 가 옛 화면으로 되돌아가지 않음).
+- 앱 실행(`onCreate`)·복귀(`onResume`) 때 백그라운드 스레드에서 `https://monokuro9799.github.io/donggu-waste-app/version.json` 을 확인합니다(5분 스로틀 · 오프라인·실패는 무음).
+- 숫자 비교(`v100 > v99`)로 더 새 버전이면 `index.html` 을 `index.html.tmp` 로 내려받아 **검증**합니다 — HTTP 200 · 1,000,000바이트 이상 · `<meta name="app-version" content="<원격 버전>">` 일치 · `</html>` 로 끝남 · `app-live-update-ready` 수신부 포함.
+- 검증을 통과하면 `index.html.tmp` → `index.html` 로 원자적 교체하고 `version.txt` 를 씁니다. 그다음 WebView 에 `window.dispatchEvent(new CustomEvent('app-live-update-ready', { detail: { version: 'v96' } }))` 를 주입합니다.
+- Capacitor 플러그인 주입(`WebViewLocalServer.getJavaScriptInjectedStream`)을 그대로 태워 `Filesystem`·`Share` 등 기존 플러그인도 라이브 페이지에서 동일하게 동작합니다.
+- 예전 APK 가 `https://localhost` 에 등록해 둔 서비스 워커 요청도 `ServiceWorkerController` 클라이언트에서 같은 라이브 `index.html` 로 응답하고, 앱(v95+)은 APK 네이티브에서 서비스 워커를 새로 등록하지 않으며 기존 등록을 해제합니다.
+- **롤백 안전장치** — 페이지 로드 8초 뒤 `window.__wasteBootAt` 을 확인해 없으면(스크립트 오류 등) 라이브 파일을 지우고 번들 화면으로 되돌립니다. 그 버전은 `live_bad_version` 으로 기억해 다시 받지 않습니다(더 새 버전이 오면 다시 시도).
+
+**③ 화면(새 버전 배너) — `index.html`**
+- 기존 새 버전 배너(`#updateBanner`)를 그대로 재사용합니다. `app-live-update-ready` 이벤트(`onLiveUpdateReady`)가 `v96` 를 받으면 문구가 **`v96 업데이트 준비 완료`**, 버튼이 **`[지금 적용]`** 으로 바뀝니다.
+- `[지금 적용]` 은 기존 `[data-version-reload]` → `applyUpdateNow()` → `location.reload()` 만 합니다. APK 설치·재실행 없이 그 자리에서 새 `index.html` 로 다시 뜹니다.
+- 이미 현재 페이지 버전(`APP_VERSION`) 이상인 이벤트는 무시합니다(`LIVE_UPDATE_READY`). 배너를 누르지 않아도 다음 앱 실행 때 네이티브가 새 `index.html` 을 바로 서빙합니다.
+- 웹(PWA·브라우저)에서는 기존 v18 `version.json` / 서비스 워커 새 버전 배너가 그대로 동작합니다(변경 없음).
+
+**④ 앞으로의 흐름 · APK 재설치가 필요한 것**
+- `index.html` 만 바뀌는 버전(v96, v97 …) → 평소처럼 커밋·push(Pages 배포)만 하면 APK 사용자는 아무것도 설치하지 않습니다.
+- 네이티브 권한·플러그인·런처 아이콘·`MainActivity` Java·`capacitor.config.json` 등 **APK 껍데기**가 바뀌는 버전만 새 APK 설치가 필요합니다.
+- 이번 v95 는 라이브 업데이트 장치 자체가 APK 안에 들어가므로 **딱 한 번 v95 APK 설치**가 필요합니다.
+
+- **버전** — `APP_VERSION = 'v95'` · `version.json` `v95` · 서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v95` 로 올라갑니다. · APK `versionCode @V95_VC@` · 추가 SQL 0건(`supabase/*.sql` 8개 그대로).
+
+- **검증(v95)** — @V95_VERIFY@
+
 ## 6. 데이터 백업 · 복원 (JSON 가져오기/내보내기)
 
 상단 **백업** (v17 부터는 2차 관리자 비밀번호 없이 바로 **데이터 백업 · 복원** 시트 · v54 부터 가져오기는 **병합 전용 · 기본 현재 팀만**):
@@ -1621,3 +1653,4 @@ JavaScript 키는 등록된 도메인에서만 작동하도록 카카오가 잠�
 82. **v92 합산 표 `목` 바로 아래 `금아침` 행** — 5-83번. `범일+초량 합산 정산` 일별 표(#combDayTable · #combDayRows)의 `목` 바로 아래에 항상 `MM/DD (금아침)` 행(`combFriDayRowHtml` · 예 01/01 (금아침) · 날짜|총|미수|입금(계좌) 4컬럼 · 저장 전 — · 저장되면 숫자 · 선택 파란 테두리 · 저장·잠금 🔒 / 저장만 ✓ · `data-comb-fri-day` · 토큰 `ui.combDay="fri:<주 시작일>"`). 행을 누르면 기존 일별 합산 정산 입력 폼 그대로(`YYYY-MM-DD (금아침) 합산 정산` · [두 팀 값 불러오기] · [전날 총 가져오기] · [초기화] · [복사] · [💾 저장] · [🔓 잠금 해제] · [✏️ 수정]) — 전날 총=목요일 저장 총 · 송금액 0 · 미수=목요일까지 누적 미입금 송금 · 입금(계좌)=총−미수. 저장 키 `w.combFriDay.<주 시작일>`(초량 t2.*) + 옛 로컬 미러 `combSettle.fri.<주 시작일>` 로 분리(기존 `w.combDay.<날짜>`/`combSettle.day.<날짜>` 와 충돌 없음 · 추가 SQL 0건 · team_state 동기화·백업 자동). 상단 `#combDayChips` 금아침 칩(`data-comb-chip-fri`) = 같은 행 선택 · 잠긴 금아침 행 저장값 있으면 ✓ 배지 · v91 `combFriClose` 요약 패널 제거하고 일원화 · sessionStorage `w.combFriRow` 새로고침 고정 · 주간 이동 시 금아침 행 유지 · CACHE v92.
 83. **v93 정산 → 합산 금요일 `[전주 미수 가져오기]` = 전주 금아침 우선** — 5-84번. 정규 금요일(`combIsFridayDay(day) && !combIsFriSel(day)`)의 `[전주 미수 가져오기]` 가 그 전주 금아침 행(`fri:<전주 시작일>` = `combFriSelKeyOf(settleWeekStartOf(combPrevDayOf(day)))`)의 저장값(현재 총 미수)을 먼저 가져오고, 없을 때만 전주 목요일 저장값으로 폴백합니다(둘 다 없으면 `전주 금아침·목요일 저장값이 없어서 전주 미수를 가져오지 못했어요`). 금아침 저장값이 0원이어도 그대로 0원. 토스트에 소스 이름(`01/01 (금아침)` / `12/31 (목)`)을 표시하고, 금요일 첫 칸 라벨을 `전주 이월 미수 (금아침 우선)` · 보조 `전주 금아침 저장값 우선 · 없으면 전주 목요일 현재 총 미수` 로 정리했습니다. `금아침` 행(fri:<주 시작일>)과 월~목 `[전날 총 가져오기]`, 저장 키(추가 SQL 0건)는 그대로 · CACHE v93 · versionCode 204.
 84. **v94 메인탭·서브탭 고대비 · `물건없음` → `수거취소` · 맨 아래 수거취소 전용 칸** — 5-85번. 메인탭 `.modebar/.modebtn`·정산 서브탭 `.settlesubtabs/.settlesubtab`·접수 `.ztab`·필터 `.seg`·`.tagchip` 을 활성(진한 채움 + 카드색 갭 링 + 외곽 링 + 그림자 + 900)과 비활성(카드 표면 + 1.5px 테두리 + 본문색 글씨)으로 뚜렷하게 구분하고, 화면의 `물건없음` 문구를 전부 `수거취소` 로 통일(내부 상태 키 `missing` 불변 · 추가 SQL 0건). 수거 탭 목록 맨 아래에 `수거취소 N건` 접이식 전용 칸 `#cancelWrap` 을 두어 수거취소 항목만 모아 표시하고 카드에 `[수거취소 해제]`·`[삭제]` 를 추가했습니다. 집계·지도·정산 변경 없음 · CACHE v94 · versionCode 205.
+85. **v95 앱 안 자동 라이브 업데이트 — APK 재설치 없이 index.html 교체** — 5-86번. `MainActivity` 가 `https://localhost` origin 을 유지한 채(`localStorage` 보존) `live_web/index.html`(APK 내장 버전보다 새 `version.txt` 일 때만)을 서빙하고, `onCreate`·`onResume` 때 백그라운드로 Pages `version.json` 을 확인해 더 새 `index.html` 을 검증(크기·meta 버전·`</html>`·수신부) 후 원자적으로 교체합니다. 새 버전이 준비되면 `app-live-update-ready` 이벤트로 기존 새 버전 배너가 `vXX 업데이트 준비 완료` · `[지금 적용]`(`location.reload()` 만)으로 바뀌고, 배너를 안 눌러도 다음 실행 때 자동 적용됩니다. 부팅 확인(`window.__wasteBootAt`) 실패 시 번들 롤백 · APK 네이티브는 서비스 워커 등록 안 함 · CACHE v95 · versionCode @V95_VC@.

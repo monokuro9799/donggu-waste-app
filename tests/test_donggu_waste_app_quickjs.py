@@ -57,9 +57,9 @@ try:
     check(True, 'esprima: sw.js 문법 오류 0건')
 except Exception as e:
     check(False, 'esprima sw.js 문법 오류', e)
-check("var CACHE = 'donggu-waste-pickup-v94';" in sw_js, 'sw.js CACHE_NAME v59 (v49 → v59 업)', re.search(r"var CACHE = '[^']+';", sw_js).group(0) if re.search(r"var CACHE = '[^']+';", sw_js) else sw_js[:80])
-check(set(re.findall(r"donggu-waste-pickup-v(\d+)", sw_js)) == {'94'}, 'sw.js: 캐시 이름은 donggu-waste-pickup-v94 만 (옛 v2~v50 캐시 이름 제거)')
-check('서비스 워커 (v94)' in sw_js and 'v37 을 바꾸' not in sw_js, 'sw.js: 헤더 주석 버전 v59 로 갱신')
+check("var CACHE = 'donggu-waste-pickup-v95';" in sw_js, 'sw.js CACHE_NAME v59 (v49 → v59 업)', re.search(r"var CACHE = '[^']+';", sw_js).group(0) if re.search(r"var CACHE = '[^']+';", sw_js) else sw_js[:80])
+check(set(re.findall(r"donggu-waste-pickup-v(\d+)", sw_js)) == {'95'}, 'sw.js: 캐시 이름은 donggu-waste-pickup-v95 만 (옛 v2~v50 캐시 이름 제거)')
+check('서비스 워커 (v95)' in sw_js and 'v37 을 바꾸' not in sw_js, 'sw.js: 헤더 주석 버전 v59 로 갱신')
 check(r'supabase\.co$/i.test(url.hostname)' in sw_js and r'if (/(^|\.)supabase\.co$/i.test(url.hostname)) return;' in sw_js, 'sw.js: *.supabase.co 요청은 캐시하지 않고 통과하는 분기')
 check(not re.search(r"donggu-waste-pickup-v2(?![0-9])", sw_js), 'sw.js: 옛 v2 캐시 이름 제거')
 
@@ -321,17 +321,17 @@ check(len(live_keys) == len(vals_src), '병합 가져오기 후: w.* 키 %d개 �
 for k in ['w.addedIds.2026-12-22', 'w.aptList.2026-12-22', 'w.aptUnit.u_d22_h1', 'w.done.d22_g02', 'w.price.d22_g02', 'w.order.2026-12-22']:
     check(val('localStorage.getItem(%s)' % json.dumps(k)) == vals_src.get(k) if vals_src.get(k) is not None else True, '병합: %s 반영' % k)
 
-# 12/22 수거 목록: v94 — 일반 목록 21행(일반 20 + 아파트 1곳) + 맨 아래 수거취소 칸 1행(d22_g13 = 옛 물건없음 상태 그대로) = 22행
+# 12/22 수거 목록: v95 — 일반 목록 21행(일반 20 + 아파트 1곳) + 맨 아래 수거취소 칸 1행(d22_g13 = 옛 물건없음 상태 그대로) = 22행
 lst = val("$('list').innerHTML")
 clst = val("$('cancelList').innerHTML")
 rows = re.findall(r'<article class="row', lst)
 crows = re.findall(r'<article class="row', clst)
 check(len(rows) == 21 and len(crows) == 1 and len(rows) + len(crows) == 22,
-      'v94 12/22 수거 목록 = 일반 21행(일반 20 + 아파트 1곳) + 맨 아래 수거취소 칸 1행(d22_g13) = 22행 · 목록 중복 0', (len(rows), len(crows)))
+      'v95 12/22 수거 목록 = 일반 21행(일반 20 + 아파트 1곳) + 맨 아래 수거취소 칸 1행(d22_g13) = 22행 · 목록 중복 0', (len(rows), len(crows)))
 check('d22_g13' in clst and 'data-act="uncancel"' in clst and '>수거취소 해제</button>' in clst and 'd22_g13' not in lst,
-      'v94 옛 물건없음 플래그(w.status.d22_g13=missing) → 데이터 변환 없이 그대로 수거취소 칸에 표시 · [수거취소 해제] 버튼 · 일반 목록에는 없음')
+      'v95 옛 물건없음 플래그(w.status.d22_g13=missing) → 데이터 변환 없이 그대로 수거취소 칸에 표시 · [수거취소 해제] 버튼 · 일반 목록에는 없음')
 check(val("$('cancelWrap').hidden") is False and val("$('cancelCount').textContent") == '1' and '수거취소' in val("$('statusSeg').innerHTML"),
-      'v94 수거취소 칸 표시 · 건수 1 · 상태 필터 라벨 수거취소', val("$('statusSeg').innerHTML"))
+      'v95 수거취소 칸 표시 · 건수 1 · 상태 필터 라벨 수거취소', val("$('statusSeg').innerHTML"))
 check('한성기린' in lst and 'aptstop:apt_d22_hanseong' in lst and '한성기린프라자아파트' not in lst, '12/22 아파트 요약 행(한성기린프라자아파트 → v81 짧은 이름 한성기린) 표시')
 naver_links = re.findall(r'<a class="pill" href="https://map\.naver\.com/p/search/[^"]+" target="_blank" rel="noopener">네이버지도</a>', lst + clst)
 check(len(naver_links) == 22, '수거 목록: 네이버지도 동적 <a href> 22개(일반 21 + 수거취소 1 · 제한 없음)', len(naver_links))
@@ -3065,7 +3065,7 @@ check(val("$('syncBadge').textContent") == '동기화됨' and val("ADMIN.pw") ==
 
 # ---------- 5-l) v15 일반 설정 단순화 · 🔒 관리자 '설정 · 백업' 탭 ----------
 check(bool(jparse("syncSession()")) and val("$('authGate').hidden") is True and val("activeTeam()") == 'beomil', 'v15 준비: 김가람 로그인(범일팀) 상태')
-check("var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js, 'v19 이후: sw.js 서비스 워커 v59 · CACHE donggu-waste-pickup-v94 (v59 업데이트)')
+check("var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js, 'v19 이후: sw.js 서비스 워커 v59 · CACHE donggu-waste-pickup-v95 (v59 업데이트)')
 check("var CFG_KAKAO_KEY = 'w.cfg.kakaoRestKey';" in js and "var CFG_KAKAO_JS_KEY = 'w.cfg.kakaoJsKey';" in js
       and "var CFG_SUPABASE_URL = 'w.cfg.supabaseUrl';" in js and "var CFG_SUPABASE_ANON_KEY = 'w.cfg.supabaseAnonKey';" in js,
       'v15: localStorage 설정 키(w.cfg.kakaoRestKey · w.cfg.kakaoJsKey · w.cfg.supabaseUrl · w.cfg.supabaseAnonKey) 변경 없음')
@@ -3534,8 +3534,8 @@ check('.wrap{max-width:720px;margin:0 auto;padding:14px 16px 0;}' in src
       'v14 CSS: 모바일 기본 1단(.wrap max-width:720px · padding 14px 16px 0) 규칙은 그대로 유지(변경 없음)')
 check(_v14_css.index('@media (min-width:720px){') < _v14_css.index('#pickupView{display:contents;}'),
       'v14 CSS: 새 2단 규칙은 모두 @media (min-width:720px) 블록 안에만 있어 720px 미만에는 적용되지 않음')
-check('<meta name="app-version" content="v94">' in src and "v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js
-      and "var APP_VERSION = 'v94';" in js,
+check('<meta name="app-version" content="v95">' in src and "v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js
+      and "var APP_VERSION = 'v95';" in js,
       'index.html 버전 표기 v59 (meta app-version · 스크립트 헤더 · APP_VERSION)')
 check('function wideTwoCol()' in js and 'function scrollRowIntoView(id)' in js and 'function relayoutKakaoMaps()' in js
       and "window.addEventListener('resize', function () {" in js,
@@ -3608,7 +3608,7 @@ check(val("$('mapOverview').hidden") is False and 'ovpin' in val("$('pinMap').in
       'v14: 상세 지도 → 전체 핀으로 돌아올 때 숨겨져 있던 지도 영역에 핀을 즉시 다시 그림')
 check('## 5-6. PC · 폴드 펼침 2단 레이아웃 (v14)' in readme_txt and '4. **v14 PC·폴드 펼침 2단 레이아웃**' in readme_txt,
       'README: v14 2단 레이아웃 안내(5-6절 · 변경 이력)')
-check('서비스 워커(v94)' in readme_txt and '지도 **58.5%**' in readme_txt and '720px 미만' in readme_txt and '완전히 같은 1단' in readme_txt,
+check('서비스 워커(v95)' in readme_txt and '지도 **58.5%**' in readme_txt and '720px 미만' in readme_txt and '완전히 같은 1단' in readme_txt,
       'README: 서비스 워커 v36 · 1200px 이상 지도 58.5% · 720px 미만 1단 유지 안내')
 check('## 5-7. 설정 단순화 · 🔒 관리자 `설정 · 백업` 탭 (v15)' in readme_txt and '5. **v15 설정 단순화 · 🔒 관리자 `설정 · 백업` 탭**' in readme_txt and 'donggu-waste-pickup-v15' in readme_txt,
       'README: v15 설정 단순화 · 관리자 설정 · 백업 탭 안내(5-7절 · 변경 이력 · CACHE v15)')
@@ -3764,7 +3764,7 @@ check('function backupScopeNorm' in js and 'function importScopePlan' in js and 
 check('id="btnBackupTop" data-open-settings="backup"' in src and 'id="btnBackupHero" data-open-settings="backup"' in src,
       'v17: 헤더 백업 버튼·가져오기·백업 버튼 유지(2차 비번 없이 백업 시트로)')
 check('## 5-9. 팀별 백업 · 업로드 · 비번 없이 여는 백업 시트 (v17)' in readme_txt and '7. **v17 팀별 백업·업로드 · 비번 없이 여는 백업 시트**' in readme_txt
-      and 'donggu-waste-pickup-v17' in readme_txt and '서비스 워커(v94)' in readme_txt,
+      and 'donggu-waste-pickup-v17' in readme_txt and '서비스 워커(v95)' in readme_txt,
       'README: v17 팀별 백업·업로드 · 비번 없이 여는 백업 시트 안내(5-9절 · 변경 이력 · CACHE v29)')
 check('v19: 송금 입금 대조' in src, 'index.html v19 버전 주석')
 check('v17: 데이터 백업·복원 팀별 범위 선택' in src, 'index.html v17 버전 주석')
@@ -4024,9 +4024,9 @@ ctx.eval("ADMIN.master = false; ADMIN.pw = ''; closeSheet();")
 # ---------- 5-o) v18 정산 업그레이드 · 큰 글씨 모드 · 새 버전 배너 · 수거 날짜 탭 통일 ----------
 _v18_json_path = pathlib.Path(REPO / 'version.json')
 _v18_json = json.loads(_v18_json_path.read_text(encoding='utf-8')) if _v18_json_path.exists() else {}
-check(bool(_v18_json) and _v18_json.get('version') == 'v94' and isinstance(_v18_json.get('updatedAt'), str) and len(_v18_json.get('updatedAt') or '') > 0,
-      '현재 버전: version.json 존재 · { "version": "v94", "updatedAt": "..." }', _v18_json)
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js,
+check(bool(_v18_json) and _v18_json.get('version') == 'v95' and isinstance(_v18_json.get('updatedAt'), str) and len(_v18_json.get('updatedAt') or '') > 0,
+      '현재 버전: version.json 존재 · { "version": "v95", "updatedAt": "..." }', _v18_json)
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js,
       '현재 버전: meta app-version=v41 · APP_VERSION=\'v43\' 상수')
 check('version\\.json$' in sw_js and 'SKIP_WAITING' in sw_js and "self.addEventListener('message'" in sw_js,
       'v18: sw.js — version.json 캐시 통과 분기 + SKIP_WAITING 메시지 리스너')
@@ -4034,8 +4034,8 @@ check('function parseSwVersion' in js and "fetch('./sw.js', { cache: 'no-store' 
       'v18: 원격 버전 확인 — version.json 우선 · 없거나 실패하면 배포된 sw.js 의 CACHE 버전으로 대체 확인(둘 다 no-store)')
 check(val("parseSwVersion(\"var CACHE = 'donggu-waste-pickup-v27';\")") == 'v27' and val("parseSwVersion(\"var CACHE = 'donggu-waste-pickup-v26';\")") == 'v26' and val("parseSwVersion('nothing')") == '',
       'v18: parseSwVersion — sw.js CACHE 이름에서 버전 추출')
-check(val("isNewerVersion(parseSwVersion(\"var CACHE = 'donggu-waste-pickup-v95';\"), APP_VERSION)") is True
-      and val("isNewerVersion(parseSwVersion(\"var CACHE = 'donggu-waste-pickup-v94';\"), APP_VERSION)") is False,
+check(val("isNewerVersion(parseSwVersion(\"var CACHE = 'donggu-waste-pickup-v96';\"), APP_VERSION)") is True
+      and val("isNewerVersion(parseSwVersion(\"var CACHE = 'donggu-waste-pickup-v95';\"), APP_VERSION)") is False,
       'v18: sw.js CACHE v69 > APP_VERSION v68 → 새 버전 · v68 는 같음')
 check('## 5-10. 정산 업그레이드 · 큰 글씨 모드 · 새 버전 배너 · 수거 날짜 탭 통일 (v18)' in readme_txt
       and '8. **v18 정산 업그레이드' in readme_txt and 'donggu-waste-pickup-v18' in readme_txt,
@@ -4293,15 +4293,15 @@ check(val("versionNum('v18')") == 18 and val("versionNum('v19')") == 19 and val(
       and val("isNewerVersion('v34', 'v60')") is False and val("isNewerVersion('nope', 'v60')") is False,
       'v18 배너: 버전 비교 — 원격이 현재(APP_VERSION v60)보다 높을 때만 새 버전')
 ctx.eval("window.__fetchBefore18 = fetch; window.__v18FetchCalls = [];")
-ctx.eval("fetch = function(url, opts){ window.__v18FetchCalls.push({ url: url, cache: opts && opts.cache }); return Promise.resolve({ ok: true, json: function(){ return Promise.resolve({ version: 'v95', updatedAt: '2027-01-01T09:00:00+09:00' }); } }); };")
+ctx.eval("fetch = function(url, opts){ window.__v18FetchCalls.push({ url: url, cache: opts && opts.cache }); return Promise.resolve({ ok: true, json: function(){ return Promise.resolve({ version: 'v96', updatedAt: '2027-01-01T09:00:00+09:00' }); } }); };")
 ctx.eval("navigator.onLine = true; hideUpdateBanner(); SW_WAITING = null; checkRemoteVersion();")
 drain_jobs()
 _v18_fc = jparse("window.__v18FetchCalls")
 check(len(_v18_fc) == 1 and _v18_fc[0]['url'] == './version.json' and _v18_fc[0]['cache'] == 'no-store',
       'v18 배너: 원격 버전 확인 — ./version.json 을 cache: \'no-store\' 로 1회 fetch', _v18_fc)
-check(val("$('updateBanner').hidden") is False and '새 버전이 있어요 (v95)' in val("$('updateBannerText').textContent"),
+check(val("$('updateBanner').hidden") is False and '새 버전이 있어요 (v96)' in val("$('updateBannerText').textContent"),
       'v18 배너: 원격 v69 > 현재 v68 → 상단 배너 표시(새 버전이 있어요 (v69))', val("$('updateBannerText').textContent"))
-ctx.eval("hideUpdateBanner(); fetch = function(url, opts){ window.__v18FetchCalls.push({ url: url, cache: opts && opts.cache }); return Promise.resolve({ ok: true, json: function(){ return Promise.resolve({ version: 'v94' }); } }); }; checkRemoteVersion();")
+ctx.eval("hideUpdateBanner(); fetch = function(url, opts){ window.__v18FetchCalls.push({ url: url, cache: opts && opts.cache }); return Promise.resolve({ ok: true, json: function(){ return Promise.resolve({ version: 'v95' }); } }); }; checkRemoteVersion();")
 drain_jobs()
 check(val("$('updateBanner').hidden") is True, 'v18 배너: 원격 == 현재(v68) → 배너 숨김 유지')
 ctx.eval("fetch = function(){ window.__v18FetchCalls.push({ url: 'ERR' }); return Promise.reject(new Error('offline')); }; hideUpdateBanner(); checkRemoteVersion();")
@@ -4317,14 +4317,14 @@ ctx.eval("""window.__v18FetchCalls.length = 0;
 fetch = function(url, opts){
   window.__v18FetchCalls.push({ url: url, cache: opts && opts.cache });
   if (url === './version.json') return Promise.resolve({ ok: false, json: function(){ return Promise.resolve(null); } });
-  if (url === './sw.js') return Promise.resolve({ ok: true, text: function(){ return Promise.resolve(\"/* sw */\\nvar CACHE = 'donggu-waste-pickup-v95';\\nvar PRECACHE = [];\"); } });
+  if (url === './sw.js') return Promise.resolve({ ok: true, text: function(){ return Promise.resolve(\"/* sw */\\nvar CACHE = 'donggu-waste-pickup-v96';\\nvar PRECACHE = [];\"); } });
   return Promise.reject(new Error('unexpected'));
 }; hideUpdateBanner(); checkRemoteVersion();""")
 drain_jobs()
 _fb18 = jparse("window.__v18FetchCalls")
 check(len(_fb18) == 2 and _fb18[0]['url'] == './version.json' and _fb18[1]['url'] == './sw.js'
       and _fb18[0]['cache'] == 'no-store' and _fb18[1]['cache'] == 'no-store'
-      and val("$('updateBanner').hidden") is False and '새 버전이 있어요 (v95)' in val("$('updateBannerText').textContent"),
+      and val("$('updateBanner').hidden") is False and '새 버전이 있어요 (v96)' in val("$('updateBannerText').textContent"),
       'v18 배너: version.json 404 → 배포된 sw.js CACHE v69 를 no-store 로 읽어 새 버전 배너 표시', _fb18)
 # Service Worker: 대기 중(waiting) SW 감지 → 배너 → [지금 새로고침] → SKIP_WAITING + reload
 ctx.eval("""(function(){
@@ -5010,7 +5010,7 @@ check(val("activeTeam()") == 'beomil' and _w19after == _w19before and _w19after[
 
 
 # ---------- 5-s) v20 송금 대조 표시 조건 (금액 있는 송금 건만 · 수거 전 배지 · 금액 미입력 제외) ----------
-check('v20: 송금 대조 — 금액 입력된 송금 건만 표시·집계' in src and "var APP_VERSION = 'v94';" in js,
+check('v20: 송금 대조 — 금액 입력된 송금 건만 표시·집계' in src and "var APP_VERSION = 'v95';" in js,
       'v20: index.html 버전 주석 유지 · 현재 APP_VERSION v59')
 check('function transferHasPrice' in js and 'function transferCheckTarget' in js
       and 'return transferPaid(v.id) || transferHasPrice(v);' in js
@@ -5271,7 +5271,7 @@ check(_s20real['total'] > 0 and _s20real['paid'] + _s20real['unpaid'] == _s20rea
 
 
 # ---------- 5-t) v21 내 계정 비밀번호 변경 · 🔒 관리자 가입자 비번 초기화/삭제 ----------
-check('v21: 내 계정 비밀번호 변경' in src and "var APP_VERSION = 'v94';" in js,
+check('v21: 내 계정 비밀번호 변경' in src and "var APP_VERSION = 'v95';" in js,
       'v21: index.html 버전 주석 · APP_VERSION v59')
 check('html.large-text .acctpwtoggle{' in src and 'html.large-text .acctpwmsg{' in src
       and 'html.large-text .acctpweye{' in src and 'html.large-text .adminresetmsg' in src,
@@ -5499,7 +5499,7 @@ check(val("ADMIN.pw") == '' and val("ADMIN.resetUid") == '' and bool(jparse("syn
 
 # ---------- 5-u) v22 공식 수수료표 119품목 내장 · 요금표 검색 모달 (읽기 전용 · localStorage 쓰기 0) ----------
 check('/* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------' in js
-      and "var APP_VERSION = 'v94';" in js,
+      and "var APP_VERSION = 'v95';" in js,
       'v22: index.html v22 수수료표 블록 주석 유지 · APP_VERSION v59')
 check('html.large-text .feechip{' in src and 'html.large-text .feetotal{' in src and 'html.large-text .feename{' in src
       and 'html.large-text .feesub{' in src and 'html.large-text .feesearchwrap input{' in src,
@@ -5697,16 +5697,16 @@ check(bool(jparse("syncSession()")) and val("activeTeam()") == 'beomil' and val(
 
 
 # ---------- 5-v) v23 전화번호 7자리→051 자동 부착 · version.json Pages 배포 포함 ----------
-check('v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js and "var APP_VERSION = 'v94';" in js,
+check('v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js and "var APP_VERSION = 'v95';" in js,
       'v34: index.html 버전 주석 · APP_VERSION v59')
-check("var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js,
-      'v34: sw.js 서비스 워커 v59 · CACHE donggu-waste-pickup-v94')
+check("var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js,
+      'v34: sw.js 서비스 워커 v59 · CACHE donggu-waste-pickup-v95')
 _v23_ver_path = pathlib.Path(REPO / 'version.json')
 _v23_ver = json.loads(_v23_ver_path.read_text(encoding='utf-8')) if _v23_ver_path.exists() else {}
-check(_v23_ver.get('version') == 'v94' and isinstance(_v23_ver.get('updatedAt'), str) and len(_v23_ver.get('updatedAt') or '') > 0
+check(_v23_ver.get('version') == 'v95' and isinstance(_v23_ver.get('updatedAt'), str) and len(_v23_ver.get('updatedAt') or '') > 0
       and set(_v23_ver.keys()) == {'version', 'updatedAt'},
-      'v34: version.json { "version": "v94", "updatedAt": "..." } (기존 필드명 유지)', _v23_ver)
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js,
+      'v34: version.json { "version": "v95", "updatedAt": "..." } (기존 필드명 유지)', _v23_ver)
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js,
       'v34: meta app-version=v41 · APP_VERSION=v59')
 
 # pages.yml — version.json 이 트리거 경로와 _site 복사 목록에 포함
@@ -5957,14 +5957,14 @@ check('nmap' in _patch_py and '.github/scripts/patch_android_manifest.py' in
 
 
 # ---------- 5-x) v25 원격 와이프 · 72시간 오프라인 잠금 ----------
-check('v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js and "var APP_VERSION = 'v94';" in js,
+check('v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js and "var APP_VERSION = 'v95';" in js,
       'v25: index.html 버전 주석(v59) · APP_VERSION v59')
-check("var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js,
-      'v25: sw.js 서비스 워커 v59 · CACHE donggu-waste-pickup-v94')
+check("var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js,
+      'v25: sw.js 서비스 워커 v59 · CACHE donggu-waste-pickup-v95')
 _v25_ver = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check(_v25_ver.get('version') == 'v94' and set(_v25_ver.keys()) == {'version', 'updatedAt'},
-      'v25: version.json { "version": "v94", "updatedAt": "..." }', _v25_ver)
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js,
+check(_v25_ver.get('version') == 'v95' and set(_v25_ver.keys()) == {'version', 'updatedAt'},
+      'v25: version.json { "version": "v95", "updatedAt": "..." }', _v25_ver)
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js,
       'v25: meta app-version=v41 · APP_VERSION=v59')
 
 # --- 상수 · 문구 ---
@@ -6257,8 +6257,8 @@ check(bool(jparse("syncSession()")) and val("offlineLockDue()") is False and val
       'v25 정리: 세션 복원 · 정상 상태(잠금 아님)')
 
 # ---------- 5-y) v26 동시 수정 안전 병합(건별 3-way merge) · 로그인 로딩 오버레이 ----------
-check('v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js and "var APP_VERSION = 'v94';" in js
-      and '<meta name="app-version" content="v94">' in src,
+check('v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js and "var APP_VERSION = 'v95';" in js
+      and '<meta name="app-version" content="v95">' in src,
       'v34: index.html 버전 표기 v59 (스크립트 헤더 · meta app-version · APP_VERSION)')
 check('function cloudDiff3(base, localVals)' in js and 'function cloudMerge3Way(serverVals, diff)' in js
       and 'function cloudMerge3WayPull(base, local, server, serverNewer)' in js
@@ -7963,9 +7963,9 @@ check('일반 0' not in _w32 and '아파트' not in _w32,
       'v32: 접수 요일 칩 HTML 에 "일반 N · 아파트 N" 문구 없음 (칸 밖으로 넘치던 서브텍스트 제거)')
 
 # 11) 버전 v32 표기
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js
-      and _v23_ver.get('version') == 'v94',
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js
+      and _v23_ver.get('version') == 'v95',
       'v34: 버전 표기 — meta app-version · APP_VERSION · sw.js CACHE · version.json 모두 v59')
 
 # 정리: 주입 데이터 제거 · 원래 localStorage 복원
@@ -8934,9 +8934,9 @@ check(_ch34.get('prev') == '12345' and _ch34.get('bt') == '175000' and _ch34.get
 ctx.eval("ADMIN.master = false; ADMIN.pw = ''; rawSet('w.cfg.activeTeam', 'beomil'); COMB_NOTE.day = ''; COMB_NOTE.html = ''; COMB_NOTE.cls = ''; renderSettle();")
 
 # 11) v34 버전 표기
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js
-      and _v23_ver.get('version') == 'v94'
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js
+      and _v23_ver.get('version') == 'v95'
       and '## 5-25. 합산 정산 일별 한눈에 표 (v34)' in readme_txt
       and '24. **v34 합산 정산 일별 한눈에 표**' in readme_txt
       and 'combSettle.day.<YYYY-MM-DD>' in readme_txt and '전주 미수 가져오기' in readme_txt and '전날 총 가져오기' in readme_txt,
@@ -9905,9 +9905,9 @@ check('function reportRowsForDay' in js and 'function reportExportFromModal' in 
 
 # 8-18) v36 버전 표기 · README
 _v36_ver = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js
-      and _v36_ver.get('version') == 'v94' and set(_v36_ver.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js
+      and _v36_ver.get('version') == 'v95' and set(_v36_ver.keys()) == {'version', 'updatedAt'}
       and '## 5-27. 팀별 연차·반차·조퇴·기타 표시 (오버부킹 방지) (v36)' in readme_txt
       and '26. **v36 팀별 연차·반차·조퇴·기타 표시 (오버부킹 방지)**' in readme_txt
       and 'w.teamLeave.<YYYY-MM-DD>' in readme_txt and 'capOverride' in readme_txt
@@ -10158,8 +10158,8 @@ ctx.eval("setSettleSubTab('combined');")
 
 # 9-5) 버전 표기 v59 · README 5-28절 · 변경 이력 27
 _v37_ver = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and _v37_ver.get('version') == 'v94'
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and _v37_ver.get('version') == 'v95'
       and set(_v37_ver.keys()) == {'version', 'updatedAt'}
       and '## 5-28. PC·폴드 펼침 사용성 개선 · 버튼 눌림 애니메이션 · 배출신고서 규격 `류` 통일 (v37)' in readme_txt
       and '27. **v37 PC·폴드 펼침 사용성 개선 · 버튼 눌림 애니메이션 · 배출신고서 규격 류 통일**' in readme_txt
@@ -10560,10 +10560,10 @@ check(val("localStorage.getItem('w.price.v39x')") == '6000'
 
 # 11-10) 버전 표기 v39 · README 5-30절 · 변경 이력 29
 _v39_ver = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and _v39_ver.get('version') == 'v94' and set(_v39_ver.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and _v39_ver.get('version') == 'v95' and set(_v39_ver.keys()) == {'version', 'updatedAt'}
       and '## 5-30. 금액 입력 시 자동 수거 완료 (v39)' in readme_txt
       and '29. **v39 금액 입력 시 자동 수거 완료**' in readme_txt
       and 'applyPriceCommand' in readme_txt and '`done=true` + `doneAt`' in readme_txt
@@ -10760,10 +10760,10 @@ check('intent://search?query=' in js and "appname=donggu-waste-app#Intent;scheme
 
 # 12-12) 버전 표기 v40 · README 5-31절 · 변경 이력 30
 _v40_ver = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and _v40_ver.get('version') == 'v94' and set(_v40_ver.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and _v40_ver.get('version') == 'v95' and set(_v40_ver.keys()) == {'version', 'updatedAt'}
       and '## 5-31. 네이버지도 앱 바로 열기 (v40)' in readme_txt
       and '30. **v40 네이버지도 앱 바로 열기**' in readme_txt
       and 'v40: 네이버지도 앱 바로 열기' in src,
@@ -11189,7 +11189,7 @@ check(val("localStorage.getItem('w.addedItem.v41g1')") is None and val("localSto
 check('## 5-33. 배출신고서 비계좌 행 성명 자동 비움 (v42)' in readme_txt
       and '32. **v42 배출신고서 비계좌 행 성명 자동 비움**' in readme_txt,
       'v42 README: 5-33절 · 변경 이력 32')
-check("var APP_VERSION = 'v94';" in js and "donggu-waste-pickup-v94" in sw_js
+check("var APP_VERSION = 'v95';" in js and "donggu-waste-pickup-v95" in sw_js
       and '비고가 계좌일 때만 성명을 채운다' in js,
       'v59 버전·주석: APP_VERSION v59 · sw.js CACHE v42 · reportRowFromView 계좌 전용 성명 주석')
 
@@ -11357,8 +11357,8 @@ check('## 5-34. 고정 아파트 팀·요일별 정리' in readme_txt
                                         '35.1215572', '35.1238366', '35.1161050', '35.1185755',
                                         '1183184460', '1088414863', '652470940', '150209191')),
       'v43 README: 5-34절 · 변경 이력 33 · 초량팀 고정 아파트 4곳(이름·주소·좌표·place_id) 기재')
-check("var APP_VERSION = 'v94';" in js and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js
-      and '<meta name="app-version" content="v94">' in src,
+check("var APP_VERSION = 'v95';" in js and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js
+      and '<meta name="app-version" content="v95">' in src,
       'v43 버전: APP_VERSION v59 · sw.js CACHE v43 · meta app-version v43')
 check("function isZenithDay(dayKey) { return teamReadTeam() === 'beomil' && !!parseDayKey(dayKey) && dayOfWeek(dayKey) === 3; }" in js
       and "if (teamReadTeam() === 'choryang') return [];" in js
@@ -12045,7 +12045,7 @@ check("overlayHistoryPush('mapFull');" in js and "overlayHistoryPop('mapFull');"
       'v59 JS 연결: openMapFull→push mapFull · closeMapFull→pop mapFull · openSheet→push sheet · closeSheet→pop sheet · boot→overlayHistoryInit() · fromPop/pendingBack 가드')
 check('## 5-35. 뒤로가기로 오버레이 닫기' in readme_txt and '34. **v44 뒤로가기로 오버레이 닫기' in readme_txt
       and 'history.pushState' in readme_txt and 'MainActivity.onBackPressed()' in readme_txt
-      and 'donggu-waste-pickup-v94' in readme_txt,
+      and 'donggu-waste-pickup-v95' in readme_txt,
       'v59 README: 5-35절 · 변경 이력 34 · pushState/onBackPressed/CACHE v59 안내')
 _pam = pathlib.Path(REPO / '.github/scripts/patch_android_manifest.py').read_text(encoding='utf-8')
 _jtpl = _pam[_pam.find("MAIN_ACTIVITY_TEMPLATE ="):]
@@ -12286,7 +12286,7 @@ check('var KR_HOLIDAYS = {' in js and 'function krHolidayName(dayKey)' in js and
       'v59 JS: KR_HOLIDAYS · krHolidayName · 주간 칩/수거 공휴일 줄/접수 제목/정산 일별표·합계·선택 제목에 공휴일 표시 연결')
 check('## 5-36. 메인 두 번 뒤로가기 종료' in readme_txt and '35. **v45 메인 두 번 뒤로가기 종료' in readme_txt
       and 'KR_HOLIDAYS' in readme_txt and 'krHolidayName' in readme_txt and 'cloudMerge3WayPush' in readme_txt
-      and 'donggu-waste-pickup-v94' in readme_txt,
+      and 'donggu-waste-pickup-v95' in readme_txt,
       'v59 README: 5-36절 · 변경 이력 35 · 공휴일·푸시 시각 비교·CACHE v59 안내')
 
 # 19-3) 공휴일 사전 값 (2026·2027 월력요항 + 대체공휴일)
@@ -12871,9 +12871,9 @@ check('## 5-38. 수거 수정 창 이름(입금자명) 칸 · 접수 탭 현금�
       and '37. **v47 수거 수정 창 이름(입금자명) 칸' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v47` 로 올라갑니다.' in readme_txt,
       'v59 README: 5-38절 · 변경 이력 37')
-check("var APP_VERSION = 'v94';" in js and '<meta name="app-version" content="v94">' in src
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and _v23_ver.get('version') == 'v94'
-      and "v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js,
+check("var APP_VERSION = 'v95';" in js and '<meta name="app-version" content="v95">' in src
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and _v23_ver.get('version') == 'v95'
+      and "v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js,
       'v59 버전 표기: meta app-version · 스크립트 헤더 · APP_VERSION · sw.js CACHE · version.json 모두 v59')
 check('function setItemPayer(id, payer)' in js and 'if (patch.payer !== undefined) setItemPayer(id, patch.payer);' in js
       and "if (payer) ao.payer = payer; else delete ao.payer;" in js
@@ -13172,9 +13172,9 @@ check('## 5-39. 배출신고서 물건없음 자동 제외 (v48)' in readme_txt
       and '38. **v48 배출신고서 물건없음 자동 제외**' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v48` 로 올라갑니다.' in readme_txt,
       'v59 README: 5-39절 · 변경 이력 38')
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and _v23_ver.get('version') == 'v94'
-      and "v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js,
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and _v23_ver.get('version') == 'v95'
+      and "v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)" in js,
       'v59 버전 표기: meta app-version · 스크립트 헤더 · APP_VERSION · sw.js CACHE · version.json 모두 v59')
 check('function isMissingReportView(v)' in js and 'function reportMissingIdMap(dayKey)' in js
       and 'function reportMissingExcludedCount(dayKey)' in js and 'function reportMissNoteText()' in js
@@ -14916,8 +14916,8 @@ check(val("localStorage.getItem('w.addedItem.v52a')") is None and val("localStor
 check('## 5-44. 송금 선택 시 입금자명 팝업 · 버전 배지 (v53)' in readme_txt
       and '43. **v53 송금 선택 시 입금자명 팝업 · 버전 배지**' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v53` 로 올라갑니다.' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt
-      and '| `version.json` | 현재 배포 버전(`{ "version": "v94"' in readme_txt,
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt
+      and '| `version.json` | 현재 배포 버전(`{ "version": "v95"' in readme_txt,
       'v53 README: 5-44절 · 변경 이력 43 · CACHE v53 안내 · 파일 구성 표 v53')
 
 check('<!-- v53: 송금 선택 시 입금자명 팝업 + 버전 배지' in src
@@ -14958,23 +14958,23 @@ check("var m = (typeof document !== 'undefined' && document && typeof document.q
       and "applyVersionBadges(); /* v53: 헤더·로그인 게이트 버전 배지(meta app-version 자동 읽기) */" in js
       and "+ '<p class=\"setverline\" id=\"setVerLine\">버전 <b id=\"setVerText\">' + esc(appVersionText()) + '</b></p>'" in js,
       'v53 버전 배지 JS: appVersionText 가 <meta name="app-version"> 를 읽고 헤더·게이트·설정에 자동 표시(하드코딩 중복 없음)')
-check(val("$('headVerBadge').textContent") == 'v94' and val("$('gateVerBadge').textContent") == 'v94'
-      and val('appVersionText()') == 'v94',
+check(val("$('headVerBadge').textContent") == 'v95' and val("$('gateVerBadge').textContent") == 'v95'
+      and val('appVersionText()') == 'v95',
       'v53 부팅 직후: 헤더·게이트 배지 v53 · appVersionText() = v53',
       (val("$('headVerBadge').textContent"), val("$('gateVerBadge').textContent"), val('appVersionText()')))
-ctx.eval("document.querySelector = function(){ return { content: 'v94' }; };")
-check(val('appVersionText()') == 'v94',
+ctx.eval("document.querySelector = function(){ return { content: 'v95' }; };")
+check(val('appVersionText()') == 'v95',
       'v53 appVersionText: meta content 가 바뀌면(v90) 그 값을 그대로 읽는다 — 다음 판 올리면 자동 반영', val('appVersionText()'))
 ctx.eval("applyVersionBadges();")
-check(val("$('headVerBadge').textContent") == 'v94' and val("$('gateVerBadge').textContent") == 'v94',
+check(val("$('headVerBadge').textContent") == 'v95' and val("$('gateVerBadge').textContent") == 'v95',
       'v53 applyVersionBadges: meta 가 v90 이면 헤더·게이트 배지도 v90 로 자동 갱신',
       (val("$('headVerBadge').textContent"), val("$('gateVerBadge').textContent")))
 ctx.eval("document.querySelector = function(){ return null; }; applyVersionBadges();")
-check(val('appVersionText()') == 'v94' and val("$('headVerBadge').textContent") == 'v94',
+check(val('appVersionText()') == 'v95' and val("$('headVerBadge').textContent") == 'v95',
       'v53 meta 를 못 읽으면(스텁) APP_VERSION v53 폴백')
 ctx.eval("openSettings('kakao');")
 _sv53 = val("$('sheetBody').innerHTML")
-check('id="setVerLine">버전 <b id="setVerText">v94</b></p>' in _sv53
+check('id="setVerLine">버전 <b id="setVerText">v95</b></p>' in _sv53
       and _sv53.find('id="setVerLine"') > _sv53.find('id="setAdmin"'),
       'v53 설정 맨 아래: "버전 v53" 한 줄(관리자 섹션 뒤) · meta 자동 읽기', _sv53[-260:])
 ctx.eval("closeSheet();")
@@ -15318,22 +15318,22 @@ check(val("localStorage.getItem('w.addedItem.v53a')") is None and val("localStor
       and val("BASE_DAYS.some(function(d){ return d.day === '2028-09-06'; })") is False
       and val('ui.mode') == 'pickup' and val('activeTeam()') == 'beomil' and val('PAYER_POP') is None
       and val('ui.mapFull') is False and val('ui.sheetMode') is None and val('window.__histIdx') == 0
-      and val("$('headVerBadge').textContent") == 'v94',
+      and val("$('headVerBadge').textContent") == 'v95',
       'v53 정리: 합성 2028-09-06 데이터 · w.pay/t2.pay · zenith/aptUnit 제거 · 스냅샷 복원 · 수거 탭/범일팀 복귀 · 배지 v59')
 
 # ---------- 30) v54: 가져오기 안전장치 + 이중 일일 자동 백업 ----------
 check('## 5-45. 가져오기 안전장치 · 이중 일일 자동 백업 (v54)' in readme_txt
       and '44. **v54 가져오기 안전장치 · 이중 일일 자동 백업**' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v54` 로 올라갑니다.' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt
-      and '| `version.json` | 현재 배포 버전(`{ "version": "v94"' in readme_txt
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt
+      and '| `version.json` | 현재 배포 버전(`{ "version": "v95"' in readme_txt
       and 'supabase/daily_backup_setup.sql' in readme_txt,
       'v54 README: 5-45절 · 변경 이력 44 · CACHE v54 안내 · 파일 구성 표 sw.js/version.json v54 · daily_backup_setup.sql 표')
 
 check('<!-- v54: 가져오기 안전장치 + 이중 일일 자동 백업' in src
-      and '<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js,
-      'v54 기능 주석 유지 · 현재 버전 표기 v59: meta app-version v59 · APP_VERSION v59 · sw.js CACHE donggu-waste-pickup-v94')
+      and '<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js,
+      'v54 기능 주석 유지 · 현재 버전 표기 v59: meta app-version v59 · APP_VERSION v59 · sw.js CACHE donggu-waste-pickup-v95')
 check('id="confirmModal" role="dialog" aria-modal="true" aria-hidden="true" hidden' in src
       and 'id="dailyModal" role="dialog" aria-modal="true" aria-hidden="true" hidden' in src
       and src.index('id="payerPop"') < src.index('id="confirmModal"') < src.index('id="dailyModal"') < src.index('id="gview"'),
@@ -15420,7 +15420,7 @@ check(val("allTeamDataKeys().length") == 5 and val("currentTeamKeyCounts().beomi
 
 # 30-2) 버전 배지 v54 자동 표시
 ctx.eval("applyVersionBadges();")
-check(val("$('headVerBadge').textContent") == 'v94' and val("$('gateVerBadge').textContent") == 'v94' and val('appVersionText()') == 'v94',
+check(val("$('headVerBadge').textContent") == 'v95' and val("$('gateVerBadge').textContent") == 'v95' and val('appVersionText()') == 'v95',
       'v59 버전 배지: 헤더 · 로그인 게이트 · appVersionText() = v59 (meta app-version 자동 읽기)')
 
 # 30-3) 일반 가져오기 화면 — 병합만 · 전체(통합) 칩 없음 · 기본 현재 팀만
@@ -15753,7 +15753,7 @@ ctx.eval(r"""(function(){
 check(val("localStorage.getItem('w.addedItem.v54w1')") is None and val("localStorage.getItem('t2.addedItem.v54c1')") is None
       and jparse("lsPhysicalKeys().filter(function(k){ return k.indexOf('local.') === 0; }).sort()") == jparse("window.__v54local0.slice()")
       and val("ADMIN.pw") == '' and val("ADMIN.daily.missing") is False and val("CONFIRM_ASK") is None and val("DAILY_RESTORE") is None
-      and val("ui.sheetMode") is None and val('activeTeam()') == 'beomil' and val("$('headVerBadge').textContent") == 'v94',
+      and val("ui.sheetMode") is None and val('activeTeam()') == 'beomil' and val("$('headVerBadge').textContent") == 'v95',
       'v54 정리: 합성 데이터 제거 · 로컬 스냅샷(local.* 포함) 원복 · 관리자/모달 상태 초기화 · 수거 탭/범일팀 복귀 · 배지 v59',
       (val("localStorage.getItem('local.undoBackup')") is not None, jparse("lsPhysicalKeys().filter(function(k){ return k.indexOf('local.') === 0; }).sort()"), jparse("window.__v54local0.slice()")))
 
@@ -15779,10 +15779,10 @@ check('## 5-46. 당일 추가 배지 조건 · 수거 카드 전화번호 한 �
 
 _v55_ver = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
 check('<!-- v55: 당일 추가 배지 조건 + 수거 카드 전화번호 한 줄 고정' in src
-      and '<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and _v55_ver.get('version') == 'v94' and set(_v55_ver.keys()) == {'version', 'updatedAt'},
-      'v55 기능 주석 유지 · 현재 버전 표기 v59: meta app-version v59 · APP_VERSION v59 · sw.js CACHE donggu-waste-pickup-v94 · version.json v59', _v55_ver)
+      and '<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and _v55_ver.get('version') == 'v95' and set(_v55_ver.keys()) == {'version', 'updatedAt'},
+      'v55 기능 주석 유지 · 현재 버전 표기 v59: meta app-version v59 · APP_VERSION v59 · sw.js CACHE donggu-waste-pickup-v95 · version.json v59', _v55_ver)
 
 check('function isSameDayAdded(v)' in js
       and 'if (!v || !v.added) return false;' in js
@@ -15990,7 +15990,7 @@ ctx.eval(r"""
 })();
 """)
 check(val("localStorage.getItem('w.addedItem.v55d1')") is None and val("localStorage.getItem('w.addedIds.2026-12-28')") is None
-      and val("ui.day") == val("todayKey()") and val("$('headVerBadge').textContent") == 'v94',
+      and val("ui.day") == val("todayKey()") and val("$('headVerBadge').textContent") == 'v95',
       'v55 정리: 합성 데이터 제거 · 로컬 스냅샷 원복 · 오늘 날짜 복귀 · 배지 v59')
 
 # 31-9) 공개 저장소 보안 스캔 — 실제 전화번호·비밀 키 0건
@@ -16014,10 +16014,10 @@ check('## 5-47. 합산 정산 동기화 · 전체 미수 불러오기 (v56)' in 
 
 _v56_ver = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
 check('<!-- v56: 합산 정산 서버 동기화 + 전체 미수 불러오기' in src
-      and '<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and _v56_ver.get('version') == 'v94' and set(_v56_ver.keys()) == {'version', 'updatedAt'},
-      'v56 기능 주석 유지 · 현재 버전 표기 v59: meta app-version v59 · APP_VERSION v59 · sw.js CACHE donggu-waste-pickup-v94 · version.json v59', _v56_ver)
+      and '<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and _v56_ver.get('version') == 'v95' and set(_v56_ver.keys()) == {'version', 'updatedAt'},
+      'v56 기능 주석 유지 · 현재 버전 표기 v59: meta app-version v59 · APP_VERSION v59 · sw.js CACHE donggu-waste-pickup-v95 · version.json v59', _v56_ver)
 
 check("var COMB_DAY_SYNC_PREFIX = 'combDay.';" in js
       and 'function combDaySyncKey(team, dayKey)' in js and 'function combDayRecord(dayKey)' in js
@@ -16373,7 +16373,7 @@ ctx.eval(r"""(function(){
 })();""")
 check(val("localStorage.getItem('w.addedItem.b_fri_u')") is None and val("localStorage.getItem('t2.addedItem.c_fri_u')") is None
       and val("localStorage.getItem('w.combDay.2028-03-01')") is None and val("localStorage.getItem('t2.combDay.2028-03-08')") is None
-      and val("combSettleHtml") is not None and val("$('headVerBadge').textContent") == 'v94',
+      and val("combSettleHtml") is not None and val("$('headVerBadge').textContent") == 'v95',
       'v56 정리: 합성 데이터 · combDay 키 제거 · 세션/상태 복원 · 배지 v59')
 
 # 32-9) 공개 저장소 보안 스캔 — 실제 전화번호·비밀 키 0건
@@ -16610,7 +16610,7 @@ ctx.eval("(function(){ window.__v57xs2 = { day: ui.day, sid: ui.selectedId }; ui
 check('## 5-48. 실화면 점검 8건 일괄 수정 (v57)' in readme_txt
       and '47. **v57 실화면 점검 8건 일괄 수정**' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v57` 로 올라갑니다.' in readme_txt
-      and '서비스 워커(v94)' in readme_txt and '{ "version": "v94", "updatedAt": "..." }' in readme_txt,
+      and '서비스 워커(v95)' in readme_txt and '{ "version": "v95", "updatedAt": "..." }' in readme_txt,
       'v57 README: 5-48절 · 변경 이력 47 · 파일 표(sw.js v59 · version.json v59) · CACHE v57 안내')
 
 # 33-11) 정리 — 상태 복원
@@ -16630,7 +16630,7 @@ ctx.eval(r"""(function(){
   ui.settleSubTab = 'summary'; ui.mode = 'pickup'; applyModeUI(); renderDay({ skipMap: true });
 })();""")
 check(val("localStorage.getItem('w.cfg.mapHintOpen')") is None and val("localStorage.getItem('w.inqSms.2026-12-22')") is None
-      and val("$('headVerBadge').textContent") == 'v94',
+      and val("$('headVerBadge').textContent") == 'v95',
       'v57 정리: 합성 상태·키 제거 · 모드 복원 · 배지 v59')
 
 # 33-12) 공개 저장소 보안 스캔 — 실제 전화번호·비밀 키 0건
@@ -16648,9 +16648,9 @@ check(not _leaks57, 'v57 공개 보안 스캔: 실제 전화번호·sb_secret_·
 
 # ---------- 34) v58: 최상단 공지 배너(자동 마키) + 관리자 공지 ON/OFF 토글 ----------
 # 34-1) 마크업 · 위치 · CSS · 버전 표기
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
       and '<!-- v58: 최상단 공지 배너(자동 마키) + 관리자 공지 ON/OFF 토글' in src
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
       and ' *  - v58: 최상단 공지 배너(자동 마키) + 관리자 공지 ON/OFF 토글' in sw_js and ' *  - v59: 한글(.hwp) 배출신고서' in sw_js,
       'v58 버전 표기: meta app-version v58 · APP_VERSION v58 · v58 주석 · sw.js CACHE/헤더 v58')
 check('id="updateBanner"' in src and 'id="noticeBanner"' in src and '<header class="head">' in src
@@ -17176,7 +17176,7 @@ check(val("$('noticeBanner').hidden") is True and val("BOARD.banners.length") ==
 check('## 5-49. 최상단 공지 배너 · 관리자 ON/OFF 토글 (v58)' in readme_txt
       and '48. **v58 최상단 공지 배너(자동 마키) · 관리자 ON/OFF 토글**' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v58` 로 올라갑니다.' in readme_txt
-      and '서비스 워커(v94)' in readme_txt and '{ "version": "v94", "updatedAt": "..." }' in readme_txt
+      and '서비스 워커(v95)' in readme_txt and '{ "version": "v95", "updatedAt": "..." }' in readme_txt
       and '[[TOPBANNER:1' in readme_txt and 'w.cfg.noticeBannerClosed.<uid>' in readme_txt,
       'v58 README: 5-49절 · 변경 이력 48 · CACHE v58 안내 · 파일 표 v58 · 마커/닫기 키 설명')
 
@@ -17201,7 +17201,7 @@ ctx.eval(r"""(function(){
 })();""")
 check(val("$('noticeBanner').hidden") is True and val("BOARD.banners.length") == 0
       and val("localStorage.getItem('w.cfg.noticeBannerClosed.00000000-0000-4000-8000-000000000001')") is None
-      and val("$('headVerBadge').textContent") == 'v94',
+      and val("$('headVerBadge').textContent") == 'v95',
       'v58 정리: 배너 숨김 · 닫기 기록/후보 제거 · 원래 localStorage 복원 · 배지 v59')
 
 # 34-15) 공개 저장소 보안 스캔 — 실제 전화번호·비밀 키 0건
@@ -17679,14 +17679,14 @@ check(val("localStorage.getItem('t2.reportDraft.2028-04-06')") is None and val("
 # 35-7) README · 배포 표기
 check('## 5-50. 한글(.hwp) 배출신고서 — 구버전 한글에서도 열리는 HWP5 내보내기 (v59)' in readme_txt
       and '49. **v59 한글(.hwp) 배출신고서 — 구버전 한글에서도 열리는 HWP5 내보내기**' in readme_txt
-      and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v94` 로 올라갑니다.' in readme_txt
+      and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v95` 로 올라갑니다.' in readme_txt
       and '대형폐기물_배출신고서_범일_YYYY-MM-DD.hwp' in readme_txt and '대형폐기물_배출신고서_초량_YYYY-MM-DD.hwp' in readme_txt
       and '한글(.hwp) 내보내기' in readme_txt and '신형(.hwpx)' in readme_txt,
       'v59 README: 5-50절 · 변경 이력 49 · CACHE v59 안내 · 팀별 .hwp 파일명 · 한글(.hwp)/신형(.hwpx) 버튼')
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
       and ' *  - v59: 한글(.hwp) 배출신고서' in sw_js
-      and _v18_json.get('version') == 'v94' and re.search(r'<!-- v59: 한글\(\.hwp\) 배출신고서', src) is not None,
+      and _v18_json.get('version') == 'v95' and re.search(r'<!-- v59: 한글\(\.hwp\) 배출신고서', src) is not None,
       'v59 버전 표기: meta app-version v59 · APP_VERSION v59 · sw.js CACHE/헤더 v59 · version.json v59 · v59 주석')
 
 # ---------- 36) v60: 배출신고서 첫 장 점검결과 ○ 체크 ----------
@@ -18030,13 +18030,13 @@ check(val("localStorage.getItem('w.reportDraft.2026-12-28')") is None and val("l
 # 36-8) README · 버전 표기
 check('## 5-51. 배출신고서 첫 장 점검결과 ○ 체크 (v60)' in readme_txt
       and '50. **v60 배출신고서 첫 장 점검결과 ○ 체크**' in readme_txt
-      and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v94` 로 올라갑니다.' in readme_txt
+      and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v95` 로 올라갑니다.' in readme_txt
       and '차량 점검 이상 없음 (첫 장 점검결과 ○ 표시)' in readme_txt and '추가 SQL·스키마 변경은 없습니다' in readme_txt,
       'v60 README: 5-51절 · 변경 이력 50 · CACHE v60 안내 · 토글 문구 · 추가 SQL 0건')
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
       and ' *  - v60: 배출신고서 첫 장 점검결과 ○ 체크' in sw_js
-      and _v18_json.get('version') == 'v94' and re.search(r'<!-- v60: 배출신고서 첫 장 점검결과 ○ 체크', src) is not None,
+      and _v18_json.get('version') == 'v95' and re.search(r'<!-- v60: 배출신고서 첫 장 점검결과 ○ 체크', src) is not None,
       'v60 버전 표기: meta app-version v60 · APP_VERSION v60 · sw.js CACHE/헤더 v60 · version.json v60 · v60 주석')
 
 
@@ -18317,19 +18317,19 @@ check('## 5-52. 다중 페이지 .hwp 끝 표시(IS_LAST) 버그 수정 · 회�
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v61` 로 올라갑니다.' in readme_txt
       and '비밀번호가 서로 달라요. 다시 확인해 주세요.' in readme_txt and '추가 SQL·스키마 변경은 없습니다' in readme_txt,
       'v61 README: 5-52절 · 변경 이력 51 · CACHE v61 안내 · IS_LAST 원인/수정 · 회원가입 비번 확인 · 추가 SQL 0건')
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
       and ' *  - v61: ① .hwp 다중 페이지 끝 표시(IS_LAST, nChars 0x80000000) 버그 수정' in sw_js
-      and _v18_json.get('version') == 'v94' and re.search(r'<!-- v61: ① 한글\(\.hwp\) 다중 페이지 끝 표시\(IS_LAST\)', src) is not None,
+      and _v18_json.get('version') == 'v95' and re.search(r'<!-- v61: ① 한글\(\.hwp\) 다중 페이지 끝 표시\(IS_LAST\)', src) is not None,
       'v62 버전 표기: meta app-version v62 · APP_VERSION v62 · sw.js CACHE/헤더 v62 · version.json v62 · v61 주석(기능 표시) 유지')
 
 # ---------- 38) v62: 외상(후불) 선택지 · 송금 탭 미수 연동 ----------
 import pathlib as _pl62
 
 # 38-1) 마크업 · CSS · JS · 추가 SQL 0건
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v62: 외상(후불)' in sw_js and _v18_json.get('version') == 'v94'
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v62: 외상(후불)' in sw_js and _v18_json.get('version') == 'v95'
       and '<!-- v62: 외상(후불)' in src,
       'v62 버전 표기: meta app-version v62 · APP_VERSION v62 · sw.js CACHE/헤더 v62 · version.json v62 · v62 주석')
 check('function isCreditView(v)' in js and 'function creditBadgeHtml(v)' in js
@@ -18352,7 +18352,7 @@ _row62 = js[js.find('function rowHtml(v, dup, missHint, seqNo) {'):js.find('func
 check("data-credit-collect" not in _row62 and "data-credit" not in _row62
       and _row62.count('data-act="') == 9 and "creditBadgeHtml(v)" in _row62
       and "(st === 'missing')" in _row62 and "data-act=\"uncancel\"" in _row62 and "data-act=\"canceldelete\"" in _row62,
-      'v62/v94 평소 수거 카드: 기존 acts 버튼 그대로(tag·status·map×2·memo·edit·revert 7개) · 외상 배지(creditBadgeHtml)만 추가 · v94 수거취소 전용 [수거취소 해제]·[삭제] 2개는 st === missing 카드에서만 렌더')
+      'v62/v95 평소 수거 카드: 기존 acts 버튼 그대로(tag·status·map×2·memo·edit·revert 7개) · 외상 배지(creditBadgeHtml)만 추가 · v95 수거취소 전용 [수거취소 해제]·[삭제] 2개는 st === missing 카드에서만 렌더')
 check('.badge.creditbadge{background:#EA580C;color:#FFFFFF;' in src
       and '.pricepill.paycredit{background:#FFF4E5;color:#C2410C;' in src
       and '.paybtn.paycredit[aria-pressed="true"]{background:#EA580C;color:#FFFFFF;' in src
@@ -18397,7 +18397,7 @@ check('hyeopseong_huefore' in js and "days: [1, 3]" in js and '협성휴포레�
       and '35.1276248' in readme_txt and '27218907' in readme_txt and 'hyeopseong_huefore' in readme_txt
       and '## 5-53. 외상(후불) 선택지 · 송금 탭 미수 연동 (v62)' in readme_txt
       and '52. **v62 외상(후불) 선택지 · 송금 탭 미수 연동**' in readme_txt
-      and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v94` 로 올라갑니다.' in readme_txt,
+      and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v95` 로 올라갑니다.' in readme_txt,
       'v62 README: 5-53절 · 변경 이력 52 · 협성휴포레(주소·좌표·placeId·key) 기재 · CACHE v62 안내')
 
 # 38-2) 단위 검증 — 결제 방법 값 · 외상 판정 · 안내문자 제외 · 배지
@@ -18932,9 +18932,9 @@ import subprocess as _sp_63
 import shutil as _sh_63
 
 # 39-1) 마크업 · CSS · JS · 추가 SQL 0건 · 버전 표기
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v63:' in sw_js and _v18_json.get('version') == 'v94'
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v63:' in sw_js and _v18_json.get('version') == 'v95'
       and '<!-- v63:' in src,
       'v63 버전 표기: meta app-version v63 · APP_VERSION v63 · sw.js CACHE/헤더 v63 · version.json v63 · v63 주석')
 _pv63 = src.split('id="pickupView"')[1].split('id="intakeView"')[0]
@@ -19324,9 +19324,9 @@ import pathlib as _pl64
 import urllib.parse as _up64
 
 # 40-1) 버전 표기 · 마크업 · CSS · JS · 추가 SQL 0건
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v64:' in sw_js and _v18_json.get('version') == 'v94'
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v64:' in sw_js and _v18_json.get('version') == 'v95'
       and '<!-- v64:' in src,
       'v68 버전 표기: meta app-version v68 · APP_VERSION v68 · sw.js CACHE/헤더 v68 · version.json v68 · v68 주석')
 _row64 = js[js.find('function intakeRowHtml(v) {'):js.find('function renderIntakeList() {')]
@@ -19519,10 +19519,10 @@ _BEOM65_U16 = _BEOM65.encode('utf-16le'); _CHOR65_U16 = _CHOR65.encode('utf-16le
 _BEOM65_U8 = _BEOM65.encode('utf-8'); _CHOR65_U8 = _CHOR65.encode('utf-8')
 
 # 41-1) 버전 표기 · 공용 상수 · 분기 코드 · 추가 SQL 0건
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v65:' in sw_js and _v18_json.get('version') == 'v94'
-      and '<!-- v65:' in src and 'v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js,
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v65:' in sw_js and _v18_json.get('version') == 'v95'
+      and '<!-- v65:' in src and 'v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js,
       'v65 기능 유지 · 현재 버전 표기 v68: meta app-version v68 · APP_VERSION v68 · sw.js CACHE/헤더 v68 · version.json v68 · v65 주석 유지 · 스크립트 헤더 v68')
 check("var REPORT_FOOTER_BEOMIL = '범일, 좌천동 대형폐기물';" in js
       and "var REPORT_FOOTER_CHORYANG = '초량, 수정동 대형폐기물';" in js
@@ -19777,7 +19777,7 @@ check('## 5-56. 초량팀 배출신고서 하단 문구 초량, 수정동 구분
       and '55. **v65 초량팀 배출신고서 하단 문구 초량, 수정동 구분**' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v65` 로 올라갑니다.' in readme_txt
       and 'REPORT_FOOTER_CHORYANG' in readme_txt and '초량, 수정동 대형폐기물' in readme_txt and '추가 SQL·스키마 변경은 없습니다' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt and '`{ "version": "v94"' in readme_txt,
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt and '`{ "version": "v95"' in readme_txt,
       'v65 README: 5-56절 · 변경 이력 55 · CACHE v65 · 팀별 하단 문구 설명 · 파일 표 v68 · 추가 SQL 0건')
 
 
@@ -19785,10 +19785,10 @@ check('## 5-56. 초량팀 배출신고서 하단 문구 초량, 수정동 구분
 import pathlib as _pl66
 
 # 42-1) 버전 표기 · 정적 코드/문서/CSS · 추가 SQL 0건
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v66:' in sw_js and _v18_json.get('version') == 'v94'
-      and '<!-- v66:' in src and 'v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js,
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v66:' in sw_js and _v18_json.get('version') == 'v95'
+      and '<!-- v66:' in src and 'v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js,
       'v66 기능 유지 · 현재 버전 표기 v68: meta app-version v68 · APP_VERSION v68 · sw.js CACHE/헤더 v68 · version.json v68 · v66 주석 유지 · 스크립트 헤더 v68')
 check('function settleSummaryDayChipsHtml(startKey)' in js and 'function settleDayCopyText(dayKey)' in js
       and "function lastPaidMemoText" not in js and 'function lastPaidRecord()' in js
@@ -19820,7 +19820,7 @@ check(len(_sql66) == 8 and 'create table' not in js.lower(),
 check('## 5-57. 정산 → 요약 요일별·전체 필터 칩 · 송금 탭 마지막 입금 확인 메모 (v66)' in readme_txt
       and '56. **v66 정산 → 요약 요일별·전체 필터 칩 · 송금 탭 마지막 입금 확인 메모**' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v66` 로 올라갑니다.' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt and '`{ "version": "v94"' in readme_txt
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt and '`{ "version": "v95"' in readme_txt
       and '0건 토·일' in readme_txt and '바로 다음 영업일' in readme_txt and '{ name, savedDay }' in readme_txt,
       'v66 README: 5-57절 · 변경 이력 56 · CACHE v66 · 0건 토·일 제거 · 다음 영업일 메모 규칙 · 파일 표 v68')
 
@@ -20270,10 +20270,10 @@ check(val("activeTeam()") == 'beomil' and val("ui.summaryDayFilter") == '' and v
 import pathlib as _pl67
 
 # 43-1) 버전 표기 · 정적 코드 · 문서 · 추가 SQL 0건
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v67:' in sw_js and _v18_json.get('version') == 'v94'
-      and '<!-- v67:' in src and 'v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js,
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v67:' in sw_js and _v18_json.get('version') == 'v95'
+      and '<!-- v67:' in src and 'v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js,
       'v67 기능 유지 · 현재 버전 표기 v68: meta app-version v68 · APP_VERSION v68 · sw.js CACHE/헤더 v68 · version.json v68 · v67 주석 유지 · 스크립트 헤더 v68')
 check("reportVehicle: 'w.reportVehicle'," in js and 'function reportVehicleLoad()' in js and 'function reportVehicleSave(v)' in js
       and 'function reportVehicleDefaultForTeam()' in js and 'function reportDraftVehicleOf(o)' in js
@@ -20289,7 +20289,7 @@ check("reportVehicle: 'w.reportVehicle'," in js and 'function reportVehicleLoad(
 check('## 5-58. 배출신고서 차량번호 팀별 기본값 (v67)' in readme_txt
       and '57. **v67 배출신고서 차량번호 팀별 기본값**' in readme_txt
       and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v67` 로 올라갑니다.' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt and '`{ "version": "v94"' in readme_txt
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt and '`{ "version": "v95"' in readme_txt
       and '`w.reportVehicle`' in readme_txt and '`t2.reportVehicle`' in readme_txt and 'reportVehicleDefaultForTeam' in readme_txt,
       'v67 README: 5-58절 · 변경 이력 57 · CACHE v67 · 팀별 차량번호 키/기본값 설명 · 파일 표 v68')
 _sql67 = sorted(p.name for p in _pl67.Path(REPO / 'supabase').glob('*.sql'))
@@ -20482,10 +20482,10 @@ check(val("activeTeam()") == 'beomil' and val("localStorage.getItem('w.reportVeh
 import pathlib as _pl68
 
 # 44-1) 버전 표기 · 정적 코드 · 문서 · 추가 SQL 0건
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and _v18_json.get('version') == 'v94'
-      and '<!-- v94:' in src and 'v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js,
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and _v18_json.get('version') == 'v95'
+      and '<!-- v95:' in src and 'v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)' in js,
       'v68 버전 표기: meta app-version v68 · APP_VERSION v68 · sw.js CACHE/헤더 v68 · version.json v68 · v68 주석 · 스크립트 헤더 v68')
 _tr68_js = js[js.find('function settleTransferHtml(startKey) {'):js.find('function renderSettleTransfer() {')]
 _td68_js = js[js.find('function settleTransferDayChipsHtml(startKey) {'):js.find('/* v66: 정산 → 요약 —')]
@@ -20528,8 +20528,8 @@ check('function settleBaseDayOfId(id)' in js and 'function settleCumDayKeysForTe
       'v68 정적: 합산 정산 누적 미수 — settleCumDayKeysForTeam(팀 프리픽스 w./t2. 물리 키 직접 스캔 · BASE_DAYS 날짜 · 항목별 키 id 역추적) · combTeamUnpaidUpTo 순수 송금 미입금만(외상 제외) · 안내 `미수(그날까지 누적 · 미입금 송금만)`')
 check('## 5-59. 정산 → 송금 정리 — 외상 분리 · 이름만 수정 (v68)' in readme_txt
       and '58. **v68 정산 → 송금 정리 — 외상 분리 · 이름만 수정**' in readme_txt
-      and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v94` 로 올라갑니다.' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt and '`{ "version": "v94"' in readme_txt
+      and '서비스 워커 `CACHE_NAME` 이 `donggu-waste-pickup-v95` 로 올라갑니다.' in readme_txt
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt and '`{ "version": "v95"' in readme_txt
       and 'settleCumDayKeysForTeam' in readme_txt and '모든 장 점검결과 ○ 표시' in readme_txt and '미입금 송금만' in readme_txt,
       'v68 README: 5-59절 · 변경 이력 58 · CACHE v68 · 송금 외상 분리/이름 수정/모든 장 ○/누적 미수 수정 설명 · 파일 표 v68')
 _sql68 = sorted(p.name for p in _pl68.Path(REPO / 'supabase').glob('*.sql'))
@@ -20902,15 +20902,15 @@ import pathlib as _pl69, json as _js69, re as _re69, hashlib as _hl69, base64 as
 
 # 45-1) 버전 · README · 추가 SQL 0건 · 정적 코드
 _v69_ver = _js69.loads(_pl69.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v69_ver.get('version') == 'v94' and set(_v69_ver.keys()) == {'version', 'updatedAt'},
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v69_ver.get('version') == 'v95' and set(_v69_ver.keys()) == {'version', 'updatedAt'},
       'v69 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v69 주석 · 스크립트 헤더', _v69_ver)
 _v69_readme = _pl69.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-60. 정산 → 송금 미매칭 입금 메모 · 마지막 입금 확인 요일별 · 신고서 차량 문제 · 주소 가운데 정렬 · 범일 고정 아파트 (v69)' in _v69_readme
-      and '59. **v69 ' in _v69_readme and '| `sw.js` | 서비스 워커(v94)' in _v69_readme
-      and 'donggu-waste-pickup-v94' in _v69_readme and '`{ "version": "v94"' in _v69_readme,
+      and '59. **v69 ' in _v69_readme and '| `sw.js` | 서비스 워커(v95)' in _v69_readme
+      and 'donggu-waste-pickup-v95' in _v69_readme and '`{ "version": "v95"' in _v69_readme,
       'v69 README: 5-60절 · 변경 이력 59 · 파일 표 v69 · CACHE v69')
 _v69_sql = sorted(_pl69.Path(REPO / 'supabase').glob('*.sql'))
 check(len(_v69_sql) == 8 and 'create table' not in js.lower(),
@@ -21597,15 +21597,15 @@ import pathlib as _pl70, json as _js70, re as _re70
 
 # 46-1) 버전 · README · 추가 SQL 0건 · 정적 코드
 _v70_ver = _js70.loads(_pl70.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v70_ver.get('version') == 'v94' and set(_v70_ver.keys()) == {'version', 'updatedAt'},
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v70_ver.get('version') == 'v95' and set(_v70_ver.keys()) == {'version', 'updatedAt'},
       'v70 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v70 주석 · 스크립트 헤더', _v70_ver)
 _v70_readme = _pl70.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-61. 수거 카드 결제 배지 즉시 반영 · 입력 창 순서 통일(일반/PP) · 수거 직접 추가 = 접수 추가 (v70)' in _v70_readme
-      and '60. **v70 ' in _v70_readme and '| `sw.js` | 서비스 워커(v94)' in _v70_readme
-      and 'donggu-waste-pickup-v94' in _v70_readme and '`{ "version": "v94"' in _v70_readme,
+      and '60. **v70 ' in _v70_readme and '| `sw.js` | 서비스 워커(v95)' in _v70_readme
+      and 'donggu-waste-pickup-v95' in _v70_readme and '`{ "version": "v95"' in _v70_readme,
       'v70 README: 5-61절 · 변경 이력 60 · 파일 표 v74 · CACHE v70')
 _v70_sql = sorted(_pl70.Path(REPO / 'supabase').glob('*.sql'))
 check(len(_v70_sql) == 8 and 'create table' not in js.lower(),
@@ -22027,15 +22027,15 @@ check(val("activeTeam()") == 'beomil' and val("ui.mode") in ('pickup', 'intake',
 import pathlib as _pl71, json as _js71, re as _re71
 
 _v71S = _js71.loads(_pl71.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v71S.get('version') == 'v94' and set(_v71S.keys()) == {'version', 'updatedAt'},
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v71S.get('version') == 'v95' and set(_v71S.keys()) == {'version', 'updatedAt'},
       'v71 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v71 주석 · 스크립트 헤더', _v71S)
 _v71R = _pl71.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-62. 합산 정산 저장 · 잠금 · 수정 2중 확인 (v71)' in _v71R
-      and '61. **v71 ' in _v71R and '| `sw.js` | 서비스 워커(v94)' in _v71R
-      and 'donggu-waste-pickup-v94' in _v71R and '`{ "version": "v94"' in _v71R,
+      and '61. **v71 ' in _v71R and '| `sw.js` | 서비스 워커(v95)' in _v71R
+      and 'donggu-waste-pickup-v95' in _v71R and '`{ "version": "v95"' in _v71R,
       'v71 README: 5-62절 · 변경 이력 61 · 파일 표 v74 · CACHE v71')
 _v71SQL = sorted(_pl71.Path(REPO / 'supabase').glob('*.sql'))
 check(len(_v71SQL) == 8 and 'create table' not in js.lower(),
@@ -22408,15 +22408,15 @@ check(val("localStorage.getItem('w.combDay.2029-06-04')") is None and val("local
 import pathlib as _pl72, json as _js72, re as _re72
 
 _v72S = _js72.loads(_pl72.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v72S.get('version') == 'v94' and set(_v72S.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v72S.get('version') == 'v95' and set(_v72S.keys()) == {'version', 'updatedAt'}
       and _re72.match(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$', _v72S.get('updatedAt') or '') is not None,
       'v72 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v72 주석 · 스크립트 헤더', _v72S)
 _v72R = _pl72.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-63. 합산 정산 잠금 해제 (v72)' in _v72R and '62. **v72 ' in _v72R
-      and '| `sw.js` | 서비스 워커(v94)' in _v72R and 'donggu-waste-pickup-v94' in _v72R and '`{ "version": "v94"' in _v72R,
+      and '| `sw.js` | 서비스 워커(v95)' in _v72R and 'donggu-waste-pickup-v95' in _v72R and '`{ "version": "v95"' in _v72R,
       'v72 README: 5-63절 · 변경 이력 62 · 파일 표 v74 · CACHE v72')
 _v72SQL = sorted(_pl72.Path(REPO / 'supabase').glob('*.sql'))
 check(len(_v72SQL) == 8 and 'create table' not in js.lower(),
@@ -22719,15 +22719,15 @@ check(val("localStorage.getItem('w.combDay.2029-06-04')") is None and val("local
 import pathlib as _pl73, json as _js73, re as _re73
 
 _v73S = _js73.loads(_pl73.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v73S.get('version') == 'v94' and set(_v73S.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v73S.get('version') == 'v95' and set(_v73S.keys()) == {'version', 'updatedAt'}
       and _re73.match(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$', _v73S.get('updatedAt') or '') is not None,
       'v73 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v73 주석 · 스크립트 헤더', _v73S)
 _v73R = _pl73.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-64. 새 접수 같은 주소 알림 표시 · 수거 목록 같은 주소 자동 묶음 (v73)' in _v73R and '63. **v73 ' in _v73R
-      and '| `sw.js` | 서비스 워커(v94)' in _v73R and 'donggu-waste-pickup-v94' in _v73R and '`{ "version": "v94"' in _v73R,
+      and '| `sw.js` | 서비스 워커(v95)' in _v73R and 'donggu-waste-pickup-v95' in _v73R and '`{ "version": "v95"' in _v73R,
       'v73 README: 5-64절 · 변경 이력 63 · 파일 표 v74 · CACHE v73')
 _v73SQL = sorted(_pl73.Path(REPO / 'supabase').glob('*.sql'))
 check(len(_v73SQL) == 8 and 'create table' not in js.lower(),
@@ -23093,15 +23093,15 @@ check(val("Object.keys(localStorage._d).filter(function(k){ return k.indexOf('ad
 import pathlib as _pl74, json as _js74, re as _re74, math as _math74
 
 _v74S = _js74.loads(_pl74.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v74S.get('version') == 'v94' and set(_v74S.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v74S.get('version') == 'v95' and set(_v74S.keys()) == {'version', 'updatedAt'}
       and _re74.match(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$', _v74S.get('updatedAt') or '') is not None,
       'v74 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v74 주석 · 스크립트 헤더', _v74S)
 _v74R = _pl74.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-65. 팀별 담당구역 밖 지도 음영 · 구역 토글 · 경로선 미수거만 연결 (v74)' in _v74R and '64. **v74 ' in _v74R
-      and '| `sw.js` | 서비스 워커(v94)' in _v74R and 'donggu-waste-pickup-v94' in _v74R and '`{ "version": "v94"' in _v74R
+      and '| `sw.js` | 서비스 워커(v95)' in _v74R and 'donggu-waste-pickup-v95' in _v74R and '`{ "version": "v95"' in _v74R
       and 'SGIS' in _v74R and 'CC BY 4.0' in _v74R and '2026-10-01' in _v74R and 'vuski/admdongkor' in _v74R,
       'v74 README: 5-65절 · 변경 이력 64 · 파일 표 v74 · CACHE v74 · SGIS 출처/기준일/CC BY 4.0')
 _v74SQL = sorted(_pl74.Path(REPO / 'supabase').glob('*.sql'))
@@ -23487,15 +23487,15 @@ check(val("Object.keys(localStorage._d).filter(function(k){ return k.indexOf('w.
 import pathlib as _pl75, json as _js75, re as _re75
 
 _v75S = _js75.loads(_pl75.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v75S.get('version') == 'v94' and set(_v75S.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v75S.get('version') == 'v95' and set(_v75S.keys()) == {'version', 'updatedAt'}
       and _re75.match(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$', _v75S.get('updatedAt') or '') is not None,
       'v75 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더/v75 변경 이력 · version.json · v75 주석 · 스크립트 헤더', _v75S)
 _v75R = _pl75.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-66. 팀별 담당구역 경계 정밀 교체 — SGIS 2025년 2분기 공식 원본 (v75)' in _v75R and '65. **v75 ' in _v75R
-      and '| `sw.js` | 서비스 워커(v94)' in _v75R and 'donggu-waste-pickup-v94' in _v75R and '`{ "version": "v94"' in _v75R
+      and '| `sw.js` | 서비스 워커(v95)' in _v75R and 'donggu-waste-pickup-v95' in _v75R and '`{ "version": "v95"' in _v75R
       and '2025-06-30' in _v75R and '5,543점' in _v75R and '1,054점' in _v75R and '724점' in _v75R
       and '부산항국제여객터미널' in _v75R and '북항 재개발' in _v75R,
       'v75 README: 5-66절 · 변경 이력 65 · 파일 표 v75 · CACHE v75 · SGIS 2025-06-30 · 5,543점 → 1,054/724점 · 북항 재개발 설명')
@@ -23574,15 +23574,15 @@ check(val('__v75in("beomil", 35.1000, 129.0500)') is False and val('__v75in("cho
 import pathlib as _pl76, json as _js76, re as _re76
 
 _v76S = _js76.loads(_pl76.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v76S.get('version') == 'v94' and set(_v76S.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v76S.get('version') == 'v95' and set(_v76S.keys()) == {'version', 'updatedAt'}
       and _re76.match(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$', _v76S.get('updatedAt') or '') is not None,
       'v76 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v76 주석 · 스크립트 헤더', _v76S)
 _v76R = _pl76.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-67. 전체화면 지도 내 순서 — 주소 옆 번호 배지 탭으로 순서 변경 (v76)' in _v76R and '66. **v76 ' in _v76R
-      and '| `sw.js` | 서비스 워커(v94)' in _v76R and 'donggu-waste-pickup-v94' in _v76R and '`{ "version": "v94"' in _v76R
+      and '| `sw.js` | 서비스 워커(v95)' in _v76R and 'donggu-waste-pickup-v95' in _v76R and '`{ "version": "v95"' in _v76R
       and '#fsNum' in _v76R and 'openSeqSheet' in _v76R and 'data-seq-move' in _v76R,
       'v76 README: 5-67절 · 변경 이력 66 · 파일 표 v76 · CACHE v76 · #fsNum/openSeqSheet/data-seq-move 설명')
 _v76SQL = sorted(_pl76.Path(REPO / 'supabase').glob('*.sql'))
@@ -23872,15 +23872,15 @@ check(val("Object.keys(localStorage._d).filter(function(k){ return k.indexOf('w.
 import pathlib as _pl77, json as _js77, re as _re77
 
 _v77S = _js77.loads(_pl77.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v77S.get('version') == 'v94' and set(_v77S.keys()) == {'version', 'updatedAt'}
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v77S.get('version') == 'v95' and set(_v77S.keys()) == {'version', 'updatedAt'}
       and _re77.match(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$', _v77S.get('updatedAt') or '') is not None,
       'v77 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v77 주석 · 스크립트 헤더', _v77S)
 _v77R = _pl77.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-68. 웹(PWA) 메인 화면 두 번 뒤로가기 종료 토스트 (v77)' in _v77R and '67. **v77 ' in _v77R
-      and '| `sw.js` | 서비스 워커(v94)' in _v77R and 'donggu-waste-pickup-v94' in _v77R and '`{ "version": "v94"' in _v77R
+      and '| `sw.js` | 서비스 워커(v95)' in _v77R and 'donggu-waste-pickup-v95' in _v77R and '`{ "version": "v95"' in _v77R
       and 'wasteExitGuard' in _v77R and 'lastWebBackAt' in _v77R and 'toggleAptUnitDone' in _v77R,
       'v77 README: 5-68절 · 변경 이력 67 · 파일 표 v77 · CACHE v77 · wasteExitGuard/lastWebBackAt/toggleAptUnitDone 설명')
 _v77SQL = sorted(_pl77.Path(REPO / 'supabase').glob('*.sql'))
@@ -24165,14 +24165,14 @@ check(val("Object.keys(localStorage._d).some(function(k){ return k.indexOf('v77'
 import pathlib as _pl78, base64 as _b64_78
 
 _v78S = _js77.loads(_pl78.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v78S.get('version') == 'v94' and set(_v78S.keys()) == {'version', 'updatedAt'},
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v78S.get('version') == 'v95' and set(_v78S.keys()) == {'version', 'updatedAt'},
       'v78 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v78 주석 · 스크립트 헤더', _v78S)
 _v78R = _pl78.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-69. 아파트 경비실 · 관리실 접수 (v78)' in _v78R and '68. **v78 아파트 경비실 · 관리실 접수**' in _v78R
-      and '| `sw.js` | 서비스 워커(v94)' in _v78R and 'donggu-waste-pickup-v94' in _v78R and '`{ "version": "v94"' in _v78R
+      and '| `sw.js` | 서비스 워커(v95)' in _v78R and 'donggu-waste-pickup-v95' in _v78R and '`{ "version": "v95"' in _v78R
       and 'aptPlaceLabel' in _v78R and 'aptFullPlace' in _v78R and 'aptDongCompare' in _v78R,
       'v78 README: 5-69절 · 변경 이력 68 · 파일 표 v78 · CACHE v78 · 경비실/관리실 라벨 헬퍼 설명')
 _v78SQL = sorted(_pl78.Path(REPO / 'supabase').glob('*.sql'))
@@ -24695,15 +24695,15 @@ check(val("Object.keys(localStorage._d).some(function(k){ return k.indexOf('v78'
 import pathlib as _pl79
 
 _v79S = _js77.loads(_pl79.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '대형폐기물 수거 — 부산 동구 · v94 (' in js
-      and _v79S.get('version') == 'v94' and set(_v79S.keys()) == {'version', 'updatedAt'},
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '대형폐기물 수거 — 부산 동구 · v95 (' in js
+      and _v79S.get('version') == 'v95' and set(_v79S.keys()) == {'version', 'updatedAt'},
       'v79 버전 표기: meta · APP_VERSION · sw.js CACHE/헤더 · version.json · v79 주석 · 스크립트 헤더', _v79S)
 _v79R = _pl79.Path(REPO / 'README.md').read_text(encoding='utf-8')
 check('## 5-70. 정산 → 송금 이전 주 미입금 표시 · [입금 완료] 바로 체크 (v79)' in _v79R
       and '69. **v79 정산 → 송금 이전 주 미입금 표시 · [입금 완료] 바로 체크**' in _v79R
-      and '| `sw.js` | 서비스 워커(v94)' in _v79R and 'donggu-waste-pickup-v94' in _v79R and '`{ "version": "v94"' in _v79R
+      and '| `sw.js` | 서비스 워커(v95)' in _v79R and 'donggu-waste-pickup-v95' in _v79R and '`{ "version": "v95"' in _v79R
       and 'settlePrevUnpaidItems' in _v79R and 'togglePrevUnpaidPaid' in _v79R and 'prevUnpaidCard' in _v79R,
       'v79 README: 5-70절 · 변경 이력 69 · 파일 표 v79 · CACHE v79 · 이전 주 미입금 카드 설명')
 _v79SQL = sorted(_pl79.Path(REPO / 'supabase').glob('*.sql'))
@@ -25212,12 +25212,12 @@ check(val("Object.keys(localStorage._d).some(function(k){ return k.indexOf('v79'
 # ======================================================================
 
 # 56-1) 정적 — 버전 · 주석 · 함수 · CSS · 문서
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src
-      and _v18_json.get('version') == 'v94'
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src
+      and _v18_json.get('version') == 'v95'
       and '정산 → 송금 입금 확인 시간순 정렬' in sw_js and '정산 → 송금 — 입금 확인 시간순 정렬' in src,
-      'v80 버전 표기: meta app-version v80 · APP_VERSION v80 · sw.js CACHE/헤더/주석 · version.json v80 · <!-- v94: --> 주석')
+      'v80 버전 표기: meta app-version v80 · APP_VERSION v80 · sw.js CACHE/헤더/주석 · version.json v80 · <!-- v95: --> 주석')
 
 check("function transferSortNorm(v) { return (v === 'paid_desc' || v === 'paid_asc') ? v : 'default'; }" in js
       and 'function transferSortLabel(v)' in js and 'function transferSortChipsHtml()' in js
@@ -25253,7 +25253,7 @@ check('transferSort' not in _pu80_src and 'transferSort' not in _lp80_src
 check('## 5-71. 정산 → 송금 입금 확인 시간순 정렬 (v80)' in readme_txt
       and '70. **v80 정산 → 송금 입금 확인 시간순 정렬** — 5-71번.' in readme_txt
       and '`입금 최신순`' in readme_txt and '`입금 오래된순`' in readme_txt
-      and 'donggu-waste-pickup-v94' in readme_txt,
+      and 'donggu-waste-pickup-v95' in readme_txt,
       'v80 README: 5-71절 · 변경 이력 70 · 정렬 칩 이름 · CACHE v80')
 
 # 56-2) 합성 데이터 — 2030-03-01(금)~03-07(목) 주간 · 입금 확인 시각(transferPaidAt) 5종 + 옛 완료 + 미입금 + 제외 대상
@@ -25468,15 +25468,15 @@ check(val("Object.keys(localStorage._d).some(function(k){ return k.indexOf('v80'
 
 # 57-1) 정적 — 버전 · 주석 · 함수 · CSS · README · 추가 SQL 0건
 _v81V = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src
-      and _v81V.get('version') == 'v94' and set(_v81V.keys()) == {'version', 'updatedAt'},
-      'v81 버전 표기: meta app-version v81 · APP_VERSION v81 · sw.js CACHE/헤더/주석 v81 · version.json v81 · <!-- v94: --> 주석', _v81V)
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src
+      and _v81V.get('version') == 'v95' and set(_v81V.keys()) == {'version', 'updatedAt'},
+      'v81 버전 표기: meta app-version v81 · APP_VERSION v81 · sw.js CACHE/헤더/주석 v81 · version.json v81 · <!-- v95: --> 주석', _v81V)
 check('## 5-72. 짧은 아파트 이름 통일 · 단일동 101동 숨김 · 추가 아파트 단일동 옵션 (v81)' in readme_txt
       and '71. **v81 짧은 아파트 이름 통일 · 단일동 101동 숨김 · 추가 아파트 단일동 옵션**' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt and 'donggu-waste-pickup-v94' in readme_txt
-      and '`{ "version": "v94"' in readme_txt and 'APT_SHORT_NAMES' in readme_txt and 'aptDisplayShortName' in readme_txt
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt and 'donggu-waste-pickup-v95' in readme_txt
+      and '`{ "version": "v95"' in readme_txt and 'APT_SHORT_NAMES' in readme_txt and 'aptDisplayShortName' in readme_txt
       and 'aptShortAddress' in readme_txt and 'singleDong' in readme_txt,
       'v81 README: 5-72절 · 변경 이력 71 · 파일 표 v81 · version.json v81 · APT_SHORT_NAMES/aptDisplayShortName/aptShortAddress/singleDong 설명')
 _v81SQL = sorted(pathlib.Path(REPO / 'supabase').glob('*.sql'))
@@ -26018,15 +26018,15 @@ check(val("Object.keys(localStorage._d).some(function(k){ return k.indexOf('v81'
 
 # 58-1) 정적 — 버전 · 주석 · 헬퍼 · CSS · README · 추가 SQL 0건
 _v82V = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src
-      and _v82V.get('version') == 'v94' and set(_v82V.keys()) == {'version', 'updatedAt'},
-      'v82 버전 표기: meta app-version v82 · APP_VERSION v82 · sw.js CACHE/헤더/주석 v82 · version.json v82 · <!-- v94: --> 주석', _v82V)
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src
+      and _v82V.get('version') == 'v95' and set(_v82V.keys()) == {'version', 'updatedAt'},
+      'v82 버전 표기: meta app-version v82 · APP_VERSION v82 · sw.js CACHE/헤더/주석 v82 · version.json v82 · <!-- v95: --> 주석', _v82V)
 check('## 5-73. 같은 건물 주소 묶음 박스 — 접수 탭 + 수거 탭 (v82)' in readme_txt
       and '72. **v82 같은 건물 주소 묶음 박스(접수 탭 + 수거 탭)**' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt and 'donggu-waste-pickup-v94' in readme_txt
-      and '`{ "version": "v94"' in readme_txt and 'sameaddr-group' in readme_txt
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt and 'donggu-waste-pickup-v95' in readme_txt
+      and '`{ "version": "v95"' in readme_txt and 'sameaddr-group' in readme_txt
       and 'sameAddrGroupedHtml' in readme_txt and 'sameAddrGroupLabel' in readme_txt,
       'v82 README: 5-73절 · 변경 이력 72 · 파일 표 v82 · version.json v82 · sameaddr-group/sameAddrGroupedHtml/sameAddrGroupLabel 설명')
 _v82SQL = sorted(pathlib.Path(REPO / 'supabase').glob('*.sql'))
@@ -26424,15 +26424,15 @@ check(val("Object.keys(localStorage._d).some(function(k){ return k.indexOf('v82'
 
 # 59-1) 정적 — 버전 · 주석 · 헬퍼 · README · 추가 SQL 0건
 _v83V = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src
-      and _v83V.get('version') == 'v94' and set(_v83V.keys()) == {'version', 'updatedAt'},
-      'v83 버전 표기: meta app-version v83 · APP_VERSION v83 · sw.js CACHE/헤더/주석 v83 · version.json v83 · <!-- v94: --> 주석', _v83V)
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src
+      and _v83V.get('version') == 'v95' and set(_v83V.keys()) == {'version', 'updatedAt'},
+      'v83 버전 표기: meta app-version v83 · APP_VERSION v83 · sw.js CACHE/헤더/주석 v83 · version.json v83 · <!-- v95: --> 주석', _v83V)
 check('## 5-74. 주소 검색 뒤 상세내용 유지 · 보완 (v83)' in readme_txt
       and '73. **v83 주소 검색 뒤 상세내용 유지·보완**' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt and 'donggu-waste-pickup-v94' in readme_txt
-      and '`{ "version": "v94"' in readme_txt
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt and 'donggu-waste-pickup-v95' in readme_txt
+      and '`{ "version": "v95"' in readme_txt
       and 'acSplitBaseSuffix' in readme_txt and 'acKakaoQueryOf' in readme_txt
       and 'acPickValueOf' in readme_txt and 'acRoadTokenParse' in readme_txt,
       'v83 README: 5-74절 · 변경 이력 73 · 파일 표 v83 · version.json v83 · acSplitBaseSuffix/acKakaoQueryOf/acPickValueOf/acRoadTokenParse 설명')
@@ -26875,15 +26875,15 @@ check(val("Object.keys(localStorage._d).some(function(k){ return k.indexOf('v83'
 
 # 60-1) 정적 — 버전 · 주석 · README · 추가 SQL 0건 · 함수/핸들러/CSS
 _v84V = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src
-      and _v84V.get('version') == 'v94' and set(_v84V.keys()) == {'version', 'updatedAt'},
-      'v84 버전 표기: meta app-version v84 · APP_VERSION v84 · sw.js CACHE/헤더/주석 v84 · version.json v84 · <!-- v94: --> 주석', _v84V)
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src
+      and _v84V.get('version') == 'v95' and set(_v84V.keys()) == {'version', 'updatedAt'},
+      'v84 버전 표기: meta app-version v84 · APP_VERSION v84 · sw.js CACHE/헤더/주석 v84 · version.json v84 · <!-- v95: --> 주석', _v84V)
 check('## 5-75. 메모·이름 입금자명 fallback · 금액 버튼 가독성 · 전체화면 아파트 동별 구분/물건없음/삭제 (v84)' in readme_txt
       and '74. **v84 메모·이름 입금자명 fallback · 금액 버튼 가독성 · 전체화면 아파트 동별 구분/물건없음/삭제**' in readme_txt
-      and '| `sw.js` | 서비스 워커(v94)' in readme_txt and 'donggu-waste-pickup-v94' in readme_txt
-      and '`{ "version": "v94"' in readme_txt
+      and '| `sw.js` | 서비스 워커(v95)' in readme_txt and 'donggu-waste-pickup-v95' in readme_txt
+      and '`{ "version": "v95"' in readme_txt
       and 'memoFallbackNameOf' in readme_txt and 'payerFallbackNameOf' in readme_txt
       and 'fsAptUnitGroups' in readme_txt and 'fsAskDeleteUnit' in readme_txt and 'toggleZenithMissing' in readme_txt,
       'v84 README: 5-75절 · 변경 이력 74 · 파일 표 v84 · version.json v84 · memoFallbackNameOf/fsAptUnitGroups/fsAskDeleteUnit/toggleZenithMissing 설명')
@@ -27645,15 +27645,15 @@ check(val("Object.keys(localStorage._d).some(function(k){ return k.indexOf('v84'
 
 # 61-1) 정적 — 버전 · 주석 · README · 추가 SQL 0건 · 함수/핸들러/CSS
 _v85V = json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8'))
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and ' *  - v94:' in sw_js and '<!-- v94:' in src and '<!-- v84:' in src
-      and _v85V.get('version') == 'v94' and set(_v85V.keys()) == {'version', 'updatedAt'},
-      'v85 버전 표기: meta app-version v85 · APP_VERSION v85 · sw.js CACHE/헤더/주석 v85 · version.json v85 · <!-- v94: --> 주석(v84 주석 유지)', _v85V)
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and ' *  - v95:' in sw_js and '<!-- v95:' in src and '<!-- v84:' in src
+      and _v85V.get('version') == 'v95' and set(_v85V.keys()) == {'version', 'updatedAt'},
+      'v85 버전 표기: meta app-version v85 · APP_VERSION v85 · sw.js CACHE/헤더/주석 v85 · version.json v85 · <!-- v95: --> 주석(v84 주석 유지)', _v85V)
 check('## 5-76. 송금 체크 되돌리기 · 입금 확인 초 단위 표시 + 밀리초 정렬 (v85)' in readme_txt
       and '75. **v85 송금 체크 되돌리기 · 입금 확인 초 단위 표시 + 밀리초 정렬**' in readme_txt
-      and '서비스 워커(v94)' in readme_txt and 'donggu-waste-pickup-v94' in readme_txt
-      and '`{ "version": "v94"' in readme_txt
+      and '서비스 워커(v95)' in readme_txt and 'donggu-waste-pickup-v95' in readme_txt
+      and '`{ "version": "v95"' in readme_txt
       and 'transferJustPaid' in readme_txt and 'kstIsoNowMs' in readme_txt
       and 'transferPaidParseMs' in readme_txt and 'transferJustPaidKept' in readme_txt,
       'v85 README: 5-76절 · 변경 이력 75 · 파일 표 v85 · version.json v85 · transferJustPaid/kstIsoNowMs/transferPaidParseMs 설명')
@@ -28519,9 +28519,9 @@ _D5_88 = '2030-05-13'  # 월 (다음 주)
 _DW_88 = '2030-05-03'  # 이 주 금요일(주간 시작)
 
 # 64-1) 정적: 함수 · CSS · 추가 SQL 0건 · 버전 표기
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and _v18_json.get('version') == 'v94' and '<!-- v94:' in src and ' *  - v94:' in sw_js,
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and _v18_json.get('version') == 'v95' and '<!-- v95:' in src and ' *  - v95:' in sw_js,
       'v88 버전 표기: meta app-version v88 · APP_VERSION v88 · sw.js CACHE/헤더 v88 · version.json v88 · v88 주석')
 for _fn88 in ['function creditRecordSnapshotOf(kind, id)', 'function creditSyncAfterItemEdit(kind, id)',
               'function creditLogRenameId(oldId, newId)', 'function carryItemOverrides(oldId, newId)',
@@ -28904,9 +28904,9 @@ _S89A = '2026-12-28'  # 월 — 원래 수거일
 _S89T = '2026-12-31'  # 목 — 오늘(수금일)
 
 # 65-1) 정적: 버전 · 함수 · 표시 제거 · 추가 SQL 0건
-check('<meta name="app-version" content="v94">' in src and "var APP_VERSION = 'v94';" in js
-      and "var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js
-      and _v18_json.get('version') == 'v94' and '<!-- v94:' in src and ' *  - v94:' in sw_js,
+check('<meta name="app-version" content="v95">' in src and "var APP_VERSION = 'v95';" in js
+      and "var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js
+      and _v18_json.get('version') == 'v95' and '<!-- v95:' in src and ' *  - v95:' in sw_js,
       'v89 버전 표기: meta app-version v89 · APP_VERSION v89 · sw.js CACHE/헤더 v89 · version.json v89 · v89 주석')
 for _fn89 in ['function creditConvertToPaidDay(kind, id, paidDay, method, price, opts)',
               'function creditLegacyMigrate()', 'function creditCreateAddedOnDay(newId, paidDay, data)',
@@ -30012,11 +30012,11 @@ ctx.eval(r"""(function(){
 })();""")
 
 # 68-1) 정적 — v93 헤더/버전 · 금아침 우선 분기 · 라벨 · 토스트 · 금아침 행/월~목 경로 분리 · 추가 SQL 0건
-check('<!-- v94:' in src and '<meta name="app-version" content="v94">' in src
-      and "var APP_VERSION = 'v94';" in js
-      and '/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v94)' in (_pl93.Path(REPO / 'sw.js').read_text(encoding='utf-8'))
-      and "var CACHE = 'donggu-waste-pickup-v94';" in (_pl93.Path(REPO / 'sw.js').read_text(encoding='utf-8'))
-      and '"version": "v94"' in (_pl93.Path(REPO / 'version.json').read_text(encoding='utf-8')),
+check('<!-- v95:' in src and '<meta name="app-version" content="v95">' in src
+      and "var APP_VERSION = 'v95';" in js
+      and '/* 동구 대형폐기물 수거 — 오프라인 캐시 서비스 워커 (v95)' in (_pl93.Path(REPO / 'sw.js').read_text(encoding='utf-8'))
+      and "var CACHE = 'donggu-waste-pickup-v95';" in (_pl93.Path(REPO / 'sw.js').read_text(encoding='utf-8'))
+      and '"version": "v95"' in (_pl93.Path(REPO / 'version.json').read_text(encoding='utf-8')),
       'v93 버전 표기: index.html 헤더 주석·meta app-version v93·APP_VERSION v93 · sw.js v93/CACHE v93 · version.json v93')
 check("var isFri = combIsFridayDay(day) && !combIsFriSel(day); /* v93: 정규 금요일(금아침 행 fri:<주 시작일> 제외) */" in js
       and "friWeekStart = settleWeekStartOf(pd); /* 전주 시작일(금) — 예 day 2027-01-01 → pd 2026-12-31 → 2026-12-25 */" in js
@@ -30276,56 +30276,56 @@ check(jparse("lsPhysicalKeys().filter(function(k){ return k.indexOf('v93') >= 0 
       'v93 정리: 합성 v93/AT-V93/combFriDay/combSettle.fri 데이터 제거 · 로컬/세션/UI 스냅샷 복원')
 clock_reset()
 
-# 69) v94: 메인탭·서브탭 고대비 · 물건없음 → 수거취소 문구 통일(내부 키 불변) · 맨 아래 수거취소 전용 칸(#cancelWrap)
+# 69) v95: 메인탭·서브탭 고대비 · 물건없음 → 수거취소 문구 통일(내부 키 불변) · 맨 아래 수거취소 전용 칸(#cancelWrap)
 #     — 하단 분리(중복 0 · 토글 · 필터 · 삭제) · 집계/지도 불변 · 전체화면 [수거취소] · 옛 물건없음 플래그 호환
 # =====================================================================
 clock_set('2029-07-02T09:00:00+09:00')
 ctx.eval(r"""(function(){
-  window.__v94ls = JSON.stringify(localStorage._d);
-  window.__v94ss = JSON.stringify(sessionStorage._d);
-  window.__v94ui = {};
-  ['day','status','tag','sort','selectedId','aptPinSel','intakeDay','weekStart','mode','searchQuery','mapFull','sheetId','sheetMode','fsUnitSel','mapView'].forEach(function(k){ window.__v94ui[k] = ui[k]; });
-  window.__v94lock = (typeof OFFLINE_LOCK !== 'undefined' && OFFLINE_LOCK) ? !!OFFLINE_LOCK.locked : false;
-  try { OFFLINE_LOCK.locked = false; noteServerVerified(); hideLockOverlay(); } catch (e) {} /* v94: 앞 블록의 72시간 오프라인 잠금 잔여 해제 */
+  window.__v95ls = JSON.stringify(localStorage._d);
+  window.__v95ss = JSON.stringify(sessionStorage._d);
+  window.__v95ui = {};
+  ['day','status','tag','sort','selectedId','aptPinSel','intakeDay','weekStart','mode','searchQuery','mapFull','sheetId','sheetMode','fsUnitSel','mapView'].forEach(function(k){ window.__v95ui[k] = ui[k]; });
+  window.__v95lock = (typeof OFFLINE_LOCK !== 'undefined' && OFFLINE_LOCK) ? !!OFFLINE_LOCK.locked : false;
+  try { OFFLINE_LOCK.locked = false; noteServerVerified(); hideLockOverlay(); } catch (e) {} /* v95: 앞 블록의 72시간 오프라인 잠금 잔여 해제 */
 })();""")
 
 # 69-1) 정적 — 버전 · CSS 훅 · 마크업 · 함수 · 클릭 위임
-check('<!-- v94:' in src and "var APP_VERSION = 'v94';" in js and '<meta name="app-version" content="v94">' in src,
-      'v94 헤더 주석 · APP_VERSION v94 · meta app-version v94')
-check("var CACHE = 'donggu-waste-pickup-v94';" in sw_js and '서비스 워커 (v94)' in sw_js and ' *  - v94:' in sw_js,
-      'sw.js: 헤더 v94 · v94 설명 줄 · CACHE donggu-waste-pickup-v94')
-check(json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8')).get('version') == 'v94',
-      'version.json version v94')
+check('<!-- v95:' in src and "var APP_VERSION = 'v95';" in js and '<meta name="app-version" content="v95">' in src,
+      'v95 헤더 주석 · APP_VERSION v95 · meta app-version v95')
+check("var CACHE = 'donggu-waste-pickup-v95';" in sw_js and '서비스 워커 (v95)' in sw_js and ' *  - v95:' in sw_js,
+      'sw.js: 헤더 v95 · v95 설명 줄 · CACHE donggu-waste-pickup-v95')
+check(json.loads(pathlib.Path(REPO / 'version.json').read_text(encoding='utf-8')).get('version') == 'v95',
+      'version.json version v95')
 _sql94 = sorted(pathlib.Path(REPO / 'supabase').glob('*.sql'))
-check(len(_sql94) == 8 and not any('v94' in x.name or 'cancel' in x.name.lower() for x in _sql94),
-      'v94 추가 SQL 0건: supabase/*.sql 8개 그대로', [x.name for x in _sql94])
-# CSS — 메인탭/서브탭 고대비(v94 덮어쓰기 규칙)
+check(len(_sql94) == 8 and not any('v95' in x.name or 'cancel' in x.name.lower() for x in _sql94),
+      'v95 추가 SQL 0건: supabase/*.sql 8개 그대로', [x.name for x in _sql94])
+# CSS — 메인탭/서브탭 고대비(v95 덮어쓰기 규칙)
 check('  .modebar{gap:6px;padding:6px;background:var(--fill);box-shadow:inset 0 0 0 1.5px rgb(127 127 127 / .32);}' in src
       and '  .modebtn{border:1.5px solid rgb(127 127 127 / .5);background:var(--card);color:var(--text);font-size:15px;font-weight:800;' in src
       and '  .modebtn[aria-pressed="true"]{border-color:var(--key);background:var(--key);color:var(--on-key);font-weight:900;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--key),0 2px 8px rgb(17 18 20 / .28);}' in src,
-      'v94 CSS 메인탭: .modebar 회색 트랙 · 비활성 = card 표면 + 1.5px 테두리 + 800 · 활성 = --key 채움 + 카드색 갭 링 + 외곽 링 + 그림자 + 900')
+      'v95 CSS 메인탭: .modebar 회색 트랙 · 비활성 = card 표면 + 1.5px 테두리 + 800 · 활성 = --key 채움 + 카드색 갭 링 + 외곽 링 + 그림자 + 900')
 check('  .settlesubtabs{gap:6px;padding:6px;background:var(--fill);box-shadow:inset 0 0 0 1.5px rgb(127 127 127 / .32);}' in src
       and '  .settlesubtab{border:1.5px solid rgb(127 127 127 / .5);background:var(--card);color:var(--text);font-weight:800;min-height:44px;}' in src
       and '  .settlesubtab[aria-pressed="true"]{border-color:var(--key);background:var(--key);color:var(--on-key);font-weight:900;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--key),0 2px 8px rgb(17 18 20 / .28);}' in src,
-      'v94 CSS 정산 서브탭: 비활성 card + 1.5px 테두리 · 활성 --key + 이중 링 + 그림자 + 900 · 터치 44px')
+      'v95 CSS 정산 서브탭: 비활성 card + 1.5px 테두리 · 활성 --key + 이중 링 + 그림자 + 900 · 터치 44px')
 check('  .zswitch,.aptbar{background:var(--fill);box-shadow:inset 0 0 0 1.5px rgb(127 127 127 / .32);}' in src
       and '  .zswitch .ztab,.aptbar .ztab{border:1.5px solid rgb(127 127 127 / .5);background:var(--card);color:var(--text);font-weight:800;padding:2px 6px;line-height:1.15;white-space:normal;overflow:visible;text-overflow:clip;}' in src
       and '  .ztab[aria-pressed="true"],.aptbar .ztab[aria-pressed="true"],.zswitch .ztab.apttab[aria-pressed="true"]{border-color:var(--key);background:var(--key);color:var(--on-key);font-weight:900;' in src,
-      'v94 CSS 접수 서브탭(.ztab): 일반·제니스·아파트 탭 비활성 테두리 · 활성 --key + 링 + 900')
+      'v95 CSS 접수 서브탭(.ztab): 일반·제니스·아파트 탭 비활성 테두리 · 활성 --key + 링 + 900')
 check('  .seg{background:var(--fill);box-shadow:inset 0 0 0 1.5px rgb(127 127 127 / .32);}' in src
       and '  .seg button{border:1.5px solid rgb(127 127 127 / .5);background:var(--card);color:var(--text);font-weight:800;}' in src
       and '  .seg button[aria-pressed="true"]{border-color:var(--key);background:var(--key);color:var(--on-key);font-weight:900;box-shadow:0 2px 8px rgb(17 18 20 / .28);}' in src
       and '  .seg.statusseg button{padding:0 1px;letter-spacing:-0.03em;}' in src
       and '  .tagchip{border:1.5px solid rgb(127 127 127 / .5);font-weight:700;}' in src
       and '  .tagchip[aria-pressed="true"]{border-color:var(--key);font-weight:900;box-shadow:0 2px 8px rgb(17 18 20 / .28);}' in src,
-      'v94 CSS 필터 .seg(상태·정렬·지도 보기) · .tagchip: 비활성 테두리 · 활성 900 + 그림자 · 상태 필터 4칸 압축')
+      'v95 CSS 필터 .seg(상태·정렬·지도 보기) · .tagchip: 비활성 테두리 · 활성 900 + 그림자 · 상태 필터 4칸 압축')
 # 기존 규칙 유지(회귀 0) — v36/v93 검사가 보는 첫 규칙은 그대로이고 뒤에 덧붙인다
 check('.settlesubtab[aria-pressed="true"]{background:var(--key);color:var(--on-key);}' in src
       and '.modebtn[aria-pressed="true"]{background:var(--key);color:var(--on-key);}' in src
       and src.find('  /* ===== v94: 메인탭·서브탭 고대비') > src.find('.settlesubtab[aria-pressed="true"]{background:var(--key);color:var(--on-key);}'),
-      'v94 CSS는 기존 규칙을 지우지 않고 뒤에 덧붙여 덮어쓴다(기존 검사·규칙 문자열 보존)')
+      'v95 CSS는 기존 규칙을 지우지 않고 뒤에 덧붙여 덮어쓴다(기존 검사·규칙 문자열 보존)')
 check('  /* ===== v94: 메인탭·서브탭 고대비' in src and 'grid-template-columns' not in src[src.find('  /* ===== v94: 메인탭·서브탭 고대비'):src.find('</style>')],
-      'v94 CSS 블록에 grid-template-columns 없음(v18 큰 글씨 5열 그리드 보호 검사 유지)')
+      'v95 CSS 블록에 grid-template-columns 없음(v18 큰 글씨 5열 그리드 보호 검사 유지)')
 # 탭 마크업 훅
 check('<div class="modebar" id="modeBar" data-v94-tabs="main" role="tablist" aria-label="화면 전환">' in src
       and '<nav class="settlesubtabs" id="settleSubTabs" data-v94-tabs="sub" role="tablist" aria-label="정산 서브 탭"></nav>' in src
@@ -30333,7 +30333,7 @@ check('<div class="modebar" id="modeBar" data-v94-tabs="main" role="tablist" ari
       and 'class="seg statusseg" id="statusSeg" data-v94-tabs="filter"' in src
       and 'class="seg segsm" id="sortSeg" data-v94-tabs="filter"' in src
       and 'class="seg segview" id="mapViewSeg" data-v94-tabs="filter"' in src,
-      'v94 마크업 훅: 메인탭 data-v94-tabs="main" · 정산 서브탭/접수 제니스·아파트 탭 "sub" · 상태/정렬/지도 보기 필터 "filter"')
+      'v95 마크업 훅: 메인탭 data-v94-tabs="main" · 정산 서브탭/접수 제니스·아파트 탭 "sub" · 상태/정렬/지도 보기 필터 "filter"')
 # 수거취소 하단 칸 마크업
 check('<details class="more cancelmore normalonly" id="cancelWrap" open hidden>' in src
       and '<summary><span>수거취소 <b class="ccnt" id="cancelCount">0</b>건</span>' in src
@@ -30341,32 +30341,32 @@ check('<details class="more cancelmore normalonly" id="cancelWrap" open hidden>'
       and '  .cancelmore{margin-top:14px;background:var(--card);border-radius:20px;padding:0 16px;box-shadow:inset 0 0 0 1.5px rgb(217 119 6 / .5);}' in src
       and '  .pill.uncancelbtn{background:var(--key);color:var(--on-key);}' in src
       and '  .pill.canceldelbtn{background:#FEF2F2;color:#DC2626;box-shadow:inset 0 0 0 1.5px rgb(220 38 38 / .45);}' in src,
-      'v94 마크업·CSS: 맨 아래 #cancelWrap(details · 기본 open · 0건 숨김 · summary `수거취소 N건` · #cancelList) · [수거취소 해제] 검정 · [삭제] 빨강')
-_pv94 = src.split('id="pickupView"')[1].split('id="intakeView"')[0]
-check(_pv94.find('id="list"') < _pv94.find('id="cancelWrap"') < _pv94.find('id="hiddenWrap"')
+      'v95 마크업·CSS: 맨 아래 #cancelWrap(details · 기본 open · 0건 숨김 · summary `수거취소 N건` · #cancelList) · [수거취소 해제] 검정 · [삭제] 빨강')
+_pv95 = src.split('id="pickupView"')[1].split('id="intakeView"')[0]
+check(_pv95.find('id="list"') < _pv95.find('id="cancelWrap"') < _pv95.find('id="hiddenWrap"')
       and 'id="cancelWrap"' not in src.split('id="intakeView"')[1].split('id="settleView"')[0]
       and 'id="cancelWrap"' not in src.split('id="settleView"')[1],
-      'v94 배치: 수거 탭 #list 바로 아래(일반·완료 아래) → #cancelWrap → #hiddenWrap · 접수/정산 탭에는 없음')
+      'v95 배치: 수거 탭 #list 바로 아래(일반·완료 아래) → #cancelWrap → #hiddenWrap · 접수/정산 탭에는 없음')
 # JS 함수·위임
 for fn94 in ['isCancelView(v)', 'cancelSectionShown()', 'cancelListFor(ordered)', 'renderCancelList(list, dupMap, missMap, seqOf)', 'uncancelItem(id)', 'askCancelDelete(id)']:
-    check(('function ' + fn94) in js, 'v94 JS 함수: ' + fn94)
+    check(('function ' + fn94) in js, 'v95 JS 함수: ' + fn94)
 check("if (act === 'uncancel') { uncancelItem(id); return; } /* v94: 수거취소 해제 → 미수거 복귀 */" in js
       and "if (act === 'canceldelete') { askCancelDelete(id); return; } /* v94: 수거취소 항목 삭제(확인창 → deleteItemById) */" in js,
-      'v94 클릭 위임: data-act="uncancel" → uncancelItem · data-act="canceldelete" → askCancelDelete')
+      'v95 클릭 위임: data-act="uncancel" → uncancelItem · data-act="canceldelete" → askCancelDelete')
 check("  var cancelActs = (st === 'missing')" in js and 'data-act="uncancel"' in js and 'data-act="canceldelete"' in js
       and "setStatus(id, 'none'); /* w.status/w.statusAt/w.done/w.doneAt 삭제 → 미수거로 복귀(일반 목록으로 돌아감) */" in js
       and 'deleteItemById(id);' in js,
-      'v94 카드 버튼: st === missing 카드에만 [수거취소 해제]·[삭제] · 기존 setStatus/deleteItemById 재사용(중복 상태 로직 0)')
+      'v95 카드 버튼: st === missing 카드에만 [수거취소 해제]·[삭제] · 기존 setStatus/deleteItemById 재사용(중복 상태 로직 0)')
 # 사용자 문구 물건없음 제거 (내부 상태 키 missing 은 그대로)
 check("'물건없음'" not in js and "물건없음'" not in js and '>물건없음' not in js and '물건없음<' not in js and '물건없음 ✓' not in js
       and "toast('물건없음" not in js and "'물건없음으로" not in js,
-      'v94 문구: JS 안에 사용자 문구 물건없음 리터럴·태그 0건 (주석만 역사 기록으로 남김)')
+      'v95 문구: JS 안에 사용자 문구 물건없음 리터럴·태그 0건 (주석만 역사 기록으로 남김)')
 check('물건없음' not in src.split('</style>')[1].split('<script>')[0],
-      'v94 문구: 화면 마크업(HTML)에 물건없음 0건')
+      'v95 문구: 화면 마크업(HTML)에 물건없음 0건')
 check("if (stRaw === 'missing' || stRaw === 'absent' || stRaw === 'taken') status = 'missing';" in js
       and "if (stRaw === 'missing' || stRaw === 'absent' || stRaw === 'taken') return 'missing';" in js
       and "sSet(K.status(id), 'missing'); sSet(K.statusAt(id), nowStamp());" in js,
-      'v94 내부 키 불변: viewOf/currentStatus 의 missing 판정 · setStatus(id, missing) 저장 그대로')
+      'v95 내부 키 불변: viewOf/currentStatus 의 missing 판정 · setStatus(id, missing) 저장 그대로')
 
 # 69-2) 합성 하루 준비 — 일반 2건(미수거 a·완료 b) + 수거취소 3건(c 현금 30,000 · d 송금 25,000 · e PP 무상)
 ctx.eval(r"""(function(){
@@ -30377,238 +30377,443 @@ ctx.eval(r"""(function(){
     addItemToDay(d, { address: addr, goods: goods, phone: phone, tag: tag || '일반', memo: memo || '', lat: 35.130 + n94 * 0.001, lng: 129.050 + n94 * 0.001 }, { id: id, payType: method === 'transfer' ? 'transfer' : 'cash_card', payer: '합성94' });
     if (price) { sSet(K.price(id), String(price)); sSet(K.payMethod(id), method); }
   }
-  mk('v94a', '합성94로 1', '소파', '01012345678', 15000, 'cash', '일반', '현관 앞');
-  mk('v94b', '합성94로 2', '침대', '01023456789', 20000, 'card', '일반', '');
-  mk('v94c', '합성94로 3', '책상', '01034567890', 30000, 'cash', '일반', '2층 계단');
-  mk('v94d', '합성94로 4', '매트', '01045678901', 25000, 'transfer', '일반', '');
-  mk('v94e', '합성94로 5', '냉장고', '01056789012', 0, 'cash', 'pp', '');
-  setStatus('v94b', 'done');
-  setStatus('v94c', 'missing');
-  setStatus('v94d', 'missing');
-  setStatus('v94e', 'missing');
+  mk('v95a', '합성94로 1', '소파', '01012345678', 15000, 'cash', '일반', '현관 앞');
+  mk('v95b', '합성94로 2', '침대', '01023456789', 20000, 'card', '일반', '');
+  mk('v95c', '합성94로 3', '책상', '01034567890', 30000, 'cash', '일반', '2층 계단');
+  mk('v95d', '합성94로 4', '매트', '01045678901', 25000, 'transfer', '일반', '');
+  mk('v95e', '합성94로 5', '냉장고', '01056789012', 0, 'cash', 'pp', '');
+  setStatus('v95b', 'done');
+  setStatus('v95c', 'missing');
+  setStatus('v95d', 'missing');
+  setStatus('v95e', 'missing');
   ui.day = d; ui.status = 'all'; ui.tag = 'all'; ui.sort = 'note'; ui.intakeDay = d; ui.weekStart = mondayOf(d);
   $('cancelWrap').hidden = true; /* 실제 DOM 처럼 처음엔 숨김에서 시작 */
   setMode('pickup'); renderDay();
 })();""")
-check(val("currentStatus('v94c')") == 'missing' and val("currentStatus('v94a')") == 'none' and val("currentStatus('v94b')") == 'done',
-      'v94 준비: 합성 5건 — v94a 미수거 · v94b 완료 · v94c/v94d/v94e 수거취소(status missing 그대로)')
-check(val("isCancelView(viewById('v94c'))") is True and val("isCancelView(viewById('v94e'))") is True
-      and val("isCancelView(viewById('v94a'))") is False and val("isCancelView(viewById('v94b'))") is False,
-      'v94 판정: isCancelView — status missing 인 c·d·e 만 true (미수거 a·완료 b 는 false)')
+check(val("currentStatus('v95c')") == 'missing' and val("currentStatus('v95a')") == 'none' and val("currentStatus('v95b')") == 'done',
+      'v95 준비: 합성 5건 — v95a 미수거 · v95b 완료 · v95c/v95d/v95e 수거취소(status missing 그대로)')
+check(val("isCancelView(viewById('v95c'))") is True and val("isCancelView(viewById('v95e'))") is True
+      and val("isCancelView(viewById('v95a'))") is False and val("isCancelView(viewById('v95b'))") is False,
+      'v95 판정: isCancelView — status missing 인 c·d·e 만 true (미수거 a·완료 b 는 false)')
 
 # 69-3) 하단 분리 렌더 — 일반 목록 2행 / 수거취소 칸 3행 (중복 0)
 _list94 = val("$('list').innerHTML")
 _clist94 = val("$('cancelList').innerHTML")
-check(len(re.findall(r'<article class="row', _list94)) == 2 and 'v94a' in _list94 and 'v94b' in _list94
-      and 'v94c' not in _list94 and 'v94d' not in _list94 and 'v94e' not in _list94,
-      'v94 분리: 일반 목록(#list) = v94a·v94b 2행 뿐 · 수거취소 3건은 일반 목록에 없음(미수거/완료와 섞이지 않음)',
+check(len(re.findall(r'<article class="row', _list94)) == 2 and 'v95a' in _list94 and 'v95b' in _list94
+      and 'v95c' not in _list94 and 'v95d' not in _list94 and 'v95e' not in _list94,
+      'v95 분리: 일반 목록(#list) = v95a·v95b 2행 뿐 · 수거취소 3건은 일반 목록에 없음(미수거/완료와 섞이지 않음)',
       re.findall(r'data-id="([^"]+)"', _list94)[:8])
-check(len(re.findall(r'<article class="row', _clist94)) == 3 and 'v94c' in _clist94 and 'v94d' in _clist94 and 'v94e' in _clist94
-      and 'v94a' not in _clist94 and 'v94b' not in _clist94,
-      'v94 분리: 맨 아래 수거취소 칸(#cancelList) = v94c·v94d·v94e 3행 · 일반 2건 없음 · 중복 0',
+check(len(re.findall(r'<article class="row', _clist94)) == 3 and 'v95c' in _clist94 and 'v95d' in _clist94 and 'v95e' in _clist94
+      and 'v95a' not in _clist94 and 'v95b' not in _clist94,
+      'v95 분리: 맨 아래 수거취소 칸(#cancelList) = v95c·v95d·v95e 3행 · 일반 2건 없음 · 중복 0',
       re.findall(r'data-id="([^"]+)"', _clist94)[:8])
 check(val("$('cancelWrap').hidden") is False and val("$('cancelWrap').open") is True and val("$('cancelCount').textContent") == '3',
-      'v94 칸 상태: 항목이 있으면 표시 + 기본 펼침(open=true) · 헤더 `수거취소 3건`', (val("$('cancelWrap').hidden"), val("$('cancelWrap').open"), val("$('cancelCount').textContent")))
+      'v95 칸 상태: 항목이 있으면 표시 + 기본 펼침(open=true) · 헤더 `수거취소 3건`', (val("$('cancelWrap').hidden"), val("$('cancelWrap').open"), val("$('cancelCount').textContent")))
 check(re.search(r'<details class="more cancelmore normalonly" id="cancelWrap" open hidden>\s*<summary><span>수거취소 <b class="ccnt" id="cancelCount">0</b>건</span>', src) is not None,
-      'v94 헤더 문구: summary = `수거취소 N건` (id=cancelCount) · 기본 open · hidden')
+      'v95 헤더 문구: summary = `수거취소 N건` (id=cancelCount) · 기본 open · hidden')
 _lc94 = val("$('listCount').textContent")
 check(_lc94.startswith('5곳 표시') and '수거취소 3건' in _lc94,
-      'v94 목록 수: 5곳 표시(일반 2 + 수거취소 3) · 수거취소 3건 병기', _lc94)
+      'v95 목록 수: 5곳 표시(일반 2 + 수거취소 3) · 수거취소 3건 병기', _lc94)
 check(val("$('missingNum').textContent") == '3'
       and '<span class="misscount zero" id="missCount">수거취소 <b id="missingNum">0</b></span>' in src,
-      'v94 히어로: 수거취소 건수 3 · 배지 문구 `수거취소`(옛 물건없음 아님)', val("$('missingNum').textContent"))
+      'v95 히어로: 수거취소 건수 3 · 배지 문구 `수거취소`(옛 물건없음 아님)', val("$('missingNum').textContent"))
 _seg94 = val("$('statusSeg').innerHTML")
 check('data-status="all"' in _seg94 and 'data-status="missing"' in _seg94 and '>전체</button>' in _seg94 and '>미수거</button>' in _seg94
       and '>완료</button>' in _seg94 and '>수거취소</button>' in _seg94 and '물건없음' not in _seg94,
-      'v94 상태 필터: 전체 · 미수거 · 완료 · 수거취소(옛 물건없음 라벨 교체)', _seg94)
+      'v95 상태 필터: 전체 · 미수거 · 완료 · 수거취소(옛 물건없음 라벨 교체)', _seg94)
 check(val("statusLabel('missing')") == '수거취소' and val("statusLabel('done')") == '완료' and val("statusLabel('none')") == '미수거'
       and '>수거취소</span>' in val("statusTagHtml({ status: 'missing', statusAt: '12/21 09:42' })")
       and val("addrHistStatusOf({ status: 'missing' }).label") == '수거취소'
       and val("statusDot('missing')") == '#D97706',
-      'v94 라벨: statusLabel/statusTagHtml/addrHistStatusOf 모두 수거취소 · 상태 점 색상(#D97706) 유지')
+      'v95 라벨: statusLabel/statusTagHtml/addrHistStatusOf 모두 수거취소 · 상태 점 색상(#D97706) 유지')
 
 # 69-4) 수거취소 카드 — 기존 관리 버튼 전부 + [수거취소 해제] · [삭제]
 _c = _clist94
-check('data-act="uncancel" data-id="v94c"' in _c and '>수거취소 해제</button>' in _c
-      and 'data-act="canceldelete" data-id="v94c"' in _c and '>삭제</button>' in _c
+check('data-act="uncancel" data-id="v95c"' in _c and '>수거취소 해제</button>' in _c
+      and 'data-act="canceldelete" data-id="v95c"' in _c and '>삭제</button>' in _c
       and 'class="pill uncancelbtn"' in _c and 'class="pill canceldelbtn"' in _c,
-      'v94 카드 버튼: [수거취소 해제](uncancelbtn · data-act=uncancel) · [삭제](canceldelbtn · data-act=canceldelete)')
-check('data-act="edit" data-id="v94c"' in _c and 'data-act="memo" data-id="v94c"' in _c and 'data-act="status" data-id="v94c"' in _c
-      and 'data-price-edit="v94c"' in _c and 'data-copy="v94c"' in _c
+      'v95 카드 버튼: [수거취소 해제](uncancelbtn · data-act=uncancel) · [삭제](canceldelbtn · data-act=canceldelete)')
+check('data-act="edit" data-id="v95c"' in _c and 'data-act="memo" data-id="v95c"' in _c and 'data-act="status" data-id="v95c"' in _c
+      and 'data-price-edit="v95c"' in _c and 'data-copy="v95c"' in _c
       and 'href="tel:01034567890"' in _c and 'class="pill smsbtn" href="sms:01034567890"' in _c,
-      'v94 카드 관리: 기존 rowHtml 그대로 — [수정]·[메모]·상태 변경·금액 입력·복사·[전화]·[문자] 핸들러 재사용')
+      'v95 카드 관리: 기존 rowHtml 그대로 — [수정]·[메모]·상태 변경·금액 입력·복사·[전화]·[문자] 핸들러 재사용')
 check('합성94로 3' in _c and '책상' in _c and '30,000원' in _c and '2층 계단' in _c and '수거취소' in _c
       and '합성94로 4' in _c and '25,000원' in _c and '합성94로 5' in _c and '무상' in _c,
-      'v94 카드 내용: 주소·품목·금액(현금 30,000원 · 송금 25,000원)·메모(2층 계단)·수거취소 배지·PP 무상 그대로')
+      'v95 카드 내용: 주소·품목·금액(현금 30,000원 · 송금 25,000원)·메모(2층 계단)·수거취소 배지·PP 무상 그대로')
 check('uncancel' not in _list94 and 'canceldelete' not in _list94,
-      'v94 일반 카드에는 [수거취소 해제]·[삭제] 버튼 없음(수거취소 카드 전용)')
-check('이전 수거취소' in val("rowHtml(viewById('v94a'), null, { id: 'x', at: '12/21 09:42' }, 1)")
-      and '수거취소 기록이 있는 주소예요' in val("rowHtml(viewById('v94a'), null, { id: 'x', at: '12/21 09:42' }, 1)"),
-      'v94 힌트 문구: 이전 수거취소 · title 수거취소 기록이 있는 주소예요')
+      'v95 일반 카드에는 [수거취소 해제]·[삭제] 버튼 없음(수거취소 카드 전용)')
+check('이전 수거취소' in val("rowHtml(viewById('v95a'), null, { id: 'x', at: '12/21 09:42' }, 1)")
+      and '수거취소 기록이 있는 주소예요' in val("rowHtml(viewById('v95a'), null, { id: 'x', at: '12/21 09:42' }, 1)"),
+      'v95 힌트 문구: 이전 수거취소 · title 수거취소 기록이 있는 주소예요')
 
 # 69-5) 집계·지도 불변 (수거취소 건을 합계에 더하거나 빼지 않음 · 핀 유지)
 _pt94 = jparse("priceTotalsFor('2029-07-02')")
 check(_pt94['cash'] == 45000 and _pt94['card'] == 20000 and _pt94['transfer'] == 25000 and _pt94['total'] == 90000 and _pt94['count'] == 4,
-      'v94 집계 불변: priceTotalsFor = 현금 45,000(a+c) · 카드 20,000(b) · 송금 25,000(d) · 합계 90,000 · 4건(PP 제외) — 수거취소 c·d 도 전과 동일하게 포함', _pt94)
-check(jparse("MAP_MODEL.ordered.map(function(v){ return v.id; }).sort()") == ['v94a', 'v94b', 'v94c', 'v94d', 'v94e'],
-      'v94 지도 불변: 핀 모델 5곳 그대로(수거취소 3곳 포함 · 핀 제거 0)', jparse("MAP_MODEL.ordered.map(function(v){ return v.id; })"))
+      'v95 집계 불변: priceTotalsFor = 현금 45,000(a+c) · 카드 20,000(b) · 송금 25,000(d) · 합계 90,000 · 4건(PP 제외) — 수거취소 c·d 도 전과 동일하게 포함', _pt94)
+check(jparse("MAP_MODEL.ordered.map(function(v){ return v.id; }).sort()") == ['v95a', 'v95b', 'v95c', 'v95d', 'v95e'],
+      'v95 지도 불변: 핀 모델 5곳 그대로(수거취소 3곳 포함 · 핀 제거 0)', jparse("MAP_MODEL.ordered.map(function(v){ return v.id; })"))
 _pin94 = val("$('pinMap').innerHTML")
-check(_pin94.count('ovpin') >= 5 and ' missing' in _pin94 and 'v94c' in _pin94,
-      'v94 지도 불변: 오프라인 핀 5개(수거취소 c·d·e 는 missing 스타일 + ? 배지 그대로)')
+check(_pin94.count('ovpin') >= 5 and ' missing' in _pin94 and 'v95c' in _pin94,
+      'v95 지도 불변: 오프라인 핀 5개(수거취소 c·d·e 는 missing 스타일 + ? 배지 그대로)')
 
 # 69-6) [수거취소 해제] → 미수거 복귀 · 목록 위로 (토글)
-ctx.eval("$('toast').textContent=''; click({ 'data-act': 'uncancel', 'data-id': 'v94c' });")
-_unc = jparse("({ st: currentStatus('v94c'), sk: localStorage.getItem('w.status.v94c'), sat: localStorage.getItem('w.statusAt.v94c'), dk: localStorage.getItem('w.done.v94c'),"
-              " cnt: $('cancelCount').textContent, hidden: $('cancelWrap').hidden, inList: $('list').innerHTML.indexOf('v94c') >= 0, inCancel: $('cancelList').innerHTML.indexOf('v94c') >= 0,"
+ctx.eval("$('toast').textContent=''; click({ 'data-act': 'uncancel', 'data-id': 'v95c' });")
+_unc = jparse("({ st: currentStatus('v95c'), sk: localStorage.getItem('w.status.v95c'), sat: localStorage.getItem('w.statusAt.v95c'), dk: localStorage.getItem('w.done.v95c'),"
+              " cnt: $('cancelCount').textContent, hidden: $('cancelWrap').hidden, inList: $('list').innerHTML.indexOf('v95c') >= 0, inCancel: $('cancelList').innerHTML.indexOf('v95c') >= 0,"
               " toast: $('toast').textContent, lc: $('listCount').textContent, rows: ($('list').innerHTML.match(/<article class=\"row/g) || []).length, crows: ($('cancelList').innerHTML.match(/<article class=\"row/g) || []).length })")
 check(_unc['st'] == 'none' and _unc['sk'] is None and _unc['sat'] is None and _unc['dk'] is None,
-      'v94 해제: setStatus(id, none) 재사용 — w.status/w.statusAt/w.done/w.doneAt 삭제 · 미수거(none) 복귀', _unc)
+      'v95 해제: setStatus(id, none) 재사용 — w.status/w.statusAt/w.done/w.doneAt 삭제 · 미수거(none) 복귀', _unc)
 check(_unc['inList'] is True and _unc['inCancel'] is False and _unc['rows'] == 3 and _unc['crows'] == 2 and _unc['cnt'] == '2' and _unc['hidden'] is False,
-      'v94 해제 후: v94c 가 일반 목록(3행)으로 돌아가고 수거취소 칸은 2행 · 헤더 2건', _unc)
+      'v95 해제 후: v95c 가 일반 목록(3행)으로 돌아가고 수거취소 칸은 2행 · 헤더 2건', _unc)
 check(_unc['toast'] == '수거취소 해제 · 미수거로 되돌렸어요' and _unc['lc'].startswith('5곳 표시') and '수거취소 2건' in _unc['lc'],
-      'v94 해제 토스트·목록 수: 수거취소 해제 · 미수거로 되돌렸어요 · 5곳 표시 · 수거취소 2건', (_unc['toast'], _unc['lc']))
+      'v95 해제 토스트·목록 수: 수거취소 해제 · 미수거로 되돌렸어요 · 5곳 표시 · 수거취소 2건', (_unc['toast'], _unc['lc']))
 # 다시 수거취소로 → 하단 칸으로 이동 (토글 on)
-ctx.eval("setStatus('v94c', 'missing'); renderDay({ skipMap: true });")
-_re = jparse("({ inList: $('list').innerHTML.indexOf('v94c') >= 0, inCancel: $('cancelList').innerHTML.indexOf('v94c') >= 0, cnt: $('cancelCount').textContent, rows: ($('list').innerHTML.match(/<article class=\"row/g) || []).length, crows: ($('cancelList').innerHTML.match(/<article class=\"row/g) || []).length, st: currentStatus('v94c') })")
+ctx.eval("setStatus('v95c', 'missing'); renderDay({ skipMap: true });")
+_re = jparse("({ inList: $('list').innerHTML.indexOf('v95c') >= 0, inCancel: $('cancelList').innerHTML.indexOf('v95c') >= 0, cnt: $('cancelCount').textContent, rows: ($('list').innerHTML.match(/<article class=\"row/g) || []).length, crows: ($('cancelList').innerHTML.match(/<article class=\"row/g) || []).length, st: currentStatus('v95c') })")
 check(_re['st'] == 'missing' and _re['inList'] is False and _re['inCancel'] is True and _re['cnt'] == '3' and _re['rows'] == 2 and _re['crows'] == 3,
-      'v94 토글 on: 다시 수거취소 → 일반 목록에서 빠지고(2행) 맨 아래 칸(3행)으로 이동 · 중복 0', _re)
+      'v95 토글 on: 다시 수거취소 → 일반 목록에서 빠지고(2행) 맨 아래 칸(3행)으로 이동 · 중복 0', _re)
 
 # 69-7) 상태 필터 — 전체/수거취소 = 하단 칸 표시 · 미수거/완료 = 하단 칸 숨김
 ctx.eval("click({ 'data-status': 'missing' });")
 _fm = jparse("({ st: ui.status, list: $('list').innerHTML, crows: ($('cancelList').innerHTML.match(/<article class=\"row/g) || []).length, hidden: $('cancelWrap').hidden, lc: $('listCount').textContent })")
 check(_fm['st'] == 'missing' and _fm['list'] == '' and _fm['crows'] == 3 and _fm['hidden'] is False
       and _fm['lc'].startswith('3곳 표시') and '수거취소만' in _fm['lc'],
-      'v94 필터 [수거취소]: 일반 목록 빈칸(빈 안내 숨김) · 하단 칸만 3건 · `3곳 표시 · 수거취소만`', _fm)
+      'v95 필터 [수거취소]: 일반 목록 빈칸(빈 안내 숨김) · 하단 칸만 3건 · `3곳 표시 · 수거취소만`', _fm)
 ctx.eval("click({ 'data-status': 'todo' });")
 _ft = jparse("({ list: $('list').innerHTML, crows: (($('cancelList').innerHTML.match(/<article class=\"row/g) || []).length || 0), hidden: $('cancelWrap').hidden, clist: $('cancelList').innerHTML, lc: $('listCount').textContent })")
-check(_ft['hidden'] is True and _ft['clist'] == '' and 'v94a' in _ft['list'] and 'v94b' not in _ft['list'] and 'v94c' not in _ft['list']
+check(_ft['hidden'] is True and _ft['clist'] == '' and 'v95a' in _ft['list'] and 'v95b' not in _ft['list'] and 'v95c' not in _ft['list']
       and _ft['lc'].startswith('1곳 표시') and '미수거만' in _ft['lc'] and '수거취소' not in _ft['lc'],
-      'v94 필터 [미수거]: 하단 칸 숨김 · 일반 목록 = 미수거 v94a 1건 · `1곳 표시 · 미수거만`', (_ft['lc'], _ft['hidden']))
+      'v95 필터 [미수거]: 하단 칸 숨김 · 일반 목록 = 미수거 v95a 1건 · `1곳 표시 · 미수거만`', (_ft['lc'], _ft['hidden']))
 ctx.eval("click({ 'data-status': 'done' });")
 _fd = jparse("({ list: $('list').innerHTML, hidden: $('cancelWrap').hidden, clist: $('cancelList').innerHTML, lc: $('listCount').textContent })")
-check(_fd['hidden'] is True and _fd['clist'] == '' and 'v94b' in _fd['list'] and 'v94a' not in _fd['list'] and 'v94c' not in _fd['list']
+check(_fd['hidden'] is True and _fd['clist'] == '' and 'v95b' in _fd['list'] and 'v95a' not in _fd['list'] and 'v95c' not in _fd['list']
       and _fd['lc'].startswith('1곳 표시') and '완료만' in _fd['lc'],
-      'v94 필터 [완료]: 하단 칸 숨김 · 일반 목록 = 완료 v94b 1건 · `1곳 표시 · 완료만`', (_fd['lc'], _fd['hidden']))
+      'v95 필터 [완료]: 하단 칸 숨김 · 일반 목록 = 완료 v95b 1건 · `1곳 표시 · 완료만`', (_fd['lc'], _fd['hidden']))
 ctx.eval("click({ 'data-status': 'all' });")
 _fa = jparse("({ list: $('list').innerHTML, hidden: $('cancelWrap').hidden, cnt: $('cancelCount').textContent, lc: $('listCount').textContent })")
-check(_fa['hidden'] is False and _fa['cnt'] == '3' and 'v94a' in _fa['list'] and 'v94b' in _fa['list'] and 'v94c' not in _fa['list']
+check(_fa['hidden'] is False and _fa['cnt'] == '3' and 'v95a' in _fa['list'] and 'v95b' in _fa['list'] and 'v95c' not in _fa['list']
       and _fa['lc'].startswith('5곳 표시') and '수거취소 3건' in _fa['lc'],
-      'v94 필터 [전체] 복귀: 일반 2행 + 하단 수거취소 3건 · 5곳 표시 · 수거취소 3건')
+      'v95 필터 [전체] 복귀: 일반 2행 + 하단 수거취소 3건 · 5곳 표시 · 수거취소 3건')
 # 폴더 태그 필터 — pp 수거취소 1건만 하단 칸에
 ctx.eval("click({ 'data-tagfilter': 'pp' });")
 _ftp = jparse("({ tag: ui.tag, list: $('list').innerHTML, clist: $('cancelList').innerHTML, cnt: $('cancelCount').textContent, rows: ($('list').innerHTML.match(/<article class=\"row/g) || []).length, crows: ($('cancelList').innerHTML.match(/<article class=\"row/g) || []).length })")
-check(_ftp['tag'] == 'pp' and _ftp['rows'] == 0 and _ftp['crows'] == 1 and 'v94e' in _ftp['clist'] and 'v94c' not in _ftp['clist'] and _ftp['cnt'] == '1',
-      'v94 폴더 필터 pp: 수거취소 칸에도 태그 필터 적용 — PP 무상 v94e 1건만 · 일반 0건', (_ftp['tag'], _ftp['rows'], _ftp['crows']))
+check(_ftp['tag'] == 'pp' and _ftp['rows'] == 0 and _ftp['crows'] == 1 and 'v95e' in _ftp['clist'] and 'v95c' not in _ftp['clist'] and _ftp['cnt'] == '1',
+      'v95 폴더 필터 pp: 수거취소 칸에도 태그 필터 적용 — PP 무상 v95e 1건만 · 일반 0건', (_ftp['tag'], _ftp['rows'], _ftp['crows']))
 ctx.eval("ui.tag = 'all'; renderDay({ skipMap: true });")
 
 # 69-8) [삭제] — 확인창 먼저 · 취소하면 그대로 · 확인하면 기존 deleteItemById 로 삭제
-ctx.eval("click({ 'data-act': 'canceldelete', 'data-id': 'v94d' });")
-_d1 = jparse("({ ask: !!CONFIRM_ASK, hidden: $('confirmModal').hidden, html: $('confirmModal').innerHTML, still: !!addedItem('v94d'), cnt: $('cancelCount').textContent })")
+ctx.eval("click({ 'data-act': 'canceldelete', 'data-id': 'v95d' });")
+_d1 = jparse("({ ask: !!CONFIRM_ASK, hidden: $('confirmModal').hidden, html: $('confirmModal').innerHTML, still: !!addedItem('v95d'), cnt: $('cancelCount').textContent })")
 check(_d1['ask'] is True and _d1['hidden'] is False and '수거취소 항목 삭제' in _d1['html'] and '합성94로 4' in _d1['html']
       and '매트' in _d1['html'] and '>삭제</button>' in _d1['html'] and _d1['still'] is True and _d1['cnt'] == '3',
-      'v94 [삭제] 클릭: 바로 지우지 않고 빨간 확인창(수거취소 항목 삭제 · 주소·품목 · 삭제) 먼저 — 아직 데이터 그대로', _d1['html'][:240])
+      'v95 [삭제] 클릭: 바로 지우지 않고 빨간 확인창(수거취소 항목 삭제 · 주소·품목 · 삭제) 먼저 — 아직 데이터 그대로', _d1['html'][:240])
 ctx.eval("confirmModalAct('cancel');")
-_d2 = jparse("({ still: !!addedItem('v94d'), st: currentStatus('v94d'), cnt: $('cancelCount').textContent, inCancel: $('cancelList').innerHTML.indexOf('v94d') >= 0 })")
+_d2 = jparse("({ still: !!addedItem('v95d'), st: currentStatus('v95d'), cnt: $('cancelCount').textContent, inCancel: $('cancelList').innerHTML.indexOf('v95d') >= 0 })")
 check(_d2['still'] is True and _d2['st'] == 'missing' and _d2['cnt'] == '3' and _d2['inCancel'] is True,
-      'v94 [삭제] 취소: 아무것도 지우지 않음 — v94d 수거취소 그대로', _d2)
-ctx.eval("$('toast').textContent=''; click({ 'data-act': 'canceldelete', 'data-id': 'v94d' }); confirmModalAct('ok');")
-_d3 = jparse("({ item: addedItem('v94d'), inIds: addedIds('2029-07-02').indexOf('v94d') >= 0, sk: localStorage.getItem('w.status.v94d'), sat: localStorage.getItem('w.statusAt.v94d'),"
-             " cnt: $('cancelCount').textContent, hidden: $('cancelWrap').hidden, inCancel: $('cancelList').innerHTML.indexOf('v94d') >= 0, toast: $('toast').textContent,"
+      'v95 [삭제] 취소: 아무것도 지우지 않음 — v95d 수거취소 그대로', _d2)
+ctx.eval("$('toast').textContent=''; click({ 'data-act': 'canceldelete', 'data-id': 'v95d' }); confirmModalAct('ok');")
+_d3 = jparse("({ item: addedItem('v95d'), inIds: addedIds('2029-07-02').indexOf('v95d') >= 0, sk: localStorage.getItem('w.status.v95d'), sat: localStorage.getItem('w.statusAt.v95d'),"
+             " cnt: $('cancelCount').textContent, hidden: $('cancelWrap').hidden, inCancel: $('cancelList').innerHTML.indexOf('v95d') >= 0, toast: $('toast').textContent,"
              " lc: $('listCount').textContent, crows: ($('cancelList').innerHTML.match(/<article class=\"row/g) || []).length })")
 check(_d3['item'] is None and _d3['inIds'] is False and _d3['sk'] is None and _d3['sat'] is None and _d3['inCancel'] is False and _d3['crows'] == 2,
-      'v94 [삭제] 확인: 기존 deleteItemById 재사용 — addedItem·addedIds·status·statusAt 삭제 · 하단 칸 2행 · v94c·v94e 유지', _d3)
+      'v95 [삭제] 확인: 기존 deleteItemById 재사용 — addedItem·addedIds·status·statusAt 삭제 · 하단 칸 2행 · v95c·v95e 유지', _d3)
 check(_d3['cnt'] == '2' and _d3['toast'] == '삭제했어요' and _d3['lc'].startswith('4곳 표시') and '수거취소 2건' in _d3['lc'],
-      'v94 [삭제] 후: 헤더 2건 · 토스트 삭제했어요 · 4곳 표시 · 수거취소 2건', (_d3['cnt'], _d3['toast'], _d3['lc']))
+      'v95 [삭제] 후: 헤더 2건 · 토스트 삭제했어요 · 4곳 표시 · 수거취소 2건', (_d3['cnt'], _d3['toast'], _d3['lc']))
 
 # 69-9) 0건이면 하단 칸 숨김 — 남은 수거취소 해제·삭제로 비움
-ctx.eval("click({ 'data-act': 'uncancel', 'data-id': 'v94c' }); click({ 'data-act': 'canceldelete', 'data-id': 'v94e' }); confirmModalAct('ok');")
+ctx.eval("click({ 'data-act': 'uncancel', 'data-id': 'v95c' }); click({ 'data-act': 'canceldelete', 'data-id': 'v95e' }); confirmModalAct('ok');")
 _zero = jparse("({ hidden: $('cancelWrap').hidden, cnt: $('cancelCount').textContent, clist: $('cancelList').innerHTML,"
-               " inListC: $('list').innerHTML.indexOf('v94c') >= 0, inListA: $('list').innerHTML.indexOf('v94a') >= 0, inListB: $('list').innerHTML.indexOf('v94b') >= 0,"
+               " inListC: $('list').innerHTML.indexOf('v95c') >= 0, inListA: $('list').innerHTML.indexOf('v95a') >= 0, inListB: $('list').innerHTML.indexOf('v95b') >= 0,"
                " rows: ($('list').innerHTML.match(/<article class=\"row/g) || []).length, lc: $('listCount').textContent })")
 check(_zero['hidden'] is True and _zero['cnt'] == '0' and _zero['clist'] == '' and _zero['inListC'] is True and _zero['rows'] == 3,
-      'v94 0건: 수거취소 칸 숨김(hidden) · 건수 0 · 내용 비움 · 해제한 v94c 는 일반 목록(3행)으로', _zero)
+      'v95 0건: 수거취소 칸 숨김(hidden) · 건수 0 · 내용 비움 · 해제한 v95c 는 일반 목록(3행)으로', _zero)
 check(_zero['lc'].startswith('3곳 표시') and '수거취소' not in _zero['lc'],
-      'v94 0건 목록 수: 3곳 표시 · 수거취소 문구 없음(깔끔)', _zero['lc'])
+      'v95 0건 목록 수: 3곳 표시 · 수거취소 문구 없음(깔끔)', _zero['lc'])
 
 # 69-10) 옛 물건없음 플래그 호환 — w.status.<id>='missing' 만 있는 예전 데이터도 그대로 수거취소로 인식(변환 0)
 ctx.eval(r"""(function(){
-  addItemToDay('2029-07-02', { address: '합성94 옛 표시 6', goods: '서랍', phone: '01067890123', tag: '일반', memo: '' }, { id: 'v94legacy', payType: 'cash_card', payer: '합성94' });
-  sSet(K.price('v94legacy'), '18000'); sSet(K.payMethod('v94legacy'), 'cash');
-  sSet('w.status.v94legacy', 'missing'); sSet('w.statusAt.v94legacy', '12/21 09:42');
+  addItemToDay('2029-07-02', { address: '합성94 옛 표시 6', goods: '서랍', phone: '01067890123', tag: '일반', memo: '' }, { id: 'v95legacy', payType: 'cash_card', payer: '합성94' });
+  sSet(K.price('v95legacy'), '18000'); sSet(K.payMethod('v95legacy'), 'cash');
+  sSet('w.status.v95legacy', 'missing'); sSet('w.statusAt.v95legacy', '12/21 09:42');
   renderDay({ skipMap: true });
 })();""")
-_leg = jparse("({ st: currentStatus('v94legacy'), isC: isCancelView(viewById('v94legacy')), raw: localStorage.getItem('w.status.v94legacy'),"
-              " hidden: $('cancelWrap').hidden, cnt: $('cancelCount').textContent, inCancel: $('cancelList').innerHTML.indexOf('v94legacy') >= 0, inList: $('list').innerHTML.indexOf('v94legacy') >= 0,"
+_leg = jparse("({ st: currentStatus('v95legacy'), isC: isCancelView(viewById('v95legacy')), raw: localStorage.getItem('w.status.v95legacy'),"
+              " hidden: $('cancelWrap').hidden, cnt: $('cancelCount').textContent, inCancel: $('cancelList').innerHTML.indexOf('v95legacy') >= 0, inList: $('list').innerHTML.indexOf('v95legacy') >= 0,"
               " card: $('cancelList').innerHTML, lc: $('listCount').textContent })")
 check(_leg['st'] == 'missing' and _leg['isC'] is True and _leg['raw'] == 'missing' and _leg['hidden'] is False and _leg['cnt'] == '1'
       and _leg['inCancel'] is True and _leg['inList'] is False,
-      'v94 옛 데이터 호환: w.status.v94legacy = missing 만 있는 예전 항목도 변환 없이 하단 수거취소 칸에 표시(1건) · 일반 목록에서 빠짐', (_leg['st'], _leg['cnt'], _leg['inList']))
+      'v95 옛 데이터 호환: w.status.v95legacy = missing 만 있는 예전 항목도 변환 없이 하단 수거취소 칸에 표시(1건) · 일반 목록에서 빠짐', (_leg['st'], _leg['cnt'], _leg['inList']))
 check('합성94 옛 표시 6' in _leg['card'] and '서랍' in _leg['card'] and '18,000원' in _leg['card']
       and '>수거취소</span>' in _leg['card'] and '<span class="statime">12/21 09:42 기록</span>' in _leg['card']
-      and '>수거취소 해제</button>' in _leg['card'] and 'data-act="canceldelete" data-id="v94legacy"' in _leg['card'],
-      'v94 옛 데이터 카드: 주소·품목·금액 18,000원·배지 `수거취소` + `12/21 09:42 기록`·[수거취소 해제]·[삭제] 그대로')
+      and '>수거취소 해제</button>' in _leg['card'] and 'data-act="canceldelete" data-id="v95legacy"' in _leg['card'],
+      'v95 옛 데이터 카드: 주소·품목·금액 18,000원·배지 `수거취소` + `12/21 09:42 기록`·[수거취소 해제]·[삭제] 그대로')
 check(_leg['lc'].startswith('4곳 표시') and '수거취소 1건' in _leg['lc'],
-      'v94 옛 데이터 목록 수: 4곳 표시 · 수거취소 1건', _leg['lc'])
+      'v95 옛 데이터 목록 수: 4곳 표시 · 수거취소 1건', _leg['lc'])
 
 # 69-11) 전체화면 지도 — [수거 체크] 와 [수거취소] 한 줄 · [수거취소 ✓ · 해제] · fsToggleMissing 해제
-_fs94a = val("fsItemDoneRowHtml('item', 'v94legacy', false, false, true)")
-_fs94b = val("fsItemDoneRowHtml('item', 'v94legacy', false, true, true)")
+_fs94a = val("fsItemDoneRowHtml('item', 'v95legacy', false, false, true)")
+_fs94b = val("fsItemDoneRowHtml('item', 'v95legacy', false, true, true)")
 check('class="fstoprow fsdonerow"' in _fs94a and '>수거 체크</button>' in _fs94a and '>수거취소</button>' in _fs94a
       and '수거취소 ✓' not in _fs94a and '물건없음' not in _fs94a
-      and _fs94a.find('id="fsDoneBtn"') < _fs94a.find('data-fs-missing-id="v94legacy"'),
-      'v94 전체화면 일반 건: 같은 .fstoprow.fsdonerow 줄에 [수거 체크] → [수거취소] 순서 · 문구 수거취소', _fs94a[:300])
+      and _fs94a.find('id="fsDoneBtn"') < _fs94a.find('data-fs-missing-id="v95legacy"'),
+      'v95 전체화면 일반 건: 같은 .fstoprow.fsdonerow 줄에 [수거 체크] → [수거취소] 순서 · 문구 수거취소', _fs94a[:300])
 check('>수거취소 ✓ · 해제</button>' in _fs94b and 'fmissingbtn on' in _fs94b and 'aria-pressed="true"' in _fs94b
-      and 'data-fs-missing-id="v94legacy" data-fs-missing-kind="item"' in _fs94b,
-      'v94 전체화면 수거취소 상태: [수거취소 ✓ · 해제] 주황 on · aria-pressed=true', _fs94b[:300])
-check('>수거취소 ✓ · 해제</button>' in val("fsMissingBtnHtml('item', 'v94z', true, true)")
-      and '>수거취소</button>' in val("fsMissingBtnHtml('item', 'v94z', false, true)")
-      and '물건없음' not in val("fsMissingBtnHtml('item', 'v94z', true, true)"),
-      'v94 전체화면 버튼: fsMissingBtnHtml — 수거취소 / 수거취소 ✓ · 해제')
+      and 'data-fs-missing-id="v95legacy" data-fs-missing-kind="item"' in _fs94b,
+      'v95 전체화면 수거취소 상태: [수거취소 ✓ · 해제] 주황 on · aria-pressed=true', _fs94b[:300])
+check('>수거취소 ✓ · 해제</button>' in val("fsMissingBtnHtml('item', 'v95z', true, true)")
+      and '>수거취소</button>' in val("fsMissingBtnHtml('item', 'v95z', false, true)")
+      and '물건없음' not in val("fsMissingBtnHtml('item', 'v95z', true, true)"),
+      'v95 전체화면 버튼: fsMissingBtnHtml — 수거취소 / 수거취소 ✓ · 해제')
 check(val("fsUnitMetaLabel({ status: 'missing' })") == '수거취소 · 금액 미입력'
       and '수거취소 1' in val("fsAptUnitGroups([{ id: 'u1', dong: '101', ho: '1001', status: 'missing' }], false)[0].head")
       and '>수거취소</button>' in val("fsAptUnitRowHtml({ id: 'u1', dong: '101', ho: '1001', status: 'missing', done: false }, 'apt', '', false, '')")
       and '수거취소 해제' in val("fsAptUnitRowHtml({ id: 'u1', dong: '101', ho: '1001', status: 'missing', done: false }, 'apt', '', false, '')"),
-      'v94 전체화면 아파트/제니스 세대: 메타 `수거취소 · 금액 미입력` · 동 헤더 `(수거 0/1 · 수거취소 1)` · 세대 행 버튼 [수거취소] · aria `수거취소 해제`')
-ctx.eval("$('toast').textContent=''; fsToggleMissing('item', 'v94legacy');")
-_fst = jparse("({ st: currentStatus('v94legacy'), sk: localStorage.getItem('w.status.v94legacy'), toast: $('toast').textContent, hidden: $('cancelWrap').hidden, inList: $('list').innerHTML.indexOf('v94legacy') >= 0, cnt: $('cancelCount').textContent })")
+      'v95 전체화면 아파트/제니스 세대: 메타 `수거취소 · 금액 미입력` · 동 헤더 `(수거 0/1 · 수거취소 1)` · 세대 행 버튼 [수거취소] · aria `수거취소 해제`')
+ctx.eval("$('toast').textContent=''; fsToggleMissing('item', 'v95legacy');")
+_fst = jparse("({ st: currentStatus('v95legacy'), sk: localStorage.getItem('w.status.v95legacy'), toast: $('toast').textContent, hidden: $('cancelWrap').hidden, inList: $('list').innerHTML.indexOf('v95legacy') >= 0, cnt: $('cancelCount').textContent })")
 check(_fst['st'] == 'none' and _fst['sk'] is None and _fst['toast'] == '미수거로 되돌렸어요' and _fst['hidden'] is True and _fst['cnt'] == '0' and _fst['inList'] is True,
-      'v94 전체화면 해제: fsToggleMissing(item) → 기존 setStatus(id, none) 경로로 수거취소 해제 · 미수거로 되돌렸어요 · 하단 칸 0건 숨김 · 목록 복귀', _fst)
-ctx.eval("$('toast').textContent=''; fsToggleMissing('item', 'v94legacy');")
+      'v95 전체화면 해제: fsToggleMissing(item) → 기존 setStatus(id, none) 경로로 수거취소 해제 · 미수거로 되돌렸어요 · 하단 칸 0건 숨김 · 목록 복귀', _fst)
+ctx.eval("$('toast').textContent=''; fsToggleMissing('item', 'v95legacy');")
 _fst2 = val("$('toast').textContent")
-check(val("currentStatus('v94legacy')") == 'missing' and _fst2 == '수거취소로 표시했어요'
-      and val("$('cancelCount').textContent") == '1' and val("$('list').innerHTML.indexOf('v94legacy')") < 0,
-      'v94 전체화면 표시: fsToggleMissing(item) → 미수거 상태에서 수거취소 표시 · 토스트 수거취소로 표시했어요 · 하단 칸 1건', _fst2)
+check(val("currentStatus('v95legacy')") == 'missing' and _fst2 == '수거취소로 표시했어요'
+      and val("$('cancelCount').textContent") == '1' and val("$('list').innerHTML.indexOf('v95legacy')") < 0,
+      'v95 전체화면 표시: fsToggleMissing(item) → 미수거 상태에서 수거취소 표시 · 토스트 수거취소로 표시했어요 · 하단 칸 1건', _fst2)
 # 상태 시트(기존 경로) — 수거취소 선택 시 하단 칸으로 이동 · 문구 수거취소
-ctx.eval("openStatusSheet('v94legacy');")
+ctx.eval("openStatusSheet('v95legacy');")
 _os = val("$('sheetBody').innerHTML")
 check('>수거취소' in _os and '물건없음' not in _os and '수거취소 · 07/02 09:00 기록' in _os,
-      'v94 상태 시트: 옵션 [수거취소] · 기록 줄 `수거취소 · 07/02 09:00 기록` (옛 물건없음 아님)', _os[:260])
+      'v95 상태 시트: 옵션 [수거취소] · 기록 줄 `수거취소 · 07/02 09:00 기록` (옛 물건없음 아님)', _os[:260])
 ctx.eval("sheetClick('pickstatus', { 'data-stval': 'none' });")
-_ns = jparse("({ st: currentStatus('v94legacy'), toast: $('toast').textContent, hidden: $('cancelWrap').hidden, inList: $('list').innerHTML.indexOf('v94legacy') >= 0 })")
+_ns = jparse("({ st: currentStatus('v95legacy'), toast: $('toast').textContent, hidden: $('cancelWrap').hidden, inList: $('list').innerHTML.indexOf('v95legacy') >= 0 })")
 check(_ns['st'] == 'none' and _ns['toast'] == '미수거로 되돌렸어요' and _ns['hidden'] is True and _ns['inList'] is True,
-      'v94 상태 시트에서 미수거 선택: 기존 pickstatus(setStatus) 경로로 해제 · 목록 복귀 · 토스트 미수거로 되돌렸어요', _ns)
+      'v95 상태 시트에서 미수거 선택: 기존 pickstatus(setStatus) 경로로 해제 · 목록 복귀 · 토스트 미수거로 되돌렸어요', _ns)
 
 # 69-12) 정리 — 합성 데이터·로컬/세션/UI 스냅샷 복원
 ctx.eval(r"""(function(){
-  var snap = JSON.parse(window.__v94ls);
+  var snap = JSON.parse(window.__v95ls);
   Object.keys(localStorage._d).forEach(function(k){ delete localStorage._d[k]; });
   Object.keys(snap).forEach(function(k){ localStorage._d[k] = snap[k]; });
-  var ss = JSON.parse(window.__v94ss || '{}');
+  var ss = JSON.parse(window.__v95ss || '{}');
   Object.keys(sessionStorage._d).forEach(function(k){ delete sessionStorage._d[k]; });
   Object.keys(ss).forEach(function(k){ sessionStorage._d[k] = ss[k]; });
-  var u = window.__v94ui || {};
+  var u = window.__v95ui || {};
   Object.keys(u).forEach(function(k){ ui[k] = u[k]; });
   $('toast').textContent = '';
   CONFIRM_ASK = null; try { $('confirmModal').hidden = true; } catch (e) {}
   try { closeSheet(); } catch (e) {}
-  try { OFFLINE_LOCK.locked = !!window.__v94lock; hideLockOverlay(); } catch (e) {}
+  try { OFFLINE_LOCK.locked = !!window.__v95lock; hideLockOverlay(); } catch (e) {}
   applyModeUI(); renderIntake(); renderDay({ skipMap: true });
-  delete window.__v94ls; delete window.__v94ss; delete window.__v94ui; delete window.__v94lock;
+  delete window.__v95ls; delete window.__v95ss; delete window.__v95ui; delete window.__v95lock;
 })();""")
-check(jparse("lsPhysicalKeys().filter(function(k){ return k.indexOf('v94') >= 0 || k.indexOf('2029-07-02') >= 0; })") == []
-      and jparse("lsKeys().filter(function(k){ return k.indexOf('v94') >= 0 || k.indexOf('2029-07-02') >= 0; }).length") == 0,
-      'v94 정리: 합성 v94/2029-07-02 데이터 제거 · 로컬/세션/UI 스냅샷 복원')
+check(jparse("lsPhysicalKeys().filter(function(k){ return k.indexOf('v95') >= 0 || k.indexOf('2029-07-02') >= 0; })") == []
+      and jparse("lsKeys().filter(function(k){ return k.indexOf('v95') >= 0 || k.indexOf('2029-07-02') >= 0; }).length") == 0,
+      'v95 정리: 합성 v95/2029-07-02 데이터 제거 · 로컬/세션/UI 스냅샷 복원')
 clock_reset()
+
+# 70) v95: 앱 안 자동 라이브 업데이트 — APK origin(https://localhost) 유지 · live_web/index.html 서빙 · app-live-update-ready 배너 · 네이티브 SW 해제 · 롤백 안전장치
+_v95_pam = pathlib.Path(REPO / '.github/scripts/patch_android_manifest.py').read_text(encoding='utf-8')
+_v95_java = _v95_pam[_v95_pam.find("MAIN_ACTIVITY_TEMPLATE = '''") + len("MAIN_ACTIVITY_TEMPLATE = '''"):]
+_v95_java = _v95_java[:_v95_java.find("'''")].format(package='com.donggu.wastepickup')
+check('<!-- v95: 앱 안 자동 라이브 업데이트' in src and '<meta name="app-version" content="v95">' in src
+      and "var APP_VERSION = 'v95';" in js,
+      'v95 버전 표기: meta app-version v95 · APP_VERSION v95 · v95 주석 블록')
+check('function onLiveUpdateReady' in js and 'function initLiveUpdate' in js and 'var LIVE_UPDATE_READY' in js
+      and "window.addEventListener('app-live-update-ready', onLiveUpdateReady)" in js
+      and 'function liveUpdateNative() { return webExitIsNative(); }' in js,
+      'v95 JS: app-live-update-ready 수신부 — onLiveUpdateReady · initLiveUpdate · LIVE_UPDATE_READY · native 판별(webExitIsNative 재사용)')
+check('initLiveUpdate();' in js and 'window.__wasteBootAt = Date.now();' in js,
+      'v95 JS boot: initLiveUpdate() 호출 · 끝에 window.__wasteBootAt = Date.now() 부팅 확인 표시')
+check("v + ' 업데이트 준비 완료'" in js and "btn.textContent = '지금 적용'" in js and "setAttribute('data-live-apply', v)" in js,
+      'v95 JS 배너 문구: `vXX 업데이트 준비 완료` · 버튼 [지금 적용] · data-live-apply 속성')
+_v95_init_standalone = js[js.find('function initStandalone()'):js.find('function initStandalone()') + 1400]
+check('if (liveUpdateNative())' in _v95_init_standalone and 'navigator.serviceWorker.getRegistrations' in _v95_init_standalone
+      and 'r.unregister()' in _v95_init_standalone
+      and _v95_init_standalone.find('if (liveUpdateNative())') < _v95_init_standalone.find("navigator.serviceWorker.register('./sw.js')"),
+      'v95 JS initStandalone: APK 네이티브면 SW 등록 전에 return · 예전 등록 getRegistrations → unregister(실패는 무음) · 웹 등록은 그대로')
+
+# 70-1) 네이티브 빌드 스크립트 — 라이브 업데이트 Java 코드
+check('LIVE_URL_BASE = "https://monokuro9799.github.io/donggu-waste-app/"' in _v95_java
+      and '"live_web"' in _v95_java and '"version.txt"' in _v95_java and '"index.html.tmp"' in _v95_java,
+      'v95 APK: GitHub Pages 주소(https://monokuro9799.github.io/donggu-waste-app/) · live_web/index.html · version.txt · index.html.tmp')
+check('getJavaScriptInjectedStream' in _v95_java and 'new WebResourceResponse("text/html", "utf-8", 200, "OK"' in _v95_java
+      and 'headers.put("Cache-Control", "no-store, no-cache, must-revalidate")' in _v95_java,
+      'v95 APK: 라이브 index 를 text/html 200 + no-store 로 응답 · Capacitor JSInjector(getJavaScriptInjectedStream) 경로 유지')
+check('isAppLocalUrl' in _v95_java and 'p.equals("/") || p.equals("/index.html")' in _v95_java
+      and 'b.getLocalUrl()' in _v95_java and 's1.equals(s2) && h1.equalsIgnoreCase(h2)' in _v95_java,
+      'v95 APK: https://localhost(origin 그대로) 의 / · /index.html 요청만 가로챈다 — server.url 변경 없음(localStorage 보존)')
+check('shouldInterceptRequest' in _v95_java and 'onPageFinished' in _v95_java and 'super.shouldInterceptRequest(view, request)' in _v95_java,
+      'v95 APK: BridgeWebViewClient 확장 — shouldInterceptRequest(라이브 index) + onPageFinished(준비 이벤트 · 부팅 확인) · 그 외는 super')
+check('ServiceWorkerController' in _v95_java and 'ServiceWorkerClient' in _v95_java and 'Build.VERSION.SDK_INT >= 24' in _v95_java,
+      'v95 APK: 예전 APK 가 등록한 SW 요청도 ServiceWorkerController 클라이언트로 라이브 index 응답(API 24+ 가드)')
+check('private int bundledNum' in _v95_java and 'versionNumOf' in _v95_java and 'ln > bundledNum' in _v95_java
+      and 'cleanupLiveFiles(dir)' in _v95_java,
+      'v95 APK: 버전 숫자 비교(v100 > v99) · live_web/version.txt 가 APK 내장 versionName 보다 새로울 때만 서빙 · 새 APK 설치 시 옛 라이브 정리')
+check('parseVersionJson' in _v95_java and 'validateLiveFile' in _v95_java
+      and 'LIVE_MIN_BYTES = 1000000' in _v95_java and 'LIVE_MAX_BYTES = 8 * 1024 * 1024' in _v95_java
+      and 's.contains("</html>")' in _v95_java and 's.trim().endsWith("</html>")' in _v95_java
+      and 's.contains(LIVE_EVENT)' in _v95_java and 'app-version' in _v95_java and 'contains("<meta name=' in _v95_java,
+      'v95 APK: 받은 파일 검증 — 1MB 이상 8MB 이하 · meta app-version 원격 버전 일치 · </html> 종료 · app-live-update-ready 수신부 포함')
+check('openLiveConnection' in _v95_java and 'setConnectTimeout(connectMs)' in _v95_java
+      and ', 5000, 5000)' in _v95_java and ', 8000, 30000)' in _v95_java
+      and 'setUseCaches(false)' in _v95_java and 'setRequestProperty("User-Agent", "DongguWasteApp/"' in _v95_java
+      and 'version.json?t=' in _v95_java and 'index.html?t=' in _v95_java,
+      'v95 APK: 백그라운드 확인 — 짧은 타임아웃(5s/8s) · no-cache(query 캐시 회피) · UA DongguWasteApp/<버전>')
+check('LIVE_CHECK_MIN_MS = 5L * 60L * 1000L' in _v95_java and 'PREFS_LIVE_LAST_CHECK' in _v95_java
+      and 'public void onResume()' in _v95_java and 'startLiveCheck();' in _v95_java and 'refreshLiveState();' in _v95_java,
+      'v95 APK: onCreate·onResume 때 라이브 상태 갱신 + 백그라운드 확인(5분 스로틀)')
+check('window.dispatchEvent(new CustomEvent(\'" + LIVE_EVENT + "\',{detail:{version:\'" + version + "\'} }' in _v95_java
+      and 'LIVE_EVENT = "app-live-update-ready"' in _v95_java,
+      'v95 APK: 새 버전 준비 완료 → WebView 에 app-live-update-ready CustomEvent(version) 주입')
+check('armLiveBootCheck' in _v95_java and 'LIVE_BOOT_CHECK_JS' in _v95_java and 'window.__wasteBootAt' in _v95_java
+      and '}, 8000);' in _v95_java and 'rollbackLive' in _v95_java and 'PREFS_LIVE_BAD_VERSION' in _v95_java
+      and 'live_bad_version' in _v95_java,
+      'v95 APK 롤백 안전장치: 로드 8초 뒤 window.__wasteBootAt 확인 · 없으면 라이브 삭제 후 번들 reload · live_bad_version 은 다시 안 받음')
+check('liveServedNum' in _v95_java and 'liveServedVersion' in _v95_java and 'synchronized (liveLock)' in _v95_java
+      and 'tmp.renameTo(idx)' in _v95_java and 'version.txt.tmp' in _v95_java,
+      'v95 APK: index.html.tmp → index.html 원자적 rename · version.txt 도 tmp 경유 · liveLock 동기화')
+check(_v95_pam.count('{{') == _v95_pam.count('}}') and _v95_pam.count('{{') > 100
+      and _v95_java.count('{') == _v95_java.count('}') and '{{' not in _v95_java and '}}' not in _v95_java,
+      'v95 APK 템플릿: 중괄호 이스케이프 균형 · 생성된 MainActivity.java 중괄호 균형({{ · }} 잔여 0)', (_v95_pam.count('{{'), _v95_java.count('{')))
+check("'LIVE_URL_BASE' in old" in _v95_pam and "'app-live-update-ready' in old" in _v95_pam
+      and "'ServiceWorkerController' in old" in _v95_pam and "'__wasteBootAt' in old" in _v95_pam,
+      'v95 APK 패치: already patched 판정에 LIVE_URL_BASE · app-live-update-ready · ServiceWorkerController · __wasteBootAt 포함(멱등)')
+check('intent://' in _v95_java and 'openNaverUri' in _v95_java and 'setTextZoom(100)' in _v95_java
+      and 'lastBackAt' in _v95_java and '__wasteHandleBack' in _v95_java and 'Toast.makeText' in _v95_java,
+      'v95 APK: 기존 v24·v40·v44·v45·v49 기능(위치 권한 · intent/nmap · 두 번 뒤로가기 · setTextZoom) 그대로 유지')
+
+# 70-2) capacitor.config.json — origin(https://localhost) 유지 확인
+try:
+    _v95_capcfg = json.loads((REPO / 'capacitor.config.json').read_text(encoding='utf-8'))
+except Exception:
+    _v95_capcfg = {}
+_v95_srv = _v95_capcfg.get('server') or {}
+check(_v95_srv.get('androidScheme') == 'https' and 'url' not in _v95_srv and 'hostname' not in _v95_srv,
+      'v95 origin 보존: capacitor.config.json server.androidScheme=https · server.url 없음(https://localhost 유지 → localStorage 보존)', _v95_srv)
+
+# 70-3) 실제 패치 스크립트 실행(임시 폴더) — 생성된 MainActivity.java · 멱등
+import os as _v95_os, shutil as _v95_sh, subprocess as _v95_sp, tempfile as _v95_tf
+_v95_tmp = _v95_tf.mkdtemp(prefix='v95_android_')
+try:
+    _v95_md = _v95_os.path.join(_v95_tmp, 'android/app/src/main/java/com/donggu/wastepickup')
+    _v95_os.makedirs(_v95_md)
+    _v95_os.makedirs(_v95_os.path.join(_v95_tmp, '.github/scripts'))
+    _v95_sh.copyfile(REPO / '.github/scripts/patch_android_manifest.py', _v95_os.path.join(_v95_tmp, '.github/scripts/patch_android_manifest.py'))
+    pathlib.Path(_v95_tmp, 'android/app/src/main/AndroidManifest.xml').write_text(
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <application android:label="x">\n    </application>\n</manifest>\n', encoding='utf-8')
+    pathlib.Path(_v95_md, 'MainActivity.java').write_text('package com.donggu.wastepickup;\n\npublic class MainActivity extends BridgeActivity {}\n', encoding='utf-8')
+    _v95_r1 = _v95_sp.run([sys.executable, '.github/scripts/patch_android_manifest.py'], cwd=_v95_tmp, capture_output=True, text=True)
+    _v95_gen = pathlib.Path(_v95_md, 'MainActivity.java').read_text(encoding='utf-8')
+    check(_v95_r1.returncode == 0 and 'package com.donggu.wastepickup;' in _v95_gen
+          and 'LIVE_URL_BASE = "https://monokuro9799.github.io/donggu-waste-app/"' in _v95_gen
+          and 'window.__wasteBootAt' in _v95_gen and 'app-live-update-ready' in _v95_gen
+          and 'ServiceWorkerController' in _v95_gen and _v95_gen.count('{') == _v95_gen.count('}')
+          and '{{' not in _v95_gen and '}}' not in _v95_gen,
+          'v95 APK 패치 스크립트 실행: 생성된 MainActivity.java 에 라이브 업데이트 코드 포함 · 중괄호 균형 · v40/v44/v45/v49 유지', (_v95_r1.returncode, _v95_r1.stderr[:200]))
+    _v95_r2 = _v95_sp.run([sys.executable, '.github/scripts/patch_android_manifest.py'], cwd=_v95_tmp, capture_output=True, text=True)
+    check(_v95_r2.returncode == 0 and 'already patched' in _v95_r2.stdout
+          and 'already patched android/app/src/main/java/com/donggu/wastepickup/MainActivity.java' in _v95_r2.stdout,
+          'v95 APK 패치 스크립트: 두 번째 실행은 이미 패치됨(멱등)', _v95_r2.stdout[-160:])
+finally:
+    _v95_sh.rmtree(_v95_tmp, ignore_errors=True)
+
+# 70-4) QuickJS 동작 — 부팅 표시 · initLiveUpdate 리스너 · app-live-update-ready 배너/적용/무시
+check(val("typeof window.__wasteBootAt") == 'number' and val("window.__wasteBootAt") > 0,
+      'v95 boot: window.__wasteBootAt 이 숫자(부팅 완료 시각)로 기록됨', val("window.__wasteBootAt"))
+check(val("liveUpdateNative()") is False, 'v95 웹(PWA) 하네스에서는 liveUpdateNative() === false (네이티브 아님)')
+ctx.eval(r"""(function(){
+  window.__v95reload = 0; window.__v95listeners = {};
+  location = { reload: function(){ window.__v95reload += 1; } };
+  window.addEventListener = function(t, fn){ (window.__v95listeners[t] = window.__v95listeners[t] || []).push(fn); };
+  hideUpdateBanner(); LIVE_UPDATE_READY = ''; SW_WAITING = null;
+  $('updateReloadBtn').textContent = '지금 새로고침';
+})();""")
+ctx.eval("initLiveUpdate();")
+check(len(jparse("Object.keys(window.__v95listeners).length ? window.__v95listeners['app-live-update-ready'] : []") or []) == 1,
+      'v95 initLiveUpdate: window 에 app-live-update-ready 리스너(onLiveUpdateReady) 1개 등록', jparse("Object.keys(window.__v95listeners)"))
+ctx.eval("window.__v95listeners['app-live-update-ready'].forEach(function(fn){ fn({ detail: { version: 'v96' } }); });")
+check(val("$('updateBanner').hidden") is False and val("$('updateBannerText').textContent") == 'v96 업데이트 준비 완료'
+      and val("$('updateReloadBtn').textContent") == '지금 적용'
+      and val("$('updateReloadBtn').getAttribute('data-live-apply')") == 'v96'
+      and val("LIVE_UPDATE_READY") == 'v96',
+      'v95 배너: app-live-update-ready(v96) → `v96 업데이트 준비 완료` · [지금 적용] · data-live-apply=v96 · LIVE_UPDATE_READY=v96',
+      (val("$('updateBanner').hidden"), val("$('updateBannerText').textContent"), val("$('updateReloadBtn').textContent"), val("LIVE_UPDATE_READY")))
+ctx.eval("click({ 'data-version-reload': '1' });")
+check(val("window.__v95reload") == 1, 'v95 [지금 적용]: 기존 [data-version-reload] → applyUpdateNow() → location.reload() 1회(APK 설치 0)', val("window.__v95reload"))
+# 현재 페이지 버전(APP_VERSION v95) 이하·잘못된 버전은 무시
+ctx.eval("hideUpdateBanner(); LIVE_UPDATE_READY = ''; $('updateReloadBtn').textContent = '지금 새로고침'; window.__v95retSame = onLiveUpdateReady({ detail: { version: 'v95' } });")
+check(val("window.__v95retSame") is False and val("$('updateBanner').hidden") is True and val("LIVE_UPDATE_READY") == '',
+      'v95 이벤트 무시: 같은 버전(v95 === APP_VERSION) → false · 배너 숨김 유지 · LIVE_UPDATE_READY 빈칸')
+ctx.eval("window.__v95retOld = onLiveUpdateReady({ detail: { version: 'v94' } });")
+check(val("window.__v95retOld") is False and val("$('updateBanner').hidden") is True and val("LIVE_UPDATE_READY") == '',
+      'v95 이벤트 무시: 옛 버전(v94 < v95) → false · 배너 숨김 유지')
+ctx.eval("window.__v95retBad1 = onLiveUpdateReady({}); window.__v95retBad2 = onLiveUpdateReady({ detail: {} }); window.__v95retBad3 = onLiveUpdateReady({ detail: { version: 'nope' } }); window.__v95retBad4 = onLiveUpdateReady(null);")
+check(val("window.__v95retBad1") is False and val("window.__v95retBad2") is False and val("window.__v95retBad3") is False and val("window.__v95retBad4") is False
+      and val("$('updateBanner').hidden") is True,
+      'v95 이벤트 무시: detail 없음 · 빈 version · 숫자 없는 nope · null → 모두 false · 배너 숨김 유지')
+ctx.eval("window.__v95ret100 = onLiveUpdateReady({ detail: { version: 'v100' } });")
+check(val("window.__v95ret100") is True and val("$('updateBanner').hidden") is False
+      and val("$('updateBannerText').textContent") == 'v100 업데이트 준비 완료' and val("LIVE_UPDATE_READY") == 'v100',
+      'v95 배너 숫자 비교: v100 > v95(문자열 비교였다면 v100 < v96) → `v100 업데이트 준비 완료` 표시',
+      (val("$('updateBannerText').textContent"), val("LIVE_UPDATE_READY")))
+ctx.eval("window.__v95ret101 = onLiveUpdateReady({ detail: { version: 'v101' } }); hideUpdateBanner(); LIVE_UPDATE_READY = ''; $('updateReloadBtn').textContent = '지금 새로고침';")
+check(val("window.__v95ret101") is True and val("$('updateBanner').hidden") is True,
+      'v95 배너 갱신: v100 다음 v101 도 새 버전으로 수용 · 정리 후 숨김')
+
+# 70-5) APK 네이티브에서는 SW 등록 안 함 + 예전 등록 해제(addEventListener 는 원복)
+ctx.eval(r"""(function(){
+  window.__v95cap = { isNativePlatform: function(){ return true; } };
+  window.Capacitor = window.__v95cap;
+  window.__v95reg = 0; window.__v95getReg = 0; window.__v95unreg = [];
+  navigator.serviceWorker = {
+    controller: { id: 'old-sw' },
+    register: function(url){ window.__v95reg += 1; return Promise.resolve({ waiting: null, installing: null, addEventListener: function(){} }); },
+    getRegistrations: function(){
+      window.__v95getReg += 1;
+      return Promise.resolve([
+        { unregister: function(){ window.__v95unreg.push('a'); return Promise.resolve(true); } },
+        { unregister: function(){ window.__v95unreg.push('b'); return Promise.resolve(true); } }
+      ]);
+    }
+  };
+  hideUpdateBanner(); LIVE_UPDATE_READY = ''; SW_WAITING = null;
+})();""")
+ctx.eval("initStandalone();")
+drain_jobs()
+check(val("window.__v95reg") == 0 and val("window.__v95getReg") == 1
+      and jparse("window.__v95unreg") == ['a', 'b']
+      and val("$('updateBanner').hidden") is True,
+      'v95 APK 네이티브 initStandalone: SW register 0회(라이브 index 가로채기 보호) · getRegistrations 1회 → 기존 등록 2개 unregister · 배너 숨김',
+      (val("window.__v95reg"), val("window.__v95getReg"), jparse("window.__v95unreg")))
+# 웹(비네이티브)에서는 기존 v18 등록 그대로
+ctx.eval(r"""(function(){
+  delete window.Capacitor;
+  window.__v95reg = 0; window.__v95regUrl = '';
+  navigator.serviceWorker = {
+    controller: null,
+    register: function(url){ window.__v95reg += 1; window.__v95regUrl = url; return Promise.resolve({ waiting: null, installing: null, addEventListener: function(){} }); }
+  };
+  hideUpdateBanner(); SW_WAITING = null;
+})();""")
+ctx.eval("initStandalone();")
+drain_jobs()
+check(val("window.__v95reg") == 1 and val("window.__v95regUrl") == './sw.js' and val("liveUpdateNative()") is False,
+      'v95 웹(PWA) initStandalone: 기존대로 ./sw.js SW 등록 1회 · liveUpdateNative() false', (val("window.__v95reg"), val("window.__v95regUrl")))
+# 정리 — 원래 하네스 상태로 복원
+ctx.eval(r"""(function(){
+  try { delete navigator.serviceWorker; } catch (e) { navigator.serviceWorker = undefined; }
+  try { delete window.Capacitor; } catch (e) { window.Capacitor = undefined; }
+  try { delete window.addEventListener; } catch (e) { window.addEventListener = undefined; }
+  try { delete location; } catch (e) { location = undefined; }
+  hideUpdateBanner(); LIVE_UPDATE_READY = ''; SW_WAITING = null;
+  $('updateReloadBtn').textContent = '지금 새로고침';
+  $('updateReloadBtn').removeAttribute('data-live-apply');
+  delete window.__v95reload; delete window.__v95listeners; delete window.__v95cap;
+  delete window.__v95reg; delete window.__v95getReg; delete window.__v95unreg; delete window.__v95regUrl;
+  delete window.__v95retSame; delete window.__v95retOld; delete window.__v95retBad1; delete window.__v95retBad2;
+  delete window.__v95retBad3; delete window.__v95retBad4; delete window.__v95ret100; delete window.__v95ret101;
+})();""")
+check(val("$('updateBanner').hidden") is True and val("LIVE_UPDATE_READY") == '' and val("$('updateReloadBtn').textContent") == '지금 새로고침',
+      'v95 정리: 배너 숨김 · LIVE_UPDATE_READY 빈칸 · 버튼 문구 [지금 새로고침] 복원 · 하네스 목 제거')
 
 print()
 if fails:

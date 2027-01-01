@@ -13,7 +13,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>동구 대형폐기물 수거</title>
-<meta name="app-version" content="v94">
+<meta name="app-version" content="v95">
+<!-- v95: 앱 안 자동 라이브 업데이트 (APK 재설치 없이 index.html 교체) — ① APK(Capacitor 네이티브) MainActivity 가 https://localhost/ · /index.html 요청을 가로채 getFilesDir()/live_web/index.html 로 응답(origin 이 https://localhost 그대로 → localStorage w.* / t2.* / w.cfg.* / w.sync.* 100% 보존 · 오프라인 유지) · live_web/version.txt 가 APK 내장 versionName 보다 새로울 때만 서빙(새 APK 설치 시 옛 라이브 파일 정리) ② 네이티브가 onCreate/onResume(5분 스로틀) 때 백그라운드로 https://monokuro9799.github.io/donggu-waste-app/version.json 확인 → 더 새 버전(v96+)이면 index.html 을 index.html.tmp 로 받아 검증(HTTP 200 · 1MB 이상 · meta app-version 일치 · </html> 종료 · app-live-update-ready 포함) 후 원자적 교체 ③ 새 버전이 준비되면 window CustomEvent app-live-update-ready {detail:{version}} → onLiveUpdateReady 가 기존 새 버전 배너(#updateBanner)를 `v96 업데이트 준비 완료` + [지금 적용] 으로 바꿈 · [지금 적용] = 기존 [data-version-reload] → applyUpdateNow() → location.reload() 만(APK 설치 0) · 배너를 안 눌러도 다음 앱 실행 때 자동 적용 ④ 현재 페이지(APP_VERSION) 이상 버전 이벤트는 무시(LIVE_UPDATE_READY) ⑤ APK 네이티브에서는 서비스 워커를 등록하지 않고 예전 등록도 해제(getRegistrations → unregister) ⑥ boot 끝에 window.__wasteBootAt = Date.now() — 네이티브가 페이지 로드 8초 뒤 확인, 없으면 라이브 파일 삭제 후 번들로 롤백 ⑦ 웹(PWA·브라우저) v18 version.json 배너 그대로 · 추가 SQL 0건 · 저장 키 변경 0 · 서비스 워커 CACHE v95 -->
 <!-- v94: 탭·수거취소(구 물건없음)·하단 분리 — ① 메인탭(.modebar/.modebtn 3탭)과 서브탭(.settlesubtabs/.settlesubtab · 접수 .ztab/.aptbar · 필터 .seg · .tagchip)을 야외에서도 한눈에 구분: 활성 = 진한 --key 채움 + 카드색 갭 링 + 외곽 키색 링 + 그림자 + font-weight 900 / 비활성 = card 표면 + 1.5px 테두리 + 본문색 글씨(평면 글씨 아님) · 터치 높이 44px 유지 · 가로 넘침 0 · html.large-text 규칙 유지 · ② 사용자 문구 `물건없음`/`물건 없음` → `수거취소` 전부 통일(히어로 배지 · 상태 필터 · 수거/접수 카드 배지 · 이전 수거취소 힌트 · 상태 시트 · 토스트 · 빈 목록 안내 · 목록 수 표시 · 지도 핀 aria · 전체화면 지도 [수거취소]·[수거취소 ✓ · 해제]·[수거취소 해제] · 아파트/제니스 세대 헤더·메타·버튼 · 외상 바 · 배출신고서 안내 `수거취소 N건 제외`) · 내부 저장 키/값(w.status.<id>='missing' · missing:true · statusAt) 및 처리 함수(setStatus·fsToggleMissing 등)는 그대로라 예전에 물건없음으로 표시해 둔 항목도 그대로 수거취소로 인식 · 추가 SQL 0건 · ③ 수거 탭 목록 맨 아래(일반·완료 아래)에 `수거취소 N건` 전용 접이식 칸 #cancelWrap(기본 펼침 · 0건이면 숨김): 수거취소 항목은 #list 에서 빼고 전용 칸에만 한 번 그린다(중복 없음) · 카드는 기존 rowHtml 그대로(주소·품목·이름·금액·메모·전화·문자·상태·지도·복사·메모·수정) + [수거취소 해제](data-act="uncancel" → setStatus(id, none) 로 미수거 복귀 · 목록 위로) + [삭제](data-act="canceldelete" → askConfirm → 기존 deleteItemById) · 상태 필터: 전체/수거취소에서 전용 칸 표시(미수거/완료만 필터에서는 숨김) · 수거취소 필터는 전용 칸만 보여 줌 · 히어로 수거취소 건수·지도 핀·경로선·가격 합계·정산 집계·배출신고서 제외 규칙은 v93 그대로(집계 변경 0) · CACHE v94 · versionCode 205 -->
 <!-- v93: 정산 → 합산 정규 금요일(`금`) `[전주 미수 가져오기]` 소스 우선순위 — ① 정규 금요일(combIsFridayDay(day) && !combIsFriSel(day))은 전주 금아침 저장값 (fri:<전주 시작일> = combFriSelKeyOf(settleWeekStartOf(combPrevDayOf(day))) · 예 2027-01-01 → fri:2026-12-25)의 현재 총 미수(combSettleCalc(combDayRead(friKey)).unpaid · 0원이어도 그대로)를 먼저 그날 prev 칸에 넣는다 · 전주 금아침 저장값이 없을 때만 전주 목요일(prevTh · 예 2026-12-31) 현재 총 미수로 폴백 · 둘 다 없으면 토스트 `전주 금아침·목요일 저장값이 없어서 전주 미수를 가져오지 못했어요` + { ok:false, reason:'no-prev' } · ② 토스트에 소스 이름 표시 — 금아침 `01/01 (금아침) 현재 총 미수 175,000원 → 전주 이월 미수에 넣었어요` / 목요일 폴백 `12/31 (목) 현재 총 미수 279,000원 → 전주 이월 미수에 넣었어요` · ③ 금요일 prev 라벨 `전주 이월 미수 (금아침 우선)` · 보조 `전주 금아침 저장값 우선 · 없으면 전주 목요일 현재 총 미수` · 2차 확인 요약 라벨도 동일 · ④ 금아침 행(fri:<주 시작일>)은 v92 그대로 그 주간 목요일 총([전날 총 가져오기]) · 월~목 [전날 총 가져오기] 직전 영업일 총 그대로 · ⑤ 저장 로직·키·추가 SQL 0건 변경 없음(combFriDayRecord 가 w./t2. 최신 updatedAt · 팀 우선) · CACHE v93 · versionCode 204 -->
 <!-- v92: 정산 → 합산 표 `목` 바로 아래 `MM/DD (금아침)` 행 추가 — ① `범일+초량 합산 정산` 일별 표(#combDayTable · combDayRowsHtml)의 마지막 행 `목` 바로 아래에 항상 `MM/DD (금아침)` 행(combFriDayRowHtml · 주간 목요일 다음 날 금요일 · 예 12/25~12/31 → 01/01 (금아침) · 같은 4컬럼 날짜|총|미수|입금(계좌) · 저장 전 — — — · 저장되면 숫자(같은 색/정렬) · 선택되면 파란 테두리 .selected · 저장·잠금되면 🔒 / 저장만 되면 ✓ 표시) ② 행 클릭(data-comb-fri-day) = 선택 토큰 ui.combDay = 'fri:<주 시작일>' → 기존 일별 합산 정산 입력 폼 그대로(combSettleHtml · `YYYY-MM-DD (금아침) 합산 정산` · ① 입금돼야 할 금액 / ② 미수 / 입금(계좌) · [두 팀 값 불러오기] · [전날 총 가져오기] · [초기화] · [복사] · [저장·잠금] · [잠금 해제] · [✏️ 수정]) ③ 금아침 스마트 규칙: 전날 총 = 그 주간 목요일 저장 총(combPrevDayOf → 목요일) · 범일팀/초량팀 송금액 = 0(새 수거 없음 · 직접 수정 가능) · [두 팀 값 불러오기] = 전날 총(목요일 총) + 송금액 0 + 미수는 목요일까지 전체 미입금 송금 누적(금요일 아침 입금 확인 최신 반영 · settleTransferSummaryUpTo(목요일)) · 입금(계좌) = 총 − 미수 ④ 저장 키 분리: 팀 스코프 동기화 w.combFriDay.<주 시작일>(초량 t2.combFriDay.*) + 옛 로컬 미러 combSettle.fri.<주 시작일> — 기존 일별 w.combDay.<날짜> · combSettle.day.<날짜> 와 충돌 없음(다음 주 금요일 실제 금요일 일별 행과 안 섞임) · 추가 SQL 0건(team_state 동기화·백업 자동) ⑤ 상단 #combDayChips `금아침` 칩(friCloseChipHtml combined · data-comb-chip-fri) = 표의 `MM/DD (금아침)` 행 선택과 완전히 동일 · 잠긴 금아침 행 저장값 있으면 ✓ 배지 · v91 `combFriClose` 요약 패널 제거하고 일별 입력 폼으로 일원화(기존 요약·송금 탭 v90 금아침 w.friClose.* 그대로) · sessionStorage w.combFriRow 새로고침 고정 · 주간 이동 시 금아침 행 유지 ⑥ v86~v91 기능(요약·송금 금아침 v90 · 요약 탭 합산 카드 · 합산 일별 표 v71/v72) 유지 · CACHE v92 · versionCode 203 -->
@@ -2989,7 +2990,7 @@
 
 <script>
 /* ============================================================
-   대형폐기물 수거 — 부산 동구 · v94 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
+   대형폐기물 수거 — 부산 동구 · v95 (동시 수정 건별 병합 · 원격 와이프 · 72시간 오프라인 잠금)
    저장 키 (localStorage, 항목별 개별 키)
      w.done.<id>    "1" | 삭제  (완료 — 기존 값 100% 호환)
      w.status.<id>  "missing"(물건없음) | 삭제(미수거). 완료는 w.done.<id>="1"로 저장하고 이 키는 삭제
@@ -4961,7 +4962,7 @@ var GOODS_IMG_PRUNED = {}; /* { "<id>": "<정리한 날짜 YYYY-MM-DD>" } 보관
 var INTAKE_SOFT_CAP = 40; /* 접수 참고 건수(소프트 경고) — 실제 최대는 물건에 따라 달라 사용자가 수동 마감 */
 var INTAKE_FULL_HINT = 50; /* 접수 참고 최대 힌트(붉은 경고) — 저장은 계속 가능, 마감은 수동 */
 var WD_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-var APP_VERSION = 'v94'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
+var APP_VERSION = 'v95'; /* v79: app-version meta · sw.js CACHE · version.json 과 함께 올린다 */
 
 /* ---------------- v22: 부산 동구 공식 대형폐기물 수수료표 (별표 3 · 119품목) ----------------
    출처: 부산 동구 폐기물관리 조례 별표 3 (제1694호 기준 변경 없음 · 동구청 공식 표)
@@ -25120,6 +25121,19 @@ function checkRemoteVersion() {
 }
 function initStandalone() {
   try {
+    /* v95: APK(Capacitor 네이티브)에서는 서비스 워커를 쓰지 않는다 — MainActivity 가 https://localhost/index.html 을
+       live_web/index.html 로 직접 서빙하므로, 예전 APK 가 https://localhost 에 등록해 둔 SW 가 라이브 업데이트를
+       가리지 않도록 등록을 해제한다(실패는 무음). 웹(PWA·브라우저)은 아래 기존 v18 등록 그대로. */
+    if (liveUpdateNative()) {
+      try {
+        if (typeof navigator !== 'undefined' && navigator && navigator.serviceWorker && typeof navigator.serviceWorker.getRegistrations === 'function') {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            (regs || []).forEach(function (r) { try { if (r && typeof r.unregister === 'function') r.unregister(); } catch (e) {} });
+          }).catch(function () {});
+        }
+      } catch (e) {}
+      return;
+    }
     if (typeof navigator !== 'undefined' && navigator && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
       var hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register('./sw.js').then(function (reg) {
@@ -25141,6 +25155,38 @@ function initStandalone() {
       if (hadController && navigator.serviceWorker.addEventListener) {
         navigator.serviceWorker.addEventListener('controllerchange', function () { showUpdateBanner('새 버전이 있어요'); });
       }
+    }
+  } catch (e) {}
+}
+
+/* ---------------- v95: 앱 안 자동 라이브 업데이트 (APK 재설치 없이 index.html 교체) ----------------
+   - APK(Capacitor 네이티브) MainActivity 가 https://localhost/ · /index.html 요청을 가로채
+     getFilesDir()/live_web/index.html (APK 내장 versionName 보다 새 version.txt 가 있을 때만)을 같은 https://localhost origin 으로 서빙한다.
+     → origin 이 그대로라 localStorage(w.* · t2.* · w.cfg.* · w.sync.*) 100% 보존 · 오프라인도 그대로.
+   - 네이티브가 새 버전을 내려받아 검증(HTTP 200 · 1MB 이상 · meta app-version 일치 · </html> 종료)을 마치면
+     window 에 CustomEvent 'app-live-update-ready' { detail: { version: 'v96' } } 를 쏜다.
+   - 이 블록이 기존 새 버전 배너(#updateBanner)를 `v96 업데이트 준비 완료` + [지금 적용] 으로 바꾼다.
+     [지금 적용] 은 기존 [data-version-reload] → applyUpdateNow() → location.reload() 만 한다(APK 설치 0).
+   - 이미 현재 페이지 버전(APP_VERSION) 이상이면 무시 · 배너를 안 눌러도 다음 앱 실행 때 네이티브가 새 index.html 을 바로 서빙.
+   - APK 네이티브에서는 서비스 워커를 등록하지 않고 기존 등록도 해제한다(라이브 index 가로채기를 SW 캐시가 가리지 않게).
+   - 웹(PWA·브라우저)에서는 기존 v18 version.json 배너가 그대로 동작한다. */
+var LIVE_UPDATE_READY = '';
+function liveUpdateNative() { return webExitIsNative(); }
+function onLiveUpdateReady(ev) {
+  try {
+    var v = (ev && ev.detail && ev.detail.version) ? String(ev.detail.version).trim() : '';
+    if (!v || !isNewerVersion(v, APP_VERSION)) return false;
+    LIVE_UPDATE_READY = v;
+    var tx = $('updateBannerText'); if (tx) tx.textContent = v + ' 업데이트 준비 완료';
+    var btn = $('updateReloadBtn'); if (btn) { btn.textContent = '지금 적용'; if (btn.setAttribute) btn.setAttribute('data-live-apply', v); }
+    showUpdateBanner(v + ' 업데이트 준비 완료');
+    return true;
+  } catch (e) { return false; }
+}
+function initLiveUpdate() {
+  try {
+    if (typeof window !== 'undefined' && window && typeof window.addEventListener === 'function') {
+      window.addEventListener('app-live-update-ready', onLiveUpdateReady);
     }
   } catch (e) {}
 }
@@ -26279,6 +26325,8 @@ function boot() {
   if (lockEl && lockEl.addEventListener) lockEl.addEventListener('click', onLockOverlayClick);
   initCloudSync();
   initAuthGate();
+  initLiveUpdate(); /* v95: 앱 안 자동 라이브 업데이트 준비 이벤트(app-live-update-ready) 수신 */
+  try { window.__wasteBootAt = Date.now(); } catch (e) {} /* v95: 라이브 index 부팅 확인 표시 — 네이티브가 8초 뒤 확인해 실패 시 번들로 롤백 */
 }
 boot();
 </script>
